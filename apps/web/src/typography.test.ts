@@ -475,7 +475,7 @@ const FIELD_FILES: Readonly<Record<string, FieldEntry>> = {
   "routes/CommandMenu.tsx": { exempt: "only Ctrl/Cmd+K opens the command menu, so no touch screen focuses it (R2118000)" },
   "routes/DevTools.tsx": { exempt: "a dev-only route" },
   "routes/QueuePanel.tsx": { sizedBy: LOBBY_SELECTS },
-  "routes/account.tsx": { exempt: FORM_CARD },
+  "routes/DeleteAccount.tsx": { exempt: FORM_CARD },
   "routes/dev/fx.tsx": { exempt: "a dev-only route" },
   "routes/dev/puzzle.tsx": { exempt: "a dev-only route" },
   "routes/login.tsx": { exempt: FORM_CARD },

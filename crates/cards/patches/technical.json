@@ -3355,5 +3355,10 @@
   {"version":"v0.10.5","commit":"b4b137b418aae94d0fd2327a45917adcf9b900db","pr":10789,"title":"patches ship: v0.10.5d","kind":"app"},
   {"version":"v0.10.5","commit":"2b99278641fe9595b934c145ef776ce6d1f3998c","pr":10805,"title":"bot: build pass 1 for #10794","kind":"internal"},
   {"version":"v0.10.5","commit":"e19ac450e2d9a2711343d8b8ae1506d16a38ee19","pr":10808,"title":"fold the pending §11 paragraphs, the rulings index and the card index into the spec","kind":"internal"},
-  {"version":"v0.10.5","commit":"a47f1003b4965a44f8087ce71bc3b00fc657baed","pr":10729,"title":"jackioh.com signs players in through the Jlore Studios login","kind":"app"}
+  {"version":"v0.10.5","commit":"a47f1003b4965a44f8087ce71bc3b00fc657baed","pr":10729,"title":"jackioh.com signs players in through the Jlore Studios login","kind":"app"},
+  {"version":"v0.10.5","commit":"7fb587b775fbfbe30a2ac0175cb7bda29c62c5a4","pr":10809,"title":"bot: build pass 1 for #10802","kind":"app"},
+  {"version":"v0.10.5","commit":"cbf2f1acb663b08674ef6dfa80f83b903dbdd418","pr":10815,"title":"bot: build pass 1 for #10797","kind":"internal"},
+  {"version":"v0.10.5","commit":"97fa4d6c75cb00b36d022fa5719fe407f1ef7352","pr":10806,"title":"bot: build pass 1 for #10795","kind":"internal"},
+  {"version":"v0.10.5","commit":"0929bf23310bbd0dd7a75d7697fa19f5295fac86","pr":10816,"title":"bot: build pass 1 for #10800","kind":"app"},
+  {"version":"v0.10.5","commit":"db7745bd587f019585ed555abcfce0db260c6957","pr":10818,"title":"jackioh.com's players have moved, so a start moves nobody (#10222)","kind":"internal"}
 ]

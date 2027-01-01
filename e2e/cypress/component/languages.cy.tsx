@@ -218,13 +218,14 @@ function expectFacesFit(defs: readonly CardDef[], width: number, clampAllowed: b
 describe("R9598000 which fonts a reader downloads", () => {
   /** The web font files the page has asked for, by subset: a face is "unloaded" until some text needs it. */
   const asked = (doc: Document): string[] => {
-    const subset = (range: string): string => (/^U\+0*102-/i.test(range) ? "vietnamese" : /^U\+0*100-/i.test(range) ? "latin-ext" : "latin");
+    const subset = (range: string): string =>
+      /^U\+0*400-/i.test(range) ? "cyrillic" : /^U\+0*102-/i.test(range) ? "vietnamese" : /^U\+0*100-/i.test(range) ? "latin-ext" : "latin";
     const faces = [...doc.fonts].filter(({ family, status }) => /^"?(Alegreya|Inter)"?$/.test(family) && status !== "unloaded");
     return [...new Set(faces.map(({ family, unicodeRange }) => `${family.replaceAll('"', "")} ${subset(unicodeRange)}`))].sort();
   };
   const LATIN = ["Alegreya latin", "Inter latin"];
 
-  it("R9598000 English and Chinese faces and the open picker load no new font, and Vietnamese text loads its own", () => {
+  it("R9598000 English and Chinese faces and the open picker load no new font, and Vietnamese and Russian text load their own", () => {
     // This server serves a lazy `.json` as a script, which Chrome refuses (dungeon-tiles.cy.tsx): the same words, imported.
     cy.stub(LOCALES["zh-CN"], "load").callsFake(async () => {
       await loadCardTables();
@@ -267,6 +268,22 @@ describe("R9598000 which fonts a reader downloads", () => {
     );
     cy.document().should((doc) => {
       expect(asked(doc), "a Vietnamese reader's fonts").to.deep.eq(["Alegreya latin", "Alegreya vietnamese", "Inter latin", "Inter vietnamese"]);
+    });
+    cy.mount(
+      <div lang="ru">
+        <h2>Несокрушимый страж крепости</h2>
+        <p>Боевой клич: наносит 3 ед. урона всем вражеским бойцам. Затем вы берете карты: 2.</p>
+      </div>,
+    );
+    cy.document().should((doc) => {
+      expect(asked(doc), "a Russian reader's fonts").to.deep.eq([
+        "Alegreya cyrillic",
+        "Alegreya latin",
+        "Alegreya vietnamese",
+        "Inter cyrillic",
+        "Inter latin",
+        "Inter vietnamese",
+      ]);
     });
   });
 });

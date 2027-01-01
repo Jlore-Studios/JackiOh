@@ -1,11 +1,12 @@
 //! `golden record` then `golden check` on the built `jackioh` (#1641, #2578): five recorded games replay
 //! clean, and a state hash doctored in the first is named by seed, step, hash and action, with exit 1;
 //! `--force` puts the cards named in both decks of every game recorded (#559); `golden check` with no file
-//! folds the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, vainglorious, played co-op, endings and Jlards fixtures alone; `--start` and `--format` record a dungeon
+//! folds the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, vainglorious, played co-op, endings, Jlards, Battlegrounds and Assault fixtures alone; `--start` and `--format` record a dungeon
 //! fight, dealt seats, last boards, Glitch boards or a format game that replays clean and names a doctored hash
 //! (#7332); `--endings` and `--duos-seed` regenerate the endings-channel and played co-op fixtures byte for
 //! byte (#8559), `--jlards-seed` the Jlards one (#10521); `--radiant` needs `--force`, and `check --seed` fails naming each seed the file lacks
-//! (#8781); and `golden bless`, retired, fails pointing to `golden record`.
+//! (#8781); `--bg-seed` and `--assault-date` regenerate the Battlegrounds and Assault fixtures byte for byte, which
+//! replay clean and name a doctored hash (#10819); and `golden bless`, retired, fails pointing to `golden record`.
 
 use std::fs;
 use std::path::Path;
@@ -21,10 +22,11 @@ pub mod hashes;
 pub mod support;
 
 use hashes::{
-    CLASSIC_HASH, CORE_HASH, DEALT_HASH, DUOS_PLAYED_HASH, DUOS_PLAYED_SEED, ENDINGS_HASH, ENDINGS_SEED,
-    GLITCH_BOARDS_HASH, HANDICAP_HASH, HANDICAP_SEED, JLARDS_HASH, JLARDS_SEED, LAST_BOARDS_HASH,
-    MEDITATIVE_HASH, RUN_START_HASH, RUN_START_SEED, START_FIXTURE_SEED, STINKYSCAPE_FIXTURE_SEED,
-    STINKYSCAPE_HASH, VAINGLORIOUS_FIXTURE_SEED, VAINGLORIOUS_HASH,
+    ASSAULT_DATE, ASSAULT_HASH, BG_HASH, BG_SEED, CLASSIC_HASH, CORE_HASH, DEALT_HASH, DUOS_PLAYED_HASH,
+    DUOS_PLAYED_SEED, ENDINGS_HASH, ENDINGS_SEED, GLITCH_BOARDS_HASH, HANDICAP_HASH, HANDICAP_SEED,
+    JLARDS_HASH, JLARDS_SEED, LAST_BOARDS_HASH, MEDITATIVE_HASH, RUN_START_HASH, RUN_START_SEED,
+    START_FIXTURE_SEED, STINKYSCAPE_FIXTURE_SEED, STINKYSCAPE_HASH, VAINGLORIOUS_FIXTURE_SEED,
+    VAINGLORIOUS_HASH,
 };
 use support::{DUOS, HANDICAP, jackioh, scratch, stderr, stdout};
 
@@ -307,7 +309,7 @@ fn golden_check_names_a_record_outside_the_golden_seed_range_and_exits_1() {
 }
 
 #[test]
-fn golden_check_with_no_file_folds_the_fifteen_pinned_fixtures_alone_and_exits_0() {
+fn golden_check_with_no_file_folds_the_seventeen_pinned_fixtures_alone_and_exits_0() {
     let output = jackioh(&["golden", "check"]);
     let out = stdout(&output);
     assert!(output.status.success(), "{out}{}", stderr(&output));
@@ -345,7 +347,24 @@ fn golden_check_with_no_file_folds_the_fifteen_pinned_fixtures_alone_and_exits_0
         out.contains(&format!("jlards fixture: folds to {JLARDS_HASH}")),
         "{out}"
     );
-    assert_eq!(out.matches(" fixture: folds to ").count(), 15, "{out}");
+    assert!(
+        out.contains(&format!("battlegrounds fixture: folds to {BG_HASH}")),
+        "{out}"
+    );
+    assert!(
+        out.contains(&format!("assault fixture: folds to {ASSAULT_HASH}")),
+        "{out}"
+    );
+    assert_eq!(out.matches(" fixture: folds to ").count(), 17, "{out}");
+    // Every pinned file and the hotseat game, which the engine holds: a fixture `check` drops fails here.
+    let pinned = fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures"))
+        .unwrap()
+        .filter(|entry| {
+            let name = entry.as_ref().unwrap().file_name();
+            name.to_str().is_some_and(|name| name.ends_with("-golden.json"))
+        })
+        .count();
+    assert_eq!(pinned + 1, 17, "{out}");
     assert!(!out.contains("games replayed"), "{out}");
 }
 
@@ -1113,6 +1132,151 @@ fn golden_record_jlards_seed_conflicts_with_the_other_shapes_flags() {
             stderr(&output)
         );
     }
+    assert!(!file.exists());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// A pinned Battlegrounds or Assault record (#10819): `check`'s label for it, its file, the flag and value that
+/// record it, and the hash it ends on.
+struct ModeFixture {
+    label: &'static str,
+    path: &'static str,
+    flag: [&'static str; 2],
+    hash: &'static str,
+}
+
+const BG: ModeFixture = ModeFixture {
+    label: "battlegrounds",
+    path: concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/bg-golden.json"),
+    flag: ["--bg-seed", BG_SEED],
+    hash: BG_HASH,
+};
+
+const ASSAULT: ModeFixture = ModeFixture {
+    label: "assault",
+    path: concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/assault-golden.json"),
+    flag: ["--assault-date", ASSAULT_DATE],
+    hash: ASSAULT_HASH,
+};
+
+fn regenerates_byte_for_byte(fixture: &ModeFixture) {
+    let dir = scratch("golden", &format!("{}-record", fixture.label));
+    let file = dir.join("record.json");
+    let [flag, value] = fixture.flag;
+    let output = jackioh(&["golden", "record", flag, value, "--out", file.to_str().unwrap()]);
+    let out = stdout(&output);
+    assert!(output.status.success(), "{out}{}", stderr(&output));
+    assert!(!out.contains("note:"), "{out}");
+    let recorded = fs::read_to_string(&file).unwrap();
+    assert_eq!(recorded.lines().count(), 1);
+    assert_eq!(
+        recorded,
+        fs::read_to_string(fixture.path).unwrap(),
+        "regenerate with: cargo jackioh golden record {flag} {value} --out {}",
+        fixture.path
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+fn replays_identically(fixture: &ModeFixture) {
+    let output = jackioh(&["golden", "check", "--file", fixture.path]);
+    let out = stdout(&output);
+    assert!(output.status.success(), "{out}{}", stderr(&output));
+    assert!(out.contains("1 of 1 games replayed identically"), "{out}");
+    assert!(
+        out.contains(&format!("{} fixture: folds to {}", fixture.label, fixture.hash)),
+        "{out}"
+    );
+}
+
+fn names_a_doctored_hash(fixture: &ModeFixture) {
+    let dir = scratch("golden", &format!("doctor-{}", fixture.label));
+    let file = dir.join("record.json");
+    let mut game: Value = serde_json::from_str(fs::read_to_string(fixture.path).unwrap().trim()).unwrap();
+    let seed = game["seed"].as_str().unwrap().to_string();
+    let hash = game["steps"][2]["s"].as_str().unwrap().to_string();
+    game["steps"][2]["s"] = Value::from("00000000");
+    let action = game["steps"][2]["a"].to_string();
+    fs::write(&file, serde_json::to_string(&game).unwrap() + "\n").unwrap();
+
+    let output = jackioh(&["golden", "check", "--file", file.to_str().unwrap()]);
+    let out = stdout(&output);
+    assert_eq!(output.status.code(), Some(1), "{out}{}", stderr(&output));
+    let named = format!("seed {seed} step 2: `s` expected 00000000, Rust has {hash}\n    action: {action}\n");
+    assert!(out.contains(&named), "{out}");
+    assert!(out.contains(&format!("{seed}-2-s.json")), "{out}");
+    assert!(out.contains("1 diverged"), "{out}");
+    assert!(!out.contains("TS side"), "{out}");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn golden_record_bg_seed_regenerates_the_bg_fixture_byte_for_byte() {
+    regenerates_byte_for_byte(&BG);
+}
+
+#[test]
+fn golden_record_assault_date_regenerates_the_assault_fixture_byte_for_byte() {
+    regenerates_byte_for_byte(&ASSAULT);
+}
+
+#[test]
+fn golden_check_file_replays_the_bg_fixture_identically() {
+    replays_identically(&BG);
+}
+
+#[test]
+fn golden_check_file_replays_the_assault_fixture_identically() {
+    replays_identically(&ASSAULT);
+}
+
+#[test]
+fn golden_check_names_the_seed_step_hash_and_action_of_a_doctored_hash_in_the_bg_record() {
+    names_a_doctored_hash(&BG);
+}
+
+#[test]
+fn golden_check_names_the_seed_step_hash_and_action_of_a_doctored_hash_in_the_assault_record() {
+    names_a_doctored_hash(&ASSAULT);
+}
+
+#[test]
+fn golden_record_bg_seed_and_assault_date_conflict_with_the_other_shapes_flags() {
+    let dir = scratch("golden", "mode-conflicts");
+    let file = dir.join("x.json");
+    let out = file.to_str().unwrap();
+    let others = [
+        vec!["--seeds", "1..1"],
+        vec!["--duos"],
+        vec!["--duos-seed", "2"],
+        vec!["--jlards-seed", "2"],
+        vec!["--force", "core-001"],
+        vec!["--core"],
+        vec!["--radiant"],
+        vec!["--start", "dealt"],
+        vec!["--format", "core"],
+        vec!["--endings"],
+    ];
+    let both = [vec!["--bg-seed", "1", "--assault-date", ASSAULT_DATE]];
+    let strays = [BG.flag, ASSAULT.flag]
+        .iter()
+        .flat_map(|flag| others.iter().map(|other| [flag.to_vec(), other.clone()].concat()))
+        .chain(both)
+        .collect::<Vec<_>>();
+    for stray in strays {
+        let mut args = vec!["golden", "record", "--out", out];
+        args.extend(stray.iter());
+        let output = jackioh(&args);
+        assert!(!output.status.success(), "{stray:?}: {}", stdout(&output));
+        assert!(
+            stderr(&output).contains("cannot be used with"),
+            "{stray:?}: {}",
+            stderr(&output)
+        );
+    }
+    let no_day = jackioh(&["golden", "record", "--assault-date", "2026-13-01", "--out", out]);
+    assert!(!no_day.status.success(), "{}", stdout(&no_day));
+    assert!(stderr(&no_day).contains("is not a day"), "{}", stderr(&no_day));
     assert!(!file.exists());
     let _ = fs::remove_dir_all(&dir);
 }

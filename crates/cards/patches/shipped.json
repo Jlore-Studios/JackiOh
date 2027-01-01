@@ -3444,5 +3444,11 @@
     "blob": "ea8f0777e7927162e7cf56ef86a1ed4e9156b179",
     "cardMetricsBlob": "a17d8fa4721735526b7c0a8a2179ddd3e84fe135",
     "recordsBlob": "e8e9ce064e57b4e16ef89050198bdd0b213d4da7"
+  },
+  {
+    "version": "v0.10.5e",
+    "commit": "47f5cd233c2dfd8b65f28c99179bde0503d8dcfb",
+    "blob": "ea8f0777e7927162e7cf56ef86a1ed4e9156b179",
+    "cardMetricsBlob": "a17d8fa4721735526b7c0a8a2179ddd3e84fe135"
   }
 ]
