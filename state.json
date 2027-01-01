@@ -21993,6 +21993,13 @@
     "10745": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T07:23:23Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No line of the rule holds: the measurement shows narrowing saves about 2% at most, so no file changes (no engine rules, AI, cross-crate design or migration) and the builder only closes the issue with the numbers"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
