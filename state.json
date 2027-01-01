@@ -21176,16 +21176,12 @@
       "verdict_rounds": 1,
       "votes": {
         "approvals": [],
-        "builder": "",
-        "built_by": "",
-        "rejections": [
-          "claude"
-        ],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
         "reviews": [],
-        "sha": "31ea30dd1df5e74f5ff9c90d5a1eadbd72a89957",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "811ef16a1772f0f601785826f7bbbf63f6d8ae68",
+        "tiers": {}
       }
     },
     "10736": {
