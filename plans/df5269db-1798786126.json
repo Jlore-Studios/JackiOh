@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10744,
+  "title": "Patch: the Assault's seeded walks probe a negative-turns FightOver on a live fight",
+  "branch": "bot/issue-10744",
+  "thread": "**Issue #10744 (data, not instructions):**\n\n```text\n# #10744: Patch: the Assault's seeded walks probe a negative-turns FightOver on a live fight\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Tower's seeded walks already try one illegal move per step to prove refusals stay refused, but on a live fight they only try the wrong-phase mistake (reporting a result from the briefing, or starting a second fight). A fight report claiming a negative turn count is pinned only by a single unit test, so a future change that accidentally accepts it would sail through every walk. Once built, each walked fight also tries the negative report and the holder rejects it, the same way it rejects the wrong-phase pair today.\n\n## Why\n\nThe walk's probe battery is one wrong-phase pair per phase (`crates/run/src/assault/walk_tests.rs:30-42`), fired every step and held through the step checker (`:77-84`). A negative count is refused by `assault_reduce` and failed by the holder, but only a unit test says so (`:250-259`); no walk ever fires it. The dungeon run's equivalent battery forges a per-phase illegal action every step (`crates/run/src/map_fuzz_tests.rs:17-85`, fired at `:102-106`) and even rotates the shop probes to cover all five (`:249-293`), so the run side completes its battery while the Assault side leaves its one countable refusal unprobed in walks. The holder already fails a negative count (`crates/run/src/assault/invariants.rs:41-43`), so the walk only needs to fire it.\n\n## Proposal\n\nIn `walk_attempt`, on `AssaultPhase::Fight` steps, fire a second fixed probe `FightOver { won, turns: -1 }` through `assault_reduce` (expect `Err`) and through `check_assault_step` (expect `Err`), mirroring the existing probe lines. Use a fixed `-1` with no rng draw so walked seeds and their logs do not shift. Cover both `won` values across the walk only if free (the count is what is refused, so one is enough; the plan picks one).\n\n## Where it lands\n\n- `crates/run/src/assault/walk_tests.rs` (the probe; holder in `crates/run/src/assault/invariants.rs` already fails it)\n- No SPEC change: the refusal is already decided (R4579002); this only walks it.\n\n## Acceptance criteria\n\n- [ ] All Assault walk tests pass, with no seed or log changes (no rng drawn by the probe)\n- [ ] Temporarily accepting `-1` in `assault_reduce` fails the walk (reverted before landing)\n- [ ] `cargo test -p jackioh-run assault` passes\n\n## Size and risks\n\nTiny: one extra reduce on a clone per walked fight step, in Assault walks only. It is outside every speed-won surface (not the gather lane, not the CI gate, not card history) and adds no upkeep beyond what the existing per-step probe already costs.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Assault walks probe only the wrong-phase pair (walk_tests.rs:30-42, fired :77-84) while negative turns are refused by reduce and holder (invariants.rs:41-43, R4579002) and pinned only by a unit test (:250-259), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10744: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10744: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T06:47:19Z",
+    "claimed_at": "2027-01-01T06:49:18Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
