@@ -42,16 +42,16 @@ import { pollWhileVisible } from "../game/net.ts";
 import { outcomeFor } from "../game/Result.tsx";
 import { useVisibleNow } from "../game/visibleNow.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
-import { formatDateTime, formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { formatDateTime, formatNumber, t } from "../i18n/i18n.ts";
 import { DAILY_BOARD_KINDS, isAboutDailyGame } from "../inbox/feed.ts";
-import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
+import { Loading, ShellPanel } from "../main.tsx";
 import { ApiRequestError } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { getDailyGame, sendDailyAction, type DailyExpiredGame, type DailyGame } from "../net/daily.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
-import { registerTitleOverride } from "../net/head.ts";
 import { navigate, paths } from "../net/navigate.ts";
+import { useYourMoveTitle } from "../net/yourMoveTitle.ts";
 import OpenedReplay from "../replay/OpenedReplay.tsx";
 import { openOnlineMatchReplay } from "../replay/sources.ts";
 import { BackLink } from "../routes/nav.tsx";
@@ -115,7 +115,6 @@ function ExpiredGame({ game }: { game: DailyExpiredGame }): ReactElement {
 }
 
 export default function DailyBoard({ matchId }: { matchId: string }): ReactElement {
-  const locale = useLocale();
   const now = useVisibleNow(DAILY_TICK_MS);
   const [game, setGame] = useState<DailyGame | null>(null);
   const [expired, setExpired] = useState<DailyExpiredGame | null>(null);
@@ -213,16 +212,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
   // game left open in a background tab can be found. The bell's hidden-tab count leaves this title alone for that
   // reason (R4039001).
   const yourMove = game !== null && !game.over && game.hasMove;
-  useEffect(() => {
-    const title = (): string => `${t("Your move")} · ${SITE_NAME}`;
-    if (!yourMove) {
-      document.title = documentTitleFor(paths.dailyGame(matchId));
-      return undefined;
-    }
-    document.title = title();
-    // The shell rewrites the title on a language switch after this effect ran; it reads this one then.
-    return registerTitleOverride(title);
-  }, [yourMove, matchId, locale]);
+  useYourMoveTitle(yourMove, paths.dailyGame(matchId), t("Your move"));
 
   // The waiting count changed: the opponent may have moved, or the game ended on the player's move, which lowers
   // the count (R6544000). A rise on the player's move cannot be this game, so only a drop reads again, and never
