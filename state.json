@@ -20290,10 +20290,10 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "at": "2027-01-01T06:36:48Z",
-        "built_by": "muse-4",
-        "by": "`muse` (medium), `claude` (strong)",
-        "sha": "811436867825b229ed69eb9a3f394fbe3089c423"
+        "at": "2027-01-01T08:04:58Z",
+        "built_by": "claude-7",
+        "by": "`claude` (strong)",
+        "sha": "771e6dfb8cf1eff059f630a337a1a160670045fc"
       },
       "cross_rounds": 0,
       "died": 0,
