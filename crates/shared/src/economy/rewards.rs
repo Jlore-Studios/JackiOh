@@ -14,14 +14,15 @@
 //! - Every number is a [`crate::config`] constant (CLAUDE.md rule 9).
 
 use jackioh_engine::wire::{SHIPPED_SETS, SetName, newest_shipped_set};
-use jackioh_engine::{ActionBody, PlayerId};
+use jackioh_engine::{ActionBody, GameOverReason, PlayerId};
 use serde::{Deserialize, Serialize};
 
 use crate::config::{
     JLORE_CONQUEST_LOSS, JLORE_CONQUEST_WIN, JLORE_COOP_LOSS, JLORE_COOP_WIN, JLORE_GAMES_DAILY_CAP,
     JLORE_LADDER_LOSS, JLORE_LADDER_WIN, JLORE_PRACTICE_LOSS, JLORE_PRACTICE_WIN, JLORE_UNRANKED_LOSS,
     JLORE_UNRANKED_WIN, MS_PER_DAY, SET_TRACK_FIRST_LEVEL, SET_TRACK_LEVELS, SET_TRACK_UNLOCK_LEVEL,
-    XP_COOP_SCALE, XP_GAME_CAP, XP_PER_ACTION, XP_PER_BATTLEGROUNDS_ROUND, XP_PRACTICE_SCALE, XP_WIN_BONUS,
+    VISITOR_GAME_PAYS_FROM_TURN, XP_COOP_SCALE, XP_GAME_CAP, XP_PER_ACTION, XP_PER_BATTLEGROUNDS_ROUND,
+    XP_PRACTICE_SCALE, XP_WIN_BONUS,
 };
 use crate::economy::fleet::{FleetPlay, FleetTrack, counts_fleet, pay_fleet};
 use crate::economy::ledger::{Cause, InventoryItem, LedgerGrant, QuestBook, QuestChange, SetTrack};
@@ -284,6 +285,23 @@ pub fn game_jlore(mode: GameMode, won: Option<bool>) -> i32 {
         (GameMode::Conquest, false) => JLORE_CONQUEST_LOSS,
         (GameMode::Coop, true) => JLORE_COOP_WIN,
         (GameMode::Coop, false) => JLORE_COOP_LOSS,
+    }
+}
+
+/// The mode a person's game against a visitor pays at ([[R10640000]]): an unranked game as practice, or `None`,
+/// nothing at all, when a concede or a disconnect, of either side, ended it before
+/// `VISITOR_GAME_PAYS_FROM_TURN`. Any other mode pays as it does against anyone.
+pub fn visitor_game_mode(mode: GameMode, reason: GameOverReason, turns: i64) -> Option<GameMode> {
+    match mode {
+        GameMode::Unranked => {
+            let left = matches!(reason, GameOverReason::Concede | GameOverReason::Disconnect);
+            (!left || turns >= VISITOR_GAME_PAYS_FROM_TURN).then_some(GameMode::Practice)
+        }
+        GameMode::Ladder
+        | GameMode::Practice
+        | GameMode::Conquest
+        | GameMode::Coop
+        | GameMode::Battlegrounds => Some(mode),
     }
 }
 
@@ -757,6 +775,53 @@ mod tests {
                 game_xp(GameMode::Coop, actions, won),
                 (ladder as f64 * XP_COOP_SCALE).floor() as i64
             );
+        }
+    }
+
+    #[test]
+    fn r10640000_only_an_unranked_game_changes_for_a_visitor() {
+        let from = VISITOR_GAME_PAYS_FROM_TURN;
+        for reason in [GameOverReason::Concede, GameOverReason::Disconnect] {
+            for (turns, pays) in [
+                (0, None),
+                (from - 1, None),
+                (from, Some(GameMode::Practice)),
+                (from + 1, Some(GameMode::Practice)),
+            ] {
+                assert_eq!(
+                    visitor_game_mode(GameMode::Unranked, reason, turns),
+                    pays,
+                    "{reason} at {turns}"
+                );
+            }
+        }
+        for reason in [
+            GameOverReason::HeroDeath,
+            GameOverReason::DrawAccepted,
+            GameOverReason::MatchCeiling,
+        ] {
+            for turns in [0, from - 1, from] {
+                assert_eq!(
+                    visitor_game_mode(GameMode::Unranked, reason, turns),
+                    Some(GameMode::Practice),
+                    "{reason} at {turns}"
+                );
+            }
+        }
+        for mode in [
+            GameMode::Ladder,
+            GameMode::Practice,
+            GameMode::Conquest,
+            GameMode::Coop,
+            GameMode::Battlegrounds,
+        ] {
+            for turns in [0, from] {
+                assert_eq!(
+                    visitor_game_mode(mode, GameOverReason::Concede, turns),
+                    Some(mode),
+                    "{mode:?}"
+                );
+            }
         }
     }
 

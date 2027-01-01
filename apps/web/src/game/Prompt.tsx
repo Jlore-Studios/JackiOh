@@ -119,6 +119,7 @@ import {
   zonePlace,
 } from "./placeWords.ts";
 import { abilityLabel, usesWords } from "./ActivateControl.tsx";
+import { opponentChoosingWords } from "./opponentWords.ts";
 import { ChoiceCard, choiceSeed, type ChoiceArt } from "./ChoiceCard.tsx";
 import { useChoiceHoverEmitter, type ChoiceHover } from "./choiceHover.ts";
 import LanePick, { neighbourZone, type LaneChoice } from "./LanePick.tsx";
@@ -2169,7 +2170,7 @@ function Waiting(props: { pendingFor: PlayerId; prompt?: string }) {
       >
         <p className="prompt-title">{title}</p>
         <p className="prompt-sub" role="status">
-          {props.prompt === undefined ? t("Your opponent is choosing…") : t("A replay doesn't show this choice.")}
+          {props.prompt === undefined ? opponentChoosingWords() : t("A replay doesn't show this choice.")}
         </p>
       </div>
     </div>
@@ -2190,7 +2191,7 @@ function OpponentMulliganStatus(props: { mulligan: MulliganView }) {
       data-ready={ready ? "true" : "false"}
       role="status"
     >
-      {ready ? <span data-testid={testid.mulliganOpponentReady}>{t("Your opponent is ready")}</span> : t("Your opponent is choosing…")}
+      {ready ? <span data-testid={testid.mulliganOpponentReady}>{t("Your opponent is ready")}</span> : opponentChoosingWords()}
     </p>
   );
 }
@@ -2251,7 +2252,7 @@ function MulliganWaiting(props: { view: PlayerView; mulligan: MulliganView }) {
         aria-labelledby={titleId}
       >
         <p className="prompt-title" id={titleId}>
-          {t("Waiting for your opponent…")}
+          {opponentChoosingWords()}
         </p>
         <p className="prompt-sub" role="status">
           {back === 0
