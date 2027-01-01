@@ -460,15 +460,36 @@ describe("R9596000 every language's sentences meet the checks", () => {
       ) ||
       /(?:l'|un'|dell'|all'|dall'|nell'|sull')\{(?:type|tag|tribe)\}/iu.test(text) ||
       /(?:^|\s)(?:tuo|tua|prossimo|prossima) \{what\}/iu.test(text) ||
+      // A filled-in name's gender is unknown too: no article, elision or joined
+      // preposition stands against `{name}` or `{card}` (#10735: three lines wrote
+      // the masculine "un" against a name of unknown gender).
+      /(?:^|[\s(])(?:il|lo|la|i|gli|le|un|uno|una|del|dello|della|dei|degli|delle|al|allo|alla|ai|agli|alle|dal|dallo|dalla|dai|dagli|dalle|nel|nello|nella|nei|negli|nelle|sul|sullo|sulla|sui|sugli|sulle|tuo|tua|tuoi|tue|prossimo|prossima|prossimi|prossime) \{(?:name|card)\}/iu.test(
+        text,
+      ) ||
+      /(?:l'|un'|dell'|all'|dall'|nell'|sull')\{(?:name|card)\}/iu.test(text) ||
       // `radiantName` is one fixed form, and the Radiant face is linked by it.
       /Radiante \{(?:name|card)\}/u.test(text) ||
-      // English "they" for one player: the opponent is one person, so no "loro".
-      (/^(?:they|their|they're)\b/iu.test(key) && /(?:^|[\s('"])loro(?:$|[\s.,;:!?')])/iu.test(text) && !/^They make/u.test(key));
+      // English "they" for one player: the opponent is one person, so no "loro", whether
+      // the key starts with they/their/they're/them, names their deck, hand, warband or
+      // permanents mid-key, or is a disconnect line (#10735).
+      ((/^(?:they|their|they're|them)\b/iu.test(key) ||
+        /\btheir (?:deck|hand|warband|permanents)\b/iu.test(key) ||
+        /\bone of their\b/iu.test(key) ||
+        /^disconnected: /iu.test(key)) &&
+        /(?:^|[\s('"])loro(?:$|[\s.,;:!?')])/iu.test(text) &&
+        !/^They make/u.test(key));
     expect(bad("Next {type} costs {amount} less", "Il prossimo {type} costa {amount} in meno")).toBe(true);
     expect(bad("Next {type} costs {amount} less", "Il prossimo ({type}) costa {amount} in meno")).toBe(false);
     expect(bad("Your {what} cost ({n})", "Il tuo {what} costa ({n})")).toBe(true);
     expect(bad("Their hand", "La loro mano")).toBe(true);
     expect(bad("Their hand", "Mano avversaria")).toBe(false);
+    expect(bad("Death: Get a {name}.", "Rantolo: ottieni un {name}.")).toBe(true);
+    expect(bad("Death: Get a {name}.", "Rantolo: ottieni {name}.")).toBe(false);
+    expect(bad("Them", "Loro")).toBe(true);
+    expect(bad("Them", "Avversario")).toBe(false);
+    expect(bad("Disconnected: the AI is playing for them", "Disconnesso: l'IA sta giocando per loro")).toBe(true);
+    expect(bad("You fight a copy of their warband next", "Affronti dopo una copia della loro banda")).toBe(true);
+    expect(bad("Steal one of their permanents", "Ruba uno dei loro permanenti")).toBe(true);
     const interfaceWords = JSON.parse(readFileSync(join(HERE, "it.json"), "utf8")) as Dictionary;
     const { sentences } = JSON.parse(
       readFileSync(join(HERE, "..", "..", "..", "..", "crates", "cards", "languages", "it.json"), "utf8"),
