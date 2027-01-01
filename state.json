@@ -23954,11 +23954,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2027-01-01T17:08:23Z",
+        "at": "2027-01-01T17:52:38Z",
         "difficulty": "medium",
         "provider": "claude-6",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #10774, a medium change"
+        "why": "No hard line holds: a client-only loading fix in apps/web (about 9 files), with no engine rules, AI, cross-crate design or migration"
       },
       "failures": 0,
       "forced": false,
