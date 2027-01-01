@@ -70544,41 +70544,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-24T16:14:38Z",
-        "every": 5,
-        "findings": 0,
-        "head": "bc519cb81b585a0efd0200641fa7016c10f378e3",
-        "issue": 9100,
-        "merged_at": "2026-12-24T16:06:11Z",
-        "n": 1495,
-        "pr": 9106,
-        "queued_at": "2026-12-24T16:06:11Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51621305687",
-        "sha": "f616ccfba73983785651e0a9b41cdd42985ffb9b",
-        "started_at": "2026-12-24T16:06:53Z",
-        "status": "done",
-        "title": "Patch: the browser's Back shows a Hall of Fame puzzle you just solved as solved",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-8",
           "tier": "strong"
         },
@@ -74063,7 +74028,9 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2027-01-01T15:32:14Z",
         "every": 5,
+        "findings": 0,
         "head": "76d7e54b582cf40f3bcc8efc82d771752e051526",
         "issue": 10759,
         "merged_at": "2027-01-01T15:27:29Z",
@@ -74076,12 +74043,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:93a6e2e4-1798817240",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53158771942",
         "sha": "a432bbd830a99d309a804ab27dbbd9d464edb624",
         "started_at": "2027-01-01T15:27:51Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the 1v1 and Duos watch hellos judge in one store statement, as the Battlegrounds one does",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1995
