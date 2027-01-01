@@ -25150,18 +25150,19 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-8",
       "question": "",
       "queued_at": "2027-01-01T22:49:49Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "53212068285",
+      "run_id": "pending:85e27ea3-1798845912",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 2025,
-      "started_at": "2027-01-01T22:51:04Z",
+      "started_at": "2027-01-01T23:25:47Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -50211,9 +50212,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T23:17:39Z",
+    "at": "2027-01-01T23:25:47Z",
     "url": "",
-    "what": "suggestions (battlegrounds) on muse-4"
+    "what": "spot-check #10830 on claude-8"
   },
   "last_sweep": {
     "at": "2027-01-01T23:14:51Z",
@@ -76628,7 +76629,15 @@
         "n": 2025,
         "pr": 10830,
         "queued_at": "2027-01-01T23:23:03Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:85e27ea3-1798845912",
         "sha": "346d580a21ee1ff2751a7c8bd77e58a4e6e41098",
+        "started_at": "2027-01-01T23:25:47Z",
         "status": "queued",
         "title": "Patch: one phone off-face marks stack behind the duel and Battlegrounds badges",
         "tries": 0
