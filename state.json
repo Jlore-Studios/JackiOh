@@ -20779,6 +20779,8 @@
       "taken_asks": []
     },
     "10719": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T02:19:36Z",
@@ -20792,8 +20794,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; sed -n 1810,1910p crates/server/src/api/queue.rs; sed -n 480,560p crates/server/src/alerts.rs; sed -n 900,945p crates/server/src/alerts.rs\"}\n- Bash: {\"command\": \"cat crates/server/tests/loops/failing.rs; sed -n 85,140p crates/server/src/loops.rs; grep -n \\\"queue_failed\\\\|battlegrounds.sweeper\\\\|sweep\\\" crates/server/README.md; cat spec/09-archite\u2026\n- Bash: {\"command\": \"cd crates/server; grep -n \\\"fn \\\\|^#\\\\[tokio\\\" tests/loops/failing.rs | head -60; grep -n -B3 -A60 \\\"fn .*reaper.*alert\\\\|async fn the_reaper\\\\|fn the_match_reaper\\\" tests/loops/failing.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10710; grep -n \\\"pub async fn sweep\\\\b\\\" -A30 crates/server/src/battlegrounds/queue.rs; sed -n 475,495p crates/server/src/battlegrounds/ranked_store.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10710\\npython3 - <<'E'\\np='crates/server/tests/loops/failing.rs'\\ns=open(p).read()\\na=''' expected_alerts(alerting, passes)\\n .into_iter()\\n .map(|ra\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10710\\ncargo test -p jackioh-server --test server failing:: 2>&1 | tail -4; cargo test -p jackioh-server --test server battlegrounds_ranked:: 2>&1 | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10710\\nprintf '\\\\n## State\\\\nDone: change built per plan; tests, fmt, server clippy, spec check, comments check green. Nothing left.\\\\n\\\\n## Log\\\\n- \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a failing Battlegrounds ranked-queue sweep raises an alert\"} --> A ranked Battlegrounds queue sweep that keeps failing now raises `battlegrounds.queue.failing` through the existing alerts pipeline, and logs `battlegrounds.queue.recovered` on the next su\u2026"
       },
       "issue": 10710,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T02:57:51Z",
         "from_run": "53074983723",
         "gates": [
           {
@@ -20912,7 +20917,14 @@
         "source": "build",
         "until": "2027-01-01T03:24:57Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2027-01-01T02:54:57Z",
+      "run_id": "pending:d1485d32-1798772245",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T02:57:51Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44926,9 +44938,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T02:57:11Z",
+    "at": "2027-01-01T02:57:51Z",
     "url": "",
-    "what": "review #10530 on claude-3"
+    "what": "review #10719 on claude-7"
   },
   "last_sweep": {
     "at": "2027-01-01T02:48:03Z",
