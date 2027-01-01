@@ -14,7 +14,7 @@ use super::targets::{ALIKE, TARGETS, TIES_FROM, missed};
 use super::tricks::{Tricks, join as join_tricks};
 use super::weigh::{Added, Weighed, Weight};
 use super::{Finish, Game, SimArgs, offer_name};
-use crate::fuzz::COVERAGE_SHOWN;
+use crate::fuzz::coverage_ids;
 
 /// The rows each table prints at most.
 const ROWS_MAX: usize = 130;
@@ -664,22 +664,6 @@ fn coverage(content: &BgContent, games: &[&Game]) -> Option<Coverage> {
     })
 }
 
-/// The ids a line names, at most `COVERAGE_SHOWN` of them before counting the rest, as the fuzz's
-/// `Coverage::shown` does (its file is left alone so the fuzz jobs do not move).
-fn shown(ids: &[String]) -> String {
-    if ids.is_empty() {
-        "none".to_string()
-    } else if ids.len() > COVERAGE_SHOWN {
-        format!(
-            "{}, … (+{} more)",
-            ids[..COVERAGE_SHOWN].join(", "),
-            ids.len() - COVERAGE_SHOWN
-        )
-    } else {
-        ids.join(", ")
-    }
-}
-
 /// The report's `coverage:` lines, after `Never picked`. A test reads them here; `print` prints
 /// them.
 pub fn coverage_lines(coverage: &Option<Coverage>) -> Vec<String> {
@@ -698,14 +682,14 @@ pub fn coverage_lines(coverage: &Option<Coverage>) -> Vec<String> {
             "  coverage: {} of {} {name} never offered: {}",
             kind.never_offered.len(),
             kind.pool,
-            shown(&kind.never_offered)
+            coverage_ids(&kind.never_offered)
         ));
         if let Some(never_bought) = &kind.never_bought {
             lines.push(format!(
                 "  coverage: {} of {} offered {name} never bought: {}",
                 never_bought.len(),
                 kind.offered,
-                shown(never_bought)
+                coverage_ids(never_bought)
             ));
         }
     }

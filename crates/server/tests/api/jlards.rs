@@ -11,6 +11,7 @@ use jackioh_engine::{ActionBody, ActionType, PlayerId};
 use jackioh_server::actor::engine::{Pinned, legal_actions, summarize_with_swing_turns};
 use jackioh_server::actor::registry::stored_fold_args;
 use jackioh_server::api::queue::try_pair;
+use jackioh_server::api::rematch::rematch_offer_count;
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::JLARDS_ACTIONS_PER_SECOND;
 use jackioh_server::db::store::{MatchRow, NewBot, QueueMode};
@@ -372,6 +373,31 @@ async fn r10375000_r10375001_two_people_play_a_ranked_game_read_its_ladder_and_r
         let first = row_of(&app, &match_id).await.players;
         (first.1, first.0)
     });
+}
+
+/// The switch closed between a game and its rematch: the first offer is refused as the status is, and waits for nobody.
+#[tokio::test(start_paused = true)]
+async fn r10375003_a_rematch_of_a_closed_mode_is_refused_from_its_first_offer() {
+    let open = app("on").await;
+    let (a, b) = two(&open).await;
+    let match_id = queued(&open, &a, &b).await;
+    let actor = open.matches.get(&match_id).expect("the match's actor");
+    let reply = actor.submit(P1, "concede".to_string(), ActionBody::Concede).await;
+    assert_eq!(serde_json::to_value(&reply).expect("a reply")["type"], "ack");
+    wait_for_result(&open, &match_id).await;
+
+    let closed = closed_over(&open, &[&a, &b]).await;
+    let path = format!("/api/matches/{match_id}/rematch");
+    for who in [&a, &b] {
+        let (status, body) = post(&closed, who, &path, json!({ "stakes": 1 })).await;
+        assert_eq!(
+            (status, &body["error"]["message"]),
+            (409, &json!("Jlore Jlards is closed right now.")),
+            "{body}"
+        );
+    }
+    assert_eq!(call(&closed, "GET", &path, Some(&b.token), Value::Null).await.0, 409);
+    assert_eq!(rematch_offer_count(&closed), 0, "nothing was recorded");
 }
 
 /// A game that outlives its process is folded again from the row and the log: the same shop, hands and turn.
