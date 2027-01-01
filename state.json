@@ -47828,15 +47828,12 @@
     "what": "review #10774 on claude-7"
   },
   "last_sweep": {
-    "at": "2027-01-01T16:12:02Z",
+    "at": "2027-01-01T16:25:53Z",
     "notes": [
-      "delivered review #10784 on muse-4 (run 53162513541): approved",
-      "delivered build #10782 on claude-8 (run 53155544022): built",
-      "started review #10791 on claude-8 (run 53164556685)",
-      "started review #10784 on claude-4 (run 53164672054)",
-      "started suggest on muse-4 (run 53164792632)",
-      "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days"
+      "delivered review #10778 on claude-7 (run 53165754614): reviewed",
+      "delivered review #10784 on claude-4 (run 53164672054): reviewed",
+      "started review #10774 on claude-7 (run 53166588637)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -48556,7 +48553,7 @@
     "53165983541": "2027-01-01T16:28:16Z",
     "53166588637": "2027-01-01T16:33:10Z"
   },
-  "loop_tick": "2027-01-01T16:12:02Z",
+  "loop_tick": "2027-01-01T16:25:53Z",
   "machine_disk": {
     "issue": null,
     "reading": {
