@@ -46339,14 +46339,12 @@
     "what": "review #10747 on claude-6"
   },
   "last_sweep": {
-    "at": "2027-01-01T06:48:03Z",
+    "at": "2027-01-01T06:57:09Z",
     "notes": [
-      "#10743 needs a plan",
-      "#10744 needs a plan",
-      "#10745 needs a plan",
-      "#10745: typed it Task",
-      "#10744: typed it Task",
-      "#10743: typed it Task"
+      "delivered review #10736 on claude-7 (run 53101953091): approved",
+      "delivered build #10740 on claude-6 (run 53099328653): built",
+      "started review #10747 on claude-6 (run 53104142685)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -47067,7 +47065,7 @@
     "53103636503": "2027-01-01T06:56:44Z",
     "53104142685": "2027-01-01T07:01:37Z"
   },
-  "loop_tick": "2027-01-01T06:48:03Z",
+  "loop_tick": "2027-01-01T06:57:09Z",
   "machine_disk": {
     "issue": null,
     "reading": {
