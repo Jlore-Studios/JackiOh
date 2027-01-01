@@ -255,3 +255,22 @@ impl Drop for TestSaves {
         let _ = std::fs::remove_dir_all(&self.0);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::TestSaves;
+
+    /// A cut on the file's own order left out game 1 whenever it finished late (#10792's red run).
+    #[test]
+    fn test_saves_cut_keeps_the_lowest_numbered_games_whatever_order_they_finished_in() {
+        let saves = TestSaves::new("cut-order");
+        let line = |number: i32| format!("{{\"number\":{number}}}\n");
+        let written = ["{\"header\":1}\n".to_owned(), line(10), line(3), line(1), line(2)].concat();
+        for (torn, tail) in [(false, ""), (true, "{\"numb")] {
+            std::fs::write(saves.path("run.save"), &written).expect("the save writes");
+            saves.cut("run.save", 2, torn);
+            let cut = std::fs::read_to_string(saves.path("run.save")).expect("the save reads");
+            assert_eq!(cut, format!("{{\"header\":1}}\n{}{}{tail}", line(1), line(2)));
+        }
+    }
+}
