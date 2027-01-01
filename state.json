@@ -72574,13 +72574,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T06:41:51Z",
-        "number": 7179,
-        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
         "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
@@ -73972,16 +73965,18 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2027-01-01T09:37:21Z",
+        "number": 10753,
+        "reason": "The standing Jlards floor already exists on main: crates/ai/tests/ai/jlards_gate.rs:96 holds Hard-vs-money at a 40-game floor with per-PR few-game tests beside it under R10374003, so the no-floor, no-standing-run claim is wrong",
+        "title": "Patch: a standing Jlards strength gate holds Hard to its measured share against money",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
       {
-        "at": "2026-12-14T06:41:51Z",
-        "number": 7179,
-        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
         "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
@@ -75174,6 +75169,13 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2027-01-01T09:37:21Z",
+        "number": 10753,
+        "reason": "The standing Jlards floor already exists on main: crates/ai/tests/ai/jlards_gate.rs:96 holds Hard-vs-money at a 40-game floor with per-PR few-game tests beside it under R10374003, so the no-floor, no-standing-run claim is wrong",
+        "title": "Patch: a standing Jlards strength gate holds Hard to its measured share against money",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2027-01-01T09:15:53Z",
