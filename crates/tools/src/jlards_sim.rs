@@ -24,14 +24,27 @@
 //! ```
 
 use std::collections::BTreeMap;
+use std::sync::Mutex;
 use std::time::Instant;
 
 use anyhow::bail;
-use jackioh_ai::{JlardsDecisionRow, JlardsPolicy, JlardsRecord, play_jlards, play_jlards_on};
-use jackioh_engine::jlards::{JlardsSetup, Pile, PileKind};
-use jackioh_engine::{CreateGameOptions, PLAYER_IDS, PerPlayer, PlayerId, Winner, create_game, find_def};
+use jackioh_ai::{
+    AI_GATE_BUDGET, DecisionReason, JlardsDecisionRow, JlardsPolicy, JlardsRecord, JlardsTurnRow,
+    play_jlards, play_jlards_on,
+};
+use jackioh_engine::jlards::{BoughtCard, JlardsSetup, Pile, PileKind};
+use jackioh_engine::{
+    Action, ActionBody, CreateGameOptions, GameResult, PLAYER_IDS, PerPlayer, PlayerId, Winner, create_game,
+    find_def,
+};
 use rayon::prelude::*;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+
+use crate::arena::{SCREEN_EXTEND_DEALS, SCREEN_MAX_GAMES, screen_done};
+use crate::fork_screen::{
+    FORK_SAVE_VERSION, SaveHeader, append_save_line, check_header, create_save, heal_save, parse_save_lines,
+    plan_missing, split_save,
+};
 
 /// The seed a run takes when `--seed` names none.
 const DEFAULT_SEED: &str = "jlards";
@@ -76,6 +89,14 @@ pub struct Args {
     /// Print the report as JSON.
     #[arg(long)]
     json: bool,
+    /// R4607000: the screen's save file: each finished game appends at once, a rerun with the same
+    /// flags plays only the games still missing. Save files live in the worktree and are deleted by hand.
+    #[arg(long, value_name = "PATH")]
+    save: Option<std::path::PathBuf>,
+    /// R4319000: batch on in 100-game batches to `SCREEN_MIN_DECIDED` decided games or
+    /// `SCREEN_MAX_GAMES` games, reading the edge only at the end (the compare reads it).
+    #[arg(long)]
+    extend: bool,
 }
 
 fn policy(text: &str) -> Result<Box<JlardsPolicy>, String> {
@@ -162,7 +183,7 @@ struct DeckRow {
 
 /// One game for `jlards-compare` to pair on (training/improve.md, the Jlards screen): the
 /// game index, its seed, policy `a`'s seat, who won, how, and the actions played.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct GameRow {
     game: usize,
@@ -237,7 +258,7 @@ fn kind_name(kind: PileKind) -> &'static str {
 }
 
 /// One game to play: its position in the report, the shop it deals, and the command replaying it.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct PlannedGame {
     position: usize,
     index: usize,
@@ -669,9 +690,234 @@ fn print_report(report: &Report) {
     }
 }
 
+/// R4607000: the `set` the Jlards save header carries: the join, first game and card filter the
+/// run planned, so a rerun with different ones is refused before any game plays.
+fn jlards_set(args: &Args) -> String {
+    format!(
+        "jlards|join={}|from={}|cards={}",
+        args.join,
+        args.from,
+        args.cards.join(",")
+    )
+}
+
+/// R4607000: the save file's header. The policies' `Debug` rendering is the same-build identity
+/// check (raw CLI-text plumbing was rejected as invasive); `--threads` and `--json` stay out:
+/// threads change only timing, and `--json` composes with `--save`.
+fn jlards_header(args: &Args) -> SaveHeader {
+    use jackioh_ai::AI_SKILL_MAX;
+    SaveHeader {
+        v: FORK_SAVE_VERSION,
+        screen: "jlards".to_string(),
+        set: jlards_set(args),
+        seed: args.seed.clone(),
+        games: args.games as i32,
+        extend: args.extend,
+        paired: false,
+        a_skill: AI_SKILL_MAX,
+        b_skill: AI_SKILL_MAX,
+        format: None,
+        budget: AI_GATE_BUDGET,
+        fork_rollouts: 0,
+        fork_max_per_game: 0,
+        catalog: jackioh_cards::catalog_version().to_string(),
+        a_label: format!("{:?}", args.a),
+        b_label: format!("{:?}", args.b),
+        a_info: None,
+        b_info: None,
+    }
+}
+
+/// R4607000: one `JlardsTurnRow` as the save file holds it (`JlardsTurnRow` itself is not `Serialize`).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+struct JlardsTurnSave {
+    turn: i32,
+    player: PlayerId,
+    mana: i32,
+    buys: i32,
+    valor: i32,
+    health: i32,
+    board: i32,
+    deck: usize,
+}
+
+impl JlardsTurnSave {
+    fn of(row: &JlardsTurnRow) -> Self {
+        Self {
+            turn: row.turn,
+            player: row.player,
+            mana: row.mana,
+            buys: row.buys,
+            valor: row.valor,
+            health: row.health,
+            board: row.board,
+            deck: row.deck,
+        }
+    }
+
+    fn row(&self) -> JlardsTurnRow {
+        JlardsTurnRow {
+            turn: self.turn,
+            player: self.player,
+            mana: self.mana,
+            buys: self.buys,
+            valor: self.valor,
+            health: self.health,
+            board: self.board,
+            deck: self.deck,
+        }
+    }
+}
+
+/// R4607000: one decision as the save file holds it (`JlardsDecisionRow` itself is `Serialize`
+/// only, so the save mirrors it field for field).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+struct JlardsDecisionSave {
+    turn: i32,
+    seat: PlayerId,
+    action: Option<ActionBody>,
+    reason: Option<DecisionReason>,
+    nodes: usize,
+    determinizations: usize,
+    fallback: bool,
+    sim_panics: usize,
+}
+
+impl JlardsDecisionSave {
+    fn of(row: &JlardsDecisionRow) -> Self {
+        Self {
+            turn: row.turn,
+            seat: row.seat,
+            action: row.action.clone(),
+            reason: row.reason,
+            nodes: row.nodes,
+            determinizations: row.determinizations,
+            fallback: row.fallback,
+            sim_panics: row.sim_panics,
+        }
+    }
+
+    fn row(&self) -> JlardsDecisionRow {
+        JlardsDecisionRow {
+            turn: self.turn,
+            seat: self.seat,
+            action: self.action.clone(),
+            reason: self.reason,
+            nodes: self.nodes,
+            determinizations: self.determinizations,
+            fallback: self.fallback,
+            sim_panics: self.sim_panics,
+        }
+    }
+}
+
+/// R4607000: one finished Jlards game as the save file holds it: the full record (so a resumed run
+/// prints the same `gameRows` and report), keyed by its planned position.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+struct JlardsSaveLine {
+    position: usize,
+    index: usize,
+    seed: String,
+    result: Option<GameResult>,
+    turns: i32,
+    piles: Vec<Pile>,
+    bought: PerPlayer<Vec<BoughtCard>>,
+    played: PerPlayer<Vec<String>>,
+    valor: PerPlayer<i32>,
+    health: PerPlayer<i32>,
+    rows: Vec<JlardsTurnSave>,
+    log: Vec<Action>,
+    decisions: PerPlayer<usize>,
+    nodes: PerPlayer<usize>,
+    most_nodes: PerPlayer<usize>,
+    decision_rows: Vec<JlardsDecisionSave>,
+    fallbacks: usize,
+    faults: Vec<String>,
+}
+
+impl JlardsSaveLine {
+    fn of(position: usize, index: usize, record: &JlardsRecord) -> Self {
+        Self {
+            position,
+            index,
+            seed: record.seed.clone(),
+            result: record.result,
+            turns: record.turns,
+            piles: record.piles.clone(),
+            bought: record.bought.clone(),
+            played: record.played.clone(),
+            valor: record.valor.clone(),
+            health: record.health.clone(),
+            rows: record.rows.iter().map(JlardsTurnSave::of).collect(),
+            log: record.log.clone(),
+            decisions: record.decisions.clone(),
+            nodes: record.nodes.clone(),
+            most_nodes: record.most_nodes.clone(),
+            decision_rows: record.decision_rows.iter().map(JlardsDecisionSave::of).collect(),
+            fallbacks: record.fallbacks,
+            faults: record.faults.clone(),
+        }
+    }
+
+    fn record(&self) -> JlardsRecord {
+        JlardsRecord {
+            seed: self.seed.clone(),
+            result: self.result,
+            turns: self.turns,
+            piles: self.piles.clone(),
+            bought: self.bought.clone(),
+            played: self.played.clone(),
+            valor: self.valor.clone(),
+            health: self.health.clone(),
+            rows: self.rows.iter().map(|row| row.row()).collect(),
+            log: self.log.clone(),
+            decisions: self.decisions.clone(),
+            nodes: self.nodes.clone(),
+            most_nodes: self.most_nodes.clone(),
+            decision_rows: self.decision_rows.iter().map(|row| row.row()).collect(),
+            fallbacks: self.fallbacks,
+            faults: self.faults.clone(),
+        }
+    }
+
+    /// The compare's identity fields: winner, reason and actions.
+    fn identity(&self) -> (String, String, usize) {
+        let (winner, reason) = match self.result {
+            Some(result) => (result.winner.to_string(), result.reason.to_string()),
+            None => ("unfinished".to_string(), "unfinished".to_string()),
+        };
+        (winner, reason, self.log.len())
+    }
+}
+
+/// R4319000: the decided proxy a lone driver can see: games with winner `p1`/`p2`
+/// (draws and `unfinished` excluded).
+fn decided_of_jlards(records: &[(usize, JlardsRecord)]) -> usize {
+    records
+        .iter()
+        .filter(|(_, record)| {
+            matches!(
+                record.result.map(|result| result.winner),
+                Some(Winner::P1 | Winner::P2)
+            )
+        })
+        .count()
+}
+
+/// The 1-based deal a planned position is, for `plan_missing`.
+fn deal_of(args: &Args, position: usize) -> i32 {
+    (position.saturating_sub(args.from) + 1) as i32
+}
+
 pub fn run(args: Args) -> anyhow::Result<()> {
     if args.games == 0 {
         bail!("--games must be at least 1");
+    }
+    if args.save.is_some() || args.extend {
+        return run_with_save_or_extend(args);
     }
     let (planned, scanned) = planned_games(&args)?;
     if !args.cards.is_empty() {
@@ -726,9 +972,352 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// The games a run of `total` plays, planned as `planned_games` plans `args.games`.
+fn planned_for(args: &Args, total: usize) -> anyhow::Result<(Vec<PlannedGame>, usize)> {
+    if args.cards.is_empty() {
+        return Ok((
+            (args.from..args.from + total)
+                .map(|game| PlannedGame {
+                    position: game,
+                    index: game,
+                    seed: format!("{}{}{game}", args.seed, args.join),
+                })
+                .collect(),
+            0,
+        ));
+    }
+    let selection = crate::jlards_shops::select_card_games(
+        &args.seed,
+        &args.cards,
+        total,
+        crate::jlards_shops::card_scan_max(total),
+    );
+    check_selection_for(args, total, &selection)?;
+    Ok((
+        selection
+            .picked
+            .into_iter()
+            .enumerate()
+            .map(|(position, index)| PlannedGame {
+                position,
+                index,
+                seed: format!("{}:{index}", args.seed),
+            })
+            .collect(),
+        selection.scanned,
+    ))
+}
+
+/// `check_selection` for a run of `total` games.
+fn check_selection_for(
+    args: &Args,
+    total: usize,
+    selection: &crate::jlards_shops::CardSelection,
+) -> anyhow::Result<()> {
+    let searched = format!(
+        "searched {} shops (indices 0..{})",
+        selection.scanned, selection.scanned
+    );
+    if !selection.unheld.is_empty() {
+        bail!(
+            "--cards {}: no searched shop under --seed {} holds {}; {searched}",
+            args.cards.join(","),
+            args.seed,
+            selection.unheld.join(", "),
+        );
+    }
+    if selection.picked.len() < total {
+        bail!(
+            "--cards {}: asked for {} games, but only {} shops under --seed {} hold one; {searched}",
+            args.cards.join(","),
+            total,
+            selection.picked.len(),
+            args.seed,
+        );
+    }
+    Ok(())
+}
+
+/// Plays `planned` with `args`' threads.
+fn play_planned(args: &Args, planned: &[PlannedGame]) -> Vec<(usize, JlardsRecord)> {
+    match args.threads {
+        Some(threads) => rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .expect("threads build")
+            .install(|| play_all(args, planned)),
+        None => play_all(args, planned),
+    }
+}
+
+/// Prints the report over `records` planned as `planned`, with the fault lines and exit code as today.
+fn finish_jlards_run(
+    args: &Args,
+    planned: &[PlannedGame],
+    records: &[(usize, JlardsRecord)],
+    seconds: f64,
+) -> anyhow::Result<()> {
+    let mut sorted: Vec<(usize, JlardsRecord)> = records.to_vec();
+    sorted.sort_by_key(|(game, _)| *game);
+    let report = report_of(&sorted, seconds);
+    if args.json {
+        println!("{}", serde_json::to_string_pretty(&report)?);
+    } else {
+        print_report(&report);
+    }
+    let faulty = sorted.iter().flat_map(|(game, record)| {
+        let fell_back = (record.fallbacks > 0).then(|| format!("{} fallback(s)", record.fallbacks));
+        record
+            .faults
+            .iter()
+            .cloned()
+            .chain(fell_back)
+            .map(move |fault| (*game, fault))
+    });
+    let replay_at: BTreeMap<usize, &PlannedGame> = planned.iter().map(|game| (game.position, game)).collect();
+    for (game, fault) in faulty.take(FAULTS_SHOWN) {
+        let planned_game = replay_at.get(&game).copied();
+        let replay = planned_game.map_or_else(|| again_flags(args, game), |game| fault_replay(args, game));
+        if args.cards.is_empty() {
+            eprintln!("game {game}: {fault} (again with {replay})");
+        } else {
+            let index = planned_game.map_or(game, |game| game.index);
+            eprintln!(
+                "game {game} ({}:{index}): {fault} (again with {replay})",
+                args.seed
+            );
+        }
+    }
+    if report.faults > 0 {
+        bail!("{} fault(s)", report.faults);
+    }
+    Ok(())
+}
+
+/// R4607000/R4319000: `--save` (with or without `--extend`) and `--extend` without `--save`.
+/// With `--save` each finished game appends at once and a rerun plays only the games still missing;
+/// a finished save replays nothing and reprints its report. `--extend` batches on in 100-game batches
+/// to `SCREEN_MIN_DECIDED` decided games or `SCREEN_MAX_GAMES` games, reading the edge only at the end.
+fn run_with_save_or_extend(args: Args) -> anyhow::Result<()> {
+    jackioh_cards::register_all();
+    if args.save.is_none() {
+        return run_extended_jlards(args);
+    }
+    let path = args.save.as_deref().expect("save");
+    let expected = jlards_header(&args);
+    let mut map: BTreeMap<i32, JlardsSaveLine> = if path.exists() {
+        let (header, lines) = split_save(path)?;
+        check_header(&header, &expected, path)?;
+        let (parsed, torn) = parse_save_lines(path, &lines, |line: &JlardsSaveLine| {
+            deal_of(&args, line.position)
+        })?;
+        if torn {
+            heal_save(path, &header, &parsed)?;
+        }
+        parsed
+    } else {
+        create_save(path, &expected)?;
+        BTreeMap::new()
+    };
+    let contains = |deal: i32| {
+        let position = args.from + deal as usize - 1;
+        map.contains_key(&deal_of(&args, position))
+            && map
+                .get(&deal_of(&args, position))
+                .is_some_and(|line| line.position == position)
+    };
+    let decided_upto = |upto: i32| {
+        let mut records = Vec::new();
+        for deal in 1..=upto {
+            let position = args.from + deal as usize - 1;
+            if let Some(line) = map.get(&deal)
+                && line.position == position
+            {
+                records.push((position, line.record()));
+            }
+        }
+        decided_of_jlards(&records)
+    };
+    // A finished save plays nothing, not even the identity game.
+    let Some(mut target) = plan_missing(contains, decided_upto, args.extend, args.games as i32, 1) else {
+        return finish_saved_jlards(&args, &map);
+    };
+    // The identity replay: the first saved position, compared on the compare's fields.
+    if let Some(first) = map.values().map(|line| line.position).min() {
+        let planned = planned_for(&args, target as usize)?.0;
+        let wanted = planned
+            .iter()
+            .find(|game| game.position == first)
+            .ok_or_else(|| {
+                anyhow::anyhow!(
+                    "arena: save {} holds game {first}, which this run does not plan",
+                    path.display()
+                )
+            })?;
+        let saved = map
+            .values()
+            .find(|line| line.position == first)
+            .expect("first saved");
+        if saved.seed != wanted.seed {
+            anyhow::bail!(
+                "arena: save {}: game {first}'s seed is {}, not the planned {}",
+                path.display(),
+                saved.seed,
+                wanted.seed
+            );
+        }
+        let policies = match seat_of_a(first) {
+            PlayerId::P1 => PerPlayer::new(*args.a, *args.b),
+            PlayerId::P2 => PerPlayer::new(*args.b, *args.a),
+        };
+        let replayed = play_jlards(&wanted.seed, &policies);
+        let (winner, reason) = match replayed.result {
+            Some(result) => (result.winner.to_string(), result.reason.to_string()),
+            None => ("unfinished".to_string(), "unfinished".to_string()),
+        };
+        let (saved_winner, saved_reason, saved_actions) = saved.identity();
+        if (winner, reason.as_str(), replayed.log.len())
+            != (saved_winner, saved_reason.as_str(), saved_actions)
+        {
+            anyhow::bail!(
+                "arena: save {}: game {first}'s replay differs from the saved one",
+                path.display()
+            );
+        }
+    }
+    let started = Instant::now();
+    loop {
+        let (planned, scanned) = planned_for(&args, target as usize)?;
+        if !args.cards.is_empty() {
+            eprintln!(
+                "cards {}: {} game(s) whose shops hold one, of {} {}:<n> shops scanned",
+                args.cards.join(","),
+                planned.len(),
+                scanned,
+                args.seed,
+            );
+        }
+        let mut missing: Vec<PlannedGame> = planned
+            .into_iter()
+            .filter(|game| {
+                map.get(&deal_of(&args, game.position))
+                    .is_none_or(|line| line.position != game.position)
+            })
+            .collect();
+        missing.sort_by_key(|game| game.position);
+        if !missing.is_empty() {
+            let append = Mutex::new(());
+            let played: Vec<(i32, JlardsSaveLine)> = missing
+                .par_iter()
+                .map(|game| {
+                    let policies = match seat_of_a(game.position) {
+                        PlayerId::P1 => PerPlayer::new(*args.a, *args.b),
+                        PlayerId::P2 => PerPlayer::new(*args.b, *args.a),
+                    };
+                    let record = play_jlards(&game.seed, &policies);
+                    let line = JlardsSaveLine::of(game.position, game.index, &record);
+                    let _guard = append
+                        .lock()
+                        .map_err(|_| anyhow::anyhow!("arena: save: the save writer is poisoned"))?;
+                    append_save_line(path, &line)?;
+                    Ok((deal_of(&args, game.position), line))
+                })
+                .collect::<anyhow::Result<Vec<_>>>()?;
+            for (key, line) in played {
+                map.insert(key, line);
+            }
+        }
+        let contains = |deal: i32| {
+            let position = args.from + deal as usize - 1;
+            map.contains_key(&deal_of(&args, position))
+                && map
+                    .get(&deal_of(&args, position))
+                    .is_some_and(|line| line.position == position)
+        };
+        let decided_upto = |upto: i32| {
+            let mut records = Vec::new();
+            for deal in 1..=upto {
+                let position = args.from + deal as usize - 1;
+                if let Some(line) = map.get(&deal)
+                    && line.position == position
+                {
+                    records.push((position, line.record()));
+                }
+            }
+            decided_of_jlards(&records)
+        };
+        match plan_missing(contains, decided_upto, args.extend, args.games as i32, 1) {
+            None => break,
+            Some(next) => target = next,
+        }
+    }
+    finish_saved_jlards(&args, &map)?;
+    let _ = started;
+    Ok(())
+}
+
+/// Reprints the saved games' report; plays nothing.
+fn finish_saved_jlards(args: &Args, map: &BTreeMap<i32, JlardsSaveLine>) -> anyhow::Result<()> {
+    let mut lines: Vec<&JlardsSaveLine> = map.values().collect();
+    lines.sort_by_key(|line| line.position);
+    let planned_positions: Vec<usize> = lines.iter().map(|line| line.position).collect();
+    let planned: Vec<PlannedGame> = lines
+        .iter()
+        .map(|line| PlannedGame {
+            position: line.position,
+            index: line.index,
+            seed: line.seed.clone(),
+        })
+        .collect();
+    let records: Vec<(usize, JlardsRecord)> =
+        lines.iter().map(|line| (line.position, line.record())).collect();
+    let _ = planned_positions;
+    // Fault replay lines need the planned seeds; saved lines carry them.
+    finish_jlards_run(args, &planned, &records, 0.0)
+}
+
+/// R4319000: `--extend` without `--save`: batches on in memory in 100-game batches.
+fn run_extended_jlards(args: Args) -> anyhow::Result<()> {
+    let started = Instant::now();
+    let mut total = args.games;
+    let mut records: Vec<(usize, JlardsRecord)> = Vec::new();
+    loop {
+        let (planned, scanned) = planned_for(&args, total)?;
+        if !args.cards.is_empty() {
+            eprintln!(
+                "cards {}: {} game(s) whose shops hold one, of {} {}:<n> shops scanned",
+                args.cards.join(","),
+                planned.len(),
+                scanned,
+                args.seed,
+            );
+        }
+        let have: std::collections::HashSet<usize> = records.iter().map(|(game, _)| *game).collect();
+        let missing: Vec<PlannedGame> = planned
+            .into_iter()
+            .filter(|game| !have.contains(&game.position))
+            .collect();
+        let mut played = play_planned(&args, &missing);
+        records.append(&mut played);
+        if screen_done(decided_of_jlards(&records), total as i32) {
+            break;
+        }
+        let next = (SCREEN_MAX_GAMES as usize)
+            .saturating_sub(total)
+            .min(SCREEN_EXTEND_DEALS as usize);
+        if next == 0 {
+            break;
+        }
+        total += next;
+    }
+    let (planned_all, _) = planned_for(&args, total)?;
+    finish_jlards_run(&args, &planned_all, &records, started.elapsed().as_secs_f64())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::arena::{SCREEN_MAX_GAMES, SCREEN_MIN_DECIDED};
 
     fn args(games: usize) -> Args {
         Args {
@@ -741,6 +1330,8 @@ mod tests {
             join: DEFAULT_JOIN.to_string(),
             threads: None,
             json: false,
+            save: None,
+            extend: false,
         }
     }
 
@@ -1110,5 +1701,167 @@ mod tests {
             again_json.get("gameRows"),
             "repeat runs agree"
         );
+    }
+
+    fn save_path(tag: &str) -> std::path::PathBuf {
+        let path = std::env::temp_dir().join(format!(
+            "jackioh-jlards-save-{tag}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("time")
+                .as_nanos()
+        ));
+        let _ = std::fs::remove_file(&path);
+        path
+    }
+
+    fn save_lines(records: &[(usize, JlardsRecord)], planned: &[PlannedGame]) -> Vec<JlardsSaveLine> {
+        let at: std::collections::BTreeMap<usize, &PlannedGame> =
+            planned.iter().map(|game| (game.position, game)).collect();
+        records
+            .iter()
+            .map(|(position, record)| {
+                let game = at.get(position).expect("planned");
+                JlardsSaveLine::of(*position, game.index, record)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn jlards_save_resume_after_cut_matches_uninterrupted() {
+        jackioh_cards::register_all();
+        let played = args(4);
+        let planned_all = planned(&played);
+        let records = play_all(&played, &planned_all);
+        assert_eq!(records.len(), 4);
+        let uninterrupted = report_of(&records, 1.0);
+        // A cut file holding the first two games: the rerun plans the same target and the saved
+        // gameRows match the uninterrupted run's.
+        let path = save_path("cut");
+        let header = jlards_header(&played);
+        create_save(&path, &header).expect("save creates");
+        for line in save_lines(&records[..2], &planned_all) {
+            append_save_line(&path, &line).expect("line appends");
+        }
+        let (saved_header, raw) = split_save(&path).expect("cut parses");
+        check_header(&saved_header, &jlards_header(&played), &path).expect("header matches");
+        let (map, torn) =
+            parse_save_lines::<JlardsSaveLine>(&path, &raw, |line| deal_of(&played, line.position))
+                .expect("lines parse");
+        assert!(!torn);
+        assert_eq!(map.len(), 2);
+        let target = plan_missing(
+            |deal| {
+                let position = played.from + deal as usize - 1;
+                map.contains_key(&deal_of(&played, position))
+                    && map
+                        .get(&deal_of(&played, position))
+                        .is_some_and(|line| line.position == position)
+            },
+            |_| 0,
+            false,
+            played.games as i32,
+            1,
+        )
+        .expect("a cut file is unfinished");
+        assert_eq!(target, played.games as i32);
+        // Playing only the missing two and merging gives the same gameRows.
+        let have: std::collections::HashSet<usize> = map.values().map(|line| line.position).collect();
+        let missing: Vec<PlannedGame> = planned_all
+            .iter()
+            .filter(|game| !have.contains(&game.position))
+            .cloned()
+            .collect();
+        assert_eq!(missing.len(), 2);
+        let mut merged: Vec<(usize, JlardsRecord)> =
+            map.values().map(|line| (line.position, line.record())).collect();
+        merged.extend(play_all(&played, &missing));
+        merged.sort_by_key(|(game, _)| *game);
+        let resumed = report_of(&merged, 1.0);
+        assert_eq!(resumed.game_rows, uninterrupted.game_rows);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn jlards_save_refuses_changed_policy_seed_or_cards() {
+        jackioh_cards::register_all();
+        let played = args(2);
+        let path = save_path("refuse");
+        create_save(&path, &jlards_header(&played)).expect("save creates");
+        let (saved, _) = split_save(&path).expect("save parses");
+        // A different policy is refused before any game plays.
+        let mut other = args(2);
+        *other.a = JlardsPolicy::parse("quick").expect("quick parses");
+        assert!(check_header(&saved, &jlards_header(&other), &path).is_err());
+        // A different seed is refused too.
+        let mut seeded = args(2);
+        seeded.seed = "another-seed".to_string();
+        assert!(check_header(&saved, &jlards_header(&seeded), &path).is_err());
+        // A card filter changes the set the header carries, so it is refused as well.
+        let mut carded = args(2);
+        carded.cards = vec!["jlorejlards-001".to_string()];
+        assert!(check_header(&saved, &jlards_header(&carded), &path).is_err());
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn jlards_save_finished_reprints_report_without_playing() {
+        jackioh_cards::register_all();
+        let played = args(2);
+        let planned_all = planned(&played);
+        let records = play_all(&played, &planned_all);
+        let path = save_path("finished");
+        create_save(&path, &jlards_header(&played)).expect("save creates");
+        for line in save_lines(&records, &planned_all) {
+            append_save_line(&path, &line).expect("line appends");
+        }
+        let (header, raw) = split_save(&path).expect("save parses");
+        check_header(&header, &jlards_header(&played), &path).expect("header matches");
+        let (map, _) =
+            parse_save_lines::<JlardsSaveLine>(&path, &raw, |line| deal_of(&played, line.position))
+                .expect("lines parse");
+        let target = plan_missing(
+            |deal| {
+                let position = played.from + deal as usize - 1;
+                map.contains_key(&deal_of(&played, position))
+            },
+            |_| 0,
+            false,
+            played.games as i32,
+            1,
+        );
+        assert_eq!(target, None, "a finished save plays nothing");
+        let saved: Vec<(usize, JlardsRecord)> = {
+            let mut lines: Vec<&JlardsSaveLine> = map.values().collect();
+            lines.sort_by_key(|line| line.position);
+            lines.iter().map(|line| (line.position, line.record())).collect()
+        };
+        let again = report_of(&saved, 1.0);
+        let expected = report_of(&records, 1.0);
+        assert_eq!(again.game_rows, expected.game_rows);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn jlards_extend_batches_to_floor_or_cap() {
+        // Fabricated rows, no live games: below the decided floor the screen is not done, at the
+        // floor or the cap it is.
+        assert!(screen_done(SCREEN_MIN_DECIDED, 400));
+        assert!(!screen_done(SCREEN_MIN_DECIDED - 1, 400));
+        assert!(screen_done(0, SCREEN_MAX_GAMES));
+        assert!(!screen_done(0, SCREEN_MAX_GAMES - 2));
+        // Draws and unfinished games decide nothing.
+        let drawn = JlardsRecord {
+            result: Some(GameResult {
+                winner: Winner::Draw,
+                reason: jackioh_engine::GameOverReason::TurnCap,
+            }),
+            ..play_jlards(
+                "jlards-sim-extend-test:0",
+                &PerPlayer::new(JlardsPolicy::Random, JlardsPolicy::Random),
+            )
+        };
+        assert_eq!(decided_of_jlards(&[(0, drawn)]), 0);
     }
 }
