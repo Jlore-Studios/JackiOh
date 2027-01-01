@@ -45667,9 +45667,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T06:15:35Z",
+    "at": "2027-01-01T06:26:05Z",
     "url": "",
-    "what": "build #10740 on claude-6"
+    "what": "suggestions (rules) on muse-4"
   },
   "last_sweep": {
     "at": "2027-01-01T06:22:43Z",
@@ -72141,6 +72141,27 @@
     ],
     "decided": [
       {
+        "at": "2026-12-14T06:41:51Z",
+        "number": 7179,
+        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:49:55Z",
+        "number": 7148,
+        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:36:13Z",
+        "number": 7145,
+        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -73518,27 +73539,6 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2027-01-01T06:12:46Z",
-        "number": 10738,
-        "title": "Patch: Battlegrounds bots sell a Unit to bridge gold for a spell, backrow card or hero power with a lane open",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2027-01-01T06:12:54Z",
-        "number": 10739,
-        "title": "Patch: the Battlegrounds fuzz holds a rival's shown results to their last games, not just their count",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2027-01-01T06:13:03Z",
-        "number": 10740,
-        "title": "Patch: one pick-dialog shell behind the Battlegrounds augment and find picks",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
@@ -74743,14 +74743,24 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2027-01-01T06:25:07Z",
-    "last_area": "battlegrounds",
-    "last_run": "2027-01-01T05:54:15Z",
+    "idle_since": "2027-01-01T06:26:05Z",
+    "last_area": "rules",
+    "last_run": "2027-01-01T06:26:05Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2027-01-01T05:54:15Z",
+    "running": {
+      "1": {
+        "area": "rules",
+        "count": 4,
+        "last_run": "2027-01-01T06:26:05Z",
+        "provider": "muse-4",
+        "rejudge": [],
+        "run_id": "pending:79373050-1798784730",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2027-01-01T06:26:05Z",
     "taken_asks": []
   },
   "usage": null,
