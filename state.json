@@ -21115,9 +21115,11 @@
     "10728": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T02:49:41Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T04:07:39Z",
         "family": "muse",
@@ -21127,6 +21129,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the landing fan's rotation ticks on the shared visible clock\"} -->\n- The fan now ticks on `useVisibleNow` instead of its own `setInterval`, and the `routes/landing.tsx` row is gone from `KEEPS_RUNNING`. Two files changed: [landing.tsx](/home/runner/work/_temp/work/item-10717/apps/web/src/routes/landing.tsx) (hook + guarded step effect) and [hidden-tab-ticks.test.ts]\u2026\n- How tested (all observed in this session):\n- - `pnpm --dir apps/web test src/routes/landing.test.tsx src/routes/landing-battlegrounds.test.tsx src/hidden-tab-ticks.test.ts` \u2014 3 files, 86 tests passed (run twice).\n- - `pnpm --dir apps/web test` on the six other suites mounting this route (news, quests, privacy, patch-notes, together, almanac.virtual) \u2014 89 passed.\n- - `pnpm exec eslint` on both files \u2014 clean. `tsc -p tsconfig.json` \u2014 clean (needs `NODE_OPTIONS=--max-old-space-size=8192`; the default 2 GB V8 heap OOMs on this project with or without this change).\n- - `cargo fmt --check` \u2014 clean. `cargo jackioh spec check` \u2014 `4891 rulings, 10934 proofs, 115090 citations \u2026 ok`.\n- Decisions the issue left open:\n- - **Swallowed the resume catch-up instead of stepping on it.** The plan blessed an immediate step whenever the fan turns back on, but that broke `R9366000 the touch-hold preview\u2026`: releasing the hold stepped at once, replaced the card under the pointer, and the click hit a detached node so no detai\u2026\n- - **Kept the window two-sided.** The battlegrounds suite fakes timers but not `Date`, so hook ticks land tens of real ms apart and must still step; the lower bound keeps them stepping while the upper bound catches the resume redraw (\u2265450 mock ms there via the test's explicit long-press advance). No\u2026\n- Reviewer notes: the guard's correctness rests on the redraw-vs-tick size separation, which the suites above pin down (touch-hold for the upper side, the battlegrounds advances for the lower side). `RESUME_CATCHUP_MIN_MS` is a heuristic, documented as such; if the fan ever gains a real tick counter \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10717 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10717/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10717,
       "kind": "review",
       "live": "reviewing",
