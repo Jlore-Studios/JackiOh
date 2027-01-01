@@ -22179,6 +22179,8 @@
       }
     },
     "10748": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T06:49:18Z",
@@ -22192,8 +22194,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10744; cat .bot-notes.md; cat crates/run/src/assault/walk_tests.rs; sed -n 25,80p crates/run/src/assault/invariants.rs; sed -n 75,110p crates/run/src\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10744; cat crates/run/src/assault/walk_tests.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10744; sed -n 25,80p crates/run/src/assault/invariants.rs; sed -n 75,110p crates/run/src/assault/attempt.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10744; python3 -I - <<'E'\\np='crates/run/src/assault/walk_tests.rs'\\ns=open(p).read()\\nold=''' .expect_err(&format!(\\\"walk {tag}: the holder takes {p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10744/crates/run/src/assault\\nT=\\\"cargo test -p jackioh-run --manifest-path /home/runner/work/_temp/work/item-10744/Cargo.toml\\\"\\ncp attempt.rs /tmp/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10744; cargo fmt --check && echo fmt ok; cargo clippy -p jackioh-run --all-targets -- -D warnings 2>&1 | tail -3; cargo jackioh comments check 2>&1 |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10744; echo '- mutations fail as expected, reverted; -p clippy hit engine dead_code, running workspace clippy' >> .bot-notes.md; cargo clippy -p jack\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Assault's seeded walks probe a negative-turns FightOver on a live fight\"} --> The Assault's seeded walks now try a `FightOver` with `turns: -1` on every fight step. Both `assault_reduce` and the step holder have to refuse it. The change is in `crate\u2026"
       },
       "issue": 10744,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T07:34:39Z",
         "from_run": "53102882486",
         "gates": [
           {
@@ -22317,7 +22322,14 @@
         "source": "build",
         "until": "2027-01-01T08:03:21Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2027-01-01T07:33:21Z",
+      "run_id": "pending:86cc85c1-1798788851",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T07:34:39Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46335,9 +46347,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T07:25:54Z",
+    "at": "2027-01-01T07:34:39Z",
     "url": "",
-    "what": "spot-check #10746 on claude-3"
+    "what": "review #10748 on claude-3"
   },
   "last_sweep": {
     "at": "2027-01-01T07:24:54Z",
