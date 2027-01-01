@@ -16001,6 +16001,7 @@
         "why": "Paste the two public Turnstile site keys from the comment on #10424 into `wrangler.jsonc` on branch `bot/issue-10423`: production's in the first `TURNSTILE_SITE_KEY` (line 71), staging's in the second (line 134). Then, in Cloudflare, confirm that the production and staging Workers each have the `TURNSTILE_SECRET_KEY` secret and that each Turnstile widget lists its site's hostname. No bot run can read that comment or the dashboard, and `web` stays red until both keys are in."
       },
       "asks": [],
+      "closed_at": "2027-01-01T01:43:49Z",
       "died": 0,
       "difficulty": "hard",
       "feedback_since": "2026-12-31T10:33:01Z",
@@ -16018,6 +16019,7 @@
       "issue": 10423,
       "last_findings": [],
       "live": "fixing-ci",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-6",
       "question": "Paste the two public Turnstile site keys from the comment on #10424 into `wrangler.jsonc` on branch `bot/issue-10423`: production's in the first `TURNSTILE_SITE_KEY` (line 71), staging's in the second (line 134). Then, in Cloudflare, confirm that the production and staging Workers each have the `TURNSTILE_SECRET_KEY` secret and that each Turnstile widget lists its site's hostname. No bot run can read that comment or the dashboard, and `web` stays red until both keys are in.",
