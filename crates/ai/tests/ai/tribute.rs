@@ -12,8 +12,8 @@ const PARAGON: &str = "stinkyscape-074";
 const SCORNBOI: &str = "stinkyscape-115";
 /// TG #25 Trigor: 3/3, Tribute 3.
 const TRIGOR: &str = "traininggrounds-025";
-/// S #96 Ocean Tsunami: 6/6, Tribute 2.
-const TSUNAMI: &str = "stinkyscape-096";
+/// VG #149 The Kraken, Tribute 2.
+const KRAKEN: &str = "vainglorious-149";
 /// What both libraries hold: a 1/1 that costs 9.
 const INERT: &str = "stand-in (9) 1/1";
 /// Four cheaper Units, which outrank Paragon-X one step in.
@@ -128,7 +128,7 @@ fn r7318001_tribute_sets_do_not_scale_a_decision_budget_down() {
     // Five 1/1s and four Tribute cards: one play for each set of Units that pays each card, past the
     // reference width, where the cards held and in play are well under it.
     let state = scene(
-        &[PARAGON, SCORNBOI, TRIGOR, TSUNAMI],
+        &[PARAGON, SCORNBOI, TRIGOR, KRAKEN],
         &["stand-in (1) 1/1"; 5],
         &["stand-in (3) 3/3"],
     );

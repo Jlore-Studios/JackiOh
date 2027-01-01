@@ -1,11 +1,11 @@
-//! SPEC §8.19 VG+ #11 Jafka (R9663050, R9663051, R9663052, R5865403, R3540001, R81, R2198003, R10232009, R767000;
+//! SPEC §8.19 VG+ #11 Jafka (R9663050, R9663051, R9663052, R5865403, R3540001, R81, R2198003, R10232009, R10742001, R767000;
 //! §6.3).
 //! Heroic, Mighty once her controller's cards have dealt damage `instances` times this game (`MightyTerms.hits`,
 //! R9663050; the count shows in hand). All her damage also applies Toxic (`damage_also_toxic`). Options, by key:
 //! Mercy Is Not Forgiveness gives every enemy Toxic; Caressing Moonlight hits a declared Unit and the Units
 //! beside it, with Pierce since #10232 (R10232009); Twilight Trill runs the start-of-turn tick on the opponent's side (`trigger_toxic`, R9663051);
 //! Gentle but Cruel answers another friendly Unit's attack with her own on its target (`follow_attacks`,
-//! R9663052), never one such a line made.
+//! R9663052), never one such a line made, the first `attacks` such attacks of a turn since #10742 (R10742001).
 
 use jackioh_engine::combat::ally_attack_of;
 use jackioh_engine::effects::{
@@ -23,10 +23,16 @@ const GENTLE: &str = "gentleButCruel";
 const OPTIONS: [&str; 4] = [MERCY, MOONLIGHT, TRILL, GENTLE];
 
 /// The Mighty term's hits, by face.
-const HITS: i32 = 25;
+const HITS: i32 = 30;
 const RADIANT_HITS: i32 = 20;
+/// R767000: before #10742.
+const HITS_BEFORE_10742: i32 = 25;
 const HITS_BEFORE_10232: i32 = 20;
 const RADIANT_HITS_BEFORE_10232: i32 = 15;
+
+/// Memory: the turn Gentle but Cruel last answered an attack in, and how many it has answered then (R10742001).
+const FOLLOWED_TURN: &str = "followedTurn";
+const FOLLOWED: &str = "followed";
 
 fn moonlight(ctx: &EffectContext<'_>, pierces: bool) -> Vec<Effect> {
     let amount = param(ctx, "damage");
@@ -47,7 +53,33 @@ fn option_effects(ctx: &EffectContext<'_>, option: &str, pierces: bool) -> Vec<E
     }
 }
 
+/// How many attacks Gentle but Cruel has answered this turn.
+fn followed_this_turn(ctx: &EffectContext<'_>) -> i32 {
+    let read = |key: &str| ctx.live_self().and_then(|me| me.memory.get(key)?.as_i64());
+    if read(FOLLOWED_TURN) == Some(i64::from(ctx.state.turn)) { read(FOLLOWED).unwrap_or(0) as i32 } else { 0 }
+}
+
+/// R10742001: one attack for each of the turn's first `attacks` it can answer.
 fn after_ally_attacks(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+    let followed = followed_this_turn(ctx);
+    if followed >= param(&*ctx, "attacks") {
+        return vec![];
+    }
+    let mut effects = follow_each_attack(ctx, 1);
+    if !effects.is_empty() {
+        let note = |key: &str, value: i32| remember(json_as(json!({ "key": key, "value": value })));
+        effects.splice(0..0, [note(FOLLOWED_TURN, ctx.state.turn), note(FOLLOWED, followed + 1)]);
+    }
+    effects
+}
+
+/// R767000: before #10742 each attack was answered `attacks` times.
+fn after_ally_attacks_before_10742(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+    let times = param(&*ctx, "attacks");
+    follow_each_attack(ctx, times)
+}
+
+fn follow_each_attack(ctx: &EffectContext<'_>, times: i32) -> Vec<Effect> {
     let Some(facts) = ally_attack_of(ctx) else {
         return vec![];
     };
@@ -55,7 +87,7 @@ fn after_ally_attacks(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     if !answers || facts.following || facts.target_gone {
         return vec![];
     }
-    follow_attacks(FollowAttacksArgs { target_id: facts.target_id, times: param(&*ctx, "attacks") })
+    follow_attacks(FollowAttacksArgs { target_id: facts.target_id, times })
 }
 
 fn preview(hits: i32) -> PreviewHook {
@@ -71,7 +103,7 @@ fn preview(hits: i32) -> PreviewHook {
     })
 }
 
-fn face(hits: i32, pierces: bool) -> Script {
+fn face(hits: i32, pierces: bool, answers: fn(&mut EffectContext<'_>) -> Vec<Effect>) -> Script {
     let mut unit = TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }));
     unit.for_modes = Some(vec![MOONLIGHT.to_string(), MIGHTY.to_string()]);
     Script {
@@ -83,7 +115,7 @@ fn face(hits: i32, pierces: bool) -> Script {
             "damageAlsoToxic": true,
         }))),
         cry: Some(hook(move |ctx| heroic_option_effects(ctx, &OPTIONS, |option| option_effects(ctx, option, pierces)))),
-        ally_attack: Some(hook(after_ally_attacks)),
+        ally_attack: Some(hook(answers)),
         preview: Some(preview(hits)),
         ..Script::default()
     }
@@ -91,16 +123,24 @@ fn face(hits: i32, pierces: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(HITS, true),
-        radiant: face(RADIANT_HITS, true),
+        base: face(HITS, true, after_ally_attacks),
+        radiant: face(RADIANT_HITS, true, after_ally_attacks),
+    }
+}
+
+/// R767000: before #10742, Gentle but Cruel answered every attack.
+pub fn script_before_10742() -> CardScripts {
+    CardScripts {
+        base: face(HITS_BEFORE_10742, true, after_ally_attacks_before_10742),
+        radiant: face(RADIANT_HITS, true, after_ally_attacks_before_10742),
     }
 }
 
 /// R767000: before #10232, Mighty at fewer hits and a Caressing Moonlight without Pierce.
 pub fn script_before_10232() -> CardScripts {
     CardScripts {
-        base: face(HITS_BEFORE_10232, false),
-        radiant: face(RADIANT_HITS_BEFORE_10232, false),
+        base: face(HITS_BEFORE_10232, false, after_ally_attacks_before_10742),
+        radiant: face(RADIANT_HITS_BEFORE_10232, false, after_ally_attacks_before_10742),
     }
 }
 
@@ -111,6 +151,8 @@ mod tests {
     use super::*;
 
     const WALL: &str = "stand-in (1) 0/90";
+    /// The engine's mark of an attack that follows another (R9663052).
+    const FOLLOWING: &str = "@following";
     const ALLY: &str = "stand-in (1) 1/30 Rush";
     const SMALL: &str = "stand-in (1) 0/1";
 
@@ -182,7 +224,7 @@ mod tests {
 
     #[test]
     fn r9663051_trill_ticks_the_opponent_s_toxic_which_stays() {
-        for (radiant, times) in [(false, 2), (true, 4)] {
+        for (radiant, times) in [(false, 1), (true, 2)] {
             let mut s = board(radiant, json!([ALLY]), walls());
             let (poisoned, mine) = (s.unit_at(P2, 2).id, s.unit_at(P1, 1).id);
             s.card_mut(poisoned.as_str()).counters.toxic = Some(2);
@@ -207,20 +249,20 @@ mod tests {
 
     #[test]
     fn r9663052_she_follows_an_ally_s_attack_on_a_unit() {
-        for (radiant, attack, attacks) in [(false, 2, 1), (true, 4, 2)] {
+        for (radiant, attack) in [(false, 2), (true, 4)] {
             let (mut s, ally) = gentle(radiant, walls());
             let target = s.unit_at(P2, 2).id;
             s.attack(ally.as_str(), target.as_str());
-            assert_eq!(s.card(target.as_str()).damage, 1 + attack * attacks);
-            assert_eq!(toxic_on(s.card(target.as_str())), attack * attacks, "her damage applies Toxic");
-            assert_eq!(s.count(GameEventType::AttackDeclared), 1 + attacks as usize);
-            assert!(s.card(ID).memory.is_empty(), "the mark is off");
+            assert_eq!(s.card(target.as_str()).damage, 1 + attack);
+            assert_eq!(toxic_on(s.card(target.as_str())), attack, "her damage applies Toxic");
+            assert_eq!(s.count(GameEventType::AttackDeclared), 2);
+            assert!(!s.card(ID).memory.contains_key(FOLLOWING), "the mark is off");
         }
     }
 
     #[test]
     fn r9663052_she_follows_an_ally_s_attack_on_the_hero() {
-        for (radiant, dealt) in [(false, 1 + 2), (true, 1 + 4 * 2)] {
+        for (radiant, dealt) in [(false, 1 + 2), (true, 1 + 4)] {
             let (mut s, _) = gentle(radiant, json!([]));
             s.end_turn();
             s.end_turn();
@@ -229,6 +271,48 @@ mod tests {
             s.attack(ally.as_str(), "hero");
             assert_eq!(s.state().players.p2.hero.health, health - dealt);
         }
+    }
+
+    /// R10742001: each turn's first 1 (Radiant 2) friendly attacks are followed once each.
+    #[test]
+    fn r10742001_only_the_first_attacks_of_a_turn_are_followed() {
+        let followed = |radiant: bool| {
+            let allies = json!([{ "def": ALLY, "lane": 1 }, { "def": ALLY, "lane": 2 }, { "def": ALLY, "lane": 3 }]);
+            let mut s = board(radiant, allies, walls());
+            s.play(ID, json!({ "modes": [GENTLE], "zone": 5 }));
+            let target = s.unit_at(P2, 4).id;
+            [0, 1].map(|turn| {
+                if turn > 0 {
+                    s.end_turn();
+                    s.end_turn();
+                }
+                [1, 2, 3].map(|lane| {
+                    let ally = s.unit_at(P1, lane).id;
+                    let before = s.count(GameEventType::AttackDeclared);
+                    s.attack(ally.as_str(), target.as_str());
+                    s.count(GameEventType::AttackDeclared) - before - 1
+                })
+            })
+        };
+        assert_eq!(followed(false), [[1, 0, 0]; 2]);
+        assert_eq!(followed(true), [[1, 1, 0]; 2]);
+        crate::under_kept(ID, script_before_10742(), || {
+            assert_eq!(followed(false), [[1; 3]; 2], "R767000: each attack, `attacks` times");
+            assert_eq!(followed(true), [[2; 3]; 2]);
+        });
+    }
+
+    /// R10742001: an attack she cannot answer uses none of the turn's.
+    #[test]
+    fn r10742001_an_attack_whose_target_died_uses_nothing() {
+        let allies = json!([{ "def": ALLY, "lane": 1 }, { "def": ALLY, "lane": 2 }]);
+        let mut s = board(false, allies, json!([{ "def": SMALL, "lane": 1 }, { "def": WALL, "lane": 2 }]));
+        s.play(ID, json!({ "modes": [GENTLE], "zone": 5 }));
+        for lane in [1, 2] {
+            let (ally, target) = (s.unit_at(P1, lane).id, s.unit_at(P2, lane).id);
+            s.attack(ally.as_str(), target.as_str());
+        }
+        assert_eq!(s.count(GameEventType::AttackDeclared), 3);
     }
 
     #[test]
@@ -294,7 +378,7 @@ mod tests {
 
     #[test]
     fn r9663050_at_the_count_she_is_mighty_with_every_option() {
-        for (radiant, hits, toxic, damage, times) in [(false, HITS, 3, 4, 2), (true, RADIANT_HITS, 6, 8, 4)] {
+        for (radiant, hits, toxic, damage, times) in [(false, HITS, 3, 4, 1), (true, RADIANT_HITS, 6, 8, 2)] {
             let mut s = board(radiant, json!([]), walls());
             let id = s.card(ID).id.clone();
             s.state_mut().players.p1.hits_dealt = Some(hits - 1);

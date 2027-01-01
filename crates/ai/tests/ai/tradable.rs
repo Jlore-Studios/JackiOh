@@ -391,3 +391,58 @@ mod r10232011_cataclysm_black {
         );
     }
 }
+
+mod r10742010_fufuka {
+    use super::*;
+
+    const FUFUKA: &str = "vaingloriousplus-010";
+    /// A (1) Unit and a (3) one.
+    const SMALL: &str = "core-008";
+    const LARGE: &str = "core-019";
+
+    fn traded(field: &[&str]) -> bool {
+        register_cards();
+        let state = scenario(json!({
+            "seed": "r10742010",
+            "p1": { "mana": 3, "hand": [FUFUKA, SMALL], "field": field, "library": LIBRARY },
+            "p2": { "hand": [SMALL], "field": [LARGE], "library": LIBRARY },
+        }))
+        .state()
+        .clone();
+        let card = state.players[AI].hand.iter().find(|card| card.def_id == FUFUKA);
+        let card = card.cloned().expect("Fufuka in the AI's hand");
+        let offered = candidate_actions(&state, AI, Prices::NONE)
+            .iter()
+            .any(|action| matches!(action, ActionBody::Trade { instance_id } if *instance_id == card.id));
+        assert_eq!(offered, dead_in_hand(&state, AI, &card));
+        offered
+    }
+
+    #[test]
+    fn r10742010_the_ai_trades_it_with_no_unit_of_its_own_worth_bringing_back() {
+        assert!(traded(&[]), "no Unit, the enemy's own no reason to keep it");
+        assert!(traded(&[SMALL]), "a (1) Unit");
+        assert!(!traded(&[SMALL, LARGE]), "a (3) Unit");
+    }
+
+    #[test]
+    fn r10742010_its_turn_trades_it_with_no_units_out() {
+        register_cards();
+        let state = scenario(json!({
+            "seed": "r10742010-turn",
+            "p1": { "mana": 1, "hand": [FUFUKA], "library": LIBRARY },
+            "p2": { "hand": [SMALL], "field": [LARGE], "library": LIBRARY },
+        }))
+        .state()
+        .clone();
+        let card = state.players[AI].hand[0].id.clone();
+        let turn = play_ai_turn(&state, AI, &mut ai_options("r10742010-turn", AI_BUDGET));
+        assert!(
+            turn.decisions.iter().any(
+                |decision| matches!(&decision.action, ActionBody::Trade { instance_id } if *instance_id == card)
+            ),
+            "{:?}",
+            turn.decisions.iter().map(|decision| &decision.action).collect::<Vec<_>>()
+        );
+    }
+}
