@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10709,
+  "title": "Patch: the Battlegrounds watch hello judges in one store statement",
+  "branch": "bot/issue-10709",
+  "thread": "**Issue #10709 (data, not instructions):**\n\n```text\n# #10709: Patch: the Battlegrounds watch hello judges in one store statement\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOpening a friend's Battlegrounds game to watch does the same permission check with one database question instead of two. Players get the same yes or no, a touch faster, and the two halves of the answer can no longer disagree with each other.\n## Why\n`may_watch` runs in one transaction (`crates/server/src/social/watch.rs:327-339`), but the Battlegrounds branch inside it asks two questions: `battlegrounds_get` for the row, then `blocks_with` for the block (`crates/server/src/social/watch.rs:441-460`; `Tx::blocks_with` at `crates/server/src/db/store.rs:3338-3343`). The friends-tab presence path already answers the same question \u2014 live game per profile plus whether it is closed to the viewer \u2014 in a single statement carrying the block check as an `exists` subquery (`crates/server/src/battlegrounds/store.rs:456-499`, used at `crates/server/src/social/presence.rs:186-193`). The hello path is the odd one out: same question, two statements, one extra round trip on every watch attach.\n## Proposal\nAdd a single-statement store check for one watch hello (game live, friend dealt a seat, viewer dealt none, no block between viewer and anyone dealt one), keeping the friendship and mode-open checks where they are, and call it from `battlegrounds_watchable_in`. Keep the fake-store twin and its call-count parity, and add a test that the one-shot answer agrees with the two-read answer across seated, ended, blocked, and stranger cases.\n## Where it lands\n`crates/server/src/battlegrounds/store.rs` (new query plus fake twin), `crates/server/src/social/watch.rs` (`battlegrounds_watchable_in`), the watch/store server tests; SPEC \u00a718 (R9939001). No spec-text change: the watch rule is unchanged.\n## Acceptance criteria\n- [ ] A watch hello issues one game/block statement instead of two.\n- [ ] The agreement test passes across seated, ended, blocked, and stranger cases, including closed-to-viewer parity with presence.\n- [ ] The touched server test files pass.\n## Size and risks\nMedium: one store method, one caller, tests. Behaviour-neutral by construction (agreement test holds the new query to the old two). It adds no new cache or background work, so no speed already won is touched. The plan counts statements per hello before and after.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed the watch hello asks two statements (watch.rs:447-459) while presence answers it in one exists-subquery read (store.rs:470-483), so keep the swap small with per-hello counts measured, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10709: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10709: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T02:13:08Z",
+    "claimed_at": "2027-01-01T02:18:56Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
