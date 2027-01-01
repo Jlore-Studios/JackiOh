@@ -437,6 +437,48 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(faces.flatMap(([at, text]) => (lines(text) === lines(english[at] ?? "") ? [] : [at]))).toEqual([]);
   });
 
+  it("#10606 Italian counts 0 with the plural, as it counts 2", () => {
+    const italian = JSON.parse(readFileSync(join(HERE, "it.json"), "utf8")) as Dictionary;
+    inLanguage("it", italian, () => {
+      expect([0, 1, 2].map((n) => t("· {count} cards", { count: n }))).toEqual(["· 0 carte", "· 1 carta", "· 2 carte"]);
+      expect([0, 1, 2].map((n) => t("{count} marked", { count: n }))).toEqual(["0 segnate", "1 segnata", "2 segnate"]);
+      expect([0, 1, 2].map((n) => t("{count} use left this turn", { count: n }))).toEqual([
+        "0 utilizzi rimasti in questo turno",
+        "1 utilizzo rimasto in questo turno",
+        "2 utilizzi rimasti in questo turno",
+      ]);
+    });
+  });
+
+  it("#10606 Italian agrees with nothing it cannot know: a filled-in type, a card's name, one opponent", () => {
+    // A name keeps any article of its own uncontracted, and a filled-in word's gender is unknown:
+    // no article, elision or joined preposition stands against a placeholder it fills.
+    const bad = (key: string, text: string): boolean =>
+      // An article, a possessive or a demonstrative against a type or a tag, whose gender and number vary.
+      /(?:^|[\s(])(?:il|lo|la|i|gli|le|un|uno|una|del|dello|della|dei|degli|delle|al|allo|alla|ai|agli|alle|dal|dallo|dalla|dai|dagli|dalle|nel|nello|nella|nei|negli|nelle|sul|sullo|sulla|sui|sugli|sulle|tuo|tua|tuoi|tue|prossimo|prossima|prossimi|prossime) \{(?:type|tag|tribe)\}/iu.test(
+        text,
+      ) ||
+      /(?:l'|un'|dell'|all'|dall'|nell'|sull')\{(?:type|tag|tribe)\}/iu.test(text) ||
+      /(?:^|\s)(?:tuo|tua|prossimo|prossima) \{what\}/iu.test(text) ||
+      // `radiantName` is one fixed form, and the Radiant face is linked by it.
+      /Radiante \{(?:name|card)\}/u.test(text) ||
+      // English "they" for one player: the opponent is one person, so no "loro".
+      (/^(?:they|their|they're)\b/iu.test(key) && /(?:^|[\s('"])loro(?:$|[\s.,;:!?')])/iu.test(text) && !/^They make/u.test(key));
+    expect(bad("Next {type} costs {amount} less", "Il prossimo {type} costa {amount} in meno")).toBe(true);
+    expect(bad("Next {type} costs {amount} less", "Il prossimo ({type}) costa {amount} in meno")).toBe(false);
+    expect(bad("Your {what} cost ({n})", "Il tuo {what} costa ({n})")).toBe(true);
+    expect(bad("Their hand", "La loro mano")).toBe(true);
+    expect(bad("Their hand", "Mano avversaria")).toBe(false);
+    const interfaceWords = JSON.parse(readFileSync(join(HERE, "it.json"), "utf8")) as Dictionary;
+    const { sentences } = JSON.parse(
+      readFileSync(join(HERE, "..", "..", "..", "..", "crates", "cards", "languages", "it.json"), "utf8"),
+    ) as { sentences: Record<string, string> };
+    const wrong = [...Object.entries(interfaceWords), ...Object.entries(sentences)].flatMap(([key, entry]) =>
+      (typeof entry === "string" ? [entry] : Object.values(entry)).some((text) => bad(key, text)) ? [key] : [],
+    );
+    expect(wrong).toEqual([]);
+  });
+
   it("R9596000 an ability's refusal with a count in it is never half translated", () => {
     // The refusals the engine builds with `plural()` in crates/engine/src/subsystems/activate.rs,
     // filled as Rust's `plural` does: "a card" for 1, "2 cards" for 2.

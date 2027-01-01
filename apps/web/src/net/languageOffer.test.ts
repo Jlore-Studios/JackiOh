@@ -200,6 +200,13 @@ describe("R9600000 the country's offer", () => {
     expect(languageOfCountry("FR", ["en", "zh-CN", "es"]), "hidden").toBeNull();
   });
 
+  it("R9600000 Italy and San Marino are offered Italian once it is on", () => {
+    const offered: readonly Locale[] = ["en", "zh-CN", "es", "it"];
+    expect(languageOfCountry("IT", offered)).toBe("it");
+    expect(languageOfCountry("SM", offered)).toBe("it");
+    expect(languageOfCountry("IT", ["en", "zh-CN", "es"]), "hidden").toBeNull();
+  });
+
   it("R9600000 a failed, slow or unreadable answer offers nothing", async () => {
     await act(() => initLocale());
     const answers: Reply[] = [
