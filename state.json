@@ -20350,6 +20350,8 @@
       "taken_asks": []
     },
     "10711": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T00:02:04Z",
@@ -20363,8 +20365,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz's refusal probes forge a play into the row its card may not stand in\"} -->\n- The fuzz's refusal probes now forge a cross-row play, so an engine that wrongly accepted one would fail the probe stage instead of sailing through.\n- What changed:\n- - [malformed forge](/home/runner/work/_temp/work/item-10692/crates/engine/src/testkit/invariants.rs): `malformed_actions` gains an `unoffered-row` variant beside `unoffered-zone`. The new `unoffered_row_zone` helper names the other row's first open lane at the card's entry size (`giga::open_anchor`\u2026\n- - [planted probe test](/home/runner/work/_temp/work/item-10692/crates/tools/src/fuzz.rs): `cross_row_acceptance_fails_the_probe` wraps `reduce` so unlawful cross-row plays are accepted, and asserts the seed fails at `FailureStage::Probe` naming `unoffered-row`; the same seed with plain `reduce` pas\u2026\n- - [refusal and skip tests](/home/runner/work/_temp/work/item-10692/crates/cards/tests/cross/invariants.rs): a plain Unit forges backrow lane 1 and a plain Field Spell forges unit lane 1, each refused with no events and untouched state; Flexible Unit, Flexible Field Spell, Equip, and full-other-row \u2026\n- How I tested it (all commands run, all green):\n- - `cargo test -p jackioh-engine --features testkit` \u2014 full suite, 0 failed (3860 + 1400 + 759 + 463 across the rules binaries and unit tests).\n- - `cargo test -p jackioh-cards --test cards` \u2014 1610 passed, 0 failed (includes the 4 new tests and the pre-existing malformed-variant test, which still passes since the Spell play forges no row).\n- - `cargo test -p jackioh-tools fuzz_probe_stage` \u2014 14/14; `duos` \u2014 107 passed.\n- - `cargo jackioh fuzz --seeds 200` \u2014 pass; the wave itself took 34s (6:40 total with the release build). No before-number exists because the harness forbids stashing, so no baseline comparison; the added cost is one `reduce` on a copy per probed state.\n- - `cargo jackioh spec check` (4886 rulings, only existing R-ids cited), `catalog check`, `patches check`, `comments check` \u2014 all ok; `cargo fmt --check` clean; `cargo clippy` with `-D warnings` clean for engine (including `--features testkit`, which the default run skips since `testkit` is feature-\u2026\n- Decisions the issue left open (alternatives rejected in `.bot-notes.md`):\n- - Zoneless face-down plays read the Trap's backrow as their row (so the other row is Units); using `row_for_card` for them would forge into the backrow, where a set is lawful.\n- - Skip logic is per own-row through the gate's own helpers, face-up only, rather than a single generic Flexible check.\n- - The occupancy-skip test fills the backrow with Field Spells because setup routes Unit defs into the unit row (found by debugging: the hand Vanilla listed zero plays with Vanilla \"backrow\").\n- - No Duos code or test change: Duos play bodies reduce through the same 1v1 `reduce`, so the row gate is identical.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10692 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10692/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10692,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T02:24:08Z",
         "from_run": "53059217317",
         "gates": [
           {
@@ -20483,7 +20488,14 @@
         "source": "build",
         "until": "2027-01-01T02:53:04Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2027-01-01T02:23:04Z",
+      "run_id": "pending:60bb421f-1798770222",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T02:24:08Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -44497,9 +44509,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T02:19:36Z",
+    "at": "2027-01-01T02:24:08Z",
     "url": "",
-    "what": "build #10710 on claude-7"
+    "what": "review #10711 on muse-4"
   },
   "last_sweep": {
     "at": "2027-01-01T02:15:53Z",
