@@ -22979,6 +22979,7 @@
       "run_id": "53166588637",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 2000,
       "started_at": "2027-01-01T16:33:00Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -74403,9 +74404,33 @@
         "title": "Patch: the 1v1 and Duos watch hellos judge in one store statement, as the Battlegrounds one does",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "2ee492538742c69c1d795aaa0c7e4b5d69d517ca",
+        "issue": 10770,
+        "merged_at": "2027-01-01T17:01:26Z",
+        "n": 2000,
+        "pr": 10774,
+        "queued_at": "2027-01-01T17:01:26Z",
+        "sha": "091ec0a976b17f668f35ea51b2a5a59ea0bd6a63",
+        "status": "queued",
+        "title": "Patch: the Jlards entries' warm respects Save-Data, as every other prefetch does",
+        "tries": 0
       }
     ],
-    "count": 1999
+    "count": 2000
   },
   "statistics": {
     "at": "2027-01-01T16:57:20Z"
