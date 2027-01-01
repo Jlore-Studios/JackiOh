@@ -25145,6 +25145,13 @@
       "stop_requested": false,
       "suggestion": true
     },
+    "10821": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2027-01-01T16:51:59Z",
+      "issue": 10796,
+      "kind": "revise"
+    },
     "8519": {
       "action": "build",
       "died": 0,
