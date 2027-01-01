@@ -22171,6 +22171,8 @@
       }
     },
     "10747": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T06:15:35Z",
@@ -22184,8 +22186,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status --short; cat apps/web/src/battlegrounds/AugmentPick.tsx apps/web/src/battlegrounds/FindPick.tsx; cat apps/web/src/battlegrounds/README* 2>/dev/null | head -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10740/apps/web/src && grep -n \\\"describe(\\\\|it(\\\\|^import\\\\|^function\\\\|^const\\\\|^async function\\\" battlegrounds/screens.test.tsx | head -150\", \"desc\u2026\n- Bash: {\"command\": \"sed -n 25,70p battlegrounds/screens.test.tsx; sed -n 775,800p battlegrounds/screens.test.tsx; sed -n 911,1122p battlegrounds/screens.test.tsx; grep -n \\\"refused\\\\|setView\\\\|set(\\\\|export\u2026\n- said: The code matches the plan. I'll write the pinning test first and run it against the unchanged components. I'll also dump both picks' rendered HTML now, so I can diff it after the refactor.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10740 && python3 - <<'EOF'\\np='apps/web/src/battlegrounds/screens.test.tsx'\\ns=open(p).read()\\nanchor=''' tap(bgTestid.findCard(found[1]?.uid ?? 0));\u2026\n- said: The new test passes on the unchanged code, and the HTML baseline is saved. Now the refactor.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10740 && python3 - <<'EOF'\\nd='apps/web/src/battlegrounds/'\\nopen(d+'PickDialog.tsx','w').write('''// The shell of the two picks over the shop: the p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10740 && git diff apps/web/src/battlegrounds/*Pick.tsx && grep -rn \\\"PickDialog\\\" apps/web/src | grep -v \\\"^apps/web/src/wasm\\\"\\npnpm --dir apps/web \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10740 && cargo jackioh comments check 2>&1 | tail -15; cat bot/web-gate.mjs | head -60\", \"description\": \"Check comment density and read the web gate\"\u2026\n- said: The typecheck ran out of Node heap (exit 134), so it has not said anything yet. I'll rerun it with a larger heap.\n- Bash: {\"command\": \"free -g; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck > /tmp/pickdump/tc.log 2>&1; echo \\\"typecheck exit $?\\\"; tail -15 /tmp/pickdump/tc.log; rm -f apps/web/src/b\u2026\n- said: Typecheck passes with the larger heap. Last, I'll run the harness's web gate and the repository's text scans, since both read new source files.\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 timeout 590 node bot/web-gate.mjs origin/main > /tmp/pickdump/gate.log 2>&1; echo \\\"gate exit $?\\\"; grep -E \\\"Test Files|Tests |FAIL|\\u2717|web-gat\u2026\n- said: One real failure: `touchTitles.test.ts` lists every component `title=` prop, and the new shell adds one. Reading the test:\n- Bash: {\"command\": \"cat apps/web/src/game/touchTitles.test.ts; grep -A30 \\\"component title= is listed\\\" /tmp/pickdump/gate.log | head -40\", \"description\": \"Read the failing title test and its output\"}\n- Bash: {\"command\": \"grep -n \\\"COMPONENT_TITLES\\\" -A30 apps/web/src/test/touchTitles.registry.ts\", \"description\": \"Read the component title registry\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-10740/apps/web/src/test/touchTitles.registry.ts\", \"old_string\": \" { tag: \\\"PassiveList\\\", where: \\\"the dungeon run panel's print\u2026\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 timeout 590 node bot/web-gate.mjs origin/main > /tmp/pickdump/gate.log 2>&1; echo \\\"gate exit $?\\\"; grep -E \\\"Test Files|Tests |FAIL|web-gate\\\" /tm\u2026\n- Bash: {\"command\": \"sed -i 's/^Plan followed\\\\. PickDialog.*$/DONE. Plan followed, plus one line in src\\\\/test\\\\/touchTitles.registry.ts (PickDialog title= prop)./; s/^rendered dialog HTML identical.*$/All \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one pick-dialog shell behind the Battlegrounds augment and find picks\"} --> The augment pick and the find pick now draw through one new component, `apps/web/src/battlegrounds/PickDialog.tsx`. Players see no difference. `PickDialog` holds what the two pi\u2026"
       },
       "issue": 10740,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T07:01:28Z",
         "from_run": "53099328653",
         "gates": [
           {
@@ -22304,7 +22309,14 @@
         "source": "build",
         "until": "2027-01-01T07:30:13Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2027-01-01T07:00:13Z",
+      "run_id": "pending:e772b762-1798786854",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T07:01:28Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46322,9 +46334,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T06:56:35Z",
+    "at": "2027-01-01T07:01:28Z",
     "url": "",
-    "what": "review #10746 on claude-6"
+    "what": "review #10747 on claude-6"
   },
   "last_sweep": {
     "at": "2027-01-01T06:48:03Z",
