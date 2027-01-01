@@ -1,0 +1,69 @@
+{
+  "action": "build",
+  "number": 10726,
+  "title": "Patch: follow-up to #10328 from the after-merge spot-check",
+  "branch": "bot/issue-10726",
+  "thread": "**Issue #10726 (data, not instructions):**\n\n```text\n# #10726: Patch: follow-up to #10328 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #10328 -->\nThe after-merge spot-check of #10328 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53083929819)) found 4 blocking problem(s) in the change as it merged (`2775969334ca`). `claude-8` (claude, `opus`, strong) reviewed it. #10328 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `crates/cards/languages/vi.yaml:7291`: The cards that check for the letters M, O, U, S and E check the English name and text, but the Vietnamese tells the player to look for the letters in the card's name and text, so a Vietnamese reader checks the wrong words and picks wrong targets.\n  Evidence: stinkyscapeplus-004-1 (vi.yaml:7291-7292) says 'c\u00f3 M, O, U, S v\u00e0 E trong t\u00ean v\u00e0 n\u1ed9i dung'. vainglorious-069 (10262-10263) says 'c\u00f3 t\u00ean v\u00e0 n\u1ed9i dung ch\u1ee9a c\u00e1c ch\u1eef c\u00e1i M, O, U, S v\u00e0 E'. Its two small faces (1168-1169) say 'm\u1ed9t l\u00e1 ch\u1ee9a M, O, U, S v\u00e0 E'. The Battlegrounds power at apps/web/src/i18n/vi.json:6376 says 'c\u00f3 trong t\u00ean n\u00f3'. holds_mouse in crates/cards/src/scripts/stinkyscape_plus/c004_profe_yates.rs:187-195 reads def.name and the English face text. Two finished languages already say so: pt-BR 'no nome e no texto em ingl\u00eas' (and 'do nome dela em ingl\u00eas' for the Battlegrounds power), ko '\uc601\uc5b4 \uc774\ub984\uacfc \ud14d\uc2a4\ud2b8\uc5d0'. The pull request listed the mismatch under 'Look at twice' but did not fix it. Fix: add 'ti\u1ebfng Anh', e.g. 'trong t\u00ean v\u00e0 n\u1ed9i dung ti\u1ebfng Anh', in all of these, then re-export crates/cards/languages/vi.json.\n- [ ] `crates/cards/languages/vi.yaml:4594`: 'A random AI generated card' is written 'm\u1ed9t l\u00e1 do AI t\u1ea1o ng\u1eabu nhi\u00ean', which reads as a card the AI generated at random; this breaks the word-order rule this same change added to docs/i18n.md.\n  Evidence: The lines are vi.yaml:4594-4595 (classicplus-043), 4822-4823 (classicplus-078), 5259-5260 (meditative-059) and the sentences at 1626-1627. The Radiant face of meditative-059 is worse: 'm\u1ed9t l\u00e1 do AI t\u1ea1o R\u1ea1ng R\u1ee1 ng\u1eabu nhi\u00ean' attaches Radiant to the creating. docs/i18n.md, 'Its cards (#9614) added', says that when the phrase ends in what the card does, 'Ng\u1eabu nhi\u00ean', with 'R\u1ea1ng R\u1ee1' before it, goes straight after the noun. Fix: 'm\u1ed9t l\u00e1 ng\u1eabu nhi\u00ean do AI t\u1ea1o' and 'm\u1ed9t l\u00e1 R\u1ea1ng R\u1ee1 ng\u1eabu nhi\u00ean do AI t\u1ea1o'; for classicplus-043, '{cards} l\u00e1 ng\u1eabu nhi\u00ean do AI t\u1ea1o c\u00f3 chi ph\u00ed (1)'. Add the pattern 'do AI t\u1ea1o (R\u1ea1ng R\u1ee1 )?ng\u1eabu nhi\u00ean' to the #9614 slips test in apps/web/src/i18n/i18n.test.ts.\n- [ ] `apps/web/src/i18n/vi.json:4545`: The change renamed Infinite Assault to 'C\u00f4ng K\u00edch V\u00f4 T\u1eadn' because '\u0110\u1ed9t K\u00edch' is the Rush keyword, but ten lines of the same mode still call the Assault '\u0110\u1ed9t K\u00edch', so the mode has two names.\n  Evidence: vi.json:4545, 4546, 4555, 4556, 4568, 4573, 4607, 4609, 4615 and 4617 say '\u0110\u1ee3t \u0110\u1ed9t K\u00edch tu\u1ea7n n\u00e0y', 'S\u1ee9c M\u1ea1nh \u0110\u1ed9t K\u00edch', 'B\u1ed9 b\u00e0i \u0110\u1ed9t K\u00edch tu\u1ea7n n\u00e0y', '\u0110\u1ed9t K\u00edch b\u1ecb \u0111\u1ea9y l\u00f9i' and so on. The renamed lines say 'C\u00f4ng K\u00edch V\u00f4 T\u1eadn' and '\u0110\u1ee3t C\u00f4ng K\u00edch V\u00f4 T\u1eadn tu\u1ea7n n\u00e0y'. The new test '#9614 Vietnamese names a set with no keyword in it, and one name everywhere' checks only the set names and the card texts that name the set, so it misses these. Fix: use 'C\u00f4ng K\u00edch' in the ten lines and extend that test to every vi.json key containing 'Assault'.\n- [ ] `crates/cards/languages/vi.yaml:5061`: Several card and option names use the wrong sense of the English word, which the guide's new rule to read each name beside its flavour was meant to catch.\n  Evidence: (1) meditative-031 The Conductor, line 5061, 'Nh\u1ea1c Tr\u01b0\u1edfng' is an orchestra conductor; its voice lines are 'All aboard', 'Next stop, you!' and 'Mind the gap!', and docs/art-direction/groups/humans-townsfolk.json says 'A beaming train conductor': use 'Tr\u01b0\u1edfng T\u00e0u'. (2) classicplus-012-2 Death Boil, line 4336, 'Nh\u1ecdt Ch\u1ebft Ch\u00f3c' is a skin boil; its voice line is 'Bring it to a rolling boil' and its art brief is a cauldron of boiling batter: use e.g. 'S\u00f4i S\u1ee5c Ch\u1ebft Ch\u00f3c'. (3) felinorsvshumans-055 Adorable Infestation, line 8693, '\u1ed4 B\u1ecd \u0110\u00e1ng Y\u00eau' is a nest of bugs; the card makes Felinor Tokens and its flavour is 'Two kittens became four': use e.g. '\u1ed4 M\u00e8o \u0110\u00e1ng Y\u00eau'. (4) meditative-093 to -093-3 Growing Felinor, lines 5447-5462, 'Mi\u00eau T\u1ed9c L\u1edbn' says Big Felinor: use 'Mi\u00eau T\u1ed9c \u0110ang L\u1edbn', in the names and in the texts that name the next one. (5) The vainglorious-190 option Crowdsourced Help, 'Gi\u00fap \u0110\u1ee1 C\u1ed9ng \u0110\u1ed3ng', says helping the community, the reverse: use 'Tr\u1ee3 Gi\u00fap T\u1eeb C\u1ed9ng \u0110\u1ed3ng' at vi.yaml:1584, 11021 and 11022 and apps/web/src/i18n/vi.json:4892 together, since modeText.test.ts compares them.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-6` (`claude`) built #10328 and `claude-1` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "claude-8"
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10726: needs a plan; `claude-1` (claude, `opus`, strong) plans it in a lane of `claude-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `opus`, strong); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T03:59:24Z",
+    "claimed_at": "2027-01-01T04:02:55Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
