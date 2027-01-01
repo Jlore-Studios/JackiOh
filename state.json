@@ -20398,7 +20398,8 @@
     "10709": {
       "owner": "muse-1",
       "owner_since": "2027-01-01T02:12:39Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10710": {
       "owner": "muse-1",
@@ -70887,13 +70888,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -72283,6 +72277,13 @@
         "at": "2027-01-01T02:12:57Z",
         "number": 10708,
         "title": "Patch: Battlegrounds lobby membership answers in one store transaction",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-01T02:13:06Z",
+        "number": 10709,
+        "title": "Patch: the Battlegrounds watch hello judges in one store statement",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
