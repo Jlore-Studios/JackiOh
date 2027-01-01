@@ -16625,9 +16625,10 @@
       "started_at": "2027-01-01T03:22:49Z",
       "stop_requested": false,
       "strike_log": [
-        "CI still failed after 1 fix(es)"
+        "CI still failed after 1 fix(es)",
+        "`claude-6` (claude, opus) rejected it: `apps/web/src/i18n/offerTable.ts:34`: The Russian offer still has `no: \"\u041d\u0435\u0442, \u0441\u043f\u0430\u0441\u0438\u0431\u043e\"`, a field the `Offer` type no longer has, so the web typecheck should fail "
       ],
-      "strikes": 1,
+      "strikes": 2,
       "taken_asks": [],
       "verdict_rounds": 3
     },
