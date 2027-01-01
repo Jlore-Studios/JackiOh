@@ -5,6 +5,7 @@
 // entry files — only `import type`, which emits no bytes — so the duel entry keeps none of them.
 
 import { routeChunk } from "../routes/routeChunk.tsx";
+import { savingData } from "../net/saveData.ts";
 import type { HandDealLayerProps } from "./HandDeal.tsx";
 import type { PremoveMarksProps } from "./Premoves.tsx";
 import type { PurseProps } from "./Purse.tsx";
@@ -38,11 +39,13 @@ export function resetJlardsChunksPrefetchForTests(): void {
 
 /**
  * #10510: a Jlards game's mount starts the entries' chunks, so the purse, the strip and the toggle
- * usually paint warm and the first shop open does too. A chunk that fails is its draw's to report.
- * Duels never call it.
+ * usually paint warm and the first shop open does too. Skipped while the browser asks to save
+ * data (#4299): the entries then load on first open instead. A chunk that fails is its draw's to
+ * report. Duels never call it.
  */
 export function prefetchJlardsChunks(): void {
   if (prefetched) return;
+  if (savingData()) return;
   prefetched = true;
   for (const chunk of [dockedShopChunk, shopSheetChunk, purseChunk, premoveStripChunk, premoveMarksChunk, handDealChunk]) {
     void chunk.load().catch(() => undefined);
