@@ -8,6 +8,7 @@ use jackioh_shared::loadout::Loadout;
 use jackioh_shared::ranked::battlegrounds_stats::BgCardTotal;
 
 use crate::battlegrounds::lobby_store::{BgLobby, remove_lobby_seats};
+use crate::battlegrounds::puzzles::store::BgPuzzleTables;
 use crate::battlegrounds::ranked_store::{BgRatingRow, BgTicketRow};
 use crate::battlegrounds::stats_store::{BgHistoryRow, BgPlayerHeroRow, BgPublished};
 use crate::db::store::{StoreResult, Tx};
@@ -95,6 +96,7 @@ pub struct BgTables {
     pub totals: BTreeMap<(String, BgStatKind, String), BgCardTotal>,
     /// By patch.
     pub published: BTreeMap<String, BgPublished>,
+    pub puzzles: BgPuzzleTables,
 }
 
 macro_rules! bg_dispatch {
@@ -201,6 +203,8 @@ pub fn remove_rows(tables: &mut BgTables, profile_id: &str) {
     tables.tickets.retain(|row| row.profile_id != profile_id);
     tables.histories.retain(|row| row.profile_id != profile_id);
     tables.heroes.retain(|row| row.profile_id != profile_id);
+    tables.puzzles.attempts.retain(|row| row.profile_id != profile_id);
+    tables.puzzles.profiles.retain(|row| row.profile_id != profile_id);
     for seat in tables.games.iter_mut().flat_map(|row| &mut row.seats) {
         if seat.profile_id.as_deref() == Some(profile_id) {
             seat.profile_id = None;

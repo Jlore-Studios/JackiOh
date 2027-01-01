@@ -28,7 +28,8 @@ use crate::agent::panic_message;
 use jackioh_engine::rng::Rng;
 use jackioh_run::battlegrounds::{
     BgAction, BgCardView, BgContent, BgEntry, BgFile, BgFindTo, BgOwnView, BgPhase, BgSeatSetup, BgSetup,
-    BgState, BgStep, bg_bot_leaning_step, bg_content, bg_create, bg_fold, bg_pool_fault, bg_step, bg_view,
+    BgState, BgStep, BgView, bg_bot_leaning_step, bg_content, bg_create, bg_fold, bg_pool_fault, bg_step,
+    bg_view,
 };
 use jackioh_run::config::{BG_ACTIONS_MAX, BG_BOT_NOISE, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_RIVAL_RESULTS};
 use rayon::prelude::*;
@@ -129,6 +130,9 @@ impl Owed {
 /// `bg_step`, or a test's stand-in with a fault planted.
 pub(crate) type Stepper = fn(&BgState, &BgContent, &BgEntry) -> Result<BgState, String>;
 
+/// `bg_view`, or a test's stand-in with a fault planted, as the check reads it.
+type Viewer = fn(&BgState, &BgContent, usize) -> BgView;
+
 /// The `reproduce:` line a failing lobby prints, replaying its lobby with its forcing flags.
 pub(crate) fn reproduce_line(args: &FuzzArgs, index: u32) -> String {
     let mut line = format!(
@@ -221,10 +225,20 @@ pub(crate) fn play_wave(
     args: &FuzzArgs,
     stepper: Stepper,
 ) -> (Vec<FuzzLobby>, Vec<String>) {
+    play_viewed_wave(content, args, stepper, bg_view)
+}
+
+/// `play_wave`, its rival views read from `view`.
+fn play_viewed_wave(
+    content: &BgContent,
+    args: &FuzzArgs,
+    stepper: Stepper,
+    view: Viewer,
+) -> (Vec<FuzzLobby>, Vec<String>) {
     let played: Vec<Result<FuzzLobby, String>> = (args.from..args.from + args.seeds)
         .into_par_iter()
         .map(|index| {
-            play_lobby(content, args, index, stepper)
+            play_lobby(content, args, index, stepper, view)
                 .map_err(|fault| format!("{fault}\n  reproduce: {}", reproduce_line(args, index)))
         })
         .collect();
@@ -245,11 +259,12 @@ fn play_lobby(
     args: &FuzzArgs,
     index: u32,
     stepper: Stepper,
+    view: Viewer,
 ) -> Result<FuzzLobby, String> {
     let seed = &args.seed;
     let mut steps = Vec::new();
     catch_unwind(AssertUnwindSafe(|| {
-        play_steps(content, args, index, stepper, &mut steps)
+        play_steps(content, args, index, stepper, view, &mut steps)
     }))
     .unwrap_or_else(|payload| {
         let (at, last) = (steps.len(), steps.last());
@@ -287,6 +302,7 @@ fn play_steps(
     args: &FuzzArgs,
     index: u32,
     stepper: Stepper,
+    view: Viewer,
     steps: &mut Vec<BgStep>,
 ) -> Result<(Vec<Refused>, Vec<String>), String> {
     let lobby_seed = format!("{}-{index}", args.seed);
@@ -343,7 +359,7 @@ fn play_steps(
                 {
                     held.push(id.clone());
                 }
-                check_after(&after, content, at).map_err(fault)?;
+                check_after(&after, content, view, at).map_err(fault)?;
                 if folded_after != after {
                     return Err(fault(format!("step {at}: its log folds to another state")));
                 }
@@ -810,7 +826,7 @@ fn act(seat: usize, action: BgAction) -> BgStep {
 
 /// The pool whole, no fight refused, every open augment offer right, every place awarded once, and one
 /// rival view leaking nothing, after step `at`.
-fn check_after(state: &BgState, content: &BgContent, at: usize) -> Result<(), String> {
+fn check_after(state: &BgState, content: &BgContent, view: Viewer, at: usize) -> Result<(), String> {
     if let Some(fault) = bg_pool_fault(state, content) {
         return Err(format!("step {at}: the pool is not whole: {fault}"));
     }
@@ -824,7 +840,7 @@ fn check_after(state: &BgState, content: &BgContent, at: usize) -> Result<(), St
         return Err(format!("step {at}: {fault}"));
     }
     check_places(state, at)?;
-    check_view(state, content, at)?;
+    check_view(state, content, view, at)?;
     Ok(())
 }
 
@@ -853,11 +869,11 @@ fn check_places(state: &BgState, at: usize) -> Result<(), String> {
 }
 
 /// What one rival view lets out: one seat's view of every seat holds of the others only what §18.10
-/// names (R9249009): no hero or armor while heroes are picked, no last warband before the end, few results,
-/// and no hand, shop, gold, find, offer, backrow or pool in the bargain.
-fn check_view(state: &BgState, content: &BgContent, at: usize) -> Result<(), String> {
+/// names (R9249009): no hero or armor while heroes are picked, no last warband before the end, the last few
+/// results, and no hand, shop, gold, find, offer, backrow or pool in the bargain.
+fn check_view(state: &BgState, content: &BgContent, view: Viewer, at: usize) -> Result<(), String> {
     let viewer = at % state.seats.len();
-    let view = bg_view(state, content, viewer);
+    let view = view(state, content, viewer);
     for (other, rival) in view.seats.iter().enumerate() {
         if other != viewer && state.phase == BgPhase::Hero && rival.hero.is_some() {
             return Err(format!("step {at}: seat {other}'s hero shows in the heroes"));
@@ -868,6 +884,12 @@ fn check_view(state: &BgState, content: &BgContent, at: usize) -> Result<(), Str
         if other != viewer && rival.results.len() > BG_RIVAL_RESULTS {
             return Err(format!(
                 "step {at}: seat {other} shows more than its last results"
+            ));
+        }
+        let had = &state.seats[other].results;
+        if other != viewer && rival.results != had[had.len().saturating_sub(BG_RIVAL_RESULTS)..] {
+            return Err(format!(
+                "step {at}: seat {other} shows other results than its last ones"
             ));
         }
         if other != viewer && state.phase == BgPhase::Hero && rival.armor != 0 {
@@ -983,7 +1005,7 @@ mod tests {
     }
 
     fn play(seed: &str, index: u32) -> FuzzLobby {
-        play_lobby(&content(), &unforced(seed, 0, 1), index, bg_step)
+        play_lobby(&content(), &unforced(seed, 0, 1), index, bg_step, bg_view)
             .unwrap_or_else(|fault| panic!("{fault}"))
     }
 
@@ -1177,6 +1199,45 @@ mod tests {
             let (seed, from) = reproduced(fault);
             assert_eq!(
                 wave(&seed, from, 1, stepper).1,
+                std::slice::from_ref(fault),
+                "the line replays the fault"
+            );
+        }
+    }
+
+    #[test]
+    fn fuzz_a_view_of_a_rivals_wrong_results_prints_its_reproduce_line() {
+        let planted: [Viewer; 2] = [
+            // Its first results, as many as it is owed.
+            |state, content, seat| {
+                let mut view = bg_view(state, content, seat);
+                for (other, rival) in view.seats.iter_mut().enumerate() {
+                    if other != seat {
+                        rival.results = state.seats[other].results[..rival.results.len()].to_vec();
+                    }
+                }
+                view
+            },
+            // One fewer than it is owed.
+            |state, content, seat| {
+                let mut view = bg_view(state, content, seat);
+                for (other, rival) in view.seats.iter_mut().enumerate() {
+                    if other != seat && !rival.results.is_empty() {
+                        rival.results.remove(0);
+                    }
+                }
+                view
+            },
+        ];
+        let content = content();
+        let says = "shows other results than its last ones";
+        for view in planted {
+            let (_, faults) = play_viewed_wave(&content, &unforced("fuzz", 0, 3), bg_step, view);
+            let fault = faults.iter().find(|fault| fault.contains(says));
+            let fault = fault.unwrap_or_else(|| panic!("no '{says}' in {faults:?}"));
+            let (seed, from) = reproduced(fault);
+            assert_eq!(
+                play_viewed_wave(&content, &unforced(&seed, from, 1), bg_step, view).1,
                 std::slice::from_ref(fault),
                 "the line replays the fault"
             );

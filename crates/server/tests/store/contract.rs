@@ -410,6 +410,7 @@ pub const TRUNCATE: &str = "truncate
   public.bot_hour_counts, public.bot_arena_ratings, public.bot_arena_tickets, public.bot_arena_matches,
   public.puzzle_attempts, public.puzzle_profiles, public.puzzles, public.rush_runs,
   public.rush_battles, public.rush_battle_challenges,
+  public.battlegrounds_puzzle_attempts, public.battlegrounds_puzzle_profiles, public.battlegrounds_puzzles,
   public.tutorial_progress, public.player_settings,
   public.rated_games, public.bot_ratings, public.season_ranks, public.seasons,
   public.series, public.results, public.match_checkpoints, public.match_actions, public.tickets,
@@ -18672,6 +18673,252 @@ mod r8356000_puzzles {
         r8357000_a_slot_holds_one_unretired_daily,
         r8357000_the_accounts_day_by_tier,
         r8366000_hall_puzzles_are_put_again_and_solves_listed,
+    );
+}
+
+mod r9973000_battlegrounds_puzzles {
+    //! SPEC §18.15 (migration 0154): Battlegrounds puzzles, their attempts and each player's row, through both stores.
+
+    use super::*;
+    use jackioh_run::battlegrounds::{
+        BgAction, BgLessonKind, BgPuzzle, BgPuzzleGoal, BgPuzzleLesson, BgPuzzlePosition, BgPuzzleVersion,
+    };
+    use jackioh_run::puzzle::Tier;
+    use jackioh_server::battlegrounds::puzzles::{BgAttemptRow, BgPuzzleProfile, BgPuzzleRow};
+    use jackioh_server::puzzles::{PickQuery, Prior, TierCounts};
+
+    const DAY: &str = "2026-12-20";
+
+    fn version(content: &str) -> BgPuzzleVersion {
+        BgPuzzleVersion { catalog: "v-test".to_string(), content: content.to_string() }
+    }
+
+    /// The puzzle whose id ends in `n`.
+    fn puzzle(n: u32, tier: Tier, rating: f64) -> BgPuzzleRow {
+        BgPuzzleRow {
+            id: format!("00000000-0000-4000-8000-{n:012}"),
+            seed: format!("seed-{n}"),
+            tier,
+            puzzle: BgPuzzle {
+                version: version("now"),
+                position: BgPuzzlePosition { round: 4, gold: 7, ..BgPuzzlePosition::default() },
+                goal: BgPuzzleGoal::WinWith { units: 2 },
+                seeds: vec!["1-a".to_string(), "2-a".to_string()],
+            },
+            solution: vec![BgAction::Buy { uid: 3 }, BgAction::Play { uid: 3, lane: Some(1), target: None }],
+            lessons: vec![BgPuzzleLesson { kind: BgLessonKind::Lanes, why: "A lane.".to_string() }],
+            why: "Why.".to_string(),
+            glicko: Glicko { rating, deviation: 350.0, volatility: 0.06 },
+            attempts: 0,
+            solves: 0,
+            created_at: 10,
+            retired_at: None,
+            day: None,
+        }
+    }
+
+    fn daily(n: u32, day: &str, tier: Tier) -> BgPuzzleRow {
+        BgPuzzleRow { day: Some(day.to_string()), ..puzzle(n, tier, 900.0) }
+    }
+
+    fn attempt(profile_id: &str, puzzle: &BgPuzzleRow, rated: bool, counted: bool) -> BgAttemptRow {
+        BgAttemptRow {
+            id: id(),
+            profile_id: profile_id.to_string(),
+            puzzle_id: puzzle.id.clone(),
+            rated,
+            solved: counted,
+            counted,
+            solution_seen: false,
+            log: puzzle.solution.clone(),
+            client_ms: 5_000,
+            at: 20,
+        }
+    }
+
+    async fn stored(harness: &StoreHarness, rows: &[BgPuzzleRow]) {
+        for row in rows {
+            assert!(q!(harness, bg_puzzles_insert(row)), "{}", harness.name);
+        }
+    }
+
+    async fn r9973000_the_pick_and_the_stock(harness: &StoreHarness) {
+        let name = harness.name;
+        let [p1, p2] = active_profiles::<2>(harness).await;
+        let rows = [
+            puzzle(1, Tier::Easy, 700.0),
+            puzzle(2, Tier::Easy, 900.0),
+            puzzle(3, Tier::Easy, 700.0),
+            puzzle(4, Tier::Easy, 1_200.0),
+            puzzle(5, Tier::Medium, 900.0),
+            daily(6, DAY, Tier::Easy),
+            puzzle(7, Tier::Easy, 800.0),
+        ];
+        stored(harness, &rows).await;
+        assert!(!q!(harness, bg_puzzles_insert(&rows[0])), "{name}: an id is taken once");
+        assert_eq!(q!(harness, bg_puzzles_get(&rows[0].id)), Some(rows[0].clone()), "{name}: it round-trips");
+        q!(harness, bg_puzzles_retire(&rows[6].id, 30));
+        q!(harness, bg_puzzles_retire(&rows[6].id, 40));
+        assert_eq!(q!(harness, bg_puzzles_lock(&rows[6].id)).expect("stored").retired_at, Some(30), "{name}");
+
+        let pick = |profile: Option<&str>, target: f64, spread: f64, offset: Option<i64>| PickQuery {
+            tier: Tier::Easy,
+            profile: profile.map(str::to_string),
+            target,
+            low: 400.0,
+            high: 1_000.0,
+            spread,
+            offset,
+        };
+        let chosen = |found: Option<(BgPuzzleRow, i64)>| found.map(|(row, left)| (row.id, left));
+        let is = |n: usize, left: i64| Some((rows[n].id.clone(), left));
+        assert_eq!(q!(harness, bg_puzzles_pick_count(&pick(None, 1_000.0, 600.0, None))), 3, "{name}");
+        assert_eq!(q!(harness, bg_puzzles_pick_count(&pick(None, 1_000.0, 150.0, None))), 1, "{name}");
+        let near = q!(harness, bg_puzzles_pick(&pick(Some(&p1.id), 1_000.0, 600.0, None)));
+        assert_eq!(chosen(near), is(1, 3), "{name}");
+        q!(harness, bg_puzzle_attempts_insert(&attempt(&p1.id, &rows[1], true, false)));
+        let near = q!(harness, bg_puzzles_pick(&pick(Some(&p1.id), 1_000.0, 600.0, None)));
+        assert_eq!(chosen(near), is(0, 2), "{name}: a tie goes by id");
+        let others = q!(harness, bg_puzzles_pick(&pick(Some(&p2.id), 1_000.0, 600.0, None)));
+        assert_eq!(chosen(others), is(1, 3), "{name}");
+        for (offset, expected) in [(0, is(0, 3)), (1, is(1, 3)), (2, is(2, 3)), (3, None)] {
+            let found = q!(harness, bg_puzzles_pick(&pick(None, 1_000.0, 600.0, Some(offset))));
+            assert_eq!(chosen(found), expected, "{name}: {offset}");
+        }
+    }
+
+    async fn r9973000_a_slot_holds_one_unretired_daily(harness: &StoreHarness) {
+        let name = harness.name;
+        let [p1, p2] = active_profiles::<2>(harness).await;
+        let easy = daily(2, DAY, Tier::Easy);
+        let hard = daily(4, DAY, Tier::Hard);
+        let pooled = puzzle(6, Tier::Easy, 900.0);
+        let next_day = daily(5, "2026-12-21", Tier::Easy);
+        stored(harness, &[easy.clone(), hard.clone(), next_day.clone(), pooled.clone()]).await;
+        let again = daily(1, DAY, Tier::Easy);
+        assert!(!q!(harness, bg_puzzles_insert(&again)), "{name}: its slot is taken");
+        q!(harness, bg_puzzles_retire(&easy.id, 30));
+        assert!(q!(harness, bg_puzzles_insert(&again)), "{name}: a retired one is replaced");
+        let retired = BgPuzzleRow { retired_at: Some(30), ..easy.clone() };
+        assert_eq!(q!(harness, bg_puzzles_of_day(DAY)), [again, retired, hard.clone()], "{name}");
+        assert!(q!(harness, bg_puzzles_of_day("2026-12-19")).is_empty(), "{name}");
+
+        for (who, puzzle, at) in
+            [(&p1, &hard, 50), (&p1, &easy, 40), (&p1, &next_day, 30), (&p1, &pooled, 30), (&p2, &easy, 30)]
+        {
+            let row = BgAttemptRow { at, ..attempt(&who.id, puzzle, true, true) };
+            q!(harness, bg_puzzle_attempts_insert(&row));
+        }
+        let dailies = q!(harness, bg_puzzle_dailies_of(&p1.id, DAY));
+        let read: Vec<_> =
+            dailies.iter().map(|row| (row.puzzle_id.as_str(), row.tier, row.counted, row.at)).collect();
+        assert_eq!(
+            read,
+            [(easy.id.as_str(), Tier::Easy, true, 40), (hard.id.as_str(), Tier::Hard, true, 50)],
+            "{name}"
+        );
+    }
+
+    async fn r9973001_stale_puzzles_are_listed_and_stamped(harness: &StoreHarness) {
+        let name = harness.name;
+        let mut rows = [
+            puzzle(3, Tier::Easy, 700.0),
+            puzzle(2, Tier::Hard, 1_900.0),
+            puzzle(1, Tier::Easy, 700.0),
+            puzzle(4, Tier::Easy, 700.0),
+            daily(5, DAY, Tier::Easy),
+        ];
+        for row in &mut rows[1..] {
+            row.puzzle.version = version("before");
+        }
+        rows[2].puzzle.version = BgPuzzleVersion { catalog: "v-before".to_string(), ..version("now") };
+        stored(harness, &rows).await;
+        q!(harness, bg_puzzles_retire(&rows[3].id, 30));
+        let stale = q!(harness, bg_puzzles_stale(&version("now")));
+        assert_eq!(stale, [rows[2].id.clone(), rows[1].id.clone()], "{name}: either half of the version");
+        q!(harness, bg_puzzles_stamp(&rows[1].id, &version("now")));
+        assert_eq!(q!(harness, bg_puzzles_stale(&version("now"))), [rows[2].id.clone()], "{name}");
+        rows[1].puzzle.version = version("now");
+        assert_eq!(q!(harness, bg_puzzles_get(&rows[1].id)), Some(rows[1].clone()), "{name}: nothing else");
+    }
+
+    async fn r9973002_attempts_and_the_players_row(harness: &StoreHarness) {
+        let name = harness.name;
+        let [p1, p2] = active_profiles::<2>(harness).await;
+        let rows = [puzzle(1, Tier::Easy, 900.0), puzzle(2, Tier::Easy, 900.0)];
+        stored(harness, &rows).await;
+        let start = BgPuzzleProfile::start(&p1.id, 10);
+        assert_eq!(q!(harness, bg_puzzle_profiles_get(&p1.id)), None, "{name}");
+        assert_eq!(q!(harness, bg_puzzle_profiles_lock(&start)), start, "{name}");
+        let moved = BgPuzzleProfile {
+            glicko: Glicko { rating: 1_050.5, deviation: 300.0, volatility: 0.061 },
+            rated: 3,
+            solved: TierCounts { easy: 1, medium: 2, hard: 3 },
+            dailies: TierCounts { easy: 4, medium: 5, hard: 6 },
+            streak: 7,
+            streak_day: Some(DAY.to_string()),
+            updated_at: 11,
+            ..start.clone()
+        };
+        q!(harness, bg_puzzle_profiles_put(&moved));
+        assert_eq!(q!(harness, bg_puzzle_profiles_lock(&start)), moved, "{name}: a lock keeps the row");
+
+        assert_eq!(q!(harness, bg_puzzle_attempts_prior(&p1.id, &rows[0].id)), Prior::default(), "{name}");
+        q!(harness, bg_puzzle_attempts_insert(&attempt(&p1.id, &rows[0], true, true)));
+        for (rated, counted) in [(true, false), (false, true)] {
+            let twice = attempt(&p1.id, &rows[0], rated, counted);
+            assert!(call!(harness, bg_puzzle_attempts_insert(&twice)).is_err(), "{name}: {rated} {counted}");
+        }
+        q!(harness, bg_puzzle_attempts_insert(&attempt(&p1.id, &rows[0], false, false)));
+        q!(harness, bg_puzzle_attempts_insert(&attempt(&p1.id, &rows[1], true, false)));
+        q!(harness, bg_puzzle_attempts_insert(&attempt(&p2.id, &rows[0], true, false)));
+        let mut prior = Prior { attempted: true, counted: true, solution_seen: false };
+        assert_eq!(q!(harness, bg_puzzle_attempts_prior(&p1.id, &rows[0].id)), prior, "{name}");
+        assert_eq!(q!(harness, bg_puzzle_attempts_mark_seen(&p1.id, &rows[0].id)), 2, "{name}");
+        prior.solution_seen = true;
+        assert_eq!(q!(harness, bg_puzzle_attempts_prior(&p1.id, &rows[0].id)), prior, "{name}");
+        for (who, row) in [(&p1, &rows[1]), (&p2, &rows[0])] {
+            let other = q!(harness, bg_puzzle_attempts_prior(&who.id, &row.id));
+            assert_eq!(other, Prior { attempted: true, ..Prior::default() }, "{name}");
+        }
+
+        let glicko = Glicko { rating: 880.25, deviation: 320.0, volatility: 0.0601 };
+        q!(harness, bg_puzzles_count_attempt(&rows[0].id, true, &glicko));
+        q!(harness, bg_puzzles_count_attempt(&rows[0].id, false, &glicko));
+        let counted = q!(harness, bg_puzzles_get(&rows[0].id)).expect("stored");
+        assert_eq!((counted.attempts, counted.solves, counted.glicko), (2, 1, glicko), "{name}");
+    }
+
+    async fn r9973002_the_purge_empties_old_logs_and_a_deletion_takes_the_rows(harness: &StoreHarness) {
+        let name = harness.name;
+        let [gone, stays] = active_profiles::<2>(harness).await;
+        let row = puzzle(1, Tier::Easy, 900.0);
+        stored(harness, std::slice::from_ref(&row)).await;
+        for (who, at) in [(&gone, 99), (&stays, 100)] {
+            q!(harness, bg_puzzle_profiles_lock(&BgPuzzleProfile::start(&who.id, 10)));
+            q!(
+                harness,
+                bg_puzzle_attempts_insert(&BgAttemptRow { at, ..attempt(&who.id, &row, true, true) })
+            );
+        }
+        assert_eq!(q!(harness, bg_puzzle_attempts_purge_logs(100)), 1, "{name}");
+        assert_eq!(q!(harness, bg_puzzle_attempts_purge_logs(100)), 0, "{name}: a second pass");
+        let kept = Prior { attempted: true, counted: true, solution_seen: false };
+        assert_eq!(q!(harness, bg_puzzle_attempts_prior(&gone.id, &row.id)), kept, "{name}: its row stays");
+
+        assert!(q!(harness, profiles_remove(&gone.id)));
+        assert_eq!(q!(harness, bg_puzzle_attempts_prior(&gone.id, &row.id)), Prior::default(), "{name}");
+        assert_eq!(q!(harness, bg_puzzle_profiles_get(&gone.id)), None, "{name}");
+        assert_eq!(q!(harness, bg_puzzle_attempts_prior(&stays.id, &row.id)), kept, "{name}");
+        assert!(q!(harness, bg_puzzles_get(&row.id)).is_some(), "{name}: the puzzle stays");
+    }
+
+    both_stores!(
+        r9973000_the_pick_and_the_stock,
+        r9973000_a_slot_holds_one_unretired_daily,
+        r9973001_stale_puzzles_are_listed_and_stamped,
+        r9973002_attempts_and_the_players_row,
+        r9973002_the_purge_empties_old_logs_and_a_deletion_takes_the_rows,
     );
 }
 

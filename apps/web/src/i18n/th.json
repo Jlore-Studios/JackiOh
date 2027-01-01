@@ -6546,6 +6546,7 @@
   "How to play Jlore Jlards": "วิธีเล่น Jlore Jlards",
   "How to win": "วิธีชนะ",
   "Reach {goal} Valor, or bring the enemy hero down to 0 Health.": "ทำความกล้าให้ถึง {goal} แต้ม หรือลดพลังชีวิตของฮีโร่ศัตรูให้เหลือ 0",
+  "Each hero starts with {health} Health.": "ฮีโร่แต่ละตัวเริ่มด้วยพลังชีวิต {health}",
   "After {turns} turns, counting both players', the player with more Valor wins.": "เมื่อครบ {turns} เทิร์นโดยนับรวมของผู้เล่นทั้งสอง ผู้เล่นที่มีความกล้ามากกว่าชนะ",
   "You both start with the same deck: {coppers} {copper} cards and {acolytes} {acolyte} cards. Everything else you buy while you play.": "ทั้งสองฝ่ายเริ่มด้วยเด็คเดียวกัน: {copper} {coppers} ใบ และ{acolyte} {acolytes} ใบ การ์ดอื่นทั้งหมดคุณซื้อระหว่างเล่น",
   "When your deck runs out, your graveyard is shuffled into a new one. A card you buy or play comes back that way, again and again.": "เมื่อเด็คของคุณหมด สุสานของคุณจะถูกสับเป็นเด็คใหม่ การ์ดที่คุณซื้อหรือลงจึงวนกลับมาได้เรื่อยๆ",

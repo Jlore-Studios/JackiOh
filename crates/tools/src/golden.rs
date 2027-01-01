@@ -195,14 +195,14 @@ pub(crate) const ENDINGS_HASH: &str = "f967897c";
 /// The pinned Jlards record: `golden record --jlards-seed JLARDS_SEED` (§19, #10521).
 const JLARDS_FIXTURE: &str = include_str!("../tests/fixtures/jlards-golden.json");
 
-/// The Jlards wave's seed `JLARDS_FIXTURE` records: of seeds 1..=240, 139 replay identically with every pool
-/// rotated (R380), all buying and playing a card; 27 is the shortest (135 steps) that ends on `valor`.
-pub(crate) const JLARDS_SEED: u32 = 27;
+/// The Jlards wave's seed `JLARDS_FIXTURE` records: of seeds 1..=240, 128 replay identically with every pool
+/// rotated (R380), all buying and playing a card; 215 is the shortest (81 steps) that ends on `valor`.
+pub(crate) const JLARDS_SEED: u32 = 215;
 
 /// The state hash `JLARDS_FIXTURE` ends on. Refresh it with the record on a deliberate change to the fold: a card
 /// added to `DRAFT_POOL` or `PROPHET_POOL`, a pooled card's cost or rarity, or `JLARDS_EDITION`
 /// (`cargo jackioh golden record --jlards-seed K --out crates/tools/tests/fixtures/jlards-golden.json`).
-pub(crate) const JLARDS_HASH: &str = "6ccbc6e4";
+pub(crate) const JLARDS_HASH: &str = "d82c1d4a";
 
 /// The co-op record's pinned setup, which `golden record --duos` plays: its seed, then a deck for each seat of
 /// `DUOS_SEATS`, `core-NNN` from `DUOS_RECORD_FIRST_CARD` on, `DUOS_RECORD_DECK_SIZE` cards a seat, in seat order.
