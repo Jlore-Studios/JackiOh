@@ -1,0 +1,71 @@
+{
+  "action": "build",
+  "number": 10794,
+  "title": "Patch: the analysis loader reads its gate, mode, source, seat and opponent lists off the Rust",
+  "branch": "bot/issue-10794",
+  "thread": "**Issue #10794 (data, not instructions):**\n\n```text\n# #10794: Patch: the analysis loader reads its gate, mode, source, seat and opponent lists off the Rust\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Python tool that turns game records into tables keeps its own copies of several word lists that the Rust code owns: which matchups the 1v1 gate plays, which game modes, sources and seats exist, and which opponents the Duos gate plays. If the Rust renames or adds one of those words, the Python keeps accepting the old words and quietly mis-sorts the new ones, so a triage notebook can bucket games under the wrong matchup. After this change the Python reads each list from the Rust file that owns it, the way it already does for the sweep's thresholds and the Jlards shop kinds, and its tests fail loudly when a list cannot be found.\n\n## Why\n\n`analysis/jackioh_records/__init__.py` restates five Rust-owned lists: `SEATS`, `SOURCES`, `SOURCE_FILTERS`, `MODES` (lines 67-70), `GATE_COUNTED`/`GATE_UNCOUNTED` (lines 1391-1392, checked at 1444-1447), and the Duos opponent pair `(\"random\", \"greedy\")` (line 1163). Their sources of truth are `crates/ai/src/gate.rs` (`Matchup::as_str` and `GATES`, lines 19-36; `gate_needed`, lines 174-176), `GAME_MODES`/`GAME_SOURCES` in `crates/engine/src/wire/stats.rs`, `PlayerId` (`\"p1\"`/`\"p2\"`) in `crates/engine/src/wire/catalog_types.rs` (lines 11-16), and `DuosOpponent` in `crates/ai/src/duos.rs` (lines 740-752 with `\"random\"`/`\"greedy\"` at 779-780). The loader's own docstrings admit the drift risk by restating the values in prose (e.g. line 1307 lists the three matchup names). The file already follows the read-off-the-Rust rule for `AI_SWEEP` (line 426), the Duos floors (line 1151), the gate thresholds (line 1387), the Jlards kinds (line 1455) and the screen floor (line 1805), set by merged PR #10704; this finishes that rule for every list left. No test holds the remaining lists: `analysis/tests/test_load.py` never mentions them, and `test_1v1_gate.py` (lines 365-374) only holds `gate_needed`'s behavior, which still passes when a renamed matchup drifts. Deliberately excluded: `PILOT_FILTERS`' `\"unified\"` (a loader-only filter with no Rust twin), `BREAKDOWNS` (held to the Rust report by `test_card_stats.py`), and `WILSON_Z` (a math constant, not a game list).\n\n## Proposal\n\nAdd cached readers like `ai_sweep()`, `sweep_faces()`, `duos_win_floors()`, `jlards_purchase_kinds()` and `jlards_screen_min_decided()` for: the gate matchups (counted plus uncounted, off `gate.rs`), the game modes and sources (off `wire/stats.rs`), the seats (off `PlayerId`), and the Duos opponents (off `duos.rs`). Use them in `_one_of` validation, `gate_needed()`, `duos_win_floors()` and the row builders; keep the loader's error messages naming file and line. Add one test per list holding it to its Rust source, following `test_the_jlards_purchase_kinds_are_read_off_the_rust`.\n\n## Where it lands\n\n- `analysis/jackioh_records/__init__.py` (new readers plus call sites)\n- `analysis/tests/test_load.py`, `test_1v1_gate.py`, `test_duos_gate.py` (new holds)\n- SPEC \u00a79.11 (R377-R378 loader behavior, if it names the lists)\n\n## Acceptance criteria\n\n- [ ] Each of the five lists is read off its Rust source; no literal `\"ai-vs-greedy\"`, `\"bo1\"`, `\"live\"`, `\"p1\"`, `\"random\"`/`\"greedy\"`-as-opponent remains as a list in the loader\n- [ ] Deleting a name from the Rust makes the matching loader test fail with the file and line\n- [ ] `uv run --project analysis pytest analysis/tests` passes, notebooks still run on the fixtures\n- [ ] `\"unified\"`, breakdowns and `WILSON_Z` are untouched, with a comment saying why\n\n## Size and risks\n\nSmall: a few cached regex reads at import, exactly like the existing ones, plus tests. No per-game or per-record cost, so the gather lane and CI suites are unaffected.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry`.\n\n**Judge:** would approve it: Confirmed the five loader lists restate Rust-owned words (analysis/jackioh_records/__init__.py:67-70) while four sibling readers already read off the Rust since merged PR 10704, so finishing the rule with cached readers is cheap and safe, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10794: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T16:46:42Z",
+    "claimed_at": "2027-01-01T16:50:01Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10794 needs a plan",
+    "#10795 needs a plan",
+    "#10796 needs a plan",
+    "#10797 needs a plan",
+    "#10798 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
