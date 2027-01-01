@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 10797,
+  "title": "Patch: the all-doctrines Discover count reads the doctrine pool's length",
+  "branch": "bot/issue-10797",
+  "thread": "**Issue #10797 (data, not instructions):**\n\n```text\n# #10797: Patch: the all-doctrines Discover count reads the doctrine pool's length\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nTwo cards can Discover every War Doctrine at once. The number four is written in two places: once as the doctrine list itself, and once as a bare 4 next to the Discover. The change reads the count off the list, so the two can never disagree. Nothing about the game changes today.\n\n## Why\n- `crates/cards/src/query.rs:201` declares the pool, `pub const WAR_DOCTRINES: [&str; 4]`, read by `war_doctrines()` (R3869001).\n- `crates/cards/src/war_doctrine.rs:18` declares a second constant with the same name but a different type, `pub(crate) const WAR_DOCTRINES: i32 = 4`, consumed at `:78` (`discover[\"count\"] = json!(WAR_DOCTRINES)`) on the offer-all-four path (R5382011).\n- The card tests pin the pool deliberately to its four ids in the same order (`crates/cards/src/scripts/stinkyscape/c137_firststrike_capability.rs:67-78`, `crates/cards/src/scripts/stinkyscape/c176_preemptive_strike.rs:65-75`, `r3869001_the_war_doctrine_pool_is_the_four_it_named_in_the_same_order`), and the offer-everything test asserts the options equal that list (`c137:153-165`). A fifth doctrine would fail the pinned test first, so the drift cannot ship silently \u2014 but the bare 4 is still a second source of truth with a colliding name, and the fix removes it.\n- A grep for Discover `count` assignments from a pool finds only `war_doctrine.rs:78`, so this covers every case; the `every=false` path sets no count and stays as-is.\n\n## Proposal\n- Delete `war_doctrine::WAR_DOCTRINES` (the `i32`) and set the Discover count to `crate::query::WAR_DOCTRINES.len()` on the `every` path.\n- Leave the two test-local pinned lists and their tests untouched: those pins are deliberate.\n\n## Where it lands\n`crates/cards/src/war_doctrine.rs` (`:18`, `:77-79`); SPEC \u00a78.10 rows 137 and 176, R5382011, R3869001.\n\n## Acceptance criteria\n- [ ] `cargo test -p jackioh-cards c137 c176` passes (pool pin, offer-all-four, kept-script-discovers-three).\n- [ ] No reference to the removed constant remains, and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` is clean.\n- [ ] `cargo jackioh spec check` passes.\n\n## Size and risks\nAbout three lines. Script construction only: no gather-lane path (`texts.rs`, `views.rs`), no history or fuzz code, so no measured speed changes. No behavior change today (`json!(4)` and `json!(len)` serialize identically); the name collision disappears with the constant.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: The bare 4 at war_doctrine.rs:18 duplicates the four-id pool at query.rs:201 under a colliding name, so reading the Discover count off the pool's length removes the second source of truth with identical output, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10797: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10797: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T16:48:20Z",
+    "claimed_at": "2027-01-01T16:52:58Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
