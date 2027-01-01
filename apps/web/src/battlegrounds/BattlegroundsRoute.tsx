@@ -14,12 +14,14 @@ import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { ApiRequestError } from "../net/api.ts";
 import { getBattlegroundsGame, getMyBattlegroundsLobby, type BgOwnGame } from "../net/battlegrounds.ts";
 import { attempt } from "../net/errors.ts";
+import { isDeviceKey } from "../net/guest.ts";
+import { useGuestPlay } from "../net/guestPlay.ts";
 import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { finishBattlegroundsGame, keepBattlegroundsGame } from "../stats/battlegroundsCount.ts";
 import { Loading, ShellPanel } from "../shell/Loading.tsx";
 import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
-import { enterRanked } from "./Door.tsx";
+import { enterQueue } from "./Door.tsx";
 import { RatingMove } from "./RatingMove.tsx";
 import { END_READ_ATTEMPTS, END_RETRY_MS } from "./config.ts";
 import { useOnlineGame } from "./online.ts";
@@ -189,17 +191,20 @@ export default function BattlegroundsRoute({ gameId, token }: BattlegroundsRoute
         : null,
     [atStake],
   );
+  // R10421004: an unranked game is played again in the queue it came from, while there is one.
+  const guestPlay = useGuestPlay(false) || isDeviceKey(token);
+  const ranked = end?.ranked === true;
   const [requeuing, setRequeuing] = useState(false);
   const again = useCallback((): void => {
     if (requeuing) return;
     setRequeuing(true);
     // Refused, they press Find a match on the door, which says why.
-    void attempt(enterRanked)
+    void attempt(() => enterQueue(ranked))
       .catch(() => undefined)
       .finally(() => {
         navigate(paths.battlegrounds);
       });
-  }, [requeuing]);
+  }, [requeuing, ranked]);
 
   // Out or not, another tab has the views (R9939000); once it is over there are no more to have.
   if (connection === "elsewhere" && !over) {
@@ -224,7 +229,7 @@ export default function BattlegroundsRoute({ gameId, token }: BattlegroundsRoute
 
   // The lobby can be read while its game runs, and waits there for the end (R9258003).
   const lobby = out ? (end?.lobby ?? null) : null;
-  const ways = end?.ranked === true
+  const ways = ranked || (end !== null && lobby === null && guestPlay)
     ? { onAgain: again, againLabel: t("Play again") }
     : lobby === null
       ? {}

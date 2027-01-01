@@ -101,6 +101,8 @@
   "Choose a friend": "เลือกเพื่อน",
   "Bring": "สิ่งที่ต้องใช้",
   "Wait": "เวลารอ",
+  "{count} players, and no rating at stake.": "ผู้เล่น {count} คน ไม่มีผลต่อเรตติง",
+  "Ranked games and the leaderboard need an account.": "เกมแรงค์และกระดานผู้นำต้องมีบัญชี",
   "{count} players. A better place earns more rating.": "ผู้เล่น {count} คน ยิ่งได้อันดับดี ยิ่งได้เรตติงมาก",
   "Spawn any card. Not counted.": "สร้างการ์ดใบใดก็ได้ ไม่นับผล",
   "Unrated, and each has one answer.": "ไม่มีผลต่อเรตติง และแต่ละข้อมีคำตอบเดียว",

@@ -1,6 +1,7 @@
 //! Ranked Battlegrounds (SPEC §18.13, #9257), pure: what a game does to its seats' ratings ([`rate_lobby`],
 //! R9257001), which waiting people start one and who fills it ([`form_lobby`], [`company`], [`choose_bots`],
-//! R9257000), and which bots play one of their own ([`choose_career`], R9257002).
+//! R9257000), who starts an unranked one ([`longest_waits`], R10421001), and which bots play one of their own
+//! ([`choose_career`], R9257002).
 
 use jackioh_engine::Rng;
 use jackioh_run::config::BG_SEATS_MAX;
@@ -93,6 +94,22 @@ pub fn company(waiting: &[Waiting], anchor: usize) -> Vec<usize> {
         }
         members.push(other);
         if !fits(waiting, &members) {
+            members.pop();
+        }
+    }
+    members
+}
+
+/// R10421001: who starts an unranked lobby of `waiting` tickets, the oldest first: the longest waits, up to
+/// `BG_SEATS_MAX`, passing over each one `fits` refuses beside those taken before it.
+pub fn longest_waits(waiting: usize, fits: impl Fn(&[usize]) -> bool) -> Vec<usize> {
+    let mut members = Vec::new();
+    for at in 0..waiting {
+        if members.len() == BG_SEATS_MAX {
+            break;
+        }
+        members.push(at);
+        if !fits(&members) {
             members.pop();
         }
     }

@@ -472,7 +472,7 @@ export function useQueueFollow(path: string, read: (token: string) => Promise<Me
           if (game !== null) {
             const format = readQueued() === "random" ? readQueuedFormat() : FORMAT_ALL;
             forgetQueued();
-            if (isDeviceKey(token)) noteCasualGame(game.id);
+            if (isDeviceKey(token) && game.kind === "match") noteCasualGame(game.id);
             setFound(format === FORMAT_ALL ? game : { ...game, format });
             return "live" as QueueTicketRead;
           }

@@ -101,6 +101,8 @@
   "Choose a friend": "Chọn một người bạn",
   "Bring": "Cần có",
   "Wait": "Thời gian chờ",
+  "{count} players, and no rating at stake.": "{count} người chơi, không ảnh hưởng đến điểm xếp hạng.",
+  "Ranked games and the leaderboard need an account.": "Trận xếp hạng và bảng xếp hạng cần có tài khoản.",
   "{count} players. A better place earns more rating.": "{count} người chơi. Hạng càng cao, điểm xếp hạng tăng càng nhiều.",
   "Spawn any card. Not counted.": "Tạo ra bất kỳ lá nào. Không được tính.",
   "Unrated, and each has one answer.": "Không tính điểm, và mỗi câu có một đáp án.",

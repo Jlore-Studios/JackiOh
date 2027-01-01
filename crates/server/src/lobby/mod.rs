@@ -1187,7 +1187,12 @@ async fn assert_no_visitor_shut_out(app: &App, seated: &[(String, LobbyPick)]) -
     }
     let ids: Vec<String> = seated.iter().map(|(id, _)| id.clone()).collect();
     let profiles = one_tx!(app.db, |t| t.profiles_get_many(&ids).await?)?;
-    if profiles.iter().any(is_visitor) {
+    refuse_shut_out(app, &profiles)
+}
+
+/// `assert_no_visitor_shut_out`, of profiles read already.
+pub(crate) fn refuse_shut_out(app: &App, seated: &[Profile]) -> Result<(), ApiError> {
+    if !app.env.guest_play && seated.iter().any(is_visitor) {
         return Err(conflict("guest_play_off", "That guest can't play right now."));
     }
     Ok(())

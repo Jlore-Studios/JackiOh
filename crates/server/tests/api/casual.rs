@@ -149,7 +149,7 @@ pub(crate) async fn agrees(app: &App, who: &str) {
     q!(app, consent_record_terms(who, TERMS_VERSION, TermsSource::Signup, now_ms()));
 }
 
-fn device_offer(key: &str) -> String {
+pub(crate) fn device_offer(key: &str) -> String {
     use base64::Engine as _;
     let encoded = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(key);
     format!("{WS_DEVICE_PROTOCOL_PREFIX}{encoded}")
@@ -709,7 +709,7 @@ async fn r10418003_the_match_socket_takes_a_device_key_and_no_other_socket_does(
     refused(&served, "/ws/match", &idle.key, WS_CLOSE.not_found).await;
     refused(&served, &path, "jkd_nobody", WS_CLOSE.unauthorized).await;
     refused(&served, &path, "", WS_CLOSE.unauthorized).await;
-    for other in SOCKET_PATHS.iter().filter(|path| **path != "/ws/match") {
+    for other in SOCKET_PATHS.iter().filter(|path| !["/ws/match", "/ws/battlegrounds"].contains(path)) {
         refused(&served, &format!("{other}?matchId={id}"), &one.key, WS_CLOSE.unauthorized).await;
         let client = served.connect(&format!("{other}?matchId={theirs}"), &pending.token).await;
         assert_eq!(client.wait_closed(PROMPTLY).await, Some(WS_CLOSE.forbidden), "{other}: a pending person");

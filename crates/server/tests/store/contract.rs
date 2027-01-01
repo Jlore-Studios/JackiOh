@@ -10436,6 +10436,8 @@ mod battlegrounds {
             profile_id: who.id.clone(),
             rating: 1_012.5,
             enqueued_at: at,
+            // R10421000: which queue it waits in comes back.
+            ranked: who.id == a.id,
         };
         let (first, second) = (ticket(&a, now), ticket(&b, now - 5));
         assert!(q!(harness, battlegrounds_ticket_insert(&first)));
@@ -10463,7 +10465,13 @@ mod battlegrounds {
         let [a, b] = active_profiles(harness).await;
         let now = harness.now();
         assert!(!q!(harness, battlegrounds_tickets_any()), "nobody waits");
-        let ticket = BgTicketRow { id: id(), profile_id: a.id.clone(), rating: 1_012.5, enqueued_at: now };
+        let ticket = BgTicketRow {
+            id: id(),
+            profile_id: a.id.clone(),
+            rating: 1_012.5,
+            enqueued_at: now,
+            ranked: true,
+        };
         assert!(q!(harness, battlegrounds_ticket_insert(&ticket)));
         assert!(q!(harness, battlegrounds_tickets_any()), "one waits");
         assert_eq!(q!(harness, battlegrounds_tickets_take(std::slice::from_ref(&ticket.id))), 1);

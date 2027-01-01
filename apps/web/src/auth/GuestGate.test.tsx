@@ -5,11 +5,13 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DEVICE_KEY_PREFIX, MIN_ACCOUNT_AGE_YEARS, TERMS_VERSION } from "@jackioh/server-config";
+import { bgTestid } from "../battlegrounds/testids.ts";
 import { loadFailedTestid } from "../failed/LoadFailed.tsx";
 import { lobbyTestid } from "../lobby/testids.ts";
+import { noteBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { GUEST_STORAGE_KEY, keepGuest, readGuest } from "../net/guest.ts";
 import { announceAccountChange } from "../net/gate.ts";
-import { ROOM_LINK_STORAGE_KEY } from "../net/roomLink.ts";
+import { BATTLEGROUNDS_LINK_STORAGE_KEY, ROOM_LINK_STORAGE_KEY } from "../net/roomLink.ts";
 import { clearSession, writeSession } from "../net/session.ts";
 import { at, refusal, stubServer, type Call, type Handler, type Reply, type StubServer } from "../test/stubServer.ts";
 import { GOOD_TOKEN, SITE_KEY, stubTurnstile, type TurnstileStub } from "../test/turnstile.ts";
@@ -128,6 +130,24 @@ describe("R10420000 a lobby's link opened with no account", () => {
     expect(await screen.findByTestId(lobbyTestid.enter, undefined, SLOW)).toBeEnabled();
     expect(made(server)).toHaveLength(1);
     expect(server.calls.filter((call) => (call.headers.authorization ?? "").startsWith("Bearer"))).toEqual([]);
+  });
+
+  it("R10421004 a Battlegrounds lobby's link is a guest's too, and is spent once the guest is in", async () => {
+    const view = { code: CODE, link: `/battlegrounds/lobby/${CODE}`, seats: [{ profileId: "p-ana", username: "Ana#1", ready: false }, { ready: false }], pace: "normal", host: 0, you: null, started: false, gameId: null, expiresAt: Date.now() + 900_000 };
+    serve(new Set(), ({ path }) => {
+      if (path === "/api/battlegrounds/constants") return { status: 200, body: { open: true } };
+      return path === `/api/battlegrounds/lobbies/${CODE}` ? { status: 200, body: view } : undefined;
+    });
+    at(view.link);
+    render(<App />);
+    await screen.findByTestId(guestTestid.screen, undefined, SLOW);
+    expect(window.sessionStorage.getItem(BATTLEGROUNDS_LINK_STORAGE_KEY)).toBe(CODE);
+    await check.pass();
+    answer();
+    play();
+    expect(await screen.findByTestId(bgTestid.lobbyJoin, undefined, SLOW)).toBeEnabled();
+    expect(window.sessionStorage.getItem(BATTLEGROUNDS_LINK_STORAGE_KEY)).toBeNull();
+    noteBattlegroundsOpen(null);
   });
 
   it("R10420000 goes to sign in, as before, while guest play is off, and keeps a key it may need again", async () => {

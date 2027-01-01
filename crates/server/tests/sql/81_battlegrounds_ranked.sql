@@ -1,4 +1,4 @@
--- §18.13, migration 0137 (R9257000, R9257001, #9257): one ticket an account, a ladder bot's one live seat, what
+-- §18.13, migrations 0137 and 0150 (R9257000, R9257001, #9257): one ticket an account, a ladder bot's one live seat, what
 -- a rating row may hold, and what an account's deletion takes. The block that writes is rolled back. The client's
 -- refusal on the tables is 02_rls_as_client.sql's CHECK 3; their RLS is 01's.
 \set ON_ERROR_STOP on
@@ -20,6 +20,9 @@ declare
 begin
   insert into public.battlegrounds_tickets (id, profile_id, rating, enqueued_at)
   values (gen_random_uuid(), a, 1000, now());
+  if exists (select 1 from public.battlegrounds_tickets where profile_id = a and not ranked) then
+    raise exception 'FAIL (R10421000): a ticket is unranked by default';
+  end if;
   begin
     insert into public.battlegrounds_tickets (id, profile_id, rating, enqueued_at)
     values (gen_random_uuid(), a, 1000, now());

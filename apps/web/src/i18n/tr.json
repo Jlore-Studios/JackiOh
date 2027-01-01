@@ -101,6 +101,8 @@
   "Choose a friend": "Bir arkadaş seç",
   "Bring": "Gereken",
   "Wait": "Bekleme",
+  "{count} players, and no rating at stake.": "{count} oyuncu, puanın değişmez.",
+  "Ranked games and the leaderboard need an account.": "Dereceli maçlar ve sıralama için bir hesap gerekir.",
   "{count} players. A better place earns more rating.": "{count} oyuncu. Sıran ne kadar iyiyse o kadar çok puan kazanırsın.",
   "Spawn any card. Not counted.": "İstediğin kartı oluştur. Sayılmaz.",
   "Unrated, and each has one answer.": "Puansızdır ve her birinin tek bir yanıtı var.",

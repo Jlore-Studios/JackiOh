@@ -101,6 +101,8 @@
   "Choose a friend": "Pilih satu teman",
   "Bring": "Bawa",
   "Wait": "Waktu tunggu",
+  "{count} players, and no rating at stake.": "{count} pemain, tanpa rating yang dipertaruhkan.",
+  "Ranked games and the leaderboard need an account.": "Game berperingkat dan papan peringkat butuh akun.",
   "{count} players. A better place earns more rating.": "{count} pemain. Posisi lebih baik memberi lebih banyak rating.",
   "Spawn any card. Not counted.": "Munculkan kartu apa pun. Tak dihitung.",
   "Unrated, and each has one answer.": "Tanpa rating, dan masing-masing punya satu jawaban.",

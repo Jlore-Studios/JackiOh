@@ -34,8 +34,9 @@ const SECRET: &str = "0x-a-secret";
 const OUR_HOST: &str = "play.jackioh.test";
 
 /// Every signed-in route a device account may reach, written out here so that opening one changes this test, and
-/// what the walk below is answered there: it names no lobby or match that exists and sends an empty body.
-const OPEN_TO_DEVICES: [(&str, &str, u16); 15] = [
+/// what the walk below is answered there: it names no lobby or match that exists and sends an empty body. One is not
+/// here: `POST /api/battlegrounds/queue` answers an empty body as the ranked queue (R10421000).
+const OPEN_TO_DEVICES: [(&str, &str, u16); 28] = [
     ("GET", "/api/auth/me", 200),
     ("POST", "/api/queue", 200),
     ("DELETE", "/api/queue", 200),
@@ -51,6 +52,19 @@ const OPEN_TO_DEVICES: [(&str, &str, u16); 15] = [
     ("POST", "/api/lobbies/:code/start", 404),
     ("POST", "/api/matches/:matchId/rematch", 400),
     ("GET", "/api/matches/:matchId/rematch", 404),
+    ("DELETE", "/api/battlegrounds/queue", 200),
+    ("GET", "/api/battlegrounds/games/:id", 404),
+    ("POST", "/api/battlegrounds/lobbies", 201),
+    ("GET", "/api/battlegrounds/lobbies", 200),
+    ("GET", "/api/battlegrounds/lobbies/:code", 404),
+    ("POST", "/api/battlegrounds/lobbies/:code/join", 404),
+    ("POST", "/api/battlegrounds/lobbies/:code/leave", 404),
+    ("POST", "/api/battlegrounds/lobbies/:code/remove", 404),
+    ("POST", "/api/battlegrounds/lobbies/:code/move", 404),
+    ("POST", "/api/battlegrounds/lobbies/:code/settings", 404),
+    ("POST", "/api/battlegrounds/lobbies/:code/bot", 404),
+    ("POST", "/api/battlegrounds/lobbies/:code/ready", 400),
+    ("POST", "/api/battlegrounds/lobbies/:code/start", 404),
 ];
 
 /// What the stand-in for `siteverify` was asked, and whether it is up.

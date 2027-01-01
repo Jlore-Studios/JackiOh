@@ -103,6 +103,8 @@
   "Choose a friend": "フレンドを選ぶ",
   "Bring": "必要なもの",
   "Wait": "待ち時間",
+  "{count} players, and no rating at stake.": "{count}人で対戦。レートは動きません。",
+  "Ranked games and the leaderboard need an account.": "ランクド対戦とリーダーボードにはアカウントが必要です。",
   "{count} players. A better place earns more rating.": "{count}人で対戦。順位が良いほどレートが上がります。",
   "Spawn any card. Not counted.": "任意のカードを生成できます。記録には数えません。",
   "Unrated, and each has one answer.": "レートは動きません。各問の答えは1つです。",

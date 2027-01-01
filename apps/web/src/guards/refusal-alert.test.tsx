@@ -148,7 +148,7 @@ async function battlegroundsDoorCreate(): Promise<void> {
     if (call.path !== "/api/battlegrounds/lobbies") return undefined;
     return call.method === "POST" ? refusal(409, "conflict", "You are in a game.") : { status: 200, body: { lobby: null } };
   });
-  render(<BattlegroundsDoor signedIn />);
+  render(<BattlegroundsDoor />);
   fireEvent.click(screen.getByTestId(bgTestid.createLobby));
   expect(await screen.findByTestId(bgTestid.doorError, undefined, SLOW)).toHaveTextContent("You are in a game.");
   fireEvent.change(screen.getByTestId(lobbyTestid.joinInput), { target: { value: "k" } });
@@ -176,7 +176,7 @@ async function battlegroundsLobbyAction(): Promise<void> {
     if (call.method === "POST" && call.path === `${base}/ready`) return refusal(409, "conflict", "The lobby is busy.");
     return call.method === "POST" ? { status: 204 } : undefined;
   });
-  render(<CustomLobby code="K7Q2XM" />);
+  render(<CustomLobby code="K7Q2XM" token="tok" />);
   fireEvent.click(await screen.findByTestId(bgTestid.lobbyReady, undefined, SLOW));
   expect(await screen.findByTestId(bgTestid.lobbyError, undefined, SLOW)).toHaveTextContent("The lobby is busy.");
   await waitFor(() => {
