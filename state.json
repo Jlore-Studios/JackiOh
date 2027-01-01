@@ -23046,6 +23046,18 @@
       },
       "ci_run_id": 53150900830,
       "ci_sha": "2ee492538742c69c1d795aaa0c7e4b5d69d517ca",
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "at": "2027-01-01T16:45:24Z",
+        "built_by": "muse-3",
+        "by": "`muse` (medium), `claude` (strong)",
+        "sha": "2ee492538742c69c1d795aaa0c7e4b5d69d517ca"
+      },
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -23057,6 +23069,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
+      "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
