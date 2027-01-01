@@ -1,0 +1,56 @@
+{
+  "action": "plan",
+  "number": 10820,
+  "title": "Patch: the e2e smoke selection plays the Jlards game spec for any changed Jlards card",
+  "branch": "bot/issue-10820",
+  "thread": "**Issue #10820 (data, not instructions):**\n\n```text\n# #10820: Patch: the e2e smoke selection plays the Jlards game spec for any changed Jlards card\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen a pull request changes a card, the smoke run adds the browser specs that name or deal that card. For Jlards cards this only ever fires for one card (Copper), because the single Jlards browser spec names only Copper. After this change, touching any Jlards card also plays that spec, the same way touching Battlegrounds content already plays the Battlegrounds specs.\n\n## Why\n`e2e/scripts/shard-specs.mjs`'s `reachedSpecs` matches a spec by the card ids (or catalog names) its own source, or a directly imported helper, quotes, and `e2e/cypress/e2e/73-jlards-game.cy.ts` quotes exactly one Jlards id (`const COPPER = \"jlorejlards-001\"`, pinning \"Buy Copper for 0 mana, 29 left\") and imports no support helper. `changed-cards --json` reports Jlards card ids among its `ids` (`split_changed_jlards_ids` in `crates/tools/src/fuzz.rs` splits them out for the fuzz gate's own Jlards rotation, so they are present in the input this script reads). So a change to any other Jlards card plays no browser spec: the fixed shop/queue/turn-end line in 73 never runs against it per pull request. Battlegrounds has no such hole by id because its content changes arrive through paths that `spec-map.json` maps: 66/68/72 list `crates/run/src/battlegrounds/content/` and related dirs, while 73's row lists only its two client files (no `crates/` entry at all, and no Jlards card script dir could match it). The in-engine side is covered (the changed-Jlards fuzz rotation forces each changed card); only the one browser flow is missed. This is not the rejected weight work (#4560, per-spec measured weights) nor the rejected overweight-spec rule (#6251): it changes which specs are reached, not how they are weighed or budgeted, and the existing overweight rule still leaves an over-budget 73 to the daily run.\n\n## Proposal\nIn `shard-specs.mjs`, treat any Jlards id among the changed ids as reaching `73-jlards-game.cy.ts` (mode-level reach, ranked with the `names` tier or its own tier; exact placement is the builder's call), or equivalently have `73`'s `spec-map.json` row cover the Jlards card script dirs, whichever the builder finds cleaner. Covered explicitly out of scope: Battlegrounds ids, which already reach 66/68/72 through path mapping.\n\n## Where it lands\n- `e2e/scripts/shard-specs.mjs` (`reachedSpecs`/`smokeSelection`, beside the #5099/#6424 reach)\n- `e2e/scripts/spec-map.json` only if the builder picks the mapping form\n- `apps/web/src/net/e2e-smoke-selection.test.ts` (holds the selection to the map; update if the map form is picked)\n\n## Acceptance criteria\n- [ ] With a stubbed `changed-cards --json` whose `ids` hold a non-Copper Jlards id, `--smoke` adds `73-jlards-game.cy.ts` and logs how it was reached\n- [ ] With only duel ids changed, selection is byte-identical to before (no new spec added, none removed)\n- [ ] With no Jlards ids changed, 73 is added only as today (quoted Copper, edited spec, or path-mapped change)\n- [ ] 73 heavier than one shard's `SMOKE_EXTRA_BUDGET_S` still stays daily-only under the existing overweight rule\n\n## Size and risks\nSmall: one selection rule plus unit coverage in the existing selection test. Per-PR cost is 73's own runtime (a short fixed tapped line, default weight 30 s) and only on pull requests that touch Jlards cards. It touches no CI sharding, weights, budgets, or speed-won paths.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: 73 quotes only Copper (e2e/cypress/e2e/73-jlards-game.cy.ts:24) with no support import, so other changed Jlards ids (split in crates/tools/src/fuzz.rs:398) never reach it; its spec-map row (e2e/scripts/spec-map.json:1011) has no crates entry, unlike 66's \u2014 a real hole, fixed inside the budget rule, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10820: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10820: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2027-01-01T18:29:50Z",
+    "claimed_at": "2027-01-01T18:41:57Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10807 skipped: it waits for #10380 to close first"
+  ]
+}
