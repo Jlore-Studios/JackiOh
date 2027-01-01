@@ -79408,17 +79408,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2027-01-01T21:33:10Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "53202924634",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2027-01-01T21:33:10Z",
     "taken_asks": []
   },
