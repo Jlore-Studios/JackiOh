@@ -11167,9 +11167,9 @@ cards:
     base: "Các lá chịu ảnh hưởng của hệ thống hạng Vainglorious. Đơn Vị của bạn được TĂNG HẠNG {boost}.\nCuối lượt: Nerf Đơn Vị hạng cao nhất của bạn và giảm hạng của nó đi 1. Buff các Đơn Vị khác của bạn và tăng hạng của chúng thêm 1."
     radiant: "Các lá chịu ảnh hưởng của hệ thống hạng Vainglorious. Đơn Vị của bạn được TĂNG HẠNG {boost}.\nCuối lượt: Nerf Đơn Vị hạng cao nhất của bạn và giảm hạng của nó đi 1. Buff các Đơn Vị khác của bạn {buffs} lần và tăng hạng của chúng thêm 1."
   vainglorious-212:
-    from: "2ca064e0-b6261774"
+    from: "2ca064e0-bb910b29"
     name: "Buổi Cày Thuê"
-    base: "Các lá chịu ảnh hưởng của hệ thống hạng Vainglorious. Đơn Vị của bạn được TĂNG HẠNG {boost}.\nHào Quang: Ghi nhớ hạng sau khi TĂNG HẠNG của lá gần nhất mỗi người chơi đánh ra. Khi một người chơi đánh ra một lá có hạng chưa tăng thấp hơn hạng đó của họ, biến lá ấy thành Rạng Rỡ.\nHạng gần nhất của bạn, hạng gần nhất của đối thủ của bạn."
+    base: "Các lá chịu ảnh hưởng của hệ thống hạng Vainglorious. Đơn Vị của bạn được TĂNG HẠNG {boost}.\nHào Quang: Ghi nhớ hạng sau khi TĂNG HẠNG của lá gần nhất mỗi người chơi đánh ra. Khi một người chơi đánh ra một lá có hạng chưa tăng không cao hơn hạng đó của họ, biến lá ấy thành Rạng Rỡ.\nHạng gần nhất của bạn, hạng gần nhất của đối thủ của bạn."
     radiant: "Các lá chịu ảnh hưởng của hệ thống hạng Vainglorious. Đơn Vị của bạn được TĂNG HẠNG {boost}.\nHào Quang: Ghi nhớ hạng sau khi TĂNG HẠNG của lá gần nhất mỗi người chơi đánh ra. Khi một người chơi đánh ra một lá có hạng chưa tăng không cao hơn hạng đó của họ, biến lá ấy thành Rạng Rỡ.\nHạng gần nhất của bạn, hạng gần nhất của đối thủ của bạn."
     previews:
       "Your last rank": "Hạng gần nhất của bạn"

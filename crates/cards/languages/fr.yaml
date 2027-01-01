@@ -11191,9 +11191,9 @@ cards:
     base: "Les cartes sont soumises au système de rangs Vainglorious. Tes Unités sont BOOSTÉES de {boost|rang|rangs}.\nÀ la fin du tour : nerfe ton Unité de plus haut rang et baisse son rang de 1. Renforce tes autres Unités et augmente leur rang de 1."
     radiant: "Les cartes sont soumises au système de rangs Vainglorious. Tes Unités sont BOOSTÉES de {boost|rang|rangs}.\nÀ la fin du tour : nerfe ton Unité de plus haut rang et baisse son rang de 1. Renforce tes autres Unités {buffs|fois|fois} et augmente leur rang de 1."
   vainglorious-212:
-    from: "2ca064e0-b6261774"
+    from: "2ca064e0-bb910b29"
     name: "Session de Boosting"
-    base: "Les cartes sont soumises au système de rangs Vainglorious. Tes Unités sont BOOSTÉES de {boost|rang|rangs}.\nAura : retient le rang BOOSTÉ de la dernière carte jouée par chaque joueur. Quand un joueur joue une carte dont le rang non boosté est inférieur à celui-ci, rends-la Radieuse.\nTon dernier rang, le dernier rang de ton adversaire."
+    base: "Les cartes sont soumises au système de rangs Vainglorious. Tes Unités sont BOOSTÉES de {boost|rang|rangs}.\nAura : retient le rang BOOSTÉ de la dernière carte jouée par chaque joueur. Quand un joueur joue une carte dont le rang non boosté n'est pas supérieur à celui-ci, rends-la Radieuse.\nTon dernier rang, le dernier rang de ton adversaire."
     radiant: "Les cartes sont soumises au système de rangs Vainglorious. Tes Unités sont BOOSTÉES de {boost|rang|rangs}.\nAura : retient le rang BOOSTÉ de la dernière carte jouée par chaque joueur. Quand un joueur joue une carte dont le rang non boosté n'est pas supérieur à celui-ci, rends-la Radieuse.\nTon dernier rang, le dernier rang de ton adversaire."
     previews:
       "Your last rank": "Ton dernier rang"
