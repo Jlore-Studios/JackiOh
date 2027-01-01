@@ -24956,6 +24956,7 @@
     "10820": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2027-01-01T18:52:45Z",
         "difficulty": "medium",
