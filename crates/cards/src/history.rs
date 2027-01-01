@@ -5116,6 +5116,52 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         TWO_MAN_KEY,
         crate::scripts::vainglorious_plus::t_smoke::script_before_10343,
     ),
+    // R10742000 to R10742008: #10742.
+    (
+        crate::scripts::stinkyscape::c096_ocean_tsunami::ID,
+        VGP_BALANCE_IV_KEY,
+        crate::scripts::stinkyscape::c096_ocean_tsunami::script_before_10742,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c024_forced_propagation::ID,
+        VGP_BALANCE_IV_KEY,
+        crate::scripts::stinkyscape_plus::c024_forced_propagation::script_before_10742,
+    ),
+    (
+        crate::scripts::vainglorious::c030_thieves_gloves::ID,
+        VGP_BALANCE_IV_KEY,
+        crate::scripts::vainglorious::c030_thieves_gloves::script_before_10742,
+    ),
+    (
+        crate::scripts::vainglorious::c054_viola::ID,
+        VGP_BALANCE_IV_KEY,
+        crate::scripts::vainglorious::c054_viola::script_before_10742,
+    ),
+    (
+        crate::scripts::vainglorious::c069_yates::ID,
+        VGP_BALANCE_IV_KEY,
+        crate::scripts::vainglorious::c069_yates::script_before_10742,
+    ),
+    (
+        crate::scripts::vainglorious::c212_boosting_session::ID,
+        VGP_BALANCE_IV_KEY,
+        crate::scripts::vainglorious::c212_boosting_session::script_before_10742,
+    ),
+    (
+        crate::scripts::vainglorious::c215_2_the_second_winter::ID,
+        VGP_BALANCE_IV_KEY,
+        crate::scripts::vainglorious::c215_2_the_second_winter::script_before_10742,
+    ),
+    (
+        crate::scripts::vainglorious_plus::c011_jafka::ID,
+        VGP_BALANCE_IV_KEY,
+        crate::scripts::vainglorious_plus::c011_jafka::script_before_10742,
+    ),
+    (
+        crate::scripts::vainglorious_plus::c012_midnight_tumulation::ID,
+        VGP_BALANCE_IV_KEY,
+        crate::scripts::vainglorious_plus::c012_midnight_tumulation::script_before_10742,
+    ),
 ];
 
 /// R9966009, R767000: the last version whose Vigor had no cap.
@@ -5384,6 +5430,9 @@ const VGP_BALANCE_III_KEY: &str = "fragment:vainglorious-plus-balance-changes-ii
 
 /// R767000: issue #10343's second fragment, for its reworked cards.
 const VGP_REWORKS_KEY: &str = "fragment:vainglorious-plus-reworked-cards";
+
+/// R767000: issue #10742's first fragment.
+const VGP_BALANCE_IV_KEY: &str = "fragment:vainglorious-plus-balance-changes-iv";
 
 fn costs_stop_at_4_at(version: &str) -> bool {
     ran_before(VGP_BALANCE_III_KEY, version)

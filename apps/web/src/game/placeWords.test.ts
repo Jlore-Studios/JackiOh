@@ -76,6 +76,7 @@ type Allowed = { file: string; text: string; why: string };
 const ALLOW: readonly Allowed[] = [
   { file: "jlards/Door.tsx", text: "You both start with the same small deck and buy the rest from a shared shop as you play. First to {goal} Valor wins, or bring the enemy hero down.", why: "the mode's rules, said whole on its door and never picked on the board" },
   { file: "jlards/HowToPlay.tsx", text: "Reach {goal} Valor, or bring the enemy hero down to 0 Health.", why: "How to play's rule, said whole once and never picked on the board" },
+  { file: "jlards/HowToPlay.tsx", text: "Each hero starts with {health} Health.", why: "How to play's rule, said whole once and never picked on the board" },
   { file: "jlards/HowToPlay.tsx", text: "When your deck runs out, your graveyard is shuffled into a new one. A card you buy or play comes back that way, again and again.", why: "How to play's rule, said whole once and never picked on the board" },
   { file: "jlards/HowToPlay.tsx", text: "Units, Spells, Traps and attacks work as in a normal game. In your turn you can also buy from the shop.", why: "How to play's rule, said whole once and never picked on the board" },
   { file: "jlards/HowToPlay.tsx", text: "When you end your turn, the rest of your hand goes to your graveyard and you draw {hand} new cards. Mana you didn't spend is lost.", why: "How to play's rule, said whole once and never picked on the board" },
@@ -111,6 +112,7 @@ const ALLOW: readonly Allowed[] = [
   { file: "game/Board.tsx", text: "Graveyard", why: "the pile's short name printed beside its count; its title reads the helper's words" },
   { file: "game/Board.tsx", text: "Exile", why: "the pile's short name printed beside its count; its title reads the helper's words" },
   { file: "game/Hand.tsx", text: "Hand", why: "the pile's short name printed beside its count; its label reads the helper's words" },
+  { file: "battlegrounds/PuzzleList.tsx", text: "Win every fight with {units} Units left or more.", why: "a puzzle's goal: Units is the card type, not the row" },
   { file: "game/Hand.tsx", text: "Hand size {cap} for the rest of the game", why: "the hand-size cap's words, not a place label" },
   { file: "battlegrounds/FindPick.tsx", text: "Pick a card for your hand", why: "the find's title: what the pick does, not a place the player picks" },
   { file: "battlegrounds/HeroPick.tsx", text: "Pick your hero", why: "the hero pick's title: a hero to play, not the board's" },

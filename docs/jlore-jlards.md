@@ -29,7 +29,7 @@ the mode is made from are the "JloreJlards" v5.1 document; this page says what w
 
 Two players start with the same ten weak cards and buy better ones from one shop as they fight.
 
-1. The board is the duel's: 5 Unit lanes, 5 backrow slots, heroes with 30 Health. Units attack, Traps wait face
+1. The board is the duel's: 5 Unit lanes, 5 backrow slots, heroes with 50 Health. Units attack, Traps wait face
    down, Cries, Deaths, Taunt, Radiant and every other rule work as they do in a duel.
 2. **Your mana comes from your deck.** Resource cards say "Cast on draw: Gain N mana", and that mana pays for
    playing cards and for buying them.
@@ -38,7 +38,7 @@ Two players start with the same ten weak cards and buy better ones from one shop
    An empty library takes the graveyard back, shuffled. Dead Units and spent Spells come around again.
 5. So you see your next hand and its mana while the other player is still playing, and you may **premove**: queue
    plays, attacks, buys and End turn, which run as your turn starts.
-6. Valor cards say "Cast on draw: Gain N Valor". At 10, 30 and 60 Valor you win a **Glory** reward.
+6. Valor cards say "Cast on draw: Gain N Valor". At 25, 50 and 75 Valor you win a **Glory** reward.
 7. **100 Valor wins the game. So does taking the enemy hero to 0 Health.**
 
 The deck, the shop and the points are Dominion's shape; the board, the cards and Radiant are JackiOh's.
@@ -103,9 +103,9 @@ Resources gave you for this turn, so "Replenish" gives back spent mana up to tha
 | JJ #2 | Silver | (1) | Gain 2 mana | 4 |
 | JJ #3 | Gold | (2) | Gain 3 mana | 6 |
 | JJ #4 | Diamonds | (4) | Gain 5 mana | 10 |
-| JJ #5 | Tix | (1) | Gain 1 Valor | 2 |
-| JJ #6 | Robux | (2) | Gain 2 Valor | 4 |
-| JJ #7 | Jlore | (3) | Gain 3 Valor | 6 |
+| JJ #5 | Tix | (2) | Gain 3 Valor | 6 |
+| JJ #6 | Robux | (4) | Gain 8 Valor | 16 |
+| JJ #7 | Jlore | (7) | Gain 18 Valor | 36 |
 
 They are Spells with a tag of their own, `Currency` for the first four and `Valor` for the last three. The tag
 `Resource` stays Stinkyscape's.
@@ -133,9 +133,9 @@ it. The Calls to Chaos are random ones of the shipped sets, exiled once cast.
 
 | Valor | Reward |
 | --- | --- |
-| 10 | Discover a (4) cost card of the draft pool. It goes to your hand and costs (0) this turn |
-| 30 | Choose Jade Beauty or Drone Core X. It goes to your hand and costs (0) this turn |
-| 60 | Choose Radiant Jade Beauty, Radiant Drone Core X, or 5 Calls to Chaos, cast at once |
+| 25 | Discover a (4) cost card of the draft pool. It goes to your hand and costs (0) this turn |
+| 50 | Choose Jade Beauty or Drone Core X. It goes to your hand and costs (0) this turn |
+| 75 | Choose Radiant Jade Beauty, Radiant Drone Core X, or 5 Calls to Chaos, cast at once |
 | 100 | You win |
 
 Losing Valor (a Cursed Pig, a card that steals it) never takes a reward back, and one is paid once. Valor is never below 0.
@@ -316,16 +316,87 @@ Read from `cargo jackioh jlards-sim`, the strongest AI on both sides:
 - a plan that only buys Resources and Valor loses to the AI at least 60% of the time, and so does one that never buys Valor;
 - no draft card is in over 75% of the winners' decks of the games that offered it.
 
-What the first AI measured (#10374), before the pool grew and before any balance pass, in 200 games of Hard against itself:
+### Before
 
-- games last 12.2 turns each on average, four in five of them 7 to 18, and none was decided by the turn limit;
-- 98.5% are won on Health. Valor is worth too little: Hard buys almost none (0.2 at the end), and a plan that buys only Resources and
-  Valor wins 28% of its games against Hard at Hard's own budget;
-- Player 1 wins 62.5% (within 7 points);
-- a turn has 3.5 mana at the start, 5 by the seventh turn and 7 by the seventeenth. No deck fell under eight cards, so the hand that comes
-  round within itself was never seen;
-- Mr. Vanilla is in all of the winners' decks that could hold it, Genn in 89% and State of the Game in 75%, while 17 of the 34 draft
-  cards were bought twice or less.
+The first AI (#10374), on the first pool of 34 draft cards, in 200 games of Hard against itself: 1.5% won on Valor, Player 1 won 62.5%,
+12.2 turns each. The left column below is the same AI and the same prices on the full pool of 241 draft cards, just before the balance pass.
+
+### After the balance pass (#10379)
+
+A hero starts at 50 Health (R10379000). Tix costs (2) for 3 Valor, Robux (4) for 8, Jlore (7) for 18, and Glory is owed at 25, 50 and
+75 (R10379001). The AI now counts a card dearer than the mana beside it in a hand for less, and Attack for more while nothing is in its
+way (R10374000). 200 games of `jlards-sim` a line, seed `jlards`, Hard on both sides (`--b money@hard` and `--b no-valor@hard` for
+the plans):
+
+| | Target | Before | After | |
+| --- | --- | --- | --- | --- |
+| Won on Valor | 30% to 70% | 3.5% ±2.5 | 45.5% ±6.9 | met |
+| Player 1 wins | 45% to 55% | 57.5% ±6.9 | 47.0% ±6.9 | met |
+| Turns each | half of the games in 9 to 15 | 12.3 on average | 12.2 on average, 81.0% ±5.4 in 9 to 15 | met |
+| At the turn limit | under 3% | none | none | met |
+| Hard beats Resources and Valor alone | at least 60% | 66.0% ±6.6 | 61.5% ±6.7 | met, with nothing to spare |
+| Hard beats a plan that never buys Valor | at least 60% | 47.0% ±6.9 | 66.5% ±6.5 | met |
+| No draft card in over 75% of the winners' decks | none | 48 of 241 cards | 18 of 241 cards | **missed** |
+
+Player 2 gets no gift (more Health, or a card fewer in Player 1's first hand): Player 1's share holds without one, and a gift would be a
+rule without a reason.
+
+The last row is read from `quick` games (1,600 on each side), since a card is on offer in about one game in 26. The 1,600 after agree
+on the rest: 45.6% ±2.4 won on Valor, Player 1 wins 52.7% ±2.4, 82.0% ±1.9 end in 9 to 15 turns each.
+
+**The target that is missed.** Eighteen draft cards are in over 75% of the winners' decks of the games that offered them (`jlards-sim` names
+them in its last line, and under `overTarget` in `--json`). The buyers of the first seventeen win 46% to 55%, about as often as anyone;
+Gatling Pea's do better, and it is read on its own below.
+
+| Card | Games on offer | In the winner's deck | Its buyers win |
+| --- | --- | --- | --- |
+| Tubbs | 35 | 100% | 50% |
+| NGMI Joe | 38 | 100% | 50% |
+| Angry Alex | 35 | 97% | 51% |
+| Mr. Vanilla | 33 | 97% | 49% |
+| Big Game Hunter | 43 | 95% | 51% |
+| Group leader | 36 | 94% | 49% |
+| Tempo Timmy | 35 | 91% | 48% |
+| Chosen by the Sun | 44 | 91% | 51% |
+| Boulder Fist Ogre | 44 | 89% | 50% |
+| The Propagation's Wasp | 34 | 88% | 51% |
+| MC Tech | 40 | 88% | 49% |
+| Rampaging Rhino | 38 | 84% | 55% |
+| Back Breaker | 49 | 80% | 46% |
+| Knife Juggler | 37 | 78% | 52% |
+| Nature Titan | 41 | 78% | 46% |
+| Jilliax | 45 | 78% | 46% |
+| Gargantuar | 72 | 78% | 46% |
+| Gatling Pea | 46 | 76% | 65% |
+
+The target counts a card both players bought as in the winner's deck, so it says how often the AI buys a card, not how much the card wins. The first
+seventeen are the best bodies for their price in most shops, and both sides buy them. They stay in the pool: dropping them would only make the
+next best bodies the ones everybody buys. An earlier trial that dropped the top cards saw that, but it was not measured again here. Genn and State of
+the Game, over the line in the first pool, left it with #10400.
+
+**Gatling Pea** was bought by 54 sides in those games, too few to judge it by. So it was put in the shop of 320 more `quick` games (seed
+`forced`, in place of one cheap draft pile, by a build that was not kept), and the same seeds were played without that:
+
+| 320 games | Sold in every shop | The shops as dealt |
+| --- | --- | --- |
+| Gatling Pea in the winner's deck | 64% ±5 | |
+| Its buyers win | 60% ±5 (339 sides) | |
+| Its buyers win when the other side has none | 76% ±7 (133 sides) | |
+| Won on Valor | 22% ±5 | 48% ±5 |
+| Player 1 wins | 40% ±5 | 51% ±5 |
+
+So it is under the 75% line once enough games are read, but it is a strong card: its damage grows every turn and the deck keeps bringing it
+back. A side that leaves it to the other usually loses, and its games are mostly won on Health. It stays for now because it keeps the target
+it was listed for, both sides can buy it, and about one shop in 35 sells it, so the lines above hold with it in. If a later pass drops one card,
+it should be this one.
+
+**What these games cannot say.**
+
+- The AI takes a Spell that gives no mana, Valor or Prophet itself to be worth its cost, so it does not see what Virtual Bank Robbery or
+  Pomegranate leads to. No side bought 122 of the 241 draft cards in the 1,600 games, and a card nobody bought is not shown to be weak.
+- Virtual Bank Robbery went to (4) by arithmetic: it gives a Robux and a Tix, which cost 3 together before and 6 now.
+- No Currency loop was seen. A deck's shuffle inside a turn brought back 4 cards at most.
+- One of the 1,600 `quick` games (seed `jlards`, game 764) had a decision that nothing could score, so it fell back. No `hard` game did.
 
 ## JJ16. The parts
 

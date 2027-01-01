@@ -1,4 +1,5 @@
-//! SPEC §8.12 S+ #99 Big Time Recruits (R1420, R3535000, R24, R129, R135, R1061, R1878003, R3555002).
+//! SPEC §8.12 S+ #99 Big Time Recruits (R1420, R3535000, R24, R129, R135, R1061, R1878003, R3555002;
+//! its earlier Cost R767000).
 //! The library's non-Spell cards by R24's costs (R3555002): every card above the cut, then the cut's group in
 //! order when it fits exactly, else a random tie-break off the match rng, which draws nothing when there is
 //! no choice (R129). Each is its own named draw, dearest first (R135), given GIGA in hand by
