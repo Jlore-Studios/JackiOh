@@ -18925,7 +18925,7 @@
     "10680": {
       "action": "review",
       "asks": [],
-      "audit_tier": "",
+      "audit_tier": "strong",
       "audit_waits": "6655eec13fd0c441f3f8302db989c84016c56c24",
       "cleared": {
         "approver": {
@@ -18939,7 +18939,7 @@
         "by": "`claude` (strong)",
         "sha": "6655eec13fd0c441f3f8302db989c84016c56c24"
       },
-      "cross_rounds": 0,
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -18947,14 +18947,21 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9973,
-      "kind": "review",
-      "last_findings": [],
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "Every puzzle sent to a client carries its generator seed in `puzzle.seeds`, which rebuilds the stored solution exactly, although R9973002 says the seed stays on the server because it tells of the answer.",
+          "evidence": "`shown()` clones the whole `BgPuzzle`, `seeds` included. `bg_puzzle_generate` (crates/run/src/battlegrounds/puzzle/generate.rs:359) names each lobby `bg-{tier_name}-{seed}-{lobbies}` and `rival` sets `seeds: bg_puzzle_seeds(name)` (:438); `bg_puzzle_seeds` (puzzle/mod.rs:257) formats `{fight}-puzzle-{name}`. A pooled Easy puzzle therefore goes out with `1-puzzle-bg-easy-<pool uuid>-0`, and that uuid is the `seed` pool.rs passes in. The generator is a pure function of seed, tier and content, so `cargo jackioh puzzle bg-gen` on that uuid at the same build prints `solution`, `told` and `why` before any attempt. spec/rulings/R9973002.md says 'The lessons, the proof and the seed stay on the server too, since each tells of the answer', and R9973000 says the fresh id 'says nothing of its seed', which is pointless while the seed is beside it. `r9973002_no_answer_carries_the_solution_early` cannot see this: the fixture (tests/support/bg_puzzles.rs:52) uses `bg_puzzle_seeds(\"tests\")`, unrelated to the row's seed, and `leaks()` never searches for `row.seed`. Fix, either: (a) have the generator name the fight seeds by something one-way from `name` (for example a token drawn from an `Rng` on it) before the fights are proven, since swapping seeds afterwards would void the proof, then make the stub derive its fight seeds as the generator does and assert that no answer contains `row.seed`; or (b) if the leak is accepted, as the card game's puzzle ids already accept it, remove the claim about the seed from R9973002, qualify the id line in R9973000, and say plainly that the fight seeds name the generator's seed.",
+          "severity": "blocking",
+          "where": "crates/server/src/battlegrounds/puzzles/mod.rs:118"
+        }
+      ],
       "live": "reviewing",
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
-      "queued_at": "2027-01-01T03:52:52Z",
+      "queued_at": "2027-01-01T03:58:42Z",
       "requeued": {
         "6655eec13fd0c441f3f8302db989c84016c56c24": "0ce71b48b069d09dff9a51d6a7280c71bbb5a00c"
       },
@@ -18963,7 +18970,7 @@
       "round_tier": "strong",
       "run_id": "53084957563",
       "runs_on": "ubuntu-latest",
-      "source": "",
+      "source": "cross-review",
       "started_at": "2027-01-01T03:53:58Z",
       "stop_requested": false,
       "taken_asks": [],
