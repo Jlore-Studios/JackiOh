@@ -21605,7 +21605,7 @@
       "started_at": "2027-01-01T09:57:40Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [],
         "builder": "claude",
