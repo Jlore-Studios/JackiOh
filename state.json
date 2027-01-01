@@ -70198,20 +70198,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10697": {
-        "at": "2027-01-01T01:08:26Z",
-        "why": "Confirmed SWEEP_FACES (analysis/jackioh_records/__init__.py:296) duplicates SweepFace::ALL/as_str (crates/ai/src/sweep.rs:63) and JLARDS_PURCHASE_KINDS (:1439) duplicates kind_name (crates/tools/src/jlards_sim.rs:220) over PileKind (crates/engine/src/jlards/mod.rs:84), following the loader read-off-Rust pattern."
-      },
-      "10698": {
-        "at": "2027-01-01T01:08:31Z",
-        "why": "Confirmed crates/ai/tests/ai/jlards_gate.rs:24 asserts faults but never fallbacks, while crates/tools/src/gate.rs:835, crates/ai/src/duos.rs:831 and crates/tools/src/jlards_sim.rs:271 fail on fallbacks; one assertion on already-played games closes the last gap."
-      },
-      "10700": {
-        "at": "2027-01-01T01:08:42Z",
-        "why": "Confirmed load_jlards already keeps fallback and sim_panics (analysis/jackioh_records/__init__.py:1480) but notebook 03 Jlards cells report only faults, while its Duos/1v1 cells triage fallback and panic games; this adds only triage on existing fields."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-31T02:22:42Z",
       "2026-12-31T02:22:42Z",
@@ -70272,7 +70259,10 @@
       "2026-12-31T23:02:30Z",
       "2026-12-31T23:47:07Z",
       "2027-01-01T00:00:56Z",
-      "2027-01-01T00:00:56Z"
+      "2027-01-01T00:00:56Z",
+      "2027-01-01T01:08:44Z",
+      "2027-01-01T01:08:44Z",
+      "2027-01-01T01:08:44Z"
     ],
     "decided": [
       {
