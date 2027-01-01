@@ -49229,20 +49229,10 @@
     "what": "review #10822 on claude-4"
   },
   "last_sweep": {
-    "at": "2027-01-01T18:32:11Z",
+    "at": "2027-01-01T18:58:23Z",
     "notes": [
-      "#10819 needs a plan",
-      "#10820 needs a plan",
-      "#10750: `claude-8` can start again, so its hold is lifted",
-      "delivered review #10806 on claude-3 (run 53180103731): reviewed",
-      "delivered review #10737 on claude-6 (run 53179969265): reviewed",
-      "delivered review #10817 on claude-4 (run 53179839425): approved",
-      "delivered review #10816 on muse-1 (run 53179706571): approved",
-      "started revise #10737 on claude-6 (run 53183220241)",
-      "started review #10816 on claude-4 (run 53183367654)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is idle, but nothing queued is for it; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10811 behind #10761 (`apps/web/src/i18n/es.json`, `apps/web/src/i18n/fr.json`, `apps/web/src/i18n/id.json` and 8 more), until 14:38 at most; #10812 behind #10803 (being built now) (`apps/web/src/game/Prompt.tsx`), until 14:38 at most",
-      "#10820: typed it Task",
-      "#10819: typed it Task"
+      "#10817: `rust (classify)` red in CI run 53179458117; stopped the rest of it; queued a CI fix",
+      "started a night run, as a lane was free: #10810 (medium) is queued to review, for `claude-7`: review on `claude-7` (claude, `opus`, strong)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
