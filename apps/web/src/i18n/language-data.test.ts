@@ -591,6 +591,16 @@ describe("R9596000 every language's sentences meet the checks", () => {
       ["Launch your Starship", "Lancia la tua Astronave", "Fai decollare la tua Astronave"],
       ["Embiggened", "Potenziato", "Ingigantito"],
       ["No Durability left", "Durabilità esaurita", "Integrità esaurita"],
+      ["Rush over: {rush}", "Assalto finito: {rush}", "Corsa finita: {rush}"],
+      ["Each of your Units gains Rush.", "Ognuna delle tue Unità ottiene Corsa.", "Ognuna delle tue Unità ottiene Assalto."],
+      ["Lost: you conceded", "Persa: hai concesso", "Persa: ti sei arreso"],
+      ["Shuffle it into both decks.", "Mischiala in entrambi i mazzi.", "Mescolala in entrambi i mazzi."],
+      ["Patch notes legend", "Legenda delle note sulla patch", "Legenda delle note della patch"],
+      ["Augments", "Aumenti", "Potenziamenti"],
+      ["Battlegrounds lobby", "Lobby Battlegrounds", "Lobby di Campi di Battaglia"],
+      ["lost on its Death", "persa alla sua Morte", "persa al suo Rantolo di Morte"],
+      ["Loading card statistics…", "Caricamento delle statistiche della carta…", "Caricamento delle statistiche delle carte…"],
+      ["Doom a Unit", "Condenna un'Unità", "Condanna un'Unità"],
     ] as const) {
       expect(strays([[key, wrong]]), wrong).toHaveLength(1);
       expect(strays([[key, right]]), right).toEqual([]);
@@ -603,6 +613,22 @@ describe("R9596000 every language's sentences meet the checks", () => {
     const glossary = Object.entries({ ...terms.rarities, ...terms.keywords, ...terms.glossary }).map(([said, word]) => ({ said, word }));
     expect(doubles([...glossary, { said: "Cast", word: glossary[0]?.word ?? "" }], "word"), "a shared word is caught").toHaveLength(1);
     expect(doubles(glossary, "word")).toEqual([]);
+  });
+
+  it("#10735 an Italian sentence that names a control says the label on the screen", () => {
+    const { interfaceWords } = italianFiles();
+    const misnamed = (key: string, text: string): string[] =>
+      ITALIAN_LABELS.flatMap(({ label, english }) => {
+        const shown = interfaceWords[label];
+        return !english.test(key) || (typeof shown === "string" && text.includes(shown)) ? [] : [`${label}: ${key} => ${text}`];
+      });
+    expect(misnamed("Off under Reduce motion.", "Disattivata con Riduci movimento.")).toHaveLength(1);
+    expect(misnamed("Off under Reduce motion.", "Disattivata con Ridurre il movimento.")).toEqual([]);
+    const lines = Object.entries(interfaceWords);
+    for (const { label, english } of ITALIAN_LABELS) {
+      expect(lines.some(([key]) => key !== label && english.test(key)), `a sentence names ${label}`).toBe(true);
+    }
+    expect(lines.flatMap(([key, entry]) => (typeof entry === "string" ? [entry] : Object.values(entry)).flatMap((text) => misnamed(key, text)))).toEqual([]);
   });
 
   it("#10735 an Italian sentence that names a card says the card's Italian name", () => {
@@ -622,6 +648,12 @@ describe("R9596000 every language's sentences meet the checks", () => {
         const name = names.get(english);
         return name === undefined || text.includes(name) ? [] : [`${name}: ${key} => ${text}`];
       });
+    // A card a sentence names, one or many, has its Italian name already, so its face never says another.
+    const english = [...new Set(Object.values(CATALOG).map(({ name }) => name))].filter((name) => name.includes(" ") && !NOT_THE_CARD.includes(name));
+    const plural = new RegExp(`(?<!\\w)(${english.sort((a, b) => b.length - a.length).map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})s?(?!\\w)`, "g");
+    const nameless = (key: string, known: ReadonlyMap<string, string>): string[] => [...key.matchAll(plural)].flatMap(([, name = ""]) => (known.has(name) ? [] : [`${name}: ${key}`]));
+    expect(nameless("except Felinor Reanimators.", new Map())).toEqual(["Felinor Reanimator: except Felinor Reanimators."]);
+    expect([...Object.keys(interfaceWords), ...Object.keys(sentences)].flatMap((key) => nameless(key, names))).toEqual([]);
     expect(unnamed("Dice of Doom full art", "Arte completa: Dice of Doom")).toHaveLength(1);
     expect(unnamed("Dice of Doom full art", "Arte completa: Dadi del Destino")).toEqual([]);
     const lines = [...Object.entries(interfaceWords), ...Object.entries(sentences)];
@@ -1073,6 +1105,9 @@ function italianFiles(): {
   };
 }
 
+/** The puzzle mode, where "Rush" is no keyword. */
+const PUZZLE_RUSH = /\b(?:Puzzle|Mixed|[Tt]hat|[Aa]nother|[Tt]his|[Tt]he|[Yy]our) Rush(?:es)?\b|\bRush (?:battles?|over)\b/;
+
 /** What an Italian line `says` where its key has the term, and what it may `never` say; `but` is the English word's other sense. */
 const ITALIAN_TERMS: readonly { readonly english: RegExp; readonly says?: RegExp; readonly never?: RegExp; readonly but?: RegExp }[] = [
   { english: /\bTokens?\b/, says: /\bPedin[ae]\b/, never: /\bSegnalin[oi]\b/, but: /^Token bars$/ },
@@ -1092,6 +1127,30 @@ const ITALIAN_TERMS: readonly { readonly english: RegExp; readonly says?: RegExp
   { english: /\bfriendly\b/i, never: /\balleat[aeio]\b/i },
   { english: /\bgain(?:s|ing)?\b/i, never: /\b[Gg]uadagn/, but: /\b(?:Jlore|XP)\b/ },
   { english: /\blaunch(?:es|ed)?\b.*\bStarship|\bStarship.*\blaunch/i, says: /\b[Dd]ecoll/ },
+  // The puzzle race is a Corsa, and the keyword an Assalto.
+  { english: PUZZLE_RUSH, says: /\bCors[ae]\b/, never: /\bAssalt/ },
+  { english: /\bRush\b/, says: /\bAssalto\b/, but: PUZZLE_RUSH },
+  { english: /\bconced/i, never: /\bconce[ds]/i },
+  { english: /\bshuffle/i, never: /\bmischi/i },
+  { english: /\bpatch notes\b/i, says: /\bnote della patch\b/i },
+  { english: /\baugments?\b/i, says: /\bpotenziament[oi]\b/i },
+  { english: /\bBattlegrounds\b/, says: /\bCampi di Battaglia\b/ },
+  { english: /\bDeath\b/, never: /(?<!Rantolo di )\bMorte\b/ },
+  { english: /\bcard statistics\b/i, never: /\bdella carta\b/ },
+  { english: /\bDoom(?:s|ed)? (?:a|enemy)\b/, says: /\bCondann/ },
+];
+
+/** Card names that are plain words in the sentences that hold them: a title ("The Long Context") and "Last Words", no `Last Word`. */
+const NOT_THE_CARD: readonly string[] = ["Long Context", "Last Word"];
+
+/** A label a sentence names, by the key of the label: the sentence says the Italian the screen shows. */
+const ITALIAN_LABELS: readonly { readonly label: string; readonly english: RegExp }[] = [
+  { label: "Reduce motion", english: /\bReduce motion\b/ },
+  { label: "Low graphics", english: /\bLow graphics\b/ },
+  { label: "When cast", english: /\bWhen cast\b/ },
+  { label: "Import trio", english: /\bwith Import trio\b/ },
+  { label: "Import", english: /\bwith Import,/ },
+  { label: "Check again", english: /\bpress Check again\b/ },
 ];
 
 /** The groups of `terms` that give a word of the game its Traditional Chinese one. */

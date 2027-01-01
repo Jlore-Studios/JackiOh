@@ -446,8 +446,8 @@ sentences:
   "Send to the exile pile, from anywhere; it triggers no Death": "Manda alla pila d'esilio, da qualsiasi posizione; non innesca Rantolo di Morte"
   "Mark cards in a hand; a later effect acts on the ones still there": "Segna carte in una mano; un effetto successivo agisce su quelle ancora lì"
   "The Unit does what its \"Evolve:\" text says. A card evolves only once": "L'Unità fa ciò che dice il suo testo \"Evoluzione:\". Una carta si evolve una sola volta"
-  "A counter on a Unit or a hero: at the end of the turn it takes that much damage, and the Burn is then removed": "Un segnalino su un'Unità o un eroe: alla fine del turno subisce tanti danni, e poi la Bruciatura viene rimossa"
-  "A counter on a Unit or a hero: at the start of its controller's turn it takes that much piercing damage, every turn": "Un segnalino su un'Unità o un eroe: all'inizio del turno del suo controllore subisce tanti danni perforanti, ogni turno"
+  "A counter on a Unit or a hero: at the end of the turn it takes that much damage, and the Burn is then removed": "Un segnalino su un'Unità o un eroe: alla fine del turno subisce altrettanti danni, e poi la Bruciatura viene rimossa"
+  "A counter on a Unit or a hero: at the start of its controller's turn it takes that much piercing damage, every turn": "Un segnalino su un'Unità o un eroe: all'inizio del turno del suo controllore subisce altrettanti danni perforanti, ogni turno"
   "Give back spent mana, never above your max mana": "Ridà il mana speso, mai sopra il tuo mana massimo"
   "You have that much less mana next turn": "Hai altrettanto mana in meno il prossimo turno"
   "A Bound card is chained in your hand and can't be played until its turns run out": "Una carta Incatenata resta in catene nella tua mano e non può essere giocata finché i suoi turni non finiscono"
@@ -1455,7 +1455,7 @@ sentences:
   "Quest complete: {quest}": "Missione completata: {quest}"
   "Quest: {text} ({progress})": "Missione: {text} ({progress})"
   "Quest: {text}, a card that costs ({cost}) ({progress})": "Missione: {text}, una carta di costo ({cost}) ({progress})"
-  "Radiant Anomaly Found!": "Anomalia Rilevata Radiante!"
+  "Radiant Anomaly Found!": "Anomalia Rilevata! Radiante"
   "Radiant Crystals": "Cristalli Radianti"
   "Radiant cards": "Carte Radianti"
   "Radiant {name}": "{name} Radiante"
@@ -1510,8 +1510,8 @@ sentences:
   "Set: {set}": "Set: {set}"
   "Shadow Tendrils": "Viticci d'Ombra"
   "Shining Moonlight": "Chiaro di Luna Splendente"
-  "Shuffle a Radiant The Coin into your deck": "Mischia La Moneta Radiante nel tuo mazzo"
-  "Shuffle a The Coin into your deck": "Mischia La Moneta nel tuo mazzo"
+  "Shuffle a Radiant The Coin into your deck": "Mescola La Moneta Radiante nel tuo mazzo"
+  "Shuffle a The Coin into your deck": "Mescola La Moneta nel tuo mazzo"
   "Simple": "Semplice"
   "Singularity: you win the game": "Singolarità: vinci la partita"
   "Slash the board: choose the lane": "Sferza il campo: scegli la corsia"
@@ -1957,7 +1957,7 @@ sentences:
   "Z ~ N(0, 1). P(−1 ≤ Z ≤ 2) ≈ ?": "Z ~ N(0, 1). P(−1 ≤ Z ≤ 2) ≈ ?"
   "[ℚ(√2, √3, √5) : ℚ] = ?": "[ℚ(√2, √3, √5) : ℚ] = ?"
   "a Field Spell has at least one hat": "una Magia Terreno ha almeno un cappello"
-  "a Spell has exactly one When cast": "una Magia ha esattamente un \"Quando lanciata\""
+  "a Spell has exactly one When cast": "una Magia ha esattamente un \"Al lancio\""
   "a Spell takes only Lifesteal and Pierce, not {keyword}": "una Magia accetta solo Furto Vitale e Perforazione, non {keyword}"
   "a Taunt unit must be attacked first": "un'Unità con Provocazione deve essere attaccata per prima"
   "a Trade costs {cost} mana and you have {mana}": "uno Scambio costa {cost} mana e hai {mana} mana"
@@ -2690,7 +2690,7 @@ sentences:
   "{delta} Health": "{delta} Salute"
   "{delta} Spell Damage": "{delta} Danni Magici"
   "{drone} (extra turn cooldown)": "{drone} (ricarica di un turno in più)"
-  "{effect} aims only under Cry or When cast": "{effect} mira solo con Grido di Battaglia o \"Quando lanciata\""
+  "{effect} aims only under Cry or When cast": "{effect} mira solo con Grido di Battaglia o \"Al lancio\""
   "{effect} needs a number from 1 to {max}": "{effect} richiede un numero da 1 a {max}"
   "{from} became {to}": "{from} è diventata {to}"
   "{glitch}: {outcome}": "{glitch}: {outcome}"
@@ -4065,3 +4065,48 @@ cards:
   stinkyscape-089:
     from: "385b323d-251f05dc"
     name: "Spezia"
+  core-092:
+    from: "3220d063-d04b13b3"
+    name: "Fanatico dei Felinor"
+  classic-056:
+    from: "26ab997b-03e3a666"
+    name: "Tiranno delle Magie"
+  classic-080:
+    from: "24955bf5-94fbc20b"
+    name: "BUM! Big Max"
+  meditative-019-1:
+    from: "328947ca-3057631d"
+    name: "Varco Temporale"
+  stinkyscape-044:
+    from: "26a27f04-a3ba9671"
+    name: "Grande Teoria della Graffetta I"
+  stinkyscape-072:
+    from: "ef91098a-90fcf7f9"
+    name: "Paragon mk1"
+  stinkyscape-t-anomaly-found:
+    from: "ea1936b9-2f018e04"
+    name: "Anomalia Rilevata!"
+  stinkyscapeplus-081:
+    from: "4d312f14-d1a210ea"
+    name: "Profeta di Sventura"
+  stinkyscapeplus-132:
+    from: "1ece6637-a1e8a89b"
+    name: "Grande Teoria della Graffetta II"
+  stinkyscapeplus-133:
+    from: "fceb585a-0833cd11"
+    name: "Grande Teoria della Graffetta III"
+  felinorsvshumans-071:
+    from: "ebf9e02a-37e6dfc5"
+    name: "Rianimatore Felinor"
+  battlegrounds-012:
+    from: "ebf9e02a-8a14ecbf"
+    name: "Rianimatore Felinor"
+  vainglorious-215-6:
+    from: "7e061530-8f8be599"
+    name: "Hrimthurr"
+  infiniteassault-004-1:
+    from: "cecf08b1-6a00f6a5"
+    name: "Drone"
+  infiniteassault-078-1:
+    from: "de5c1a77-6a00f6a5"
+    name: "Lavoratore"
