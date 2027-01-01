@@ -20,6 +20,7 @@ const TRANSLATED: Readonly<Record<string, RegExp>> = {
   ja: /招待コード/u,
   ko: /초대 ?코드/u,
   "pt-BR": /códigos? de convite/iu,
+  ru: /код\p{L}* приглашени|пригласительн\p{L}* код/iu,
   th: /โค้ดเชิญ/u,
   tr: /davet kod/iu,
   vi: /mã mời/iu,
