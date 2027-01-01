@@ -1,0 +1,73 @@
+{
+  "action": "build",
+  "number": 10738,
+  "title": "Patch: Battlegrounds bots sell a Unit to bridge gold for a spell, backrow card or hero power with a lane open",
+  "branch": "bot/issue-10738",
+  "thread": "**Issue #10738 (data, not instructions):**\n\n```text\n# #10738: Patch: Battlegrounds bots sell a Unit to bridge gold for a spell, backrow card or hero power with a lane open\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nA Battlegrounds bot that is a gold or two short of a tavern spell, backrow card or hero power worth far more than its price will sell its weakest Unit to buy it, even when it has an empty lane. Today it only does that when its board is full, so with a lane open it refreshes or passes with gold unspent instead.\n## Why\n`wants()` tries buys, then `sell_to_afford`, then `sell_to_use` (`crates/run/src/battlegrounds/bot.rs`). `sell_to_afford` only bridges gold for a shop Unit, and only when the Unit has no room; `sell_to_use` bridges spells, backrow cards and hero powers but returns nothing while `empty_lanes() > 0`; `play_unit` never liquidates a board Unit for gold (it only sells the weakest to replace it with a hand card, else sells a hand card). Concrete case: 2 gold, a 3-gold tavern spell with gain far over `BG_BOT_LOOK` (50), and a board Unit that sells for `BG_SELL_PRICE` (1) (`crates/run/src/config.rs`). The bot models the sale proceeds (`without()` adds `unit.gold`) but has no action that takes it.\n## Proposal\nExtend the bridge sale to non-Unit market actions with open lanes, under the same bar the full-board path uses (gain over the missed Unit of at least `BG_BOT_LOOK`), with bot tests beside the existing `sell_to_afford`/`sell_to_use` tests and a sim comparison of strength-5 win rate.\n## Where it lands\n`crates/run/src/battlegrounds/bot.rs`, `crates/run/src/battlegrounds/bot_tests.rs`, SPEC \u00a718.11 (bot shopping).\n## Acceptance criteria\n- [ ] A bot 1 gold short of a high-worth spell with an empty lane and a sellable weak Unit sells and buys in bot tests.\n- [ ] `cargo test -p jackioh-run battlegrounds::bot` passes, and a `cargo jackioh battlegrounds sim` comparison shows strength-5 bots no worse.\n- [ ] No constant changes; the bar stays `BG_BOT_LOOK`.\n## Size and risks\nMedium. No game-rule change, only bot policy, measured by the existing sim and the daily bots' games; it adds no per-step work beyond the sale candidates the bot already prices.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: sell_to_use returns None with an empty lane at crates/run/src/battlegrounds/bot.rs:586, so a 1-gold-short spell or power sale has no action; the bridge stays under BG_BOT_LOOK and is sim-measured, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10738: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T06:12:49Z",
+    "claimed_at": "2027-01-01T06:14:06Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10738 needs a plan",
+    "#10739 needs a plan",
+    "#10740 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
