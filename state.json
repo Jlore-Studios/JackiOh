@@ -23985,9 +23985,11 @@
     "10805": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T16:50:01Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T17:16:29Z",
         "family": "muse",
@@ -23997,6 +23999,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the analysis loader reads its gate, mode, source, seat and opponent lists off the Rust\"} -->\n- Changed `analysis/jackioh_records/__init__.py` so the five Rust-owned word lists are read off their sources instead of restated: `game_seats()` from `PlayerId`, `game_sources()`/`source_filters()`/`game_modes()` from `wire/stats.rs`, `gate_matchups()`/`gate_counted_matchup()`/`gate_uncounted_matchu\u2026\n- Testing: `PYTHONPATH=analysis uv run --project analysis pytest analysis/tests` passes (178 passed, including the notebook suite on fixtures, in about 4 minutes), and `cargo fmt --check` is clean. No Rust was touched, so no crate tests apply; `spec check` was left to the harness since no ruling or s\u2026\n- Decisions I made: derived uncounted matchups as all-minus-counted so a future matchup defaults to uncounted, matching Rust's `gate_needed` (rejected deriving counted from `GATES`, which would wrongly count `hard-vs-easy`); gave `duos_win_floors` a second `duos_path` parameter instead of changing it\u2026\n- Reviewers should look twice at the `gate_needed` control flow (counted check first, then uncounted membership, then unknown-matchup error) and at the `duos_win_floors` two-path signature, since both differ slightly from the sibling readers' single-path shape.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10794 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10794/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10794,
       "kind": "review",
       "live": "reviewing",
