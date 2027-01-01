@@ -500,6 +500,55 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(wrong).toEqual([]);
   });
 
+  it("#10735 Italian names a faction, a coin and a keyword the same everywhere", () => {
+    const interfaceWords = JSON.parse(readFileSync(join(HERE, "it.json"), "utf8")) as Dictionary;
+    const texts = Object.values(interfaceWords).flatMap((entry) => (typeof entry === "string" ? [entry] : Object.values(entry)));
+    // The standalone entries say "Fazione: …", so no line keeps the English label.
+    const faction = (text: string): boolean => text.includes("Faction:");
+    expect(faction("Aggiungi Faction: Golden Accord alla tua mano")).toBe(true);
+    expect(faction("Aggiungi Fazione: Accordo Dorato alla tua mano")).toBe(false);
+    expect(texts.filter(faction)).toEqual([]);
+    // "La Moneta" carries its article, so no article stands before it.
+    const coined = (text: string): boolean => /\b(?:un|una|uno|il|lo|la|i|gli|le)\s+La Moneta/.test(text);
+    expect(coined("Mischia una La Moneta nel tuo mazzo")).toBe(true);
+    expect(coined("Mischia La Moneta nel tuo mazzo")).toBe(false);
+    expect(texts.filter(coined)).toEqual([]);
+    // Cry and Death read with the glossary's full word, in a label and in prose (#10735's
+    // review found "Grido:"/"Rantolo:" prefixes beside "Grido di Battaglia" elsewhere).
+    const cried = (text: string): boolean => /Grido(?! di Battaglia)/.test(text);
+    const died = (text: string): boolean => /Rantolo(?! di Morte)/.test(text);
+    expect(cried("Grido: per il resto della partita")).toBe(true);
+    expect(cried("Grido di Battaglia: per il resto della partita")).toBe(false);
+    expect(died("Rantolo: ruba l'Unità")).toBe(true);
+    expect(died("Rantolo di Morte: ruba l'Unità")).toBe(false);
+    expect(texts.filter((text) => cried(text) || died(text))).toEqual([]);
+    // A tavern spell is "magia della taverna"; "Magia Taverna" capped is the card.
+    const tavern = (text: string): boolean => /magia taverna|magie taverna/.test(text);
+    expect(tavern("una magia taverna")).toBe(true);
+    expect(tavern("una magia della taverna")).toBe(false);
+    expect(tavern("una Magia Taverna")).toBe(false);
+    expect(texts.filter(tavern)).toEqual([]);
+  });
+
+  it("#10735 Italian keeps round as its loanword and never strands a possessive", () => {
+    const interfaceWords = JSON.parse(readFileSync(join(HERE, "it.json"), "utf8")) as Dictionary;
+    // "round" is the file's word for the game round ("in questo round", "Prossimo round"),
+    // while Turn is "Turno", so every key about one keeps it, titles capitalized.
+    const rounded = Object.entries(interfaceWords).filter(([key]) => /\brounds?\b/i.test(key));
+    expect(rounded.length).toBeGreaterThan(10);
+    const translated = (entry: Entry): boolean =>
+      !(typeof entry === "string" ? [entry] : Object.values(entry)).some((text) => /\brounds?\b/i.test(text));
+    expect(translated("Manche {n}"), "a round under another name is caught").toBe(true);
+    expect(translated("Round {n}")).toBe(false);
+    expect(rounded.filter(([, entry]) => translated(entry))).toEqual([]);
+    // A preposition and a possessive with no noun dangle: the Steal lines grew "zone corrispondenti".
+    const stranded = (text: string): boolean => /(?:nelle|nella|nei|negli)\s+(?:tue|tuoi|tua|tuo)\s*[.?!…]["”)]?$/.test(text);
+    expect(stranded("cimitero dell'avversario nelle tue.")).toBe(true);
+    expect(stranded("cimitero dell'avversario nelle tue zone corrispondenti.")).toBe(false);
+    const texts = Object.values(interfaceWords).flatMap((entry) => (typeof entry === "string" ? [entry] : Object.values(entry)));
+    expect(texts.filter(stranded)).toEqual([]);
+  });
+
   it("R9596000 an ability's refusal with a count in it is never half translated", () => {
     // The refusals the engine builds with `plural()` in crates/engine/src/subsystems/activate.rs,
     // filled as Rust's `plural` does: "a card" for 1, "2 cards" for 2.
