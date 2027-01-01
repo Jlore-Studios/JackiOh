@@ -20241,6 +20241,7 @@
       "queued_at": "2027-01-01T01:43:14Z",
       "run_id": "53071079870",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1970,
       "started_at": "2027-01-01T01:44:24Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -70913,9 +70914,33 @@
         "title": "Patch: the failure triage files the changed-Battlegrounds rotation's lobbies",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "525f9d1d296a3146e80d8329f234a6b135fee276",
+        "issue": 10698,
+        "merged_at": "2027-01-01T02:24:31Z",
+        "n": 1970,
+        "pr": 10706,
+        "queued_at": "2027-01-01T02:24:31Z",
+        "sha": "1ea7b2864a026c85ac46a06fef34f52fa8b44543",
+        "status": "queued",
+        "title": "Patch: the Jlards gate fails a fallback like the other gates do",
+        "tries": 0
       }
     ],
-    "count": 1969
+    "count": 1970
   },
   "statistics": {
     "at": "2027-01-01T02:18:18Z"
