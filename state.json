@@ -23970,6 +23970,13 @@
     "10800": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T18:16:51Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Small server-only alert change (one streak, runbook lines, one test): not engine rules, AI, cross-crate design, migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
