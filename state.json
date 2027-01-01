@@ -47173,7 +47173,7 @@
   ],
   "needs_decision_synced": "d4c5f9 A bot asks a person to decide: its comment explains the problem and suggests; a reply revises it",
   "needs_issue": {
-    "enough_since": "",
+    "enough_since": "2027-01-01T06:21:56Z",
     "issue": 10525,
     "muted": false,
     "open": true
