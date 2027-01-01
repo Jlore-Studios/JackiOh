@@ -77052,7 +77052,7 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": null,
+    "idle_since": "2027-01-01T16:58:08Z",
     "last_area": "client",
     "last_run": "2027-01-01T16:42:20Z",
     "provider": null,
