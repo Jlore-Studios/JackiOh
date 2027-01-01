@@ -289,7 +289,7 @@ pub(crate) fn play_wave(
     content: &BgContent,
     args: &FuzzArgs,
     stepper: Stepper,
-) -> (Vec<FuzzLobby>, Vec<String>) {
+) -> (Vec<FuzzLobby>, Vec<BgFault>) {
     play_viewed_wave(content, args, stepper, bg_view)
 }
 
@@ -1296,9 +1296,9 @@ mod tests {
         let says = "shows other results than its last ones";
         for view in planted {
             let (_, faults) = play_viewed_wave(&content, &unforced("fuzz", 0, 3), bg_step, view);
-            let fault = faults.iter().find(|fault| fault.contains(says));
+            let fault = faults.iter().find(|fault| fault.message.contains(says));
             let fault = fault.unwrap_or_else(|| panic!("no '{says}' in {faults:?}"));
-            let (seed, from) = reproduced(fault);
+            let (seed, from) = reproduced(&fault.display(&unforced("fuzz", 0, 3)));
             assert_eq!(
                 play_viewed_wave(&content, &unforced(&seed, from, 1), bg_step, view).1,
                 std::slice::from_ref(fault),
@@ -1370,15 +1370,16 @@ mod tests {
         let stuck: Stepper = |state, _, _| Ok(state.clone());
         let (held, faults) = wave("bound", 0, 1, stuck);
         assert_eq!((held.len(), faults.len()), (0, 1), "{faults:?}");
-        assert!(faults[0].starts_with("bound-0: "), "{}", faults[0]);
+        assert!(faults[0].message.starts_with("bound-0: "), "{:?}", faults[0]);
+        let rendered = faults[0].display(&unforced("bound", 0, 1));
         for want in [
             &format!("no end after {STEPS_MAX}"),
             "applied, in round",
             &reproduce_line(&unforced("bound", 0, 1), 0),
         ] {
-            assert!(faults[0].contains(want), "{}: {want}", faults[0]);
+            assert!(rendered.contains(want), "{rendered}: {want}");
         }
-        let (seed, from) = reproduced(&faults[0]);
+        let (seed, from) = reproduced(&rendered);
         assert_eq!((seed.as_str(), from), ("bound", 0));
         assert_eq!(
             wave(&seed, from, 1, stuck).1,
