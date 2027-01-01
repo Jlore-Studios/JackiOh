@@ -9420,18 +9420,19 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-8",
       "question": "",
       "queued_at": "2027-01-01T03:08:03Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "53080677422",
+      "run_id": "pending:3afdc3d1-1798775005",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1975,
-      "started_at": "2027-01-01T03:13:05Z",
+      "started_at": "2027-01-01T03:43:57Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 7,
@@ -45124,9 +45125,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T03:38:13Z",
+    "at": "2027-01-01T03:43:57Z",
     "url": "",
-    "what": "review #10724 on muse-2"
+    "what": "spot-check #10328 on claude-8"
   },
   "last_sweep": {
     "at": "2027-01-01T03:36:43Z",
@@ -71535,7 +71536,15 @@
         "n": 1975,
         "pr": 10328,
         "queued_at": "2027-01-01T03:41:23Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:3afdc3d1-1798775005",
         "sha": "2775969334ca0752f24a26515055556eaaf845bf",
+        "started_at": "2027-01-01T03:43:57Z",
         "status": "queued",
         "title": "Patch: Vietnamese, every card, and the language goes live",
         "tries": 0
