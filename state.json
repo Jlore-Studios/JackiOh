@@ -21088,17 +21088,18 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2027-01-01T05:01:16Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "53091914309",
+      "run_id": "pending:55f37087-1798781119",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1980,
-      "started_at": "2027-01-01T05:02:27Z",
+      "started_at": "2027-01-01T05:25:49Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -45686,9 +45687,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T05:25:05Z",
+    "at": "2027-01-01T05:25:49Z",
     "url": "",
-    "what": "review #10530 on claude-4"
+    "what": "spot-check #10728 on claude-6"
   },
   "last_sweep": {
     "at": "2027-01-01T05:12:07Z",
@@ -72106,7 +72107,15 @@
         "n": 1980,
         "pr": 10728,
         "queued_at": "2027-01-01T05:22:58Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:55f37087-1798781119",
         "sha": "ad4b389d86f3c3126a44de3d0ccf03097b7be948",
+        "started_at": "2027-01-01T05:25:49Z",
         "status": "queued",
         "title": "Patch: the landing fan's rotation ticks on the shared visible clock",
         "tries": 0
