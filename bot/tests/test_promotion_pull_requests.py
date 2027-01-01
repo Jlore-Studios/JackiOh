@@ -246,6 +246,13 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("          filter: blob:none\n", checkout)
         self.assertGreaterEqual(int(re.search(r"(?m)^    timeout-minutes: (\d+)$", block).group(1)), 10)
 
+    def test_the_technical_log_checks_out_main_alone_with_its_files(self):
+        # Every branch took 16 minutes of the job's twenty, and the log of a promotion was never written.
+        # The log reads each commit's files, so the checkout keeps the blobs.
+        block = job_block(self.text, "technical-log")
+        self.assertNotIn("fetch-depth: 0", block)
+        self.assertIn("          ref: main\n          fetch-depth: 2147483647\n          token: ", block)
+
     def test_the_evaluation_sees_the_check_it_is_about(self):
         # Without the head_repository clause, the fork's super run on a promote/ branch would wake the
         # job: so the cases above fail when the clause goes.
