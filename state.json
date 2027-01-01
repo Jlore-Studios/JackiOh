@@ -78081,7 +78081,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10692": {
+        "at": "2027-01-01T00:00:49Z",
+        "why": "Confirmed the probe gap at crates/engine/src/testkit/invariants.rs:5587 (same-row lane-0 forge only) with the gate at crates/engine/src/position.rs:669 and R10014000 on main; plan measures fuzz-gate wall time before and after."
+      }
+    },
     "auto_approved": [
       "2026-12-31T02:22:42Z",
       "2026-12-31T02:22:42Z",
