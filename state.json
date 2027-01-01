@@ -70970,7 +70970,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10717": {
+        "at": "2027-01-01T02:48:38Z",
+        "why": "Confirmed the fan still ticks on its own setInterval at apps/web/src/routes/landing.tsx:845 while useVisibleNow at apps/web/src/game/visibleNow.ts:14 already serves the other clocks, with no overlap or ruling against it."
+      }
+    },
     "auto_approved": [
       "2026-12-31T02:22:42Z",
       "2026-12-31T02:22:42Z",
