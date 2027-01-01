@@ -351,7 +351,7 @@ terms:
     "Set health": ["体力を17に設定"]
     "Stack": ["重ねる"]
     "Steal": ["奪う", "奪い", "奪った", "奪わ"]
-    "Trigger a Cry": ["雄叫び1つを再発動", "雄叫び1つを2回再発動"]
+    "Trigger a Cry": ["雄叫び1つを再発動", "雄叫び1つを2回再発動", "雄叫びを発動"]
 sentences:
   "Loss": "敗北"
   "Draw": "引き分け"
@@ -1050,8 +1050,8 @@ sentences:
   "Lucky 1, Brittle 5\nCry: Print a Radiant The Coin or Warhero Token.\nEnd of turn: Shuffle it into both decks; heads, yours to your hand.": "幸運 1、風化 5\n雄叫び：レディアントコインかレディアント戦争英雄トークンを刷る。\nターン終了時：両デッキに混ぜる。表なら自分の分は手札へ。"
   "Tribute 1, Rush, Windfury\nA random hand Unit is summoned to make each attack.\nDeath: Shuffle in a Radiant Windfurious Prime.": "リリース 1、急襲、疾風\n各攻撃は手札のランダムなユニットを召喚して行う。\n断末魔：レディアントプライム疾風怒濤をデッキに混ぜる。"
   "Tradable\nChoose an empty lane. Lock the rest until your next turn. This turn, cast Book of Buff on each card put there.": "交換可能\n空のレーンを1つ選び、次の自分のターンまで他をロック。このターン、そこに置いた各カードに強化の書を使う。"
-  "Choose one, in {turns|turn|turns}: {damage} Pierce Lifesteal damage to all enemies; or {cards} Radiant Jlockeed at ({suppliesCost}).\nEmbiggened (+1): Bigger, later.": "1つ選ぶ：{turns}ターン後、すべての敵に貫通と生命奪取の{damage}ダメージ、またはレディアントJlockeedカード{cards}枚をコスト({suppliesCost})で。\n超盛り(+1)：より大きく、より遅く。"
-  "Choose one: in {turns|turn|turns}, deal {damage} Pierce Lifesteal damage to all enemies; or add {cards} Radiant Jlockeed cards at ({suppliesCost}) and Buff them {times|time|times}.\nEmbiggened (+1): Bigger.": "1つ選ぶ：{turns}ターン後、すべての敵に貫通と生命奪取の{damage}ダメージ、またはレディアントJlockeedカード{cards}枚をコスト({suppliesCost})で加え{times}回強化。\n超盛り(+1)：より大きく。"
+  "Choose one, in {turns|turn|turns}: {damage} Pierce Lifesteal damage to all enemies; or {cards} Radiant Jlockeed at ({suppliesCost}).\nEmbiggened (+1): Bigger, later.": "1つ選ぶ（{turns}ターン後に発生）：すべての敵に貫通と生命奪取の{damage}ダメージ、またはレディアントJlockeedカード{cards}枚をコスト({suppliesCost})で。\n超盛り(+1)：より大きく、より遅く。"
+  "Choose one: in {turns|turn|turns}, deal {damage} Pierce Lifesteal damage to all enemies; or add {cards} Radiant Jlockeed cards at ({suppliesCost}) and Buff them {times|time|times}.\nEmbiggened (+1): Bigger.": "1つ選ぶ（{turns}ターン後に発生）：すべての敵に貫通と生命奪取の{damage}ダメージ、またはレディアントJlockeedカード{cards}枚をコスト({suppliesCost})で加え{times}回強化。\n超盛り(+1)：より大きく。"
   "Cry: Add a random embiggen card.\nAura: Embiggened versions cost their normal price. Any card may be played Radiant for ({premium}) more.": "雄叫び：ランダムな超盛りカード1枚を加える。\nオーラ：超盛り版は通常のコスト。({premium})多く払えば、どのカードもレディアントでプレイできる。"
   "Cry: Add a random embiggen card. It costs ({setCost}).\nAura: Embiggened versions cost their normal price. Play cards Radiant for ({premium}) more.": "雄叫び：ランダムな超盛りカード1枚をコスト({setCost})で加える。\nオーラ：超盛り版は通常のコスト。({premium})多く払えばレディアントでプレイできる。"
   "Cry: Choose one: Freeze enemy Units; take an enemy Unit, they get {coins|Coin|Coins}; Discover a Radiant Unit; or fill your hand with copies of a draw.": "雄叫び：1つ選ぶ：敵ユニットを凍結。敵ユニット1体を得て、相手はコイン{coins}枚。レディアントユニットを発見。引いたカードのコピーで手札を埋める。"
@@ -1231,7 +1231,7 @@ sentences:
   "{target} lost {attack} Attack and gained {health} Health": "{target}は攻撃力を{attack}失い、体力を{health}得た"
   "{target} lost {attack} Attack and {health} Health": "{target}は攻撃力を{attack}、体力を{health}失った"
   "{target} lost {health} Health": "{target}は体力を{health}失った"
-  "{target} takes {value} more damage after its side's next attack": "{target}は自分側の次の攻撃の後、さらに{value}ダメージを受ける"
+  "{target} takes {value} more damage after its side's next attack": "{target}は、そのユニットの側の次の攻撃の後、さらに{value}ダメージを受ける"
   "{whose} Field Trap {card} fired": "{whose}フィールド罠{card}が発動した"
   "{whose} Glory at {value} Valor is won": "{whose}武勇{value}の栄光を獲得した"
   "{whose} Prophet is {value}": "{whose}預言は{value}である"
@@ -1252,11 +1252,11 @@ sentences:
   "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Beam mk3, Cannon mk3, Volcanic Rounds, Hull Repairer mk1.": "飛行、遠距離\n発進まで休眠し、手動では発進できない。レディアントビームmk3、レディアントキャノンmk3、レディアント火山の弾薬、レディアント船体修復機mk1を内蔵。"
   "Summon Radiant Top Loser and Top Mobile Loser. Add {units} at random of Radiant Miho, Grumpjaw, Blackfeather, Rona, Glaive and Joule.": "レディアントトップの負け犬とレディアントモバイル版トップの負け犬を召喚。次のレディアントカードからランダムに{units}体を加える：ミホ、グランプジョー、ブラックフェザー、ローナ、グレイヴ、ジュール。"
   "Summon Radiant Jungle Loser and Jungle Mobile Loser. Add {units} at random of Radiant Krul, Taka, Alpha, Koshka, Catherine and Malene.": "レディアントジャングルの負け犬とレディアントモバイル版ジャングルの負け犬を召喚。次のレディアントカードからランダムに{units}体を加える：クラル、タカ、アルファ、コシュカ、キャサリン、マレーン。"
-  "Summon Radiant Mid Loser and Mid Mobile Loser, triggering their Cries. Add {units} at random of Radiant Ishtar, Petal, Celeste, Baron, Skaarf and Lyra.": "レディアントミッドの負け犬とレディアントモバイル版ミッドの負け犬を召喚し、雄叫びを再発動。次のレディアントカードからランダムに{units}体を加える：イシュタル、ペタル、セレステ、バロン、スカーフ、ライラ。"
+  "Summon Radiant Mid Loser and Mid Mobile Loser, triggering their Cries. Add {units} at random of Radiant Ishtar, Petal, Celeste, Baron, Skaarf and Lyra.": "レディアントミッドの負け犬とレディアントモバイル版ミッドの負け犬を召喚し、雄叫びを発動。次のレディアントカードからランダムに{units}体を加える：イシュタル、ペタル、セレステ、バロン、スカーフ、ライラ。"
   "Summon Radiant Support Loser and Support Mobile Loser. Add {units} at random of Radiant Lance, Ardan, Churnwalker, Yates, Phinn and Lorelai.": "レディアントサポートの負け犬とレディアントモバイル版サポートの負け犬を召喚。次のレディアントカードからランダムに{units}体を加える：ランス、アーダン、チャーンウォーカー、イェーツ、フィン、ローレライ。"
   "Summon Radiant Bot Loser and Bot Mobile Loser. Add {units} at random of Radiant Kestrel, Ringo, Baptiste, SAW, Viola and Vox.": "レディアントボットの負け犬とレディアントモバイル版ボットの負け犬を召喚。次のレディアントカードからランダムに{units}体を加える：ケストレル、リンゴ、バティスト、SAW、ヴィオラ、ヴォックス。"
-  "Summon a River Loser and a River Mobile Loser and trigger their Cries. Add {units} at random of Skye, Mr. Vamos, Clove, Jafka, Ozo and Brim Stoner.": "リバーの負け犬とモバイル版リバーの負け犬を召喚し、雄叫びを再発動。次の中からランダムに{units}体を手札に加える：スカイ、バモス氏、クローヴ、ジャフカ、オゾ、ブリム・ストーナー。"
-  "Summon Radiant River Loser and River Mobile Loser; trigger their Cries. Add {units} at random of Radiant Skye, Mr. Vamos, Clove, Jafka, Ozo and Brim Stoner.": "レディアントリバーの負け犬とレディアントモバイル版リバーの負け犬を召喚し、雄叫びを再発動。次のレディアントカードからランダムに{units}体を手札に加える：スカイ、バモス氏、クローヴ、ジャフカ、オゾ、ブリム・ストーナー。"
+  "Summon a River Loser and a River Mobile Loser and trigger their Cries. Add {units} at random of Skye, Mr. Vamos, Clove, Jafka, Ozo and Brim Stoner.": "リバーの負け犬とモバイル版リバーの負け犬を召喚し、雄叫びを発動。次の中からランダムに{units}体を手札に加える：スカイ、バモス氏、クローヴ、ジャフカ、オゾ、ブリム・ストーナー。"
+  "Summon Radiant River Loser and River Mobile Loser; trigger their Cries. Add {units} at random of Radiant Skye, Mr. Vamos, Clove, Jafka, Ozo and Brim Stoner.": "レディアントリバーの負け犬とレディアントモバイル版リバーの負け犬を召喚し、雄叫びを発動。次のレディアントカードからランダムに{units}体を手札に加える：スカイ、バモス氏、クローヴ、ジャフカ、オゾ、ブリム・ストーナー。"
   "Choose: Health {health}, {armor} Armor; first play a turn Radiant, Units Fragile; an odd Wardrum Blob; or {mana} mana, max -1 a turn.": "選択：体力{health}と装甲{armor}。毎ターン最初のプレイがレディアント、ユニットは脆弱。おかしな戦太鼓ブロブ。{mana}マナ、最大値は毎ターン-1。"
   "Choose: Health {health}, {armor} Armor; first 2 plays a turn Radiant, Units Fragile; an odd Wardrum Blob; or {mana} mana, max -1 a turn.": "選択：体力{health}と装甲{armor}。毎ターン最初の2枚がレディアント、ユニットは脆弱。おかしな戦太鼓ブロブ。{mana}マナ、最大値は毎ターン-1。"
   "Exile all your cards. Summon {starships|Terminus Starship|Terminus Starships}. Launch a random one now and each turn start.\nCosts ({steepCost}) unless made or {launches} launched.": "自分のカードをすべて除外。終着点の宇宙船{starships}体を召喚。ランダムな1体を今と自分の各ターン開始時に発進。\nコスト({steepCost})。生成されたか{launches}回発進済みなら除く。"
@@ -1969,7 +1969,7 @@ sentences:
   "Lucky ({n})": "幸運({n})"
   "Lucky +{lucky}": "幸運 +{lucky}"
   "M.O.T.H.E.R: choose a card in your hand": "M.O.T.H.E.R：手札のカードを選ぶ"
-  "MELCHIOR: Discover a combat keyword for each of your Units": "メルキオール：自分のユニットごとに戦闘キーワードを発見する"
+  "MELCHIOR: Discover a combat keyword for each of your Units": "メルキオール：自分の各ユニットに与える戦闘キーワードを1つ発見する"
   "Made Radiant": "レディアントになった"
   "Make a wish": "願いをかける"
   "Make an Acclaimed Unit Radiant": "称賛ユニット1体をレディアントにする"
@@ -2307,8 +2307,8 @@ sentences:
   "Tribute this at the start of your next turn": "次の自分のターンの開始時、これをリリースする"
   "Tribute this, then Burn all enemies": "これをリリースし、その後、すべての敵に火傷を与える"
   "Tribute this, then Toxic all enemy Units": "これをリリースし、その後、すべての敵ユニットに毒素を与える"
-  "Turn enemy hand cards into Permafrost and cast Coldsnap for your opponent": "相手の手札のカードを永久凍土に変え、相手のために寒波を使う"
-  "Turn enemy hand cards into Permafrost, or cast Coldsnap for your opponent": "相手の手札のカードを永久凍土に変える、または相手のために寒波を使う"
+  "Turn enemy hand cards into Permafrost and cast Coldsnap for your opponent": "相手の手札のカードを永久凍土に変え、相手に寒波を使わせる"
+  "Turn enemy hand cards into Permafrost, or cast Coldsnap for your opponent": "相手の手札のカードを永久凍土に変える、または相手に寒波を使わせる"
   "Two-Man with a friendly Unit": "味方ユニット1体とツーマンになる"
   "Two-Man with a friendly Unit. It becomes Radiant": "味方ユニット1体とツーマンになる。そのユニットはレディアントになる"
   "Unchanged": "変化なし"
@@ -2624,7 +2624,7 @@ sentences:
   "number: damage cut": "ダメージ軽減"
   "number: damage2": "ダメージ2"
   "number: datacenters": "データセンター"
-  "number: deaths": "断末魔の数"
+  "number: deaths": "破壊されたユニットの数"
   "number: debuff": "減少値"
   "number: destroy cost": "破壊コスト上限"
   "number: destroys": "破壊数"
@@ -4201,8 +4201,8 @@ cards:
   classic-078:
     from: "9c55071d-ad538d27"
     name: "突然変異の呪文"
-    base: "耐久度 3\n起動：場のカード1枚から疫病カウンター1個を取り除く。それが敵のものなら除外する。自分の後列のカードなら{draw}枚引く。自分のユニットなら、それがランダムな敵1体を{attacks}回攻撃する。\n起動：({placeCost})を支払い、場のカード1枚に疫病カウンター1個を置く。"
-    radiant: "耐久度 4\n起動♾️：場のカード1枚から疫病カウンター1個を取り除く。それが敵のものなら除外する。自分の後列のカードなら{draw}枚引く。自分のユニットなら、それがランダムな敵1体を{attacks}回攻撃する。\n起動：({placeCost})を支払い、場のカード1枚に疫病カウンター1個を置く。"
+    base: "耐久度 3\n起動：場のカード1枚から疫病カウンター1個を取り除く。それが敵のものなら除外する。自分の後列のカードなら{draw}枚引く。自分のユニットなら、それが{attacks}回攻撃する（対象は毎回ランダムな敵1体）。\n起動：({placeCost})を支払い、場のカード1枚に疫病カウンター1個を置く。"
+    radiant: "耐久度 4\n起動♾️：場のカード1枚から疫病カウンター1個を取り除く。それが敵のものなら除外する。自分の後列のカードなら{draw}枚引く。自分のユニットなら、それが{attacks}回攻撃する（対象は毎回ランダムな敵1体）。\n起動：({placeCost})を支払い、場のカード1枚に疫病カウンター1個を置く。"
   classic-079:
     from: "8f75d5bb-897e8e5f"
     name: "危険なダイス"
@@ -4405,8 +4405,8 @@ cards:
   classicplus-019:
     from: "ab695f05-8c7a60ff"
     name: "負け犬リーグ"
-    base: "トップの負け犬、ジャングルの負け犬、ミッドの負け犬、サポートの負け犬、ボットの負け犬を、空いているゾーン1～5に召喚する。ミッドの負け犬の雄叫びを再発動する。"
-    radiant: "レディアントトップの負け犬、レディアントジャングルの負け犬、レディアントミッドの負け犬、レディアントサポートの負け犬、レディアントボットの負け犬を、空いているゾーン1～5に召喚する。ミッドの負け犬の雄叫びを再発動する。"
+    base: "トップの負け犬、ジャングルの負け犬、ミッドの負け犬、サポートの負け犬、ボットの負け犬を、空いているゾーン1～5に召喚する。ミッドの負け犬の雄叫びを発動する。"
+    radiant: "レディアントトップの負け犬、レディアントジャングルの負け犬、レディアントミッドの負け犬、レディアントサポートの負け犬、レディアントボットの負け犬を、空いているゾーン1～5に召喚する。ミッドの負け犬の雄叫びを発動する。"
   classicplus-019-1:
     from: "bf04deb5-aedf686c"
     name: "トップの負け犬"
@@ -5614,8 +5614,8 @@ cards:
   meditativeplus-004:
     from: "9abba63a-b9516823"
     name: "Jlockeedの補給物資投下"
-    base: "選択：{turns}ターン後、すべての敵に生命奪取を持つ貫通{damage}ダメージを与える；またはランダムなレディアントJlockeedカード{cards}枚を手札に加える。コストは({suppliesCost})になる。\n超盛り(+1)：代わりに{embiggenedTurns}ターン後、{embiggenedDamage}ダメージを与えるか、{embiggenedCards}枚を加える。"
-    radiant: "選択：{turns}ターン後、すべての敵に生命奪取を持つ貫通{damage}ダメージを与える；またはランダムなレディアントJlockeedカード{cards}枚を手札に加える。コストは({suppliesCost})になる。それらを{times}回強化する。\n超盛り(+1)：代わりに{embiggenedTurns}ターン後、{embiggenedDamage}ダメージを与えるか、手札をそれらで埋める。"
+    base: "選択（効果は{turns}ターン後に発生する）：すべての敵に生命奪取を持つ貫通{damage}ダメージを与える；またはランダムなレディアントJlockeedカード{cards}枚を手札に加える。コストは({suppliesCost})になる。\n超盛り(+1)：代わりに{embiggenedTurns}ターン後、{embiggenedDamage}ダメージを与えるか、{embiggenedCards}枚を加える。"
+    radiant: "選択（効果は{turns}ターン後に発生する）：すべての敵に生命奪取を持つ貫通{damage}ダメージを与える；またはランダムなレディアントJlockeedカード{cards}枚を手札に加える。コストは({suppliesCost})になる。それらを{times}回強化する。\n超盛り(+1)：代わりに{embiggenedTurns}ターン後、{embiggenedDamage}ダメージを与えるか、手札をそれらで埋める。"
   meditativeplus-005:
     from: "8599401c-15f5f21b"
     name: "精神のむち打ち"
@@ -6198,8 +6198,8 @@ cards:
   stinkyscape-071:
     from: "6d4e6dc6-7a508316"
     name: "アゾス"
-    base: "雄叫び：自分の墓地から雄叫びを持つすべてのユニットを召喚する。それらの雄叫びをランダムな対象で再発動する。"
-    radiant: "雄叫び：自分の墓地から雄叫びを持つすべてのユニットを召喚する。それらの雄叫びをランダムな対象で{repeats}回再発動する。"
+    base: "雄叫び：自分の墓地から雄叫びを持つすべてのユニットを召喚する。それらの雄叫びをランダムな対象で発動する。"
+    radiant: "雄叫び：自分の墓地から雄叫びを持つすべてのユニットを召喚する。それらの雄叫びをランダムな対象で{repeats}回発動する。"
   stinkyscape-072:
     from: "ef91098a-90fcf7f9"
     name: "パラゴンmk1"
@@ -6890,8 +6890,8 @@ cards:
   stinkyscape-t-anomaly-found:
     from: "ea1936b9-2f018e04"
     name: "異常発見！"
-    base: "自分の場のすべてのカードを除外し、その後、その場所にランダムな異常の場を配置する。その雄叫びをランダムな対象と選択で再発動する。"
-    radiant: "自分の場を除外し、その場所にランダムな豊かな異常の場を配置する。その雄叫びをランダムな対象と選択で再発動する。"
+    base: "自分の場のすべてのカードを除外し、その後、その場所にランダムな異常の場を配置する。その雄叫びをランダムな対象と選択で発動する。"
+    radiant: "自分の場を除外し、その場所にランダムな豊かな異常の場を配置する。その雄叫びをランダムな対象と選択で発動する。"
   stinkyscape-t-ai-01:
     from: "3f8eb40b-4a43313e"
     name: "護衛プロトコル"
@@ -8180,8 +8180,8 @@ cards:
   stinkyscapeplus-160:
     from: "2ae2c66a-eb658231"
     name: "イカロス"
-    base: "リリース 2、呪文耐性\n起動：ラディ1体を召喚し、その雄叫びを再発動する。\n雄叫び：エピック武器1体を発見する。それをこのカードに装備する。"
-    radiant: "リリース 2、呪文耐性\n起動：レディアントラディ1体を召喚し、その雄叫びを再発動する。\n雄叫び：レジェンド武器1体を発見する。それをこのカードに装備する。"
+    base: "リリース 2、呪文耐性\n起動：ラディ1体を召喚し、その雄叫びを発動する。\n雄叫び：エピック武器1体を発見する。それをこのカードに装備する。"
+    radiant: "リリース 2、呪文耐性\n起動：レディアントラディ1体を召喚し、その雄叫びを発動する。\n雄叫び：レジェンド武器1体を発見する。それをこのカードに装備する。"
   stinkyscapeplus-161:
     from: "823adf40-13ee217d"
     name: "スペースインベーダー"
@@ -9655,8 +9655,8 @@ cards:
   stinkyscapeplusplus-008:
     from: "7fec1c4c-27beb063"
     name: "触媒会議"
-    base: "ランダムな触媒ユニット{units}体を召喚し、それらの雄叫びを再発動する。"
-    radiant: "ランダムなレディアント触媒ユニット{units}体を召喚し、それらの雄叫びを再発動する。"
+    base: "ランダムな触媒ユニット{units}体を召喚し、それらの雄叫びを発動する。"
+    radiant: "ランダムなレディアント触媒ユニット{units}体を召喚し、それらの雄叫びを発動する。"
   stinkyscapeplusplus-009:
     from: "7c4724aa-14917aed"
     name: "来期に再検討"
@@ -9798,8 +9798,8 @@ cards:
   stinkyscapeplusplus-036:
     from: "8c880bd2-3a2cf14f"
     name: "宇宙港"
-    base: "宇宙船のパーツ\n起動：ラディ1体を召喚し、その雄叫びを再発動する。"
-    radiant: "宇宙船のパーツ\n起動：レディアントラディ1体を召喚し、その雄叫びを再発動する。"
+    base: "宇宙船のパーツ\n起動：ラディ1体を召喚し、その雄叫びを発動する。"
+    radiant: "宇宙船のパーツ\n起動：レディアントラディ1体を召喚し、その雄叫びを発動する。"
   stinkyscapeplusplus-037:
     from: "8c2836a7-05bf9349"
     name: "接合マトリックス"
@@ -10366,8 +10366,8 @@ cards:
   vainglorious-080-5:
     from: "dd7384b5-1665339e"
     name: "メカニクス破壊mk3"
-    base: "以下の1つ（作成時にランダムで固定）：ゲームの現状とザ・ロックを守備表示で召喚し、その挑発は有効である；APIキー釣りと破滅のダイスを手札に加え、このゲーム中、無限の幸運を持つ；フューザトロン3000を1体召喚し、その雄叫びを再発動する；または自分の場を最も強いユニットで埋める。"
-    radiant: "選択：ゲームの現状とザ・ロックを守備表示で召喚し、その挑発は有効である；APIキー釣りと破滅のダイスを手札に加え、このゲーム中、無限の幸運を持つ；フューザトロン3000を1体召喚し、その雄叫びを再発動する；または自分の場を最も強いユニットで埋める。"
+    base: "以下の1つ（作成時にランダムで固定）：ゲームの現状とザ・ロックを守備表示で召喚し、その挑発は有効である；APIキー釣りと破滅のダイスを手札に加え、このゲーム中、無限の幸運を持つ；フューザトロン3000を1体召喚し、その雄叫びを発動する；または自分の場を最も強いユニットで埋める。"
+    radiant: "選択：ゲームの現状とザ・ロックを守備表示で召喚し、その挑発は有効である；APIキー釣りと破滅のダイスを手札に加え、このゲーム中、無限の幸運を持つ；フューザトロン3000を1体召喚し、その雄叫びを発動する；または自分の場を最も強いユニットで埋める。"
   vainglorious-080-6:
     from: "7889277d-6d643a57"
     name: "フューザトロン3000"
@@ -10493,8 +10493,8 @@ cards:
   vainglorious-096-1:
     from: "d2c112ac-e85fd233"
     name: "最後の英雄"
-    base: "破壊不能\nヒロイック：緑のアリア、星光ソナタ、鉄のレクイエム、静電気の子守唄。\n自分のデッキが空になると、強力になる。\n雄叫び：自分の手札、デッキ、墓地、場をすべて除外する。\n緑のアリア：翡翠の美女を召喚する。\n星光ソナタ：ドローン戦艦を、すべてのパーツごと召喚する。\n鉄のレクイエム：トクソピッドを召喚し、その雄叫びを再発動する。\n静電気の子守唄：ランダムな終着点トークン{tokens}枚を手札に加える。"
-    radiant: "破壊不能\nヒロイック：緑のアリア、星光ソナタ、鉄のレクイエム、静電気の子守唄。\n常に強力。\n雄叫び：自分の手札、デッキ、墓地、場をすべて除外する。\n緑のアリア：翡翠の美女を召喚する。\n星光ソナタ：ドローン戦艦を、すべてのパーツごと召喚する。\n鉄のレクイエム：トクソピッドを召喚し、その雄叫びを再発動する。\n静電気の子守唄：ランダムな終着点トークン{tokens}枚を手札に加える。"
+    base: "破壊不能\nヒロイック：緑のアリア、星光ソナタ、鉄のレクイエム、静電気の子守唄。\n自分のデッキが空になると、強力になる。\n雄叫び：自分の手札、デッキ、墓地、場をすべて除外する。\n緑のアリア：翡翠の美女を召喚する。\n星光ソナタ：ドローン戦艦を、すべてのパーツごと召喚する。\n鉄のレクイエム：トクソピッドを召喚し、その雄叫びを発動する。\n静電気の子守唄：ランダムな終着点トークン{tokens}枚を手札に加える。"
+    radiant: "破壊不能\nヒロイック：緑のアリア、星光ソナタ、鉄のレクイエム、静電気の子守唄。\n常に強力。\n雄叫び：自分の手札、デッキ、墓地、場をすべて除外する。\n緑のアリア：翡翠の美女を召喚する。\n星光ソナタ：ドローン戦艦を、すべてのパーツごと召喚する。\n鉄のレクイエム：トクソピッドを召喚し、その雄叫びを発動する。\n静電気の子守唄：ランダムな終着点トークン{tokens}枚を手札に加える。"
   vainglorious-096-2:
     from: "87c21f37-5c066119"
     name: "最後の光の継承者"
@@ -10754,7 +10754,7 @@ cards:
   vainglorious-142:
     from: "ee6cbc7d-d769ac01"
     name: "癒しのトレント"
-    base: "急襲\nどちらの場にもプレイできる。\n断末魔：相手のためにハルシオンポーションを使う。"
+    base: "急襲\nどちらの場にもプレイできる。\n断末魔：相手にハルシオンポーションを使わせる。"
     radiant: "急襲\n断末魔：ハルシオンポーションを使う。"
   vainglorious-143:
     from: "11232ec1-cf0bdcac"
@@ -10881,8 +10881,8 @@ cards:
   vainglorious-165:
     from: "963387a3-5f033caa"
     name: "ロール固定：ミッド"
-    base: "ミッドの負け犬1体とモバイル版ミッドの負け犬1体を召喚し、それらの雄叫びを再発動する。次の中からランダムに{units}体を手札に加える：イシュタル、ペタル、セレステ、バロン、スカーフ、ライラ。"
-    radiant: "レディアントミッドの負け犬1体とレディアントモバイル版ミッドの負け犬1体を召喚し、それらの雄叫びを再発動する。次の中からランダムに{units}体を手札に加える：レディアントイシュタル、レディアントペタル、レディアントセレステ、レディアントバロン、レディアントスカーフ、レディアントライラ。"
+    base: "ミッドの負け犬1体とモバイル版ミッドの負け犬1体を召喚し、それらの雄叫びを発動する。次の中からランダムに{units}体を手札に加える：イシュタル、ペタル、セレステ、バロン、スカーフ、ライラ。"
+    radiant: "レディアントミッドの負け犬1体とレディアントモバイル版ミッドの負け犬1体を召喚し、それらの雄叫びを発動する。次の中からランダムに{units}体を手札に加える：レディアントイシュタル、レディアントペタル、レディアントセレステ、レディアントバロン、レディアントスカーフ、レディアントライラ。"
   vainglorious-166:
     from: "82de6e02-b83ea56f"
     name: "ロール固定：サポート"
@@ -10896,13 +10896,13 @@ cards:
   vainglorious-168:
     from: "3540e22c-af541713"
     name: "ロールキュー有効"
-    base: "余りの分だけコストが下がる。\n完璧なチームを召喚する：各ロール固定のランダムなユニット1体ずつを、トップからボットの順にレーン1から5へ召喚し、それらの雄叫びを再発動する。"
-    radiant: "余りの分だけコストが下がる。\n完璧なレディアントチームを召喚する：各ロール固定のランダムなレディアントユニット1体ずつを、トップからボットの順にレーン1から5へ召喚し、それらの雄叫びを再発動する。"
+    base: "余りの分だけコストが下がる。\n完璧なチームを召喚する：各ロール固定のランダムなユニット1体ずつを、トップからボットの順にレーン1から5へ召喚し、それらの雄叫びを発動する。"
+    radiant: "余りの分だけコストが下がる。\n完璧なレディアントチームを召喚する：各ロール固定のランダムなレディアントユニット1体ずつを、トップからボットの順にレーン1から5へ召喚し、それらの雄叫びを発動する。"
   vainglorious-169:
     from: "18d8fb7b-84a65037"
     name: "メタプレイ"
-    base: "ロール固定：ミッドのランダムなユニット1体とロール固定：サポートのランダムなユニット1体を召喚し、それらの雄叫びを再発動する。一方が破壊されたとき、もう一方も破壊される。"
-    radiant: "ロール固定：ミッドのランダムなレディアントユニット1体とロール固定：サポートのランダムなレディアントユニット1体を召喚し、それらの雄叫びを再発動する。一方が破壊されたとき、もう一方も破壊される。"
+    base: "ロール固定：ミッドのランダムなユニット1体とロール固定：サポートのランダムなユニット1体を召喚し、それらの雄叫びを発動する。一方が破壊されたとき、もう一方も破壊される。"
+    radiant: "ロール固定：ミッドのランダムなレディアントユニット1体とロール固定：サポートのランダムなレディアントユニット1体を召喚し、それらの雄叫びを発動する。一方が破壊されたとき、もう一方も破壊される。"
   vainglorious-170:
     from: "d05869a0-2574c0ec"
     name: "ガチャ中毒者の会"
@@ -13326,8 +13326,8 @@ cards:
   vaingloriousplus-004:
     from: "bfaeb77b-c7fb4202"
     name: "ロール固定：リバー"
-    base: "リバーの負け犬1体とモバイル版リバーの負け犬1体を召喚し、それらの雄叫びを再発動する。次の中からランダムに{units}体を手札に加える：スカイ、バモス氏、クローヴ、ジャフカ、オゾ、ブリム・ストーナー。"
-    radiant: "レディアントリバーの負け犬1体とレディアントモバイル版リバーの負け犬1体を召喚し、それらの雄叫びを再発動する。次の中からランダムに{units}体を手札に加える：レディアントスカイ、レディアントバモス氏、レディアントクローヴ、レディアントジャフカ、レディアントオゾ、レディアントブリム・ストーナー。"
+    base: "リバーの負け犬1体とモバイル版リバーの負け犬1体を召喚し、それらの雄叫びを発動する。次の中からランダムに{units}体を手札に加える：スカイ、バモス氏、クローヴ、ジャフカ、オゾ、ブリム・ストーナー。"
+    radiant: "レディアントリバーの負け犬1体とレディアントモバイル版リバーの負け犬1体を召喚し、それらの雄叫びを発動する。次の中からランダムに{units}体を手札に加える：レディアントスカイ、レディアントバモス氏、レディアントクローヴ、レディアントジャフカ、レディアントオゾ、レディアントブリム・ストーナー。"
   vaingloriousplus-004-1:
     from: "17900874-9b22ea56"
     name: "リバーの負け犬"

@@ -1393,7 +1393,8 @@ describe("#9671 Japanese cards", () => {
     const ranged = said.filter(([english]) => english.includes("With Ranged, it can attack once from hand"));
     expect(ranged.filter(([, japanese]) => !japanese.includes("遠距離を得て"))).toEqual([]);
     const burn = said.filter(([english]) => english.includes("more damage after its side's next attack"));
-    expect(burn.filter(([, japanese]) => !japanese.includes("{value}ダメージを受ける"))).toEqual([]);
+    // 自分側 is the reader's side, and the burning Unit may be the opponent's.
+    expect(burn.filter(([, japanese]) => !japanese.includes("{value}ダメージを受ける") || japanese.includes("自分側"))).toEqual([]);
   });
 
   it("#9671 Japanese gives a summoned or changed card its keyword, and does not pick among cards that have it", () => {
@@ -1429,6 +1430,63 @@ describe("#9671 Japanese cards", () => {
   it("#9671 Japanese credits the Bot Loser only with a kill across from it", () => {
     const credited = Object.entries(jaCards.sentences).filter(([english]) => english.includes("A kill across from your Bot Loser is its kill."));
     expect(credited.filter(([, japanese]) => !japanese.includes("自分のボットの負け犬の正面の敵を破壊した場合"))).toEqual([]);
+  });
+
+  // Each reading here was once on a card, a prompt or a label, and changed who, when or how often.
+  const misreadings: readonly { readonly what: string; readonly english: RegExp; readonly wrong: RegExp; readonly bad: string; readonly good: string }[] = [
+    {
+      what: "a summoned Unit's Cry triggers, not triggers again",
+      english: /\b(?:summon|lay)\b[^;]*\btrigger(?:ing)?\b[^.;]*\bCr(?:y|ies)\b/i,
+      wrong: /再発動/,
+      bad: "ラディ1体を召喚し、その雄叫びを再発動する。",
+      good: "ラディ1体を召喚し、その雄叫びを発動する。",
+    },
+    {
+      what: "a card cast for the opponent is cast by them, not for their good",
+      english: /\bcast\b[^.;]*\bfor your opponent\b(?!'s)/i,
+      wrong: /相手のために/,
+      bad: "相手のために寒波を使う",
+      good: "相手に寒波を使わせる",
+    },
+    {
+      what: "a choice that waits waits for either option",
+      english: /^Choose one(?:, in|: in) \{turns/,
+      wrong: /：\{turns\}ターン後/,
+      bad: "選択：{turns}ターン後、ダメージを与える；または1枚引く。",
+      good: "選択（効果は{turns}ターン後に発生する）：ダメージを与える；または1枚引く。",
+    },
+    {
+      what: "each of several attacks picks its own random enemy",
+      english: /\battacks a random enemy \{attacks/,
+      wrong: /1体を\{attacks\}回攻撃/,
+      bad: "それがランダムな敵1体を{attacks}回攻撃する。",
+      good: "それが{attacks}回攻撃する（対象は毎回ランダムな敵1体）。",
+    },
+    {
+      what: "one keyword is discovered for all your Units",
+      english: /\bDiscover a combat keyword for each of your Units/,
+      wrong: /ユニットごとに/,
+      bad: "自分のユニットごとに戦闘キーワードを発見する",
+      good: "自分の各ユニットに与える戦闘キーワードを1つ発見する",
+    },
+    {
+      what: "a number of deaths counts Units, not Death effects",
+      english: /^number: deaths$/,
+      wrong: /断末魔/,
+      bad: "断末魔の数",
+      good: "破壊されたユニットの数",
+    },
+  ];
+  it.each(misreadings)("#9671 in Japanese, $what", ({ english, wrong, bad, good }) => {
+    expect([wrong.test(bad), wrong.test(good)]).toEqual([true, false]);
+    const screens = JSON.parse(readFileSync(join(HERE, "ja.json"), "utf8")) as Readonly<Record<string, unknown>>;
+    const said = [
+      ...JA_LINES.map((line) => [line.english, line.japanese] as const),
+      ...Object.entries(jaCards.sentences),
+      ...Object.entries(screens).map(([key, japanese]) => [key, JSON.stringify(japanese)] as const),
+    ].filter(([key]) => english.test(key));
+    expect(said.length).toBeGreaterThan(0);
+    expect(said.filter(([, japanese]) => wrong.test(japanese))).toEqual([]);
   });
 
   it("#9671 a Japanese name keeps the sense its card's art and voice give it", () => {
