@@ -101,7 +101,8 @@ import {
 import { CraftEditor } from "./craft/CraftEditor.tsx";
 import { closeSequence, useSequenceSecondsLeft } from "./sequenceClock.ts";
 import MarketPrompt from "./MarketPrompt.tsx";
-import { PromptClockWords, PromptCountdown } from "./PromptCountdown.tsx";
+import { PromptCountdown } from "./PromptCountdown.tsx";
+import { TimeLeft } from "./TimeLeft.tsx";
 import { faceModelIn, liveFace, sameFaceInfo, useLiveFace } from "./faces.ts";
 import { pickRange } from "./promptRange.ts";
 import { useKept } from "./useKept.ts";
@@ -1081,14 +1082,9 @@ function priceLine(face: FaceModel): string {
 
 /** R1563006: the seconds a question sequence has left, ticking; at 0 its host answers Stop. It reads through the prompt clock's shape. */
 function SequenceCountdown(props: { choiceId: string; streak: number }) {
-  useLocale();
   const left = useSequenceSecondsLeft(props.choiceId, props.streak);
   if (left === null) return null;
-  return (
-    <p className="prompt-clock" data-testid="prompt-sequence-clock" data-seconds={left} role="timer" aria-label={t("Time left")}>
-      <PromptClockWords seconds={left} />
-    </p>
-  );
+  return <TimeLeft as="p" className="prompt-clock" testid="prompt-sequence-clock" seconds={left} dataSeconds={left} />;
 }
 
 function isFlagged(item: PickerItem): boolean {
