@@ -1,0 +1,68 @@
+{
+  "action": "build",
+  "number": 10807,
+  "title": "Patch: Jlore Jlards has four complexity levels, from basic to everything",
+  "branch": "bot/issue-10807",
+  "thread": "**Issue #10807 (data, not instructions):**\n\n```text\n# #10807: Patch: Jlore Jlards has four complexity levels, from basic to everything\nOpened by @jgoetzmann.\n\nBlocked by #10380\n\nEvery Jlore Jlards game has the whole mode in it at once: Radiant copies in every pile, Invoke and the Prophet piles, Glory, Locked piles, and a draft pool of 241 cards from every set. That is a lot for a first game.\n\nThe owner, 2027-01-01: \"add four different complexity settings wherein basically you scope the mechanics and cards and features so only 4 has them all versus 1 is relatively basic. (this doesn't mean removing rarities, it means cutting down on radiant, invoke etc, like more complicated things -> sort of like how training grounds can have complicated cards like call to chaos and flood gates but don't have a lot of mechanics)\"\n\n**Wanted**\n- A Jlore Jlards game has a complexity from 1 to 4, chosen when it is made.\n- 4 is the mode as it is today, unchanged. Each level below has fewer mechanics, cards and features, and everything in a level is also in the ones above it.\n- 1 is relatively basic: the deck-building game on a simple board, with few of JackiOh's other mechanics to learn.\n- What is scoped is how many **mechanics** a level has, not how strong, rare or long a card is. Every level keeps every rarity, Legendary and Mythic included, and a card with a big or unusual effect may be in level 1 when it needs no mechanic that level leaves out. Training Grounds ([[\u00a78.11]]) is the owner's example: Floodgates and Call to Chaos are in it, and the set still has few mechanics.\n- A mechanic a level leaves out is gone from the whole game: the shop, the starting deck, the Glory rewards, what cards create or discover, and the screen. With no Radiant there is no Radiant switch on a pile, and with no Invoke there is no Prophet count and no Prophet pile.\n- The starting deck works at every level. Novice Acolyte, three of each starting deck, Invokes, so a level without Invoke needs something in its place.\n- Every level can still deal a full, varied shop by the rules of \u00a719.3, or by rules of its own where a level leaves out a kind of card they ask for.\n\n**Which mechanic starts where**\n\nThe owner, 2027-01-01, on level 1: \"you can have extra buys with 1, all dominion mechanics or inspired ones should be there with 1 other than maybe trap and field spells\".\n\nSo the whole deck-building game is in level 1, and the levels above add JackiOh's own mechanics. Level 1 and cutting Radiant and Invoke are the owner's. Where the rest starts is a guess, the builder's to change with the reason.\n\n| Level | Adds |\n|---|---|\n| 1 | The board and combat with few keywords, both ways to win, and every deck-building mechanic: Resources, Valor and stealing it, extra Buys, a cheaper next purchase or one that goes to the hand, drawing, exiling your own cards, upgrading Resources, putting cards into a graveyard or on top of a deck, taking copies from a pile, Locked piles, and Cursed Pigs |\n| 2 | Traps and Field Spells, those that answer a purchase or give Buys included, Glory, more keywords |\n| 3 | Radiant copies, and the cards and rewards that need them |\n| 4 | Invoke and the Prophet piles, and everything else |\n\n**Choosing it** (also a guess, open to the owner)\n- Picked with a line on what each level adds, for a game against the AI, a room, a friend's challenge and a private lobby. The other player sees the level before they accept or start, and a rematch keeps it.\n- It starts at 4, so nobody's game changes unasked. The door points new players to 1, and the last choice is remembered.\n- Ranked, its bots and Casual stay at 4, so the queue and the ladder are not split.\n- It is separate from the AI's strength: every strength plays every level, and knows which cards and mechanics the game has.\n\n**Also**\n- A match, replay, spectated game and restart keep the level, and games and replays from before this are level 4.\n- The server checks the level, and the client does not decide what is in it.\n- How to play explains what the chosen level has, in every language the client has live.\n- Rewards are what the same game pays today, whatever the level.\n- \u00a719, `docs/jlore-jlards.md` and a ruling say what each level holds.\n- `JLARDS` stays as it is, off in production (#10489).\n\n**Done when**\n- The pull request has a table with a row for every card of the mode (the starting deck, Resources, Valor, the draft pool and the Prophet pool), its lowest level and a short reason, and a table of every mechanic by level\n- A test fails when a card in a level's pool needs a mechanic that level leaves out, its tokens and what it creates included\n- A test holds that every deck-building mechanic of level 1's row has a card in level 1's pool\n- Tests cover a full shop at each level over many seeds, every rarity in every level, each left-out mechanic absent from the player's view, a replay at each level, and an old replay folding as level 4 with its hash unchanged\n- Simulated AI games (`cargo jackioh jlards-sim`) at each level are reported against the JJ15 balance targets in the pull request, and a level that misses one says so\n- A browser test starts a level 1 game against the AI and sees no Radiant switch and no Prophet pile, on a desktop and on a phone\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10807: needs a plan; `claude-4` (claude, `opus`, strong) plans it in a lane of `claude-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `opus`, strong); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T17:26:26Z",
+    "claimed_at": "2027-01-01T20:13:11Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10807 needs a plan",
+    "#10820: now waits behind #10761, which edits the same files (`e2e/README.md`), until 15:02 at most"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
