@@ -21737,6 +21737,8 @@
       }
     },
     "10735": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T02:15:41Z",
@@ -21750,8 +21752,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Italian, the game's words and every screen\"} -->\n- Nothing new this turn; the work stands where the last message left it. `it.json` holds 2200 of 6592 interface keys and `it.yaml` 159 name-only card entries, with the export test green twice and fmt clean.\n- Proving runs still owed before delivery: web `src/i18n` tests, spec check, scoped clippy, and the translations count. Translation still ahead: interface keys 2201\u20136592, then the roughly 2004 card faces.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10606 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10606/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: a reminder check sent this work back 5 times after a final report, so every earlier report is superseded; only the last final answer counts"
       },
       "issue": 10606,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T05:19:08Z",
         "from_run": "53074551208",
         "gates": [
           {
@@ -21881,7 +21886,14 @@
         "source": "build",
         "until": "2027-01-01T05:47:09Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2027-01-01T05:17:09Z",
+      "run_id": "pending:f6f5a997-1798780716",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T05:19:08Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -45897,9 +45909,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T05:18:22Z",
+    "at": "2027-01-01T05:19:08Z",
     "url": "",
-    "what": "review #10680 on claude-7"
+    "what": "review #10735 on muse-1"
   },
   "last_sweep": {
     "at": "2027-01-01T05:04:04Z",
