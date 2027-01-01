@@ -20313,9 +20313,11 @@
         "by": "`claude` (strong)",
         "sha": "525f9d1d296a3146e80d8329f234a6b135fee276"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T01:10:37Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T01:42:01Z",
         "family": "claude",
@@ -20325,6 +20327,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10698; cat .bot-notes.md; cat crates/ai/tests/ai/jlards_gate.rs; cat crates/ai/src/jlards_play.rs; git status; git log --oneline -1\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-10698/crates/ai/tests/ai/jlards_gate.rs\", \"old_string\": \" assert_eq!(record.faults, Vec::<String>::new(), \\\"game {game}\\\");\\n\", \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10698; cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nEdit made in jlards_gate.rs (one assert). Next: run gate tests, temp fell_back check, revert, fmt/cl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10698\\necho \\\"- 4 passed; now temporary fell_back: true in jlards_play.rs (REVERT after)\\\" >> .bot-notes.md\\nsed -i 's/fell_back: decision.reason == \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10698\\necho \\\"- temp check: 4 tests failed at game 0; reverted. Running fmt/clippy/comments/scans\\\" >> .bot-notes.md\\ncargo fmt --check; echo fmt=$?\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10698\\necho \\\"- fmt, clippy -p jackioh-ai, comments check, spec check all ok. DONE.\\\" >> .bot-notes.md\\nsed -i 's/^Edit made in jlards_gate.rs (one a\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Jlards gate fails a fallback like the other gates do\"} --> The Jlards strength gate now fails when a game falls back, as well as when it records a fault. `share` in `crates/ai/tests/ai/jlards_gate.rs` also asserts `record.fallbacks == 0` and names t\u2026"
       },
+      "interruptions": 0,
       "issue": 10698,
       "kind": "review",
       "live": "reviewing",
