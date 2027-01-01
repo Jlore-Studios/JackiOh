@@ -73765,16 +73765,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10781": {
-        "at": "2027-01-01T14:56:36Z",
-        "why": "Confirmed: check_after in crates/tools/src/battlegrounds/fuzz.rs:829 checks pool, fights, offers, places and view but never the per-seat caps (BG_HAND_MAX/BG_GOLD_MAX/BG_LANES in crates/run/src/config.rs:929/951/973), so an over-cap lobby folds and passes."
-      },
-      "10782": {
-        "at": "2027-01-01T14:56:42Z",
-        "why": "Confirmed: gain() in crates/run/src/battlegrounds/bot.rs:563 requires free > held, so a bot holding an unsettable Trap twin with one free slot never buys a playable Field Spell; tiny AI fix measured on sim, distinct from #10738."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-31T15:31:20Z",
       "2026-12-31T15:31:20Z",
@@ -73828,7 +73819,9 @@
       "2027-01-01T13:39:54Z",
       "2027-01-01T14:00:07Z",
       "2027-01-01T14:00:07Z",
-      "2027-01-01T14:28:07Z"
+      "2027-01-01T14:28:07Z",
+      "2027-01-01T14:56:48Z",
+      "2027-01-01T14:56:48Z"
     ],
     "decided": [
       {
