@@ -1328,7 +1328,7 @@ pub struct SecretView {
     pub choice: Option<SecretChoice>,
 }
 
-/// R10742012: a face-down Trap on a unit zone: a bare back to the other seat, its card to its own.
+/// R10742012: a face-down Trap on a unit zone, or behind a Unit in the backrow: a bare back to the other seat, its card to its own.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -1337,6 +1337,10 @@ pub struct SecretView {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct SetInUnitsView {
+    /// `backrow`; absent, a unit zone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub row: Option<Row>,
     pub lane: i32,
     /// It lies behind a Unit, as its Two-Man partner; absent, it tops the zone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1384,7 +1388,7 @@ pub struct SideView {
     #[cfg_attr(feature = "ts", ts(optional))]
     pub carried: Option<Vec<Option<UnitView>>>,
     /// R10742012: the face-down Traps lying on unit zones, by lane. A zone one tops reads empty in `units`, and
-    /// one behind a Unit is not among its `rears`.
+    /// one behind a Unit is not among its `rears`; then those behind a Unit in the backrow.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub set_in_units: Option<Vec<SetInUnitsView>>,

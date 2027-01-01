@@ -614,7 +614,8 @@ fn set_carried(side: &mut PlayerState, lane: i32, card: Option<CardInstance>) {
     }
 }
 
-/// Whether a card's face is a Unit's (§5.2, B2.7), as a carrier takes (R446); not an animated one (R383).
+/// Whether a card's face is a Unit's (§5.2, B2.7), as a carrier takes (R446); not an animated one (R383), nor
+/// the AI's placeholder (R185), which has no definition and on a unit zone is a face-down Trap (R10742012).
 pub(crate) fn is_unit_face(state: &GameState, instance: &CardInstance) -> bool {
     // R1040: a Unit set by Cloaked is a Field Trap.
     if instance.set_as.is_some() {
@@ -623,9 +624,10 @@ pub(crate) fn is_unit_face(state: &GameState, instance: &CardInstance) -> bool {
     if let Some(became) = instance.became {
         return became == CardType::Unit;
     }
-    let def = def_of(Some(state), &instance.def_id);
-    let face = if instance.radiant { &def.radiant } else { &def.base };
-    face.type_.unwrap_or(def.type_) == CardType::Unit
+    crate::catalog::find_def(Some(state), &instance.def_id).is_some_and(|def| {
+        let face = if instance.radiant { &def.radiant } else { &def.base };
+        face.type_.unwrap_or(def.type_) == CardType::Unit
+    })
 }
 
 /// Open to a play and first for an unaimed summon: empty, unlocked, unreserved (§3.2); else `takes_move`

@@ -42,7 +42,7 @@ import { MarksRetry } from "../jlards/slots.tsx";
 import { usePremoveBoard } from "../jlards/usePremoves.ts";
 import { getLocale, t, useLocale, type Locale } from "../i18n/i18n.ts";
 import { zonePlace } from "./placeWords.ts";
-import { rearsOf, setInUnitZone } from "./twoMan.ts";
+import { rearsOf, setInZone } from "./twoMan.ts";
 import { ZoneFrame } from "./ZoneFrame.tsx";
 
 /** The queued moves' marks over one zone, fetched only where a queue board could mark them. */
@@ -141,8 +141,8 @@ function Zone(props: ZoneProps): ReactElement {
   const unit = row === "units" ? (seat.units[laneIndex(lane)] ?? null) : null;
   const backrow = row === "backrow" ? (seat.backrow[laneIndex(lane)] ?? null) : null;
   const rears = rearsOf(unit ?? backrow);
-  // R10742012: a Trap set on a unit zone lies there as a back to the other seat.
-  const set = row === "units" ? setInUnitZone(seat, lane) : [];
+  // R10742012: a Trap set on a unit zone, or beside a Unit, lies there as a back to the other seat.
+  const set = setInZone(seat, row, lane);
   const setFaces = set.map(({ card, behind }, at) => ({
     behind: behind === true,
     face: (
@@ -254,15 +254,15 @@ function Zone(props: ZoneProps): ReactElement {
 /** The cards standing in the zone, each a `card-<id>` on the board: a unit, or a face-up card and the unit it is. */
 function cardsIn({ view, side, row, lane }: ZoneProps): string[] {
   const seat = sideView(view, side);
+  const set = setInZone(seat, row, lane).flatMap(({ card }) => (card === null || card.faceDown ? [] : [card.instanceId]));
   if (row === "units") {
     const unit = seat.units[laneIndex(lane)] ?? null;
-    const set = setInUnitZone(seat, lane).flatMap(({ card }) => (card === null || card.faceDown ? [] : [card.instanceId]));
     return [...(unit === null ? [] : [unit, ...rearsOf(unit)].map((standing) => standing.instanceId)), ...set];
   }
   const entry = seat.backrow[laneIndex(lane)] ?? null;
-  if (entry === null || entry.faceDown) return [];
+  if (entry === null || entry.faceDown) return set;
   const standing = entry.type === "Unit" ? (entry.unit ?? null) : null;
-  return [entry, ...(standing === null ? [] : [standing]), ...rearsOf(entry)].map((card) => card.instanceId);
+  return [...[entry, ...(standing === null ? [] : [standing]), ...rearsOf(entry)].map((card) => card.instanceId), ...set];
 }
 
 const ZONE_SLICED: ReadonlySet<string> = new Set(["highlight", "animating", "pops"] satisfies (keyof ZoneProps)[]);

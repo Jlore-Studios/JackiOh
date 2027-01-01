@@ -647,9 +647,9 @@ const KEPT_IN_EVERY_PILE: [&str; 3] = ["controller", "memory", "brittle"];
 
 /// What a hand or library card may hold but not a graveyard or exile one: Buff and grant state (B5 E38,
 /// R215), a copy's `statsOverride` and `armorOverride` (R57, R1242, R2198001; R175 reads them before R78's
-/// reset), the Woozy stamp `tipsy` (R3548001, R5181000), and what a given Lucky or Unlucky cancelled, which
-/// goes with the given keywords (R6554000).
-const KEPT_IN_HAND_OR_LIBRARY: [&str; 9] = [
+/// reset), the Woozy stamp `tipsy` (R3548001, R5181000), what a given Lucky or Unlucky cancelled, which
+/// goes with the given keywords (R6554000), and the `element` Feng Shui gave it (R10742016).
+const KEPT_IN_HAND_OR_LIBRARY: [&str; 10] = [
     "buffs",
     "grantedKeywords",
     "givenLuckCancelled",
@@ -659,6 +659,7 @@ const KEPT_IN_HAND_OR_LIBRARY: [&str; 9] = [
     "statsOverride",
     "armorOverride",
     "tipsy",
+    "element",
 ];
 
 /// R5865939: Mighty progress a hand card holds (R5865401).
@@ -5607,6 +5608,13 @@ fn unoffered_row_zone(state: &GameState, player: PlayerId, play: &PlayAction) ->
         return None;
     }
     let other = crate::giga::other_row(named);
+    // R10232002: what lands is the replacement, and a Flexible one takes either row.
+    if play.face_down == Some(RevealAt::Replaced)
+        && crate::play_rules::offered_replacement(state, player, card)
+            .is_some_and(|replacement| has_keyword(&replacement.keywords, KeywordKind::Flexible))
+    {
+        return None;
+    }
     // The gate's carve-outs, face-up only (R3806000).
     if play.face_down.is_none() {
         if crate::play_choices::row_for_card(state, card) == Row::Units {

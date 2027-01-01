@@ -40,9 +40,7 @@ fn assemble(radiant: bool, uses: i32, piece_cost: i32, lucky: bool) -> Script {
                         "keywords": [KeywordKind::StarshipPiece],
                         "notTags": [Tag::Weapon],
                     },
-                    "player": "self",
-                    "radiant": radiant,
-                    "luckyAttack": lucky,
+                    "player": "self", "radiant": radiant, "luckyAttack": lucky,
                 }))),
                 forced_attacks(json_as(json!({
                     "attackers": { "side": "self", "summonedThisScript": true },

@@ -717,12 +717,11 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
         if !hidden.contains(&card.id) {
             continue;
         }
-        // R447: only a zone's top card, and a face-down Trap acting on a unit zone (R10742012), shows its cost;
+        // R447: only a zone's top card, and a face-down Trap acting beside a Unit or on a unit zone (R10742012), shows its cost;
         // one buried in a pile (B5 E21) keeps no price.
         let back_shows = match place {
             Place::Backrow(_) => true,
-            Place::Unit(..) => jackioh_engine::zones::acts_on_field(&next, card),
-            _ => false,
+            _ => jackioh_engine::zones::acts_on_field(&next, card),
         };
         let shown_cost = if !back_shows {
             None

@@ -1288,6 +1288,11 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
          vg_spell_luck_disenchant.rs; sweep-2026-12-19.md cut it short",
     ),
     (
+        "vainglorious-214",
+        "a one-step Activate (a heal) the walk reaches unlisted: R7980001's scene, vg_defense_items.rs, heals with \
+         it the turn the Plate lands",
+    ),
+    (
         "vainglorious-215-7",
         "token summoned onto the field only (VG #215 Frozen Through Time's last reward), never played from a hand",
     ),

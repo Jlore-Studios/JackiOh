@@ -822,6 +822,32 @@ fn r10742012_a_trap_beside_a_unit_lies_face_down_and_only_its_side_knows_it() {
     assert!(other["opponent"]["units"][0].get("rears").is_none());
 }
 
+/// Beside a Unit standing in the backrow it is as unseen: no `rears` entry, and a back to the other seat.
+#[test]
+fn r10742012_a_trap_beside_a_backrow_unit_shows_the_other_seat_a_back() {
+    let mut s = board(json!({ "hand": [FLYER, SNARE] }), json!({}));
+    s.play(FLYER, json!({ "zone": 1, "row": "backrow" }));
+    s.play(SNARE, json!({ "zone": 1, "row": "backrow" }));
+    let snare = s.card(SNARE).clone();
+    assert!(is_rear(s.state(), &snare) && snare.face_up != Some(true));
+    let own = serde_json::to_value(s.view(P1)).unwrap();
+    assert_eq!(own["you"]["setInUnits"][0]["card"]["instanceId"], json!(snare.id));
+    let other = serde_json::to_value(s.view(P2)).unwrap();
+    let side = &other["opponent"];
+    let set = &side["setInUnits"][0];
+    assert_eq!(
+        (&set["row"], &set["lane"], &set["card"]["faceDown"]),
+        (&json!("backrow"), &json!(1), &json!(true))
+    );
+    assert!(side["backrow"][0].get("rears").is_none());
+    assert!(
+        !serde_json::to_string(&other)
+            .unwrap()
+            .contains(&format!("\"{}\"", snare.id)),
+        "events too"
+    );
+}
+
 #[test]
 fn r10742012_a_trap_on_a_unit_zone_answers_the_enemy() {
     let mut s = snared();

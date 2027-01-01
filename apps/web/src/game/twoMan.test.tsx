@@ -95,6 +95,16 @@ describe("R10742012 a Trap set on a unit zone", () => {
     expect(cardInView(view, "trap")?.instanceId).toBe("trap");
   });
 
+  it("R10742012 lies behind a Unit in the backrow, in that zone alone", () => {
+    const standing = faceUpBackrow("p1", { instanceId: "front", type: "Unit" });
+    const view = baseView({
+      you: emptySide("p1", { backrow: [standing, null, null, null, null], setInUnits: [{ row: "backrow", lane: 1, behind: true, card: trap() }] }),
+    });
+    render(withCatalog(<Board view={view} />));
+    expect(order(screen.getByTestId(testid.zone("you", "backrow", 1)))).toContain(testid.card("trap"));
+    expect(screen.getByTestId(testid.zone("you", "units", 1)).querySelector(`[data-testid="${testid.card("trap")}"]`)).toBeNull();
+  });
+
   it("R10742012 shows the other seat a back and nothing of the card", () => {
     const view = baseView({
       opponent: emptySide("p2", {

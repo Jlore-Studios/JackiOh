@@ -510,11 +510,11 @@ pub fn determinize_on(
                 continue;
             }
             let set_turn = card.summoned_turn.unwrap_or(next.turn);
-            // R762: a top card shows its cost (R351); one beneath a pile shows nothing (R447).
-            let shown_cost = if matches!(slot, TrapSlot::Top(_) | TrapSlot::InUnits(..)) {
-                card.cost_override
-            } else {
-                None
+            // R762: a top card shows its cost (R351), as one beside a Unit does (R10742012); one beneath a pile
+            // shows nothing (R447), so its placeholder holds none.
+            let shown_cost = match slot {
+                TrapSlot::Top(_) | TrapSlot::Dormant(..) | TrapSlot::InUnits(..) => card.cost_override,
+                TrapSlot::Resolving(_) => None,
             };
             let def_id = sampler.trap_for(
                 &mut next,

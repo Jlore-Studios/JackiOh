@@ -453,9 +453,8 @@ pub(crate) fn lies_open_to(state: &GameState, card: &CardInstance, viewer: Playe
         // R5909000: a revealed hand (R4592003) reads as the hand view lists it. R5865300: so does a card
         // revealed one at a time.
         Zone::Hand { .. } => crate::revealed_hand::hand_card_revealed_to(state, card, viewer),
-        Zone::Field {
-            row: Row::Backrow, ..
-        } => backrow_is_public(state, card, viewer),
+        // R10742012: a Trap on a unit zone as one in the backrow.
+        Zone::Field { .. } => backrow_is_public(state, card, viewer),
         // R448: one resolving to be set face-down is its player's (R33, R227); else public (R98, R11, R86).
         _ => !announced_face_down_to(state, card, viewer),
     }
@@ -1055,18 +1054,19 @@ fn rear_views(
     let views: Vec<UnitView> = place
         .rears()
         .iter()
-        .filter(|rear| !set_in_unit_zone(state, rear))
+        .filter(|rear| !is_face_down(state, rear))
         .map(|rear| unit_view_of(state, auras, judging, rear, PilePlace::Rear, viewer))
         .collect();
     (!views.is_empty()).then_some(views)
 }
 
-/// R10742012: a face-down Trap lying on a unit zone, which `SideView::set_in_units` shows, never `units`.
+/// R10742012: a face-down Trap lying on a unit zone, which `SideView::set_in_units` shows, never `units`. So it
+/// shows one behind a Unit in the backrow, which is never among the `rears`.
 fn set_in_unit_zone(state: &GameState, card: &CardInstance) -> bool {
     matches!(card.zone, Zone::Field { row: Row::Units, .. }) && is_face_down(state, card)
 }
 
-/// R10742012: those of one side, in lane order, or no key.
+/// R10742012: those of one side, its unit zones' by lane and then its backrow's, or no key.
 fn set_in_units_view(
     state: &GameState,
     auras: &AuraTable<'_>,
@@ -1077,11 +1077,18 @@ fn set_in_units_view(
     let views: Vec<SetInUnitsView> = crate::zones::lying_on_unit_zones_of(state, player)
         .into_iter()
         .filter(|card| set_in_unit_zone(state, card))
+        .chain(
+            slots_of(player, Row::Backrow)
+                .into_iter()
+                .flat_map(|slot| crate::zones::rears_at(state, slot))
+                .filter(|rear| is_face_down(state, rear)),
+        )
         .filter_map(|card| {
             let slot = slot_of(state, card)?;
             let behind = crate::zones::is_rear(state, card);
             let under = if behind { &[] } else { beneath_at(state, slot) };
             Some(SetInUnitsView {
+                row: (slot.row == Row::Backrow).then_some(slot.row),
                 lane: slot.lane,
                 behind: behind.then_some(true),
                 card: backrow_view_over(state, auras, judging, card, under, viewer),
