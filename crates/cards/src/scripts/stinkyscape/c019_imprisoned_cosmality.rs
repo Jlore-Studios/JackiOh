@@ -225,6 +225,7 @@ mod tests {
                         row: Row::Units,
                         lane: 3,
                         player: None,
+                        place: None,
                     }),
                     x: None,
                     embiggen: None,

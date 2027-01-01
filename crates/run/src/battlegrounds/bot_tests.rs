@@ -344,6 +344,43 @@ fn a_bot_sells_its_weakest_for_a_backrow_card() {
     sells_then_plays(&plays(&mut lobby, BEST), token, field);
 }
 
+/// Seat 0 with one empty lane, `STRONG` short of one, and a token: the lobby and the token.
+fn three_and_a_token(seed: &str, tier: i32, gold: i32) -> (Lobby, u32) {
+    let mut lobby = bare(seed, tier, gold);
+    for (id, lane) in STRONG.into_iter().take(BG_LANES - 2).zip(1..) {
+        lobby.field(0, id, lane);
+    }
+    let token = lobby.field(0, "bg-sheep-token", (BG_LANES - 1) as i32);
+    (lobby, token)
+}
+
+#[test]
+fn a_bot_with_an_empty_lane_sells_for_a_tavern_spell() {
+    let id = "bg-book-of-stats";
+    let (mut lobby, token) = three_and_a_token("sells-spell-open", 6, 2);
+    let entry = lobby.content.spells.get_mut(id).expect("a spell");
+    entry.price = 3;
+    entry.rules = vec![serde_json::from_value(feast("cast")).expect("a rule")];
+    let spell = lobby.with(|table| {
+        let card = table.take(0, id);
+        let uid = card.uid;
+        table.seat_mut(0).shop.spell = Some(card);
+        uid
+    });
+    sells_then_plays(&plays(&mut lobby, BEST), token, spell);
+}
+
+#[test]
+fn a_bot_with_an_empty_lane_sells_for_a_hero_power() {
+    let (mut lobby, token) = three_and_a_token("sells-power-open", 6, 2);
+    let hero = lobby.content.heroes.get_mut(QUIET_HERO).expect("a hero");
+    hero.power.price = Some(3);
+    hero.power.rules = vec![serde_json::from_value(feast("power")).expect("a rule")];
+    let power = lobby.power(None);
+    let done = plays(&mut lobby, BEST);
+    assert_eq!(done[..2], [BgAction::Sell { uid: token }, power], "{done:?}");
+}
+
 /// What the power is good for is the Unit that would pay for it.
 #[test]
 fn a_bot_keeps_the_unit_its_power_needs() {
@@ -626,6 +663,73 @@ fn a_bot_sells_a_field_spell_it_replaces() {
             );
         }
     }
+}
+
+/// Seat 0 in a close fight with `set` on its backrow, `held` in hand, and `shown` for sale with the gold.
+fn backrow_shop(seed: &str, set: &[&str], held: &[&str], shown: &str) -> (Lobby, u32) {
+    let mut lobby = bare(seed, BG_TIER_MAX, 0);
+    lobby.field_strong(0);
+    lobby.seat_mut(1).tier = BG_TIER_MAX;
+    // Its power takes no gold.
+    lobby.seat_mut(0).hero = Some("bg-hero-big-d-fender".into());
+    for id in held {
+        lobby.give(0, id);
+    }
+    let gold = lobby.content.backrow[shown].price;
+    let offered = lobby.with(|table| {
+        for (slot, id) in set.iter().enumerate() {
+            let card = table.take(0, id);
+            table.seat_mut(0).backrow[slot] = Some(card);
+        }
+        let card = table.take(0, shown);
+        let offered = card.uid;
+        let own = table.seat_mut(0);
+        (own.shop.backrow, own.gold) = (Some(card), gold);
+        offered
+    });
+    (lobby, offered)
+}
+
+/// A held Trap whose twin is set keeps no slot from a card that can be set.
+#[test]
+fn a_bot_buys_a_field_spell_past_a_trap_it_cannot_set() {
+    let (trap, aura) = ("bg-plagiarized-false-positive", "bg-suppressive-aura");
+    let set = [trap, aura, aura, aura];
+    let (mut lobby, offered) = backrow_shop("past-a-trap", &set, &[trap], "bg-double-counting");
+    let done = plays(&mut lobby, BEST);
+    let slot = BgAction::Play {
+        uid: offered,
+        lane: Some(5),
+        target: None,
+    };
+    assert_eq!(done[..2], [BgAction::Buy { uid: offered }, slot], "{done:?}");
+    let hand: Vec<&str> = lobby.seat(0).hand.iter().map(|card| card.id.as_str()).collect();
+    assert_eq!(hand, [trap]);
+}
+
+/// A Trap never doubles, free slot or not.
+#[test]
+fn a_bot_never_buys_a_second_copy_of_a_set_trap() {
+    let (trap, aura) = ("bg-plagiarized-false-positive", "bg-suppressive-aura");
+    let cases: [(&str, &[&str], bool); 3] = [(trap, &[], false), (trap, &[trap], false), (aura, &[], true)];
+    for (first, held, wanted) in cases {
+        let (mut lobby, offered) = backrow_shop("second-trap", &[first, aura, aura, aura], held, trap);
+        let done = plays(&mut lobby, BEST);
+        let bought = done.contains(&BgAction::Buy { uid: offered });
+        assert_eq!(bought, wanted, "beside {first}, holding {held:?}: {done:?}");
+    }
+}
+
+/// With no slot free and a backrow card waiting, no Field Spell is sold for a better one.
+#[test]
+fn a_bot_with_no_slot_keeps_its_field_spells_while_a_card_waits() {
+    let (trap, aura) = ("bg-plagiarized-false-positive", "bg-suppressive-aura");
+    let set = [trap, aura, aura, aura, aura];
+    let (mut lobby, offered) = backrow_shop("card-waits", &set, &[trap], "bg-double-counting");
+    let before = lobby.seat(0).backrow.clone();
+    let done = plays(&mut lobby, BEST);
+    assert!(!done.contains(&BgAction::Buy { uid: offered }), "{done:?}");
+    assert_eq!(lobby.seat(0).backrow, before, "{done:?}");
 }
 
 /// R9966001: by round 12 the 2/2 that removes what it hits is worth more than a body several times its size.

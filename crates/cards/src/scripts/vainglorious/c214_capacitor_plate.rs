@@ -1,7 +1,8 @@
 //! SPEC §8.16 VG #214 Capacitor Plate (R5865100, R5865206, R7758000).
 //! A Tradable Field Spell (the list's second #12, v5's #92).  Heals on its controller's side are 50% (Radiant 100%)
 //! larger, rounded down (A7, R5865206), the declared `healBonus` (R386); a Unit of theirs healed 1 or more
-//! gains Rush this turn (Radiant: and Windfury).
+//! gains Rush this turn (Radiant: and Windfury). Activate, once a turn (Radiant: twice): heal a Unit or hero its
+//! controller picks (R10742017), which that Aura reads; `script_before_10742` has none (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -13,6 +14,32 @@ fn printed(radiant: bool) -> i32 {
         Some(param) if radiant => param.radiant,
         Some(param) => param.base,
         None => panic!("{ID} declares healBonus"),
+    }
+}
+
+const USES: i32 = 1;
+const RADIANT_USES: i32 = 2;
+
+fn mend(uses: i32) -> ActivationDecl {
+    ActivationDecl {
+        id: "mend".to_string(),
+        label: "Heal a Unit or hero".to_string(),
+        uses: ActivationUses::Count(uses),
+        cost: None,
+        targets: vec![TargetDecl::target(1, 1, json!({ "of": ["unit", "hero"] }))],
+        modes: Vec::new(),
+        can_activate: None,
+        has: None,
+        run: hook(|ctx| {
+            vec![heal(json_as(json!({ "target": { "of": "chosen" }, "amount": param(&*ctx, "heal") })))]
+        }),
+    }
+}
+
+fn activated(radiant: bool) -> Script {
+    Script {
+        activations: vec![mend(if radiant { RADIANT_USES } else { USES })],
+        ..plate(radiant)
     }
 }
 
@@ -34,6 +61,14 @@ fn plate(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
+        base: activated(false),
+        radiant: activated(true),
+    }
+}
+
+/// R767000: before #10742.
+pub fn script_before_10742() -> CardScripts {
+    CardScripts {
         base: plate(false),
         radiant: plate(true),
     }
@@ -41,7 +76,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::ID;
+    use super::{ID, script_before_10742};
     use crate::testing::*;
 
     /// Classic #3: "Heal a target 9".
@@ -117,6 +152,25 @@ mod tests {
     #[test]
     fn radiant_heals_double_and_gives_rush_and_windfury() {
         run(true, STATED * 2);
+    }
+
+    #[test]
+    fn r10742017_its_activate_heals_the_picked_unit_or_hero_through_its_own_aura() {
+        const MENDED: i32 = 4;
+        for (radiant, healed, uses) in [(false, MENDED + MENDED / 2, 1), (true, MENDED * 2, 2)] {
+            let mut s = plated(radiant);
+            let unit = s.unit_at(P1, 1);
+            s.activate(ID, pick::targets(pick::instance(&unit)));
+            s.expect_stats(&unit, json!({ "health": 30 - DAMAGE + healed }));
+            assert!(holds(&s, &unit, &Keyword::Rush));
+            assert_eq!(holds(&s, &unit, &Keyword::Windfury), radiant);
+            if uses > 1 {
+                s.activate(ID, pick::targets(pick::hero(P1)));
+                s.expect_health(P1, 10 + healed);
+            }
+            s.expect_refused(|s| s.activate(ID, pick::targets(pick::hero(P1))));
+        }
+        crate::under_kept(ID, script_before_10742(), || assert!(plated(false).activations_of(ID).is_empty()));
     }
 
     /// The Rush (Radiant: and Windfury) a heal gives lasts until the end of the turn.

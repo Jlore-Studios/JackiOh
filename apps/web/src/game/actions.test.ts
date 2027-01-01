@@ -1155,6 +1155,39 @@ describe("R1044 playing face-down as a Trap", () => {
   });
 });
 
+describe("R10742011 a Two-Man card over another card", () => {
+  const view = seatedView();
+  const over = (lane: number, place?: "stack" | "left" | "right"): ActionBody => ({
+    type: "play",
+    instanceId: "h1",
+    zone: { row: "units", lane, ...(place === undefined ? {} : { place }) },
+  });
+  const start = (legal: ActionBody[]) => onClickTarget(view, legal, IDLE, { on: "hand", instanceId: "h1" }).interaction;
+  const zone = (lane: number) => ({ on: "zone", side: "you", row: "units", lane }) as const;
+
+  it("R10742011 asks the way in once the zone is picked, and sends the one picked", () => {
+    const legal = [over(1, "right"), over(1, "stack"), over(1, "left"), over(3)];
+    const zoned = onClickTarget(view, legal, start(legal), zone(1));
+
+    expect(zoned.action).toBeUndefined();
+    expect(outstandingNeed(zoned.interaction)).toEqual({ kind: "place", min: 1, max: 1, options: ["stack", "left", "right"] });
+    expect(pickInPlay(zoned.interaction, { place: "left" })).toEqual({ interaction: IDLE, action: over(1, "left") });
+  });
+
+  it("R10742011 offers only the ways the engine lists, and asks nothing with one", () => {
+    const two = [over(1, "stack"), over(1, "right"), over(2, "right")];
+
+    expect(outstandingNeed(onClickTarget(view, two, start(two), zone(1)).interaction)).toMatchObject({ options: ["stack", "right"] });
+    expect(onClickTarget(view, two, start(two), zone(2)).action).toEqual(over(2, "right"));
+  });
+
+  it("R10742011 asks nothing over an empty zone", () => {
+    const legal = [over(1, "stack"), over(1, "left"), over(3)];
+
+    expect(onClickTarget(view, legal, start(legal), zone(3)).action).toEqual(over(3));
+  });
+});
+
 describe("R3543000 a Flexible play lights both rows", () => {
   const view = seatedView();
 

@@ -161,6 +161,8 @@ cargo run --release -p jackioh-server -- moderate chat-reports
 
 - The profile id is the account secret ID `/account` shows, or the one `chat-reports` prints for a report.
 - A ban is idempotent and lands at once; `unban` restores it (`crates/server/src/cli/moderate.rs`).
+- An `unban` also forgets the kept ban the player was found by (R10222009). If they were found only by an address that
+  used to be somebody else's, that frees the other person too: ban them again if they come back.
 - Every lever that changes something writes an `admin_actions` row, read in the database
   (migration 0096, `crates/server/tests/sql/58_moderation_audit.sql`). Name the ban in the advisory
   too.

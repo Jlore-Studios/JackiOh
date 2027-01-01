@@ -42,7 +42,7 @@ use crate::targeting_point::pay_targeting_discards;
 use crate::tuning::tuned_count;
 use crate::wire::{
     ActionBody, ActivationSource, ActivationView, CardType, CounterKind, GameEvent, Keyword, KeywordKind,
-    ManaSpentFor, Phase, PlayerId, Row, Selection, ZoneName, is_player_id,
+    ManaSpentFor, Phase, PlayerId, Selection, ZoneName, is_player_id,
 };
 use crate::work::{paused, push_work};
 use crate::zones::{active_units_of, acts_on_field, slot_of};
@@ -121,9 +121,9 @@ pub fn mana_price(state: &GameState, card: &CardInstance, cost: ActivationCost) 
 
 /// B3.2 rule 2, §3.2, R13, R446, R447: on the field and, in the backrow, face-up.
 pub fn is_acting_on_field(state: &GameState, card: &CardInstance) -> bool {
-    let Some(at) = slot_of(state, card) else {
+    if slot_of(state, card).is_none() {
         return false;
-    };
+    }
     // R1839002: a Dormant card acts only to awaken.
     if crate::slumber::acts_to_awaken(state, card) {
         return true;
@@ -131,7 +131,7 @@ pub fn is_acting_on_field(state: &GameState, card: &CardInstance) -> bool {
     if !acts_on_field(state, card) {
         return false;
     }
-    !(at.row == Row::Backrow && is_face_down(state, card))
+    !is_face_down(state, card)
 }
 
 /// R783006: a Cloaked-set card's Reveal is usable face-down.

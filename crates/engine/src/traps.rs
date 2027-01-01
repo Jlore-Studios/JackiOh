@@ -116,19 +116,27 @@ pub fn traps_in_order(state: &GameState) -> Vec<CardInstance> {
     let mut out: Vec<CardInstance> = Vec::new();
     for player in sides {
         for slot in crate::zones::slots_of(player, Row::Units) {
-            if let Some(card) = crate::zones::card_at(state, slot)
-                && crate::animated::is_animated(state, card)
-                && is_trap_type(state, card)
-            {
-                out.push(card.clone());
-            }
+            // R10742012: or from where it lies there.
+            out.extend(
+                crate::zones::card_at(state, slot)
+                    .into_iter()
+                    .chain(crate::zones::rears_at(state, slot))
+                    .filter(|card| {
+                        (crate::animated::is_animated(state, card)
+                            || crate::zones::lies_on_unit_zone(state, card))
+                            && is_trap_type(state, card)
+                    })
+                    .cloned(),
+            );
         }
         for slot in crate::zones::slots_of(player, Row::Backrow) {
-            if let Some(card) = crate::zones::card_at(state, slot)
-                && is_trap_type(state, card)
-            {
-                out.push(card.clone());
-            }
+            out.extend(
+                crate::zones::card_at(state, slot)
+                    .into_iter()
+                    .chain(crate::zones::rears_at(state, slot))
+                    .filter(|card| is_trap_type(state, card))
+                    .cloned(),
+            );
         }
     }
     out.retain(|trap| trap.frozen.is_none() || !crate::freeze::acts_in_backrow(state, trap));
@@ -239,8 +247,10 @@ pub fn consume_trap(sink: &mut EngineSink<'_>, instance: &CardInstance) {
     if crate::animated::face_type_of(sink.state, &card) == crate::wire::CardType::Unit {
         return;
     }
-    // R383 (B3.1 rules 2, 4): firing animates it; with no unit zone open it stays, face-up and spent.
-    if crate::animated::is_animated(sink.state, &card)
+    // R383 (B3.1 rules 2, 4): firing animates it; with no unit zone open it stays, face-up and spent. One that
+    // lies on a unit zone is no Unit, and goes (R10742012).
+    if (crate::animated::is_animated(sink.state, &card)
+        && !crate::zones::lies_on_unit_zone(sink.state, &card))
         || crate::animated::animated_kind_of(sink.state, &card).is_some()
     {
         return;

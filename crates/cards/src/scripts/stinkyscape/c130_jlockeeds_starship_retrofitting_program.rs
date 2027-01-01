@@ -99,7 +99,7 @@ mod tests {
             s.plays_of(id).into_iter().find(|play| {
                 matches!(
                     play,
-                    ActionBody::Play { zone: Some(ZoneChoice { row: Row::Units, lane: 1, player: None }), targets: None, modes: None, .. }
+                    ActionBody::Play { zone: Some(ZoneChoice { row: Row::Units, lane: 1, player: None, place: None }), targets: None, modes: None, .. }
                 )
             })
         };

@@ -33,14 +33,30 @@ use crate::support::turnstile::with_fixture_check;
 const QUEUE: &str = "/api/queue";
 
 pub(crate) async fn app_on(guest_play: bool, bot_api: bool) -> Arc<App> {
+    app_with_jlards(guest_play, bot_api, false).await
+}
+
+pub(crate) async fn app_with_jlards(guest_play: bool, bot_api: bool, jlards: bool) -> Arc<App> {
     let on = |name: &str, on: bool| (name.to_string(), if on { "on" } else { "off" }.to_string());
     let mut app = test_app_with(TestAppOptions {
-        env: vec![on("GUEST_PLAY", guest_play), on("LADDER_BOTS", true), on("BATTLEGROUNDS", true)],
+        env: vec![
+            on("GUEST_PLAY", guest_play),
+            on("LADDER_BOTS", true),
+            on("BATTLEGROUNDS", true),
+            on("JLARDS", jlards),
+        ],
         skip_fixtures: true,
         ..TestAppOptions::default()
     })
     .await;
     Arc::get_mut(&mut app).expect("the test app has no second handle yet").bot_api_live = bot_api;
+    app
+}
+
+/// Guest play with Jlore Jlards closed, which end-to-end mode always opens (R10375003).
+pub(crate) async fn app_without_jlards() -> Arc<App> {
+    let mut app = app_on(true, false).await;
+    Arc::get_mut(&mut app).expect("the test app has no second handle yet").env.e2e = false;
     app
 }
 
@@ -202,7 +218,7 @@ async fn r10420004_the_account_read_says_whether_guest_play_is_on() {
 }
 
 #[tokio::test]
-async fn r10418000_a_visitor_is_refused_ranked_conquest_jlards_and_a_saved_deck() {
+async fn r10418000_a_visitor_is_refused_ranked_conquest_and_a_saved_deck() {
     let app = casual_app().await;
     let guest = guest(&app, 1).await;
     let pending = seeded(&app, 2, "Pat", "pending").await;
@@ -212,7 +228,7 @@ async fn r10418000_a_visitor_is_refused_ranked_conquest_jlards_and_a_saved_deck(
         json!({ "mode": "random", "ranked": true }),
         json!({ "mode": "bo1", "readyDeck": "humans" }),
         json!({ "mode": "bo3", "trioId": uuid(5), "ranked": false }),
-        json!({ "mode": "jlards", "ranked": false }),
+        json!({ "mode": "jlards" }),
         json!({ "mode": "bo1", "deckId": uuid(6), "ranked": false }),
         json!({ "mode": "bo1", "deckId": uuid(6), "readyDeck": "humans", "ranked": false }),
     ];
@@ -239,6 +255,42 @@ async fn r10418000_a_visitor_is_refused_ranked_conquest_jlards_and_a_saved_deck(
     let pending = seeded(&off, 2, "Pat", "pending").await;
     let (status, answer) = api(&off, "POST", QUEUE, &pending.token, random()).await;
     assert!(status == 403 && code_is(&answer, "account_pending"), "{status} {answer}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10637000_visitors_play_casual_jlards_and_nothing_of_theirs_moves() {
+    let jlards = || json!({ "mode": "jlards", "ranked": false });
+    let app = app_with_jlards(true, false, true).await;
+    let guest = guest(&app, 1).await;
+    let pending = seeded(&app, 2, "Pat", "pending").await;
+    guest_queues(&app, &guest, jlards()).await;
+    queues(&app, &pending, jlards()).await;
+    assert_eq!(met(&app, &guest.id).await, Some(pending.id.clone()));
+    let row = game_of(&app, &guest.id).await.expect("the match");
+
+    let served = serve(&app);
+    let client = guest_connects(&served, &format!("/ws/match?matchId={}", row.id), &guest.key).await;
+    sees_the_game(&client).await;
+    concedes(&app, &client).await;
+    let result = q!(app, results_get_by_match(&row.id)).expect("a result");
+    assert_eq!(result.winner_profile_id.as_deref(), Some(pending.id.as_str()));
+    assert_eq!(result.rating_before, result.rating_after);
+    {
+        let data = fake_lock(&app).await;
+        assert!(data.tables.rated_games.is_empty() && data.tables.season_ranks.is_empty());
+        let books = format!("{:?}", data.tables.economy);
+        assert!(!books.contains(&guest.id) && !books.contains(&pending.id), "{books}");
+    }
+
+    // Ranked Jlards needs an account while the mode is open too, and a closed mode is an unknown one.
+    for body in [json!({ "mode": "jlards" }), json!({ "mode": "jlards", "ranked": true })] {
+        let (status, answer) = as_guest(&app, &guest, "POST", QUEUE, body.clone()).await;
+        assert!(status == 403 && code_is(&answer, "device_forbidden"), "{body}: {status} {answer}");
+    }
+    let closed = app_without_jlards().await;
+    let guest = self::guest(&closed, 1).await;
+    let (status, answer) = as_guest(&closed, &guest, "POST", QUEUE, jlards()).await;
+    assert!(status == 400 && code_is(&answer, "bad_request"), "{status} {answer}");
 }
 
 #[tokio::test]
@@ -676,7 +728,7 @@ async fn r10418002_a_casual_game_moves_no_rating_rank_or_season_record_and_pays_
 }
 
 #[tokio::test(start_paused = true)]
-async fn r10418003_the_match_socket_takes_a_device_key_and_no_other_socket_does() {
+async fn r10418003_the_match_socket_takes_a_device_key_and_the_social_and_watch_sockets_do_not() {
     let app = casual_app().await;
     let [one, two, idle] = [guest(&app, 1).await, guest(&app, 2).await, guest(&app, 3).await];
     let pending = seeded(&app, 1, "Pat", "pending").await;
@@ -705,7 +757,9 @@ async fn r10418003_the_match_socket_takes_a_device_key_and_no_other_socket_does(
     refused(&served, "/ws/match", &idle.key, WS_CLOSE.not_found).await;
     refused(&served, &path, "jkd_nobody", WS_CLOSE.unauthorized).await;
     refused(&served, &path, "", WS_CLOSE.unauthorized).await;
-    for other in SOCKET_PATHS.iter().filter(|path| !["/ws/match", "/ws/battlegrounds"].contains(path)) {
+    for other in
+        SOCKET_PATHS.iter().filter(|path| !["/ws/match", "/ws/battlegrounds", "/ws/duos"].contains(path))
+    {
         refused(&served, &format!("{other}?matchId={id}"), &one.key, WS_CLOSE.unauthorized).await;
         let client = served.connect(&format!("{other}?matchId={theirs}"), &pending.token).await;
         assert_eq!(client.wait_closed(PROMPTLY).await, Some(WS_CLOSE.forbidden), "{other}: a pending person");

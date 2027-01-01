@@ -23,8 +23,11 @@ export const privacyTestid = {
   updated: "privacy-updated",
 } as const;
 
+/** The Jlore Studios login's own privacy policy (R10222000). */
+const JLORE_PRIVACY_URL = "https://account.jlorestudios.com/privacy";
+
 /** The date the text below last changed, as the page shows it. */
-export const PRIVACY_LAST_UPDATED = "2026-12-31";
+export const PRIVACY_LAST_UPDATED = "2027-01-01";
 
 export default function PrivacyRoute(): ReactElement {
   const locale = useLocale();
@@ -50,7 +53,14 @@ export default function PrivacyRoute(): ReactElement {
         <section aria-labelledby="privacy-collect">
           <h2 className="section-heading" id="privacy-collect">What we collect</h2>
           <p>
-            Your email and username, confirmation that you&rsquo;re {MIN_ACCOUNT_AGE_YEARS} or older, your decks,
+            You sign in with a Jlore Studios account. It holds your email, your Google or Roblox account if you use
+            one to sign in, your handle and name, and that you&rsquo;re old enough. Its own{" "}
+            <a href={JLORE_PRIVACY_URL}>privacy policy</a> says how. If you had an account here before, we passed
+            on your handle and name, your confirmed email or your Roblox account, and that you&rsquo;re old enough,
+            but not your password.
+          </p>
+          <p>
+            Here we keep your handle and name, confirmation that you&rsquo;re {MIN_ACCOUNT_AGE_YEARS} or older, your decks,
             cards, matches and how you play, your friends, chats and shared replays, and technical info like your
             IP address and browser.
           </p>
@@ -86,10 +96,10 @@ export default function PrivacyRoute(): ReactElement {
         <section aria-labelledby="privacy-sees">
           <h2 className="section-heading" id="privacy-sees">Who sees it</h2>
           <p>
-            Our hosting and sign-in providers process it for us. Other players see your username, rank and moves.
+            Our hosting and sign-in providers process it for us. Other players see your handle and name, rank and moves.
             Your friends, and your opponent&rsquo;s friends, can watch your online games, remove or block someone
-            to stop that. Your player stats are public. Your bot is shown as a bot, with its name and your
-            username, to the players it meets and on the leaderboards, and the Bot Arena&rsquo;s leaderboard
+            to stop that. Your player stats are public. Your bot is shown as a bot, with its name and
+            yours, to the players it meets and on the leaderboards, and the Bot Arena&rsquo;s leaderboard
             shows its rating to anyone.
           </p>
           <p>
@@ -122,6 +132,15 @@ export default function PrivacyRoute(): ReactElement {
             it&rsquo;s deleted the same way.
           </p>
           <p>
+            If you had an account here before it became a Jlore Studios account, your username from then, if it can
+            be a handle, is kept free for you until December 31, 2027, or until you delete your Jlore Studios account.
+          </p>
+          <p>
+            If you&rsquo;re banned from JackiOh and delete your account, we keep a fingerprint of your account number
+            and email address for up to five years, so that the ban still holds if you come back. Nobody can read
+            either of them from it.
+          </p>
+          <p>
             A device&rsquo;s push subscription is kept until you turn its notifications off, sign out on it, or its
             push service tells us it&rsquo;s gone.
           </p>
@@ -134,7 +153,12 @@ export default function PrivacyRoute(): ReactElement {
 
         <section aria-labelledby="privacy-choices">
           <h2 className="section-heading" id="privacy-choices">Your choices</h2>
-          <p>Delete your account at any time from the Account page. Email us for a copy of your data.</p>
+          <p>
+            &ldquo;Delete my account&rdquo; on the Account page here deletes your JackiOh data, at any time, and your
+            Jlore Studios account stays. &ldquo;Delete account&rdquo; on your Jlore Studios account page deletes that
+            account and your data on all our sites, two weeks later unless you change your mind. Email us for a copy of
+            your data.
+          </p>
         </section>
 
         <section aria-labelledby="privacy-children">

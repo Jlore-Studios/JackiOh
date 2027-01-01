@@ -594,8 +594,8 @@ pub fn queue_trigger(
 /// §6.2, R62: turn hooks resolve in queue order, a state check between each (R59). R177: a face-down trap's
 /// hook (Classic #65) is hidden too.
 pub fn queue_hook(sink: &mut EngineSink<'_>, holder: &TriggerHolder, hook: HookName) -> QueuedTrigger {
-    let hidden =
-        holder.zone == TriggerZone::Backrow && crate::preview::is_face_down(sink.state, &holder.card);
+    let hidden = matches!(holder.zone, TriggerZone::Backrow | TriggerZone::Field)
+        && crate::preview::is_face_down(sink.state, &holder.card);
     let (id, seq) = next_entry_id(sink.state, hidden, "h");
     let mut data: IndexMap<String, Value> = IndexMap::new();
     data.insert(

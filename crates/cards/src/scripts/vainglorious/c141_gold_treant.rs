@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #141 Gold Treant (R5865100, R7775000, R5238002, R1840005).
+//! SPEC §8.16 VG #141 Gold Treant (R5865100, R7775000, R5238002, R1840005, R10742019).
 //! The Treants' shape (#141 to #144 call [`treant`]): the base face has `plays_on_either_side` (R5238002), so
 //! played on the other side its controller is the opponent, and its Death's "your opponent" is its
 //! controller's opponent (R7775000). The Radiant face plays on its owner's side and rewards its controller.
@@ -82,8 +82,8 @@ pub(crate) mod tests {
         use super::*;
 
         #[test]
-        fn r7775000_on_your_side_its_death_gives_your_opponent_20_credits() {
-            assert_eq!(credits_after(false, P1), (0, 20));
+        fn r7775000_on_your_side_its_death_gives_your_opponent_40_credits() {
+            assert_eq!(credits_after(false, P1), (0, 40));
         }
 
         #[test]
@@ -92,8 +92,8 @@ pub(crate) mod tests {
         }
 
         #[test]
-        fn r7775000_on_the_other_side_its_death_gives_you_20_credits() {
-            assert_eq!(credits_after(false, P2), (20, 0));
+        fn r7775000_on_the_other_side_its_death_gives_you_40_credits() {
+            assert_eq!(credits_after(false, P2), (40, 0));
         }
     }
 
@@ -101,8 +101,8 @@ pub(crate) mod tests {
         use super::*;
 
         #[test]
-        fn its_death_gives_you_50_credits() {
-            assert_eq!(credits_after(true, P1), (50, 0));
+        fn its_death_gives_you_40_credits() {
+            assert_eq!(credits_after(true, P1), (40, 0));
         }
 
         #[test]

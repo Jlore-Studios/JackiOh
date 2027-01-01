@@ -105,7 +105,7 @@ export async function acceptLanguageOffer(tag: Locale): Promise<void> {
   if ((await setLocale(tag)) === tag) rememberAnswer();
 }
 
-/** No thanks. */
+/** The ✕. */
 export function declineLanguageOffer(): void {
   rememberAnswer();
   offer = null;

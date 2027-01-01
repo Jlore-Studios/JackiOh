@@ -194,10 +194,11 @@ impl Tx<'_> {
 
     /// R8358000: `rush_candidates` in the rating bucket or buckets at the least distance from `aim`
     /// (at most two: an aim on a bucket's lowest rating is as near the bucket below), `dealt` left
-    /// out, still by id. What `pick` chooses from; battles deal a hundred at once and keep the full list.
+    /// out, still by id; with no account, nothing counts as attempted or seen (R10637004). What `pick` chooses
+    /// from; battles deal a hundred at once and keep the full list.
     pub async fn rush_candidates_near(
         &mut self,
-        profile_id: &str,
+        profile_id: Option<&str>,
         aim: i32,
         dealt: &[String],
     ) -> StoreResult<Vec<RushCandidate>> {
@@ -997,7 +998,7 @@ mod pg {
     /// so `pick` costs no more round trips. An empty `dealt` excludes nothing (`<> all` of no ids).
     pub async fn rush_candidates_near(
         t: &mut PgTx<'_>,
-        profile_id: &str,
+        profile_id: Option<&str>,
         aim: i32,
         dealt: &[String],
     ) -> Result<Vec<RushCandidate>, StoreError> {
@@ -1813,18 +1814,16 @@ mod fake {
         Ok(emptied)
     }
 
-    fn candidates_of(tables: &PuzzleTables, profile_id: &str) -> Vec<RushCandidate> {
+    fn candidates_of(tables: &PuzzleTables, profile_id: Option<&str>) -> Vec<RushCandidate> {
         let mut found: Vec<RushCandidate> = tables
             .puzzles
             .iter()
             .filter(|row| row.kind == PuzzleKind::Generated && row.retired_at.is_none())
             .filter_map(|row| {
                 let mut attempted = false;
-                for held in tables
-                    .attempts
-                    .iter()
-                    .filter(|held| held.profile_id == profile_id && held.puzzle_id == row.puzzle.id)
-                {
+                for held in tables.attempts.iter().filter(|held| {
+                    Some(held.profile_id.as_str()) == profile_id && held.puzzle_id == row.puzzle.id
+                }) {
                     if held.solution_seen {
                         return None;
                     }
@@ -1844,14 +1843,14 @@ mod fake {
 
     pub fn rush_candidates(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<RushCandidate>, StoreError> {
         let tables = call(f, "rush.candidates")?;
-        Ok(candidates_of(tables, profile_id))
+        Ok(candidates_of(tables, Some(profile_id)))
     }
 
     /// R8358000: `rush_candidates` in the bucket or buckets at the least distance from `aim`
     /// (`rush::rush_bucket`, `rush::rush_bucket_distance`, the same rule `choose` runs), `dealt` left out.
     pub fn rush_candidates_near(
         f: &mut FakeTx<'_>,
-        profile_id: &str,
+        profile_id: Option<&str>,
         aim: i32,
         dealt: &[String],
     ) -> Result<Vec<RushCandidate>, StoreError> {

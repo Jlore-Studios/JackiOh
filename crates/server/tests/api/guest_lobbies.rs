@@ -1,4 +1,4 @@
-//! A private 1v1 lobby with a visitor in it (SPEC §9.5, #10419): a device account, or an account with no code
+//! A private lobby with a visitor in it (SPEC §9.5, #10419, #10637): a device account, or an account with no code
 //! redeemed yet. Which lobbies one may open, enter and play, with what, its rematch and how it gets back into its
 //! game. The lobby's own rules are `lobbies.rs`'s, Casual's `casual.rs`'s.
 
@@ -8,19 +8,20 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use jackioh_engine::{PlayerId, deal_emote_hand};
+use jackioh_server::actor::ws_server::WS_CLOSE;
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{DEVICE_ACCOUNTS_IN_GAMES_MAX, READY_DECKS, VISITORS_PER_NETWORK_IN_GAMES_MAX};
 use jackioh_server::db::store::MatchRow;
+use jackioh_server::duos::store::DuosMatch;
 
-use crate::actor::duos::{PROMPTLY, serve};
+use crate::actor::duos::{PROMPTLY, Served, WsClient, serve, settle};
 use crate::api::casual::{
-    Guest, agrees, app_on, as_guest, concedes, fill_every_place, frees, game_of, guest, guest_connects,
-    guest_queues, network_of, ready, seat_visitors, sees_the_game,
+    Guest, agrees, app_on, app_with_jlards, app_without_jlards, as_guest, concedes, fill_every_place, frees,
+    game_of, guest, guest_connects, guest_queues, network_of, ready, seat_visitors, sees_the_game,
 };
 use crate::support::common::{api, code_is, seeded};
 use crate::support::deps::DEFAULT_TEST_IP;
 use crate::support::store::{Account, account, fake_lock, q, uuid};
-use crate::support::test_app::{TestAppOptions, test_app_with};
 
 const LOBBIES: &str = "/api/lobbies";
 
@@ -169,39 +170,19 @@ async fn r10419000_a_device_account_and_a_person_play_with_ready_made_decks() {
 }
 
 #[tokio::test]
-async fn r10419000_co_op_2v2_conquest_and_jlards_need_an_account() {
-    let app = test_app_with(TestAppOptions {
-        env: ["GUEST_PLAY", "JLARDS"].map(|name| (name.to_string(), "on".to_string())).to_vec(),
-        skip_fixtures: true,
-        ..TestAppOptions::default()
-    })
-    .await;
+async fn r10419000_r10637001_a_conquest_lobby_an_invite_and_a_room_need_an_account() {
+    let app = app_with_jlards(true, false, true).await;
     let device = guest(&app, 1).await;
     let pending = seeded(&app, 1, "Pat", "pending").await;
-    let [ada, bea] = [account(&app, 2, "Ada").await, account(&app, 3, "Bea").await];
-    let closed = [
-        json!({ "format": "coop", "difficulty": "easy" }),
-        json!({ "format": "2v2" }),
-        duel("bo3"),
-        duel("jlards"),
-    ];
-    let mut codes = Vec::new();
-    for settings in &closed {
-        codes.push(open(&app, Person(&ada), settings.clone()).await);
-    }
+    let ada = account(&app, 2, "Ada").await;
+    let conquest = open(&app, Person(&ada), duel("bo3")).await;
     for visitor in [Device(&device), Person(&pending)] {
-        for settings in &closed {
-            needs_an_account(&app, visitor, "POST", LOBBIES, settings.clone()).await;
-        }
-        for code in &codes {
-            needs_an_account(&app, visitor, "GET", &format!("{LOBBIES}/{code}"), Value::Null).await;
-            needs_an_account(&app, visitor, "POST", &format!("{LOBBIES}/{code}/enter"), json!({})).await;
-        }
+        needs_an_account(&app, visitor, "POST", LOBBIES, duel("bo3")).await;
+        needs_an_account(&app, visitor, "GET", &format!("{LOBBIES}/{conquest}"), Value::Null).await;
+        needs_an_account(&app, visitor, "POST", &format!("{LOBBIES}/{conquest}/enter"), json!({})).await;
         let own = open(&app, visitor, duel("bo1")).await;
-        for mode in ["bo3", "jlards"] {
-            let body = json!({ "mode": mode });
-            needs_an_account(&app, visitor, "POST", &format!("{LOBBIES}/{own}/settings"), body).await;
-        }
+        let body = json!({ "mode": "bo3" });
+        needs_an_account(&app, visitor, "POST", &format!("{LOBBIES}/{own}/settings"), body).await;
         for pick in [json!({ "mode": "bo1", "deckId": uuid(6) }), json!({ "mode": "bo3", "trioId": uuid(5) })]
         {
             needs_an_account(&app, visitor, "POST", &format!("{LOBBIES}/{own}/pick"), pick).await;
@@ -213,21 +194,238 @@ async fn r10419000_co_op_2v2_conquest_and_jlards_need_an_account() {
 
     // A classic room's code too, 1v1 or co-op, and what a person is told is unknown stays so.
     let room = fine(&app, Person(&ada), "POST", "/api/rooms", random()).await;
-    let coop = json!({ "random": true, "difficulty": "easy" });
-    let coop = fine(&app, Person(&ada), "POST", "/api/duos/rooms", coop).await;
-    for held in [room, coop] {
+    let coop_room = json!({ "random": true, "difficulty": "easy" });
+    let coop_room = fine(&app, Person(&ada), "POST", "/api/duos/rooms", coop_room).await;
+    for held in [room, coop_room] {
         let path = format!("{LOBBIES}/{}", held["code"].as_str().expect("a room's code"));
         needs_an_account(&app, Device(&device), "GET", &path, Value::Null).await;
     }
-    act(&app, Person(&bea), &codes[0], "enter", json!({})).await;
-    for code in [codes[0].as_str(), "ZZZZZZ"] {
-        let (status, answer) =
-            ask(&app, Device(&device), "GET", &format!("{LOBBIES}/{code}"), Value::Null).await;
-        assert!(status == 404 && code_is(&answer, "not_found"), "{code}: {status} {answer}");
-    }
+    let (status, answer) = ask(&app, Device(&device), "GET", &format!("{LOBBIES}/ZZZZZZ"), Value::Null).await;
+    assert!(status == 404 && code_is(&answer, "not_found"), "{status} {answer}");
     let data = fake_lock(&app).await;
     let seated = |id: &str| data.tables.lobbies.iter().filter(|lobby| lobby.seats(id)).count();
     assert_eq!((seated(&device.id), seated(&pending.id)), (1, 1), "each in its own lobby alone");
+}
+
+#[tokio::test]
+async fn r10637000_visitors_play_a_jlards_lobby() {
+    let app = app_with_jlards(true, false, true).await;
+    let device = guest(&app, 1).await;
+    let pending = seeded(&app, 1, "Pat", "pending").await;
+    let pick = || json!({ "mode": "jlards" });
+    let code = both_ready(&app, [(Device(&device), pick()), (Person(&pending), pick())], "jlards").await;
+    let row = start(&app, Device(&device), &code).await;
+    assert_eq!(row.ranked, Some(false));
+    assert!([&row.players.0, &row.players.1].contains(&&device.id), "{:?}", row.players);
+
+    let closed = app_without_jlards().await;
+    let device = guest(&closed, 1).await;
+    let (status, answer) = ask(&closed, Device(&device), "POST", LOBBIES, duel("jlards")).await;
+    assert!(status == 400 && code_is(&answer, "bad_request"), "{status} {answer}");
+}
+
+fn coop() -> Value {
+    json!({ "format": "coop", "difficulty": "easy" })
+}
+
+/// Seats everyone but the host in the host's lobby, and gets all of them ready with their picks.
+async fn all_ready(app: &Arc<App>, code: &str, sides: &[(Who<'_>, Value)]) {
+    for (n, (who, pick)) in sides.iter().enumerate() {
+        if n > 0 {
+            act(app, *who, code, "enter", json!({})).await;
+        }
+        act(app, *who, code, "pick", pick.clone()).await;
+    }
+    for (who, _) in sides {
+        act(app, *who, code, "ready", json!({ "ready": true })).await;
+    }
+}
+
+async fn duos_row(app: &Arc<App>, host: Who<'_>, code: &str) -> DuosMatch {
+    let started = act(app, host, code, "start", json!({})).await;
+    let id = started["matchId"].as_str().expect("a match id").to_string();
+    q!(app, duos_matches_get(&id)).expect("the match")
+}
+
+/// `who` in their seat of the co-op or 2v2 game `row`, by key or by session.
+async fn takes_their_seat(served: &Served, row: &DuosMatch, who: Who<'_>) -> WsClient {
+    let client = match who {
+        Device(guest) => guest_connects(served, "/ws/duos", &guest.key).await,
+        Person(person) => served.connect("/ws/duos", &person.token).await,
+    };
+    client.send_json(json!({ "type": "hello", "matchId": row.id })).await;
+    sees_the_game(&client).await;
+    client
+}
+
+async fn gives_up(client: &WsClient, nonce: &str) {
+    let from = client.received();
+    client.send_json(json!({ "type": "action", "nonce": nonce, "body": { "kind": "concede" } })).await;
+    let answer =
+        client.wait_for(from, PROMPTLY, |frame| frame["type"] == "ack" && frame["nonce"] == nonce).await;
+    assert!(answer.is_some(), "{:?}", client.frames());
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10637001_r10637002_visitors_play_a_co_op_game_from_open_to_play_again() {
+    let app = app_on(true, false).await;
+    let device = guest(&app, 1).await;
+    let pending = seeded(&app, 1, "Pat", "pending").await;
+    let sides =
+        [(Device(&device), json!({ "readyDeck": "humans" })), (Person(&pending), json!({ "random": true }))];
+    let code = open(&app, sides[0].0, coop()).await;
+    all_ready(&app, &code, &sides).await;
+    let seen = view(&app, Device(&device), &code).await;
+    assert_eq!(seen["yourPick"], json!({ "mode": "bo1", "readyDeck": "humans" }), "{seen}");
+    assert_eq!(seen["seats"][0]["deck"], json!("humans"), "{seen}");
+    let row = duos_row(&app, Device(&device), &code).await;
+    assert_eq!((&row.a1, &row.a2), (&device.id, &pending.id));
+    assert_eq!(row.options.decks.a1, lent("humans"));
+
+    let served = serve(&app);
+    let mut clients = Vec::new();
+    for (who, _) in &sides {
+        let live = fine(&app, *who, "GET", "/api/duos/live", Value::Null).await;
+        assert_eq!(live["matchId"], json!(row.id));
+        clients.push(takes_their_seat(&served, &row, *who).await);
+    }
+    // Nobody else's key opens it, and its replay is an account's.
+    let stranger = guest_connects(&served, "/ws/duos", &guest(&app, 2).await.key).await;
+    stranger.send_json(json!({ "type": "hello", "matchId": row.id })).await;
+    assert_eq!(stranger.wait_closed(PROMPTLY).await, Some(WS_CLOSE.not_found));
+    for (n, client) in clients.iter().enumerate() {
+        gives_up(client, &format!("gg-{n}")).await;
+        settle().await;
+    }
+    let over = q!(app, duos_matches_get(&row.id)).expect("the match");
+    assert_eq!(over.result.expect("a result")["reason"], json!("concede"));
+    let path = format!("/api/duos/matches/{}", row.id);
+    for (who, _) in &sides {
+        needs_an_account(&app, *who, "GET", &format!("{path}/replay"), Value::Null).await;
+    }
+    {
+        let data = fake_lock(&app).await;
+        let books = format!("{:?}", data.tables.economy);
+        assert!(!books.contains(&device.id) && !books.contains(&pending.id), "{books}");
+        assert!(data.tables.rated_games.is_empty() && data.tables.season_ranks.is_empty());
+    }
+
+    // Play again, once the terms are agreed to.
+    fake_lock(&app).await.tables.terms_acceptances.retain(|row| row.profile_id != pending.id);
+    let again = format!("{path}/again");
+    let (status, answer) = ask(&app, Person(&pending), "POST", &again, json!({})).await;
+    assert!(status == 403 && code_is(&answer, "consent_owed"), "{status} {answer}");
+    agrees(&app, &pending.id).await;
+    let offered = fine(&app, Person(&pending), "POST", &again, json!({})).await;
+    assert!(offered["matchId"].is_null(), "{offered}");
+    let next = fine(&app, Device(&device), "POST", &again, json!({})).await;
+    assert_ne!(next["matchId"], json!(row.id));
+    assert_eq!(fine(&app, Person(&pending), "GET", &again, Value::Null).await["matchId"], next["matchId"]);
+    let next = q!(app, duos_matches_get(next["matchId"].as_str().expect("a new game"))).expect("the game");
+    assert_eq!(next.options.decks.a1, lent("humans"), "the ready-made deck again");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10637001_r10637003_visitors_and_people_play_a_2v2_and_an_early_end_pays_nobody() {
+    let app = app_on(true, false).await;
+    let [one, two] = [guest(&app, 1).await, guest(&app, 2).await];
+    let [ada, bea] = [account(&app, 1, "Ada").await, account(&app, 2, "Bea").await];
+    let sides = [
+        (Device(&one), json!({ "random": true })),
+        (Person(&ada), json!({ "readyDeck": "blitz" })),
+        (Device(&two), json!({ "readyDeck": "humans" })),
+        (Person(&bea), json!({ "random": true })),
+    ];
+    let code = open(&app, Device(&one), json!({ "format": "2v2" })).await;
+    act(&app, Device(&two), &code, "enter", json!({})).await;
+    // A visitor changes sides, and as the host moves the others.
+    let role_of = async |id: &str| {
+        let seen = view(&app, Device(&one), &code).await;
+        let seats = seen["seats"].as_array().expect("seats").clone();
+        let seat = seats.iter().find(|seat| seat["player"]["profileId"] == json!(id)).expect("a seat");
+        seat["role"].as_str().expect("a role").to_string()
+    };
+    let before = role_of(&two.id).await;
+    act(&app, Device(&two), &code, "team", json!({})).await;
+    assert_ne!(role_of(&two.id).await, before);
+    act(&app, Person(&ada), &code, "enter", json!({})).await;
+    act(&app, Device(&one), &code, "move", json!({ "profileId": ada.id, "seat": "guest3" })).await;
+    assert_eq!(role_of(&ada.id).await, "guest3");
+    act(&app, Person(&bea), &code, "enter", json!({})).await;
+    for (who, pick) in &sides {
+        act(&app, *who, &code, "pick", pick.clone()).await;
+    }
+    for (who, _) in &sides {
+        act(&app, *who, &code, "ready", json!({ "ready": true })).await;
+    }
+    let row = duos_row(&app, Device(&one), &code).await;
+    let served = serve(&app);
+    let mut clients = Vec::new();
+    for (who, _) in &sides {
+        clients.push(takes_their_seat(&served, &row, *who).await);
+    }
+    for (n, client) in clients.iter().enumerate() {
+        gives_up(client, &format!("gg-{n}")).await;
+        settle().await;
+        if q!(app, duos_matches_get(&row.id)).expect("the match").ended_at.is_some() {
+            break;
+        }
+    }
+    let over = q!(app, duos_matches_get(&row.id)).expect("the match");
+    assert_eq!(over.result.expect("a result")["reason"], json!("concede"));
+    let books = format!("{:?}", fake_lock(&app).await.tables.economy);
+    for id in [&one.id, &two.id, &ada.id, &bea.id] {
+        assert!(!books.contains(id), "{id} was paid: {books}");
+    }
+}
+
+#[tokio::test]
+async fn r10637001_a_team_lobbys_pick_is_one_of_three_and_a_visitors_saved_deck_is_refused() {
+    for settings in [coop(), json!({ "format": "2v2" })] {
+        let app = app_on(true, false).await;
+        let device = guest(&app, 1).await;
+        let pending = seeded(&app, 1, "Pat", "pending").await;
+        let ada = account(&app, 2, "Ada").await;
+        for visitor in [Device(&device), Person(&pending)] {
+            let code = open(&app, visitor, settings.clone()).await;
+            let path = format!("{LOBBIES}/{code}/pick");
+            for pick in [
+                json!({ "deckId": uuid(6) }),
+                json!({ "deckId": "not an id" }),
+                json!({ "deckId": uuid(6), "readyDeck": "humans" }),
+            ] {
+                needs_an_account(&app, visitor, "POST", &path, pick).await;
+            }
+            assert!(view(&app, visitor, &code).await["yourPick"].is_null());
+        }
+        let code = open(&app, Person(&ada), settings).await;
+        for pick in [
+            json!({}),
+            json!({ "readyDeck": "nobody" }),
+            json!({ "readyDeck": "humans", "random": true }),
+            json!({ "readyDeck": "humans", "deckId": uuid(6) }),
+        ] {
+            let path = format!("{LOBBIES}/{code}/pick");
+            let (status, answer) = ask(&app, Person(&ada), "POST", &path, pick.clone()).await;
+            assert!(status == 400 && code_is(&answer, "bad_request"), "{pick}: {status} {answer}");
+        }
+        act(&app, Person(&ada), &code, "pick", json!({ "readyDeck": "humans", "random": false })).await;
+    }
+}
+
+#[tokio::test]
+async fn r10637001_with_guest_play_off_every_lobby_refuses_a_visitor() {
+    let app = app_with_jlards(false, false, true).await;
+    let pending = seeded(&app, 1, "Pat", "pending").await;
+    let device = guest(&app, 1).await;
+    for settings in [duel("random"), duel("jlards"), coop(), json!({ "format": "2v2" })] {
+        needs_an_account(&app, Person(&pending), "POST", LOBBIES, settings.clone()).await;
+        let (status, answer) = ask(&app, Device(&device), "POST", LOBBIES, settings).await;
+        assert_eq!(status, 401, "{answer}");
+    }
+    let served = serve(&app);
+    let client = guest_connects(&served, "/ws/duos", &device.key).await;
+    assert_eq!(client.wait_closed(PROMPTLY).await, Some(WS_CLOSE.unauthorized));
 }
 
 #[tokio::test]

@@ -1563,7 +1563,7 @@ mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
             ActionBody::Mulligan { keep: vec!["c1".to_string(), "c2".to_string()] },
             ActionBody::Play {
                 instance_id: "c1".to_string(),
-                zone: Some(ZoneChoice { row: Row::Units, lane: 2, player: None }),
+                zone: Some(ZoneChoice { row: Row::Units, lane: 2, player: None, place: None }),
                 x: Some(3),
                 embiggen: Some(true),
                 equip: Some(true),

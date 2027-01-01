@@ -1044,8 +1044,13 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
         pool.extend(landed(&["traininggrounds-049"]));
         pool.extend(landed(&["stinkyscapeplus-020", "stinkyscapeplus-025", "stinkyscapeplus-055"]));
         pool.extend(landed(&["felinorsvshumans-093"]));
-        // Stinkyscape++ (R5677000): #18 Ice Miner mk5 and #38 Chancemaker, each Lucky 1.
-        pool.extend(landed(&["stinkyscapeplusplus-018", "stinkyscapeplusplus-038"]));
+        // Stinkyscape++ (R5677000): #3 Starpiece Assembler mk5, Lucky 2 (R10742015), #18 Ice Miner mk5 and #38
+        // Chancemaker, each Lucky 1.
+        pool.extend(landed(&[
+            "stinkyscapeplusplus-003",
+            "stinkyscapeplusplus-018",
+            "stinkyscapeplusplus-038",
+        ]));
         // Vainglorious (R8144000): #51 GIGA Drake and #206 Crackle.
         pool.extend(landed(&["vainglorious-051", "vainglorious-206"]));
         // Vainglorious+ (R9663000): #21 Go Big or Go Home.
