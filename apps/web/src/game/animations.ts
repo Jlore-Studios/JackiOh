@@ -1052,6 +1052,13 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
     testid: "graveyard-<side>",
     target: (e, view) => animTestid.graveyard(sideOf(view, e.player)),
   },
+  // A take goes to its taker's hand (R10743000).
+  pileTaken: {
+    animation: "jk-hand-edge",
+    durationMs: 250,
+    testid: "hand-<side>",
+    target: (e, view) => animTestid.hand(sideOf(view, e.player)),
+  },
   // The Valor count ticks.
   valorChanged: {
     animation: "jk-badge-tick",

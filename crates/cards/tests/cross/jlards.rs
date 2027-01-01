@@ -11,8 +11,8 @@ use jackioh_engine::jlards::{JlardsSetup, Pile, PileKind, buys_of, prophet_of, v
 use jackioh_engine::mana::{CostOptions, effective_cost};
 use jackioh_engine::prelude::{
     ChoosePileArgs, Effect, GainCardArgs, GainTo, JlardsAmountArgs, LockPileArgs, PlayerSpec, Script,
-    StealValorArgs, choose_pile, discount_next_buy, gain_buys, gain_card, hook, lock_pile, next_buy_to_hand,
-    steal_valor,
+    StealValorArgs, TakeFromPileArgs, choose_pile, discount_next_buy, gain_buys, gain_card, hook, lock_pile,
+    next_buy_to_hand, steal_valor, take_from_pile,
 };
 use jackioh_engine::testkit::*;
 use jackioh_engine::{
@@ -764,6 +764,91 @@ fn s19_1_a_card_gains_cards_into_a_graveyard_a_hand_or_the_top_of_a_library() {
     assert_eq!((pigs("p1", "graveyard"), pigs("p1", "hand"), pigs("p1", "library")), (1, 1, 1));
     assert_eq!(pigs("p2", "graveyard"), 1);
     assert_eq!(s.pile("p1", "library")[0].def_id, PIG);
+}
+
+// The shop's wholeness (I36, R10743000)
+
+/// Turn 1 with a free take verb for `pile` in hand: played, it takes `copies` without buying.
+fn take_setup(pile: &str, copies: i32) -> Scenario {
+    const VERB: &str = "jlards-take-verb";
+    let pile = pile.to_string();
+    let mut s = game(json!({ "p1": { "hand": [SPELL], "library": [SPELL], "mana": 9 } }));
+    super::fixture(
+        &mut s,
+        VERB,
+        CardType::Spell,
+        Script {
+            cry: Some(hook(move |_| {
+                vec![take_from_pile(TakeFromPileArgs {
+                    pile: Some(pile.clone()),
+                    copies,
+                    steal_the_rest: None,
+                })]
+            })),
+            ..Script::default()
+        },
+        None,
+    );
+    super::in_hand(&mut s, VERB, P1);
+    s
+}
+
+/// The I36 findings of one monitored step.
+fn pile_findings(monitor: &mut InvariantMonitor, s: &Scenario) -> Vec<String> {
+    monitor
+        .after(s.last_events(), s.state())
+        .into_iter()
+        .filter(|message| message.starts_with("I36"))
+        .collect()
+}
+
+#[test]
+fn r10743000_scripted_buy_and_take_hold_the_piles() {
+    let mut s = take_setup(SILVER, 2);
+    let mut monitor = create_invariant_monitor(s.state());
+    s.play("jlards-take-verb", Value::Null);
+    assert_eq!(s.count("pileTaken"), 1, "the take is recorded");
+    assert_eq!(pile_findings(&mut monitor, &s), Vec::<String>::new(), "the take holds the piles");
+    s.buy(COPPER, false);
+    assert_eq!(pile_findings(&mut monitor, &s), Vec::<String>::new(), "the buy holds the piles");
+    assert!(!legal_actions(s.state(), P1).is_empty(), "there are branches to probe");
+    let branches: Vec<String> = monitor
+        .listed_findings(s.state(), reduce)
+        .into_iter()
+        .map(|finding| finding.message)
+        .filter(|message| message.contains(": I36 "))
+        .collect();
+    assert_eq!(branches, Vec::<String>::new(), "I14 branches hold the piles");
+}
+
+#[test]
+fn r10743000_tampered_left_fails_naming_the_pile() {
+    let mut s = take_setup(SILVER, 2);
+    let mut monitor = create_invariant_monitor(s.state());
+    s.play("jlards-take-verb", Value::Null);
+    assert_eq!(pile_findings(&mut monitor, &s), Vec::<String>::new());
+    s.buy(COPPER, false);
+    assert_eq!(pile_findings(&mut monitor, &s), Vec::<String>::new());
+    let left_of =
+        |s: &Scenario| piles(s.state()).iter().find(|pile| pile.id == SILVER).expect("a silver pile").left;
+    let set_left = |s: &mut Scenario, left: i32| {
+        let pile =
+            s.state_mut().jlards.as_mut().expect("the mode").piles.iter_mut().find(|pile| pile.id == SILVER);
+        pile.expect("a silver pile").left = left;
+    };
+    let whole = left_of(&s);
+    set_left(&mut s, whole + 1);
+    let found = pile_findings(&mut monitor, &s);
+    assert_eq!(found.len(), 1, "one pile up is one finding");
+    assert!(found[0].contains(SILVER), "it names the pile: {}", found[0]);
+    set_left(&mut s, whole - 1);
+    let found = pile_findings(&mut monitor, &s);
+    assert_eq!(found.len(), 1, "one pile down is one finding");
+    assert!(found[0].contains(SILVER), "it names the pile: {}", found[0]);
+    set_left(&mut s, -1);
+    let found = pile_findings(&mut monitor, &s);
+    assert_eq!(found.len(), 1, "below none is one finding");
+    assert!(found[0].contains(SILVER), "it names the pile: {}", found[0]);
 }
 
 // Whole games

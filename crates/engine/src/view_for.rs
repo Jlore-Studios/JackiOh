@@ -2741,6 +2741,9 @@ fn redact_event(
             rebuild(shown)
         }
 
+        // §19.3, R10743000: a take names only its public pile, card and count (§19.6).
+        GameEventType::PileTaken => event.clone(),
+
         // §19.1: a hand that left for the graveyard may be back in the library or a hand.
         GameEventType::HandCleared => {
             let ids = texts_at(&shown, "instanceIds").unwrap_or_default();
