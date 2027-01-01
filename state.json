@@ -24200,7 +24200,8 @@
       "started_at": "2027-01-01T20:13:11Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 0,
+      "waiting_comment": 8291173655
     },
     "10809": {
       "action": "review",
