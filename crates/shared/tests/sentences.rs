@@ -47,6 +47,7 @@ const CODES: &[&str] = &[
     ".enchantments.group",
     ".enchantments.kind",
     ".events.anomaly",
+    ".events.byInstanceId",
     ".events.counter",
     ".events.direction",
     ".events.emote",
