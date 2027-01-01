@@ -234,7 +234,13 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
 
   it("R10417000 keeps guest play off on both sites", () => {
     expect(worker.vars.GUEST_PLAY).toBe("off");
-    expect(worker.vars.TURNSTILE_SITE_KEY).toBe("");
+  });
+
+  // Without its key a site makes no new account active (R10423001), so an empty one never ships.
+  it("R10423001 each site names its own Turnstile key", () => {
+    expect(worker.vars.TURNSTILE_SITE_KEY).toMatch(/^0x4[\w-]+$/u);
+    const keys = ENVIRONMENTS.map(({ worker: site }) => site.vars.TURNSTILE_SITE_KEY);
+    expect(new Set(keys).size).toBe(ENVIRONMENTS.length);
   });
 
   it("R10375003 opens Jlore Jlards on staging and keeps it closed in production", () => {

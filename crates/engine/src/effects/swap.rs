@@ -145,7 +145,7 @@ fn swap_board_now(ctx: &mut EffectContext<'_>) {
         // R3546003, R9699001: a GIGA or a wide Unit swaps whole or bounces, before `place_contents` panics.
         let room = |slot: ZoneSlot| can_accept(ctx.state, &slot) && is_empty(ctx.state, slot);
         let size = entry.cards.first().map_or(Size::One, size_of);
-        if size != Size::One && !size.fits(entry.to, room) {
+        if size.is_multi_zone() && !size.fits(entry.to, room) {
             for card in &entry.cards {
                 bounce_home(ctx, card);
             }

@@ -124,7 +124,7 @@ export type DeckWorkshopProps = {
 
 /**
  * Save-status wording; server errors follow ours (R256). R192: while a rate limit's stated wait is
- * pending and counted down (`leftMs`), the line says when the next pass goes, in the invite screen's
+ * pending and counted down (`leftMs`), the line says when the next pass goes, in `/activate`'s
  * words (`waitInWords` rounds to minutes, which suits minute-scale waits); a spent or missing wait
  * reads as before.
  */

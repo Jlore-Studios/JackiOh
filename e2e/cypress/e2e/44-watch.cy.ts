@@ -1,8 +1,8 @@
 // #1050 44: watching a friend's live game (#936, SPEC S7, §9.5 "Watching a friend"; B50, B56).
 // Three accounts, because a watcher holds no seat: `one` hosts an unranked room (seat p1), `pending` joins it as p2,
 // and `two` watches in the browser. Neither seat attaches a socket (R744: a seat that never attached starts no grace),
-// so the match stands while it is watched. `pending` is the fixture account waiting at the invite gate, so `before`
-// reseeds the server (R144) and redeems the good code for it; only spec 10 reads that account and it reseeds first.
+// so the match stands while it is watched. `pending` is the fixture account not active yet, so `before`
+// reseeds the server (R144) and activates it; only spec 10 reads that account and it reseeds first.
 // The waiting panel shows only to a watcher who comes within `SPECTATE_DELAY_MS` of the join, so the browser is on
 // Play together first. "Full" (`SPECTATORS_PER_MATCH`) is the server's test: the E2E server seeds three friends.
 // R2990000: a watcher's emote from the sideline strip reaches a seat live, the joiner's Node socket standing in
@@ -11,7 +11,8 @@
 // outside scripts/shard-specs.mjs's SMOKE.
 
 import { SPECTATE_DELAY_MS } from "../../../apps/web/src/wire/serverConfig.ts";
-import { E2E_RESEED_PATH, accounts, apiUrl, bearerHeaders, inviteCodes, seedFor, server, timeouts, type E2EAccount } from "../../support/config.ts";
+import { E2E_RESEED_PATH, accounts, apiUrl, bearerHeaders, seedFor, server, timeouts, type E2EAccount } from "../../support/config.ts";
+import { activate } from "../../support/turnstile.ts";
 import { EMOTE_MENU, GAME, emoteItemId, heroId, ts } from "../../support/testids.ts";
 import { sidelineTestid } from "../../../apps/web/src/sideline/testids.ts";
 import { togetherTestid, watchTestid } from "../../../apps/web/src/together/testids.ts";
@@ -156,17 +157,10 @@ function expectRefused(): void {
 
 describe("44 watching a friend's live game", () => {
   before(() => {
-    // R144: the server puts back the fixture accounts and codes, so `pending` is waiting at the
-    // gate again whatever ran before and the code is unspent; redeeming it makes the third account.
+    // R144: the server puts back the fixture accounts, so `pending` is not active whatever ran before; activating it
+    // makes the third account.
     cy.request({ method: "POST", url: apiUrl(E2E_RESEED_PATH) }).its("status").should("eq", 200);
-    cy.request<{ status: string }>({
-      method: "POST",
-      url: apiUrl("/api/codes/redeem"),
-      headers: bearerHeaders(accounts.pending().token),
-      body: { code: inviteCodes.good() },
-    })
-      .its("body.status")
-      .should("eq", "active");
+    activate(accounts.pending()).its("body.status").should("eq", "active");
   });
 
   it("B50 R2615000: waits out the delay, then draws the friend's seat read-only, and is ended when the friend removes the watcher", () => {

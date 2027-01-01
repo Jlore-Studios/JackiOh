@@ -1336,8 +1336,8 @@ export default function LoginRoute(): ReactElement {
             ) : null}
             {signingUp && !refusedHere ? (
               // Said before the player has an account, not after they have confirmed one.
-              <p className="auth-hint" data-testid={loginTestid.inviteOnly}>
-                {t(AUTH_NOTICES.inviteOnly)}
+              <p className="auth-hint" data-testid={loginTestid.afterSignUp}>
+                {t(AUTH_NOTICES.afterSignUp)}
               </p>
             ) : null}
           </div>

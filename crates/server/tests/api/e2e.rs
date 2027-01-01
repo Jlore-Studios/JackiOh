@@ -14,26 +14,25 @@ use jackioh_engine::config::DECK_SIZE;
 use jackioh_engine::newest_shipped_set;
 use jackioh_server::api::collection::{LAUNCH_COPIES, LAUNCH_GRANT_REASON};
 use jackioh_server::api::cors::is_origin_allowed;
-use jackioh_server::api::crypto::normalize_code;
 use jackioh_server::api::dev::is_dev;
 use jackioh_server::api::e2e::{
-    E2E_ACCOUNTS, E2E_INVITE_CODES, E2E_RATE_LIMITS_RESET_PATH, E2E_RESEED_PATH, E2EAccount, E2EInviteCodes,
-    E2ESeedOptions, seed_e2e_fixtures, seed_e2e_fixtures_with,
+    E2E_ACCOUNTS, E2E_RATE_LIMITS_RESET_PATH, E2E_RESEED_PATH, E2E_TURNSTILE_SITE_KEY, E2E_TURNSTILE_TOKEN,
+    E2EAccount, seed_e2e_fixtures,
 };
 use jackioh_server::api::queue::e2e_seed_count;
 use jackioh_server::app::{self, App, now_ms};
 use jackioh_server::config::{
-    API_REQUESTS_PER_MINUTE, MAX_SAVED_DECKS, REDEMPTION_IDENTICAL_ERROR, SET_TRACK_FIRST_LEVEL,
-    STARTER_CARDS,
+    API_REQUESTS_PER_MINUTE, MAX_SAVED_DECKS, SET_TRACK_FIRST_LEVEL, STARTER_CARDS,
 };
 use jackioh_server::db::fake::{E2eStoreOptions, FakeCatalog, create_e2e_store};
 use jackioh_server::db::store::{
-    CollectionEntry, Db, InviteCode, MatchActionRow, ProfileCreateInput, Room, SavedDeck, Ticket, Tx,
+    CollectionEntry, Db, MatchActionRow, ProfileCreateInput, Room, SavedDeck, Ticket, Tx,
 };
+use jackioh_server::device_accounts::{DeviceAccounts, turnstile::Checker};
 use jackioh_shared::economy::track_rewards::reward_for_level;
 
 use crate::support::deps::{call, test_app};
-use crate::support::store::{from, hmac_sha256_hex, store, to_json, try_store, uuid};
+use crate::support::store::{from, store, to_json, try_store, uuid};
 
 // Two starter cards and two that are not (R1705002).
 const PLAYABLE: [&str; 4] = ["core-001", "core-002", "core-006", "core-007"];
@@ -63,7 +62,7 @@ fn every_card(app: &App) -> usize {
 }
 
 fn e2e_store() -> Db {
-    create_e2e_store(E2eStoreOptions { catalog: grant_catalog(), now: Arc::new(now_ms), redemption: None })
+    create_e2e_store(E2eStoreOptions { catalog: grant_catalog(), now: Arc::new(now_ms), new_accounts: None })
 }
 
 // Harness (a private copy per file, SURFACE rule 5)
@@ -86,23 +85,7 @@ async fn bare_app() -> App {
 
 async fn harness() -> Arc<App> {
     let app = bare_app().await;
-    Arc::new(App { db: e2e_store(), ..app })
-}
-
-/// §9.4's code hash as the server takes it, peppered `${CODE_PEPPER}:code`: HMAC-SHA256 of the normalized
-/// code (R191), in hex.
-struct Hashes {
-    pepper: String,
-}
-
-impl Hashes {
-    fn code(&self, plain: &str) -> String {
-        hmac_sha256_hex(&format!("{}:code", self.pepper), &normalize_code(plain))
-    }
-}
-
-fn hashes(app: &App) -> Hashes {
-    Hashes { pepper: app.env.code_pepper.clone() }
+    Arc::new(App { db: e2e_store(), device_accounts: DeviceAccounts::new(Checker::fixture(None)), ..app })
 }
 
 fn account(user_id: &str) -> &'static E2EAccount {
@@ -171,10 +154,16 @@ async fn set_status(db: &Db, profile_id: &str, status: &str) {
     store!(db, profiles_set_status(profile_id, from(json!(status))));
 }
 
-async fn redeem(app: &Arc<App>, code: &str) -> (u16, Value) {
-    let (status, _headers, body) =
-        call(app, "POST", "/api/codes/redeem", Some(pending().token), json!({ "code": code })).await;
+async fn activate(app: &Arc<App>, who: &E2EAccount, turnstile_token: &str) -> (u16, Value) {
+    let body = json!({ "turnstileToken": turnstile_token });
+    let (status, _headers, body) = call(app, "POST", "/api/account/activate", Some(who.token), body).await;
     (status, body)
+}
+
+/// The pending fixture's activation, which passes.
+async fn activated(app: &Arc<App>) {
+    let answer = activate(app, pending(), E2E_TURNSTILE_TOKEN).await;
+    assert_eq!(answer, (200, json!({ "status": "active" })));
 }
 
 struct Reply {
@@ -242,25 +231,6 @@ mod the_end_to_end_store {
 
         assert_eq!(to_json(&store!(db, profiles_get_by_id(&id)))["inMatchId"], json!("match-1"));
         assert_eq!(collection_of(&db, &id).await, json!([{ "cardId": "core-001", "quantity": 2 }]));
-    }
-
-    #[tokio::test(start_paused = true)]
-    async fn claims_an_invite_code_once_9_4_step_6_two_callers_cannot_both_win_the_last_use() {
-        let db = e2e_store();
-        let code: InviteCode = from(json!({
-            "id": "code-1",
-            "codeHash": "hash-1",
-            "maxUses": 1,
-            "uses": 0,
-            "revoked": false,
-            "expiresAt": null,
-            "createdAt": 0,
-        }));
-        store!(db, codes_insert(&code));
-        let claim = || async { store!(db, codes_claim("code-1", 10)) };
-        let (first, second) = tokio::join!(claim(), claim());
-        assert_eq!([first, second].iter().filter(|won| **won).count(), 1);
-        assert_eq!(to_json(&store!(db, codes_find_by_hash("hash-1")))["uses"], json!(1));
     }
 
     #[tokio::test(start_paused = true)]
@@ -404,10 +374,6 @@ mod r111_the_launch_grant_on_pending_active {
 mod r144_the_reseed_at_boot {
     use super::*;
 
-    async fn by_kind(app: &App, hashes: &Hashes, code: &str) -> Value {
-        to_json(&store!(app.db, codes_find_by_hash(&hashes.code(code))))
-    }
-
     #[tokio::test(start_paused = true)]
     async fn seeds_the_fixture_accounts_two_of_them_active_and_owning_every_card() {
         let app = harness().await;
@@ -419,7 +385,7 @@ mod r144_the_reseed_at_boot {
             assert_eq!(profile["status"], to_json(&fixture.status));
             let owned = collection_of(&app.db, profile["id"].as_str().unwrap_or("")).await;
             // A6: `e2e-p1` and `e2e-p2` "own every card" (R1310004); `e2e-pending` and `e2e-econ` own
-            // nothing until they redeem.
+            // nothing until they activate.
             let expected = if profile["status"] == json!("active") { every_card(&app) } else { 0 };
             assert_eq!(owned.as_array().map_or(0, Vec::len), expected, "{}", fixture.user_id);
         }
@@ -468,34 +434,7 @@ mod r144_the_reseed_at_boot {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn seeds_the_good_expired_and_exhausted_codes_and_never_the_missing_one() {
-        let app = harness().await;
-        seed_e2e_fixtures(&app).await.expect("the reseed");
-
-        let hashes = hashes(&app);
-        assert!(!by_kind(&app, &hashes, E2E_INVITE_CODES.good).await.is_null());
-        assert!(!by_kind(&app, &hashes, E2E_INVITE_CODES.expired).await.is_null());
-        assert!(!by_kind(&app, &hashes, E2E_INVITE_CODES.exhausted).await.is_null());
-        assert!(by_kind(&app, &hashes, E2E_INVITE_CODES.missing).await.is_null());
-
-        let expired = by_kind(&app, &hashes, E2E_INVITE_CODES.expired).await;
-        assert!(!expired["expiresAt"].is_null());
-        assert!(expired["expiresAt"].as_i64().unwrap_or(i64::MAX) < now_ms());
-
-        let exhausted = by_kind(&app, &hashes, E2E_INVITE_CODES.exhausted).await;
-        assert!(exhausted["uses"].as_i64() >= exhausted["maxUses"].as_i64().or(Some(0)));
-    }
-
-    #[tokio::test(start_paused = true)]
-    async fn hashes_a_code_the_way_a_typed_one_is_hashed_so_formatting_and_case_cannot_miss_it() {
-        let app = harness().await;
-        seed_e2e_fixtures(&app).await.expect("the reseed");
-        let typed = E2E_INVITE_CODES.good.to_lowercase().replace('-', " ");
-        assert!(store!(app.db, codes_find_by_hash(&hashes(&app).code(&typed))).is_some());
-    }
-
-    #[tokio::test(start_paused = true)]
-    async fn is_repeatable_reseeding_twice_the_good_code_still_activates_once_and_then_conflicts() {
+    async fn is_repeatable_reseeding_twice_the_pending_account_activates_through_the_fixture_check() {
         let app = harness().await;
         seed_e2e_fixtures(&app).await.expect("the first reseed");
         let first = seed_e2e_fixtures(&app).await.expect("the second reseed");
@@ -504,28 +443,11 @@ mod r144_the_reseed_at_boot {
         let pending_profile = to_json(&store!(app.db, profiles_get_by_user_id(&pending().user_id)));
         assert_eq!(pending_profile["status"], json!("pending"), "the reseed put it back to pending");
 
-        // Spec 10's three failure kinds first; with one success that is four logged attempts, within
-        // §9.4's per-profile attempt budget.
-        for code in [E2E_INVITE_CODES.missing, E2E_INVITE_CODES.expired, E2E_INVITE_CODES.exhausted] {
-            let (status, body) = redeem(&app, code).await;
-            assert_eq!(status, 400, "{code}");
-            assert_eq!(body["error"]["code"], json!("invalid_code"));
-            assert_eq!(body["error"]["message"], json!(REDEMPTION_IDENTICAL_ERROR));
-            assert!(
-                body["error"].get("details").is_none(),
-                "§9.4 keeps the operator-facing reason out of the client"
-            );
-        }
-
-        let (status, body) = redeem(&app, E2E_INVITE_CODES.good).await;
-        assert_eq!(status, 200);
-        assert_eq!(body, json!({ "status": "active", "needsInviteCode": false }));
-
-        // R111/R145: an already-active account is a conflict about the *account*, reported distinctly
-        // because it leaks nothing about the code space.
-        let (status, body) = redeem(&app, E2E_INVITE_CODES.good).await;
-        assert_eq!(status, 409);
-        assert_ne!(body["error"]["message"], json!(REDEMPTION_IDENTICAL_ERROR));
+        // R10423001: the fixture check passes its own token alone.
+        let (status, body) = activate(&app, pending(), "any-other-token").await;
+        assert_eq!((status, &body["error"]["code"]), (403, &json!("check_failed")), "{body}");
+        activated(&app).await;
+        activated(&app).await;
 
         let (status, _headers, owned) =
             call(&app, "GET", "/api/collection", Some(pending().token), Value::Null).await;
@@ -538,28 +460,6 @@ mod r144_the_reseed_at_boot {
         for entry in entries {
             assert_eq!(entry["quantity"], json!(LAUNCH_COPIES));
         }
-    }
-
-    #[tokio::test(start_paused = true)]
-    async fn refuses_a_fixture_code_that_9_4_would_call_malformed_rather_than_seeding_a_dead_code() {
-        let app = harness().await;
-        let options = E2ESeedOptions {
-            codes: E2EInviteCodes { good: "OOOO-OOOO-OOOO-OOOO", ..E2E_INVITE_CODES },
-            ..E2ESeedOptions::default()
-        };
-        let refused = seed_e2e_fixtures_with(&app, options).await.expect_err("a malformed fixture code");
-        assert!(refused.to_string().contains("CODE_ALPHABET"), "{refused}");
-    }
-
-    #[tokio::test(start_paused = true)]
-    async fn refuses_two_fixture_codes_that_are_the_same_code() {
-        let app = harness().await;
-        let options = E2ESeedOptions {
-            codes: E2EInviteCodes { missing: E2E_INVITE_CODES.good, ..E2E_INVITE_CODES },
-            ..E2ESeedOptions::default()
-        };
-        let refused = seed_e2e_fixtures_with(&app, options).await.expect_err("two equal fixture codes");
-        assert!(refused.to_string().contains("same code"), "{refused}");
     }
 }
 
@@ -605,7 +505,7 @@ mod the_fixture_auth_provider {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn carries_a_pending_account_through_api_auth_me_exactly_as_the_code_screen_reads_it() {
+    async fn carries_a_pending_account_through_api_auth_me_exactly_as_the_sign_up_screen_reads_it() {
         let app = harness().await;
         seed_e2e_fixtures(&app).await.expect("the reseed");
         let (status, _headers, body) =
@@ -616,6 +516,22 @@ mod the_fixture_auth_provider {
             &json!({ "profile": { "status": "pending" }, "needsInviteCode": true, "emailVerified": true }),
             "me",
         );
+    }
+
+    /// R10423000: `e2e-new` signs up in spec 10, so it owes the age check and the terms, and is told the
+    /// fixture check's key.
+    #[tokio::test(start_paused = true)]
+    async fn r10423000_the_new_account_owes_what_a_sign_up_owes_and_cannot_activate_before() {
+        let app = harness().await;
+        seed_e2e_fixtures(&app).await.expect("the reseed");
+        let new = account("e2e-new");
+        let (_, _, me) = call(&app, "GET", "/api/auth/me", Some(new.token), Value::Null).await;
+        assert_eq!((&me["ageCheckOwed"], &me["termsOwed"]), (&json!(true), &json!(true)), "{me}");
+        let (status, body) = activate(&app, new, E2E_TURNSTILE_TOKEN).await;
+        assert_eq!((status, &body["error"]["code"]), (403, &json!("consent_owed")), "{body}");
+        let (status, _, body) =
+            call(&app, "GET", "/api/account/activation", Some(new.token), Value::Null).await;
+        assert_eq!((status, body), (200, json!({ "siteKey": E2E_TURNSTILE_SITE_KEY, "paused": false })));
     }
 
     #[tokio::test(start_paused = true)]
@@ -639,14 +555,8 @@ mod the_fixture_auth_provider {
             assert!(source.contains(&format!("\"{}\"", fixture.password)), "{}'s password", fixture.user_id);
             assert!(source.contains(&format!("\"{}\"", fixture.token)), "{}'s token", fixture.user_id);
         }
-        let codes = [
-            E2E_INVITE_CODES.good,
-            E2E_INVITE_CODES.missing,
-            E2E_INVITE_CODES.expired,
-            E2E_INVITE_CODES.exhausted,
-        ];
-        for code in codes {
-            assert!(source.contains(&format!("\"{code}\"")), "the {code} invite code");
+        for value in [E2E_TURNSTILE_SITE_KEY, E2E_TURNSTILE_TOKEN] {
+            assert!(source.contains(&format!("\"{value}\"")), "the fixture check's {value}");
         }
         assert!(source.contains(&format!("\"{E2E_RESEED_PATH}\"")), "the reseed's path");
     }
@@ -662,15 +572,14 @@ mod r1310000_going_live {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn r1310000_a_redemption_grants_the_starter_cards_and_pays_the_newest_track_s_first_level() {
+    async fn r1310000_an_activation_grants_the_starter_cards_and_pays_the_newest_track_s_first_level() {
         let app = harness().await;
         assert!(app.economy_live, "the economy is live (§14.12)");
         seed_e2e_fixtures(&app).await.expect("the reseed");
         let id = id_of(&to_json(&store!(app.db, profiles_get_by_user_id(pending().user_id))));
         assert_eq!(store!(app.db, economy_jlore_get(&id)), 0);
 
-        let (status, body) = redeem(&app, E2E_INVITE_CODES.good).await;
-        assert_eq!(status, 200, "{body}");
+        activated(&app).await;
         let mut owned: Vec<String> =
             store!(app.db, collection_get(&id)).into_iter().map(|entry| entry.card_id).collect();
         owned.sort();
@@ -719,16 +628,12 @@ mod r1310000_going_live {
 mod r144_the_reseed_on_demand {
     use super::*;
 
-    async fn good_code_uses(app: &App) -> Value {
-        to_json(&store!(app.db, codes_find_by_hash(&hashes(app).code(E2E_INVITE_CODES.good))))["uses"].clone()
-    }
-
     async fn pending_status(app: &App) -> Value {
         to_json(&store!(app.db, profiles_get_by_user_id(pending().user_id)))["status"].clone()
     }
 
     /// The route answers as a path nobody serves and reseeds nothing: the pending account, activated
-    /// first as spec 10's redemption would, stays active.
+    /// first as spec 10 does, stays active.
     async fn assert_no_reseed(app: &Arc<App>) {
         let id = id_of(&to_json(&store!(app.db, profiles_get_by_user_id(pending().user_id))));
         set_status(&app.db, &id, "active").await;
@@ -743,19 +648,15 @@ mod r144_the_reseed_on_demand {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn r144_post_api_e2e_reseed_makes_a_spent_code_good_again_and_names_what_it_reseeded() {
+    async fn r144_post_api_e2e_reseed_puts_an_activated_account_back_and_names_what_it_reseeded() {
         let app = harness().await;
         seed_e2e_fixtures(&app).await.expect("the reseed at boot");
 
-        let (status, body) = redeem(&app, E2E_INVITE_CODES.good).await;
-        assert_eq!(status, 200);
-        assert_eq!(body, json!({ "status": "active", "needsInviteCode": false }));
-        assert_eq!(good_code_uses(&app).await, json!(1));
+        activated(&app).await;
         assert_eq!(pending_status(&app).await, json!("active"));
 
         let (status, _headers, body) = call(&app, "POST", E2E_RESEED_PATH, None, Value::Null).await;
         assert_eq!(status, 200);
-        assert_eq!(body["codes"], json!(["good", "expired", "exhausted"]));
         assert_eq!(body["grantedCards"], json!(every_card(&app)));
         let reseeded: Vec<&str> =
             body["profiles"].as_object().expect("the profiles").keys().map(String::as_str).collect();
@@ -763,11 +664,8 @@ mod r144_the_reseed_on_demand {
         fixtures.sort_unstable();
         assert_eq!(reseeded, fixtures);
 
-        assert_eq!(good_code_uses(&app).await, json!(0));
         assert_eq!(pending_status(&app).await, json!("pending"));
-        let (status, body) = redeem(&app, E2E_INVITE_CODES.good).await;
-        assert_eq!(status, 200);
-        assert_eq!(body, json!({ "status": "active", "needsInviteCode": false }));
+        activated(&app).await;
     }
 
     #[tokio::test(start_paused = true)]

@@ -29,8 +29,6 @@ enum Command {
     Migrate(Rest),
     /// Upsert `public.cards` from the compiled-in catalog (TS `db:seed-catalog`).
     SeedCatalog(Rest),
-    /// Mint invite codes (TS `codes:mint`).
-    MintCode(Rest),
     /// Seed the active test accounts; refused under production (TS `db:seed-accounts`).
     SeedAccounts(Rest),
     /// Open a ranked season (TS `db:season-start`).
@@ -51,7 +49,7 @@ enum Command {
     MatchExport(Rest),
     /// Watch for clusters of accounts sharing an IP hash (SPEC §9.8): an advisory report, nothing changed.
     InviteClusters(Rest),
-    /// Ban, unban, revoke a code, pause redemption: the operator's abuse levers (SPEC §9.4).
+    /// Ban, unban, pause new accounts: the operator's abuse levers (SPEC §9.4).
     Moderate(Rest),
     /// Print log-normal fits of human think times to paste into config (R1442).
     TimingFit(Rest),
@@ -88,7 +86,6 @@ async fn run(command: Command) -> anyhow::Result<()> {
         Command::Release => release().await,
         Command::Migrate(rest) => db::migrate::run(rest.args).await,
         Command::SeedCatalog(rest) => cli::seed_catalog::run(rest.args).await,
-        Command::MintCode(rest) => cli::mint_code::run(rest.args).await,
         Command::SeedAccounts(rest) => cli::seed_accounts::run(rest.args).await,
         Command::SeasonStart(rest) => cli::season_start::run(rest.args).await,
         Command::StatsCards(rest) => cli::card_stats::run(rest.args).await,

@@ -37,6 +37,7 @@ const disallows = readFileSync(join(PUBLIC, "robots.txt"), "utf8")
 
 /** Every `Gated` screen of main.tsx with no public content: fixed paths, then id-addressed prefixes. */
 const GATED_FIXED = [
+  paths.activate,
   paths.invite,
   paths.decks,
   paths.account,

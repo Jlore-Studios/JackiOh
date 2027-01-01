@@ -38,6 +38,11 @@ impl Size {
         matches!(self, Self::Wide | Self::Side)
     }
 
+    /// Whether it fills more than the one zone it stands in.
+    pub fn is_multi_zone(self) -> bool {
+        self != Self::One
+    }
+
     fn lanes(self) -> i32 {
         match self {
             Self::One => 1,

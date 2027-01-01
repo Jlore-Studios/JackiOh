@@ -5,9 +5,9 @@
 //! Managed auth (SPEC §9.4). Per §9.2 the browser signs in against Supabase; this server verifies the
 //! bearer token (`verify`). Its one password path is R1443's sign-in by username (`password_grant`), as
 //! only the server may read the address. It never signs anyone up: a service-role sign-up would bypass
-//! the provider's rate limits and email confirmation, which §9.4's invite gate relies on.
+//! the provider's rate limits and email confirmation, which §9.4's activation relies on.
 //!
-//! Security notes (§9.8's "Invite code brute force" row lists "verified email"):
+//! Security notes (§9.8):
 //!  - `email_verified` comes from the auth server's `email_confirmed_at`, NEVER the token's user-editable
 //!    `user_metadata` (that would skip §9.4 step 1).
 //!  - The secret key is never returned, logged or put in a body.
@@ -1302,7 +1302,7 @@ struct E2eState {
 }
 
 /// BUILD M8's fixture accounts' provider and the test double (`tests/support/deps.rs`'s `add_user`).
-/// §9.4 needs a verified email to redeem and spec 10 asserts it on the pending account, so every fixture
+/// §9.4 needs a verified email to activate an account, so every fixture
 /// is verified and `profiles.status` tells them apart. Empty `app_metadata`: no authorization claim here.
 #[derive(Debug)]
 pub struct E2eAuth {
@@ -1558,11 +1558,11 @@ impl Auth {
         }
     }
 
-    /// Before an account is deleted (R10222009): a player banned here is known again by their Jlore ID or their
-    /// address, and one who is not is forgotten.
-    pub async fn settle_ban(&self, user_id: &str, banned: bool) -> Result<(), AuthError> {
+    /// Before a banned player's account is deleted (R10222009): they are known again by their Jlore ID or their
+    /// address.
+    pub async fn keep_ban(&self, user_id: &str) -> Result<(), AuthError> {
         match self {
-            Auth::Amplify(auth) => auth.settle_ban(user_id, banned).await,
+            Auth::Amplify(auth) => auth.keep_ban(user_id).await,
             Auth::Supabase(_) | Auth::E2e(_) => Ok(()),
         }
     }

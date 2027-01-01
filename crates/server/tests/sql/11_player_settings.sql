@@ -242,7 +242,7 @@ begin
   end if;
   perform app.merge_player_settings('66666666-6666-6666-6666-666666666666',
     '{"audio": {"at": 1, "values": {}}}', now(), 8, 4096);
-  raise exception 'FAIL (R633): a pending profile wrote settings — §9.4 gives it nothing but the code screen';
+  raise exception 'FAIL (R633): a pending profile wrote settings — §9.4 gives it nothing but the sign-up screen';
 exception when others then
   if sqlerrm like 'FAIL%' then raise; end if;
   if sqlerrm not like 'settings: profile % is not active (status=pending)' then
