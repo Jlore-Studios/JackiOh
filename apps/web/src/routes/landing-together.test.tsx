@@ -22,7 +22,6 @@ function serve(): void {
         status: 200,
         body: {
           profile: { id: "profile-1", status: "active" },
-          needsInviteCode: false,
           emailVerified: true,
           currentMatchId: null,
           email: "player@example.test",

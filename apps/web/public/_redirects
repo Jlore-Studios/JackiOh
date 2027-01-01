@@ -30,6 +30,8 @@
 /login /login/ 200
 /reset-password /noindex/ 200
 /reset-password/ /noindex/ 200
+/activate /signed-in/ 200
+/activate/ /signed-in/ 200
 /invite /signed-in/ 200
 /invite/ /signed-in/ 200
 /decks /signed-in/ 200

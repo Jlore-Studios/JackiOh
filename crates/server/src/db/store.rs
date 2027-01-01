@@ -44,7 +44,7 @@ pub use jackioh_engine::wire::Pilot;
 
 // Errors
 
-/// A store method's failure; a refusal answered as a value (`RedeemResult`, a `false`, a `None`) is none.
+/// A store method's failure; a refusal answered as a value (`ActivateResult`, a `false`, a `None`) is none.
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
     /// `results_insert`'s second row for a match (§9.5): a writer that read before a concurrent first one
@@ -316,76 +316,52 @@ pub enum UsernameClaimOutcome {
     Cooldown { next_change_at: i64 },
 }
 
-// Invite codes (SPEC §9.4: codes stored hashed; §9.8: per-IP-hash limits)
+// Activation (SPEC §9.4, R10423000; §9.8: the address limit and the cluster watch, R10423002)
 
+/// `public.account_activations`: one account made active.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct InviteCode {
-    pub id: String,
-    pub code_hash: String,
-    pub max_uses: i64,
-    pub uses: i64,
-    pub revoked: bool,
-    /// Null never expires.
-    pub expires_at: Option<i64>,
-    pub created_at: i64,
-}
-
-store_union! {
-    pub enum CodeAttemptResult {
-        Ok = "ok",
-        Rejected = "rejected",
-    }
-}
-
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct CodeAttempt {
+pub struct AccountActivation {
+    /// `None` once the account is deleted.
     pub profile_id: Option<String>,
+    /// The peppered hash of the address that did it.
     pub ip_hash: String,
-    pub result: CodeAttemptResult,
-    /// For operators; never sent to the client (§9.4).
-    pub reason: String,
     pub at: i64,
 }
 
-/// §9.8: one IP hash's attempts in a window. `ip_hash` is the full peppered hash: only `jackioh-server
+/// §9.8: one IP hash's activations in a window. `ip_hash` is the full peppered hash: only `jackioh-server
 /// invite-clusters` shortens it, and no client sees it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct InviteCluster {
     pub ip_hash: String,
-    /// Distinct profiles; profileless attempts not counted.
+    /// Distinct profiles; deleted accounts not counted.
     pub accounts: i64,
-    /// Every attempt, however it ended.
-    pub attempts: i64,
+    /// Every activation, a deleted account's too.
+    pub activations: i64,
 }
 
 store_union! {
-    /// `app.redeem_invite_code`'s strings (migration 0001 §6). `not_pending` (no profile, banned, already
-    /// active) is a race here, as `codes.rs` checks first (R145): a conflict (R170). `email_unverified` is
-    /// the database's second opinion (R159); `circuit_open` the operator's pause (R4131000). Missing,
-    /// revoked, expired and exhausted codes all answer `invalid_code` (§9.4).
-    pub enum RedeemResult {
+    /// `app.activate_account`'s strings (migration 0151). `not_pending`: no profile, banned, already active, or
+    /// a profile with no sign-in. `email_unverified` is the database's second opinion (R159).
+    pub enum ActivateResult {
         Ok = "ok",
         NotPending = "not_pending",
         EmailUnverified = "email_unverified",
-        RateLimitedProfile = "rate_limited_profile",
         RateLimitedIp = "rate_limited_ip",
-        CircuitOpen = "circuit_open",
-        InvalidCode = "invalid_code",
+        RateLimitedIpDay = "rate_limited_ip_day",
+        Paused = "paused",
     }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
-pub struct RedeemInviteCodeInput {
+pub struct ActivateInput {
     pub profile_id: String,
-    /// `api::crypto`'s keyed hash of the normalized code; the store never sees plaintext. `None` for a string
-    /// that could never be a code (R104): it still costs a `code_attempts` row (§9.4 step 4 precedes step
-    /// 5's lookup), and both stores answer `invalid_code`.
-    pub code_hash: Option<String>,
     pub ip_hash: String,
+    /// R10423002: how many accounts one address makes active in an hour, and in 24.
+    pub per_hour: i32,
+    pub per_day: i32,
 }
 
 // The collection (§9.4: an entitlement ledger)
@@ -1733,7 +1709,8 @@ pub struct PlayerStatsListOptions {
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct RetentionPurgeInput {
-    pub code_attempts_before: i64,
+    /// `account_activations` made before this go.
+    pub activations_before: i64,
     pub match_actions_ended_before: i64,
     /// R1442: ended matches' telemetry before this goes.
     pub play_telemetry_ended_before: i64,
@@ -1744,7 +1721,7 @@ pub struct RetentionPurgeInput {
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct RetentionPurgeResult {
-    pub code_attempts: i64,
+    pub activations: i64,
     pub match_actions: i64,
     /// The three telemetry tables' rows.
     pub play_telemetry: i64,
@@ -1953,15 +1930,14 @@ impl Tx<'_> {
         }
     }
 
-    /// SPEC §9.4's redemption in one transaction (Postgres: `app.redeem_invite_code`, migration 0001 §6).
-    /// Steps 2 and 3's limits (the fake's copy in `config.rs`; `pg.rs`'s KNOWN DIVERGENCES) reject BEFORE
-    /// step 4, so retrying over the limit cannot pin one's own counter; a rejection is RETURNED, not thrown,
-    /// so step 4's attempt row stays. §9.4's "identical time" is R107's floor in `codes.rs`.
-    pub async fn redeem(&mut self, input: &RedeemInviteCodeInput) -> StoreResult<RedeemResult> {
-        dispatch!(self, redeem(input))
+    /// R10423000: makes a pending account with a confirmed email active and logs it, or says why not, writing
+    /// nothing (Postgres: `app.activate_account`, migration 0151). A refusal is RETURNED, not thrown. R111's
+    /// grant is the activation's own.
+    pub async fn activate(&mut self, input: &ActivateInput) -> StoreResult<ActivateResult> {
+        dispatch!(self, activate(input))
     }
 
-    /// The retention purge (`api/retention.rs`): code attempts, ended matches' logs and telemetry (R1442),
+    /// The retention purge (`api/retention.rs`): activations, ended matches' logs and telemetry (R1442),
     /// and folded records' detail (ids kept, R1044001), each before its cutoff. Results, so ratings, stay.
     /// Postgres: `app.purge_expired_rows`, the one delete `match_actions`'s guard allows.
     pub async fn purge_expired(&mut self, input: &RetentionPurgeInput) -> StoreResult<RetentionPurgeResult> {
@@ -2086,7 +2062,7 @@ impl Tx<'_> {
     }
 
     /// Deletes the profile and all only its own: collection and ledger, decks, trios, tutorial, age check and
-    /// terms (R757000, R757001), tickets, unjoined rooms, its code attempts' link. Finished matches, results
+    /// terms (R757000, R757001), tickets, unjoined rooms, its activation's link. Finished matches, results
     /// and series stay for the other player, the seat emptied, as co-op ones do for the teammate (R1497000).
     /// The caller first refuses a profile in a live match, series or co-op match, or in a running daily or
     /// bot arena game; the store refuses a live match's seat behind it (R3727008, R8923000).
@@ -2108,66 +2084,27 @@ impl Tx<'_> {
         dispatch!(self, seats_bump_epoch())
     }
 
-    // codes
+    // activations
 
-    pub async fn codes_insert(&mut self, code: &InviteCode) -> StoreResult<()> {
-        dispatch!(self, codes_insert(code))
+    /// One activation at a time of the caller's choosing; the server writes its own through `activate`.
+    pub async fn activations_append(&mut self, row: &AccountActivation) -> StoreResult<()> {
+        dispatch!(self, activations_append(row))
     }
 
-    pub async fn codes_find_by_hash(&mut self, code_hash: &str) -> StoreResult<Option<InviteCode>> {
-        dispatch!(self, codes_find_by_hash(code_hash))
-    }
-
-    /// §9.4 step 6 in one statement: `uses + 1` only while unrevoked, unexpired and unexhausted, else false,
-    /// so two callers cannot both win the last use. `redeem` does not call it; the fake builds step 6 from
-    /// it and the contract suite drives it.
-    pub async fn codes_claim(&mut self, code_id: &str, now: i64) -> StoreResult<bool> {
-        dispatch!(self, codes_claim(code_id, now))
-    }
-
-    /// Revokes the live code with `code_hash` (§9.4 step 5 rejects it as exhausted); true if newly revoked.
-    pub async fn codes_revoke_by_hash(&mut self, code_hash: &str) -> StoreResult<bool> {
-        dispatch!(self, codes_revoke_by_hash(code_hash))
-    }
-
-    /// §9.4 step 4: logged either way, by `redeem`.
-    pub async fn codes_log_attempt(&mut self, attempt: &CodeAttempt) -> StoreResult<()> {
-        dispatch!(self, codes_log_attempt(attempt))
-    }
-
-    pub async fn codes_count_attempts_by_profile(
-        &mut self,
-        profile_id: &str,
-        since: i64,
-    ) -> StoreResult<i64> {
-        dispatch!(self, codes_count_attempts_by_profile(profile_id, since))
-    }
-
-    /// This profile's oldest attempt at or after `since`. R192: `GET /api/codes/status` adds the window to
-    /// say when §9.4 step 2's tries come back.
-    pub async fn codes_oldest_attempt_at_by_profile(
-        &mut self,
-        profile_id: &str,
-        since: i64,
-    ) -> StoreResult<Option<i64>> {
-        dispatch!(self, codes_oldest_attempt_at_by_profile(profile_id, since))
-    }
-
-    /// §9.4 step 3 (R9578000): the attempts from this IP hash that did not redeem a code.
-    pub async fn codes_count_failed_attempts_by_ip(&mut self, ip_hash: &str, since: i64) -> StoreResult<i64> {
-        dispatch!(self, codes_count_failed_attempts_by_ip(ip_hash, since))
-    }
-
-    /// §9.8: per IP hash with an attempt since `since`, its distinct accounts and attempts; only the
+    /// §9.8: per IP hash with an activation since `since`, its distinct accounts and activations; only the
     /// operator's `invite-clusters` reads it.
-    pub async fn codes_invite_clusters(&mut self, since: i64) -> StoreResult<Vec<InviteCluster>> {
-        dispatch!(self, codes_invite_clusters(since))
+    pub async fn activations_clusters(&mut self, since: i64) -> StoreResult<Vec<InviteCluster>> {
+        dispatch!(self, activations_clusters(since))
     }
 
-    /// Flips the operator's redemption pause (R4131000, `app.settings.redemption_enabled`), read by step 5's
-    /// lookup (`Tx::redeem` answers `CircuitOpen`); answers the old value.
-    pub async fn redemption_set_enabled(&mut self, enabled: bool) -> StoreResult<bool> {
-        dispatch!(self, redemption_set_enabled(enabled))
+    /// R10423003: false while the operator pauses new accounts (`app.settings.new_accounts_enabled`).
+    pub async fn new_accounts_enabled(&mut self) -> StoreResult<bool> {
+        dispatch!(self, new_accounts_enabled())
+    }
+
+    /// Flips that pause, which `activate` reads too; answers the old value.
+    pub async fn new_accounts_set_enabled(&mut self, enabled: bool) -> StoreResult<bool> {
+        dispatch!(self, new_accounts_set_enabled(enabled))
     }
 
     // collection (§9.4: an entitlement ledger): every mutation makes both writes,

@@ -3,11 +3,8 @@
 use std::sync::Arc;
 
 use jackioh_server::admin::store::{AdminActionFilter, MODERATE_BAN_ROUTE};
-use jackioh_server::api::codes::{MintDeps, MintInput, mint_invite_code};
-use jackioh_server::api::crypto::{canonical_invite_code, hashes_for_pepper};
 use jackioh_server::cli::moderate::{
-    ModerateCommand, ban_profile, chat_reports, parse_moderate_args, revoke_code, set_redemption,
-    unban_profile,
+    ModerateCommand, ban_profile, chat_reports, parse_moderate_args, set_new_accounts, unban_profile,
 };
 use jackioh_server::config::{CHAT_RETENTION_DAYS, RATING_START};
 use jackioh_server::db::fake::OnCall;
@@ -34,16 +31,12 @@ mod parse_moderate_args_cases {
             ModerateCommand::Unban { profile_id: "profile-1".to_string() }
         );
         assert_eq!(
-            parse_moderate_args(&args(&["revoke-code", "ABCD-EFGH-JKLM-NPQR"])).expect("revoke parses"),
-            ModerateCommand::RevokeCode { code: "ABCD-EFGH-JKLM-NPQR".to_string() }
+            parse_moderate_args(&args(&["new-accounts", "on"])).expect("new-accounts on parses"),
+            ModerateCommand::NewAccounts { enabled: true }
         );
         assert_eq!(
-            parse_moderate_args(&args(&["redemption", "on"])).expect("redemption on parses"),
-            ModerateCommand::Redemption { enabled: true }
-        );
-        assert_eq!(
-            parse_moderate_args(&args(&["redemption", "off"])).expect("redemption off parses"),
-            ModerateCommand::Redemption { enabled: false }
+            parse_moderate_args(&args(&["new-accounts", "off"])).expect("new-accounts off parses"),
+            ModerateCommand::NewAccounts { enabled: false }
         );
         assert_eq!(
             parse_moderate_args(&args(&["chat-reports"])).expect("chat-reports parses"),
@@ -59,10 +52,12 @@ mod parse_moderate_args_cases {
             vec!["ban"],
             vec!["ban", "profile-1", "profile-2"],
             vec!["unban"],
-            vec!["revoke-code"],
-            vec!["redemption"],
-            vec!["redemption", "maybe"],
-            vec!["redemption", "on", "off"],
+            vec!["new-accounts"],
+            vec!["new-accounts", "maybe"],
+            vec!["new-accounts", "on", "off"],
+            // Gone with the codes (R10423000).
+            vec!["revoke-code", "ABCD-EFGH-JKLM-NPQR"],
+            vec!["redemption", "off"],
             vec!["chat-reports", "profile-1"],
         ] {
             let error =
@@ -74,8 +69,6 @@ mod parse_moderate_args_cases {
 
 mod moderate_commands {
     use super::*;
-
-    const PEPPER: &str = "moderate-test-pepper-of-at-least-thirty-two-characters";
 
     async fn create_profile(db: &Db, user_id: &str) -> String {
         let mut tx = db.begin(None).await.expect("a transaction opens");
@@ -178,57 +171,18 @@ mod moderate_commands {
     }
 
     #[tokio::test]
-    async fn revoke_round_trips_a_minted_code_and_is_idempotent() {
+    async fn r10423003_new_accounts_round_trips_with_prior_state_lines() {
         let db = Db::fake();
-        let minted = mint_invite_code(MintDeps { db: &db, code_pepper: PEPPER }, MintInput::default())
-            .await
-            .expect("a code is minted");
-        let canonical = canonical_invite_code(&minted.formatted).expect("a minted code is canonical");
-
+        assert_eq!(set_new_accounts(&db, false).await.expect("the switch flips"), "new accounts paused");
         assert_eq!(
-            revoke_code(&db, PEPPER, &minted.formatted).await.expect("the revoke lands"),
-            format!("revoked {canonical}")
+            set_new_accounts(&db, false).await.expect("the switch flips"),
+            "new accounts already paused"
         );
-        let mut tx = db.begin(None).await.expect("a transaction opens");
-        assert!(
-            tx.codes_find_by_hash(
-                &jackioh_server::api::crypto::hashes_for_pepper(PEPPER).code(&minted.formatted)
-            )
-            .await
-            .expect("the lookup runs")
-            .expect("the code")
-            .revoked
-        );
-        tx.commit().await.expect("the transaction commits");
+        assert_eq!(set_new_accounts(&db, true).await.expect("the switch flips"), "new accounts resumed");
         assert_eq!(
-            revoke_code(&db, PEPPER, &minted.formatted).await.expect("the second revoke lands"),
-            format!("already revoked {canonical}")
+            set_new_accounts(&db, true).await.expect("the switch flips"),
+            "new accounts already resumed"
         );
-    }
-
-    #[tokio::test]
-    async fn revoke_refuses_malformed_and_unknown_codes() {
-        let db = Db::fake();
-        let error = revoke_code(&db, PEPPER, "not-a-code")
-            .await
-            .expect_err("a malformed code is refused")
-            .to_string();
-        assert!(error.contains("not an invite code"), "{error}");
-
-        let error = revoke_code(&db, PEPPER, "ABCD-EFGH-JKLM-NPQR")
-            .await
-            .expect_err("an unminted code is refused")
-            .to_string();
-        assert!(error.contains("unknown code"), "{error}");
-    }
-
-    #[tokio::test]
-    async fn redemption_round_trips_with_prior_state_lines() {
-        let db = Db::fake();
-        assert_eq!(set_redemption(&db, false).await.expect("the switch flips"), "redemption paused");
-        assert_eq!(set_redemption(&db, false).await.expect("the switch flips"), "redemption already paused");
-        assert_eq!(set_redemption(&db, true).await.expect("the switch flips"), "redemption resumed");
-        assert_eq!(set_redemption(&db, true).await.expect("the switch flips"), "redemption already resumed");
     }
 
     const AUDIT_DOWN: &str = "the audit is down";
@@ -250,32 +204,17 @@ mod moderate_commands {
     }
 
     /// #4141: a lever's audit row is written in the lever's own transaction, so when the row cannot
-    /// be written the lever changes nothing: the ban, the unban and the revoke each fail whole.
-    /// Redemption is left out: the fake keeps its switch outside the tables a rollback restores,
+    /// be written the lever changes nothing: the ban and the unban each fail whole.
+    /// The pause is left out: the fake keeps its switch outside the tables a rollback restores,
     /// while Postgres keeps it in `app.settings`, inside the transaction.
     #[tokio::test]
     async fn a_lever_whose_audit_row_fails_changes_nothing() {
         let db = Db::fake();
         let id = create_profile(&db, "user-audit").await;
-        let minted = mint_invite_code(MintDeps { db: &db, code_pepper: PEPPER }, MintInput::default())
-            .await
-            .expect("a code is minted");
-        let hash = hashes_for_pepper(PEPPER).code(&minted.formatted);
-
         fail_audit_rows(&db, true).await;
         let error = ban_profile(&db, &id).await.expect_err("the ban fails with its row").to_string();
         assert!(error.contains(AUDIT_DOWN), "{error}");
         assert_eq!(status_of(&db, &id).await, ProfileStatus::Pending);
-        let error = revoke_code(&db, PEPPER, &minted.formatted)
-            .await
-            .expect_err("the revoke fails with its row")
-            .to_string();
-        assert!(error.contains(AUDIT_DOWN), "{error}");
-        let mut tx = db.begin(None).await.expect("a transaction opens");
-        let code = tx.codes_find_by_hash(&hash).await.expect("the lookup runs").expect("the code");
-        tx.commit().await.expect("the transaction commits");
-        assert!(!code.revoked, "the code stands");
-
         fail_audit_rows(&db, false).await;
         assert_eq!(ban_profile(&db, &id).await.expect("the ban lands"), format!("banned {id}"));
         fail_audit_rows(&db, true).await;

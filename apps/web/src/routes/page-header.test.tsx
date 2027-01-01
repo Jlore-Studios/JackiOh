@@ -38,6 +38,9 @@ const WALK_SKIPS: Readonly<Record<string, string>> = {
   almanacCard: "the Almanac's catalog",
 };
 
+/** The screen of an account that is not active yet, and its old address (R10423000, R10423004). */
+const PENDING_ONLY: readonly string[] = [paths.activate, paths.invite];
+
 const HEADER_MS = 8_000;
 
 beforeEach(() => {
@@ -57,9 +60,11 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
-function serve(): void {
+function serve(status: "active" | "pending" = "active"): void {
   stubServer((call) => {
-    if (call.path === "/api/auth/me") return { status: 200, body: meBody({ battlegroundsOpen: true, jlardsOpen: true }) };
+    if (call.path === "/api/auth/me") {
+      return { status: 200, body: meBody({ profile: { id: "p", status }, battlegroundsOpen: true, jlardsOpen: true }) };
+    }
     if (call.method === "POST" && call.path === "/api/presence") return { status: 204 };
     return undefined;
   });
@@ -84,7 +89,7 @@ describe("R7326000 one page header on every menu screen", () => {
       for (const { name, path } of walked) {
         if (OWN_CORNER.includes(path) || WALK_SKIPS[name] !== undefined) continue;
         signIn("tok-header");
-        serve();
+        serve(PENDING_ONLY.includes(path) ? "pending" : "active");
         at(path);
         render(<App />);
         const bar = await screen.findByTestId(navTestid.header, undefined, { timeout: HEADER_MS });

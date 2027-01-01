@@ -50,19 +50,19 @@ use crate::config::{
 use crate::db::fake::to_public_player_summary;
 use crate::db::kind::{self, DatabaseKind, query_text};
 use crate::db::store::{
-    ActionTimingRow, BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling, CardRows, CodeAttempt,
-    CollectionEntry, CollectionGrant, ConsentRow, DailyGameRow, DailyInviteKind, DailyInviteRow,
-    DailyInviteState, DailyNotifyRow, DeckVersion, DeckVersionOutcome, EmoteEventRow, FacePatch,
-    FoldedRecords, FrozenDeck, FrozenTrio, GameRecordQuery, InviteCluster, InviteCode, LastBoardKind,
-    LoadoutSample, MatchActionRow, MatchCheckpointRow, MatchClocks, MatchPortraits, MatchRow, MatchSeats,
-    MatchSignalRow, MeReads, NewBot, PlayTelemetry, PlayerSettingsGroup, PlayerSettingsLimits,
+    AccountActivation, ActionTimingRow, ActivateInput, ActivateResult, BatchFolded, BotDeck, BotRating,
+    BotRow, BotState, CardFiling, CardRows, CollectionEntry, CollectionGrant, ConsentRow, DailyGameRow,
+    DailyInviteKind, DailyInviteRow, DailyInviteState, DailyNotifyRow, DeckVersion, DeckVersionOutcome,
+    EmoteEventRow, FacePatch, FoldedRecords, FrozenDeck, FrozenTrio, GameRecordQuery, InviteCluster,
+    LastBoardKind, LoadoutSample, MatchActionRow, MatchCheckpointRow, MatchClocks, MatchPortraits, MatchRow,
+    MatchSeats, MatchSignalRow, MeReads, NewBot, PlayTelemetry, PlayerSettingsGroup, PlayerSettingsLimits,
     PlayerSettingsMergeInput, PlayerSettingsMergeOutcome, PlayerSettingsRow, PlayerStatsListOptions,
     PlayerStatsRow, Profile, ProfileCreateInput, ProfileKind, ProfileRecord, ProfileStatus,
     PublicPlayerSummary, PushSubRow, QueueMode, QueueReadout, RatedGameRow, RatedSide, RecentGame,
-    RedeemInviteCodeInput, RedeemResult, ReplayCursor, ReplayListRow, ReplayPageOpen, ReplayRow, ResultRow,
-    RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding,
-    SeatedProfile, SeriesRow, SeriesSide, SignalOutcomeRow, StatsAnswerRow, StatsRows, StatsTotalsQuery,
-    StoreError, TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome,
+    ReplayCursor, ReplayListRow, ReplayPageOpen, ReplayRow, ResultRow, RetentionPurgeInput,
+    RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding, SeatedProfile, SeriesRow,
+    SeriesSide, SignalOutcomeRow, StatsAnswerRow, StatsRows, StatsTotalsQuery, StoreError,
+    TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome,
     TutorialHiddenChoice, TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow,
     UnreadableGameRecord, UpsertOutcome, UsernameClaim, UsernameClaimOutcome, add_card_total,
     deck_version_step, rollable,
@@ -460,7 +460,7 @@ fn json_col<T: DeserializeOwned>(row: &PgRow, column: &str) -> Result<T, StoreEr
 // Sessions: one transaction per call, the role switched inside it
 
 /// `Db::begin`'s Postgres half. Every statement until `commit` lands on the transaction's one connection,
-/// so SPEC §9.4's redemption and R263's result, series record and rating move are each one transaction. A
+/// so SPEC §9.4's activation and R263's result, series record and rating move are each one transaction. A
 /// failed statement aborts it, so a caller that catches a store error and goes on begins a fresh `Tx`.
 ///
 /// `claim_sub` is the first statement's subject (`None` for nobody), whoever asked: this message carries it
@@ -1825,27 +1825,26 @@ pub struct PostgresStoreOptions {
     pub max: Option<u32>,
 }
 
-/// Exactly the strings `app.redeem_invite_code` returns (0001 §6), the port's, as both stores answer them.
-const REDEEM_RESULTS: &[&str] = &[
+/// Exactly the strings `app.activate_account` returns (0151), the port's, as both stores answer them.
+const ACTIVATE_RESULTS: &[&str] = &[
     "ok",
     "not_pending",
     "email_unverified",
-    "rate_limited_profile",
     "rate_limited_ip",
-    "circuit_open",
-    "invalid_code",
+    "rate_limited_ip_day",
+    "paused",
 ];
 
-fn to_redeem_result(value: Option<String>) -> Result<RedeemResult, StoreError> {
+fn to_activate_result(value: Option<String>) -> Result<ActivateResult, StoreError> {
     if let Some(text) = value.as_deref()
-        && REDEEM_RESULTS.contains(&text)
+        && ACTIVATE_RESULTS.contains(&text)
     {
         return from_literal(text);
     }
     Err(StoreError::from(format!(
-        "app.redeem_invite_code returned {}, which is not one of {} (migration 0001 §6)",
+        "app.activate_account returned {}, which is not one of {} (migration 0151)",
         stringify(&value),
-        REDEEM_RESULTS.join(", ")
+        ACTIVATE_RESULTS.join(", ")
     )))
 }
 
@@ -1970,27 +1969,28 @@ pub(crate) fn assert_postgres_url(connection_string: &str) -> Result<(), StoreEr
     Ok(())
 }
 
-// Redemption (SPEC §9.4): the whole six-step transaction is one `app.*` call.
+// Activation (SPEC §9.4): one `app.*` call.
 
-/// `app.redeem_invite_code` (0001 §6) holds all six steps under one profile and one code row lock and never
-/// raises for an expected rejection. A `None` `code_hash` binds NULL on purpose: `= null` matches no row, so
-/// an impossible code fails the lookup as an unminted one does, after the log.
-pub async fn redeem(t: &mut PgTx<'_>, input: &RedeemInviteCodeInput) -> Result<RedeemResult, StoreError> {
+/// `app.activate_account` (0151) holds the profile's row lock and the address's, and never raises for an
+/// expected refusal.
+pub async fn activate(t: &mut PgTx<'_>, input: &ActivateInput) -> Result<ActivateResult, StoreError> {
     run_as(t, Some(input.profile_id.as_str())).await?;
-    let row = sqlx::query("select app.redeem_invite_code($1::uuid, $2::text, $3::text)")
+    let row = sqlx::query("select app.activate_account($1::uuid, $2::text, $3::int, $4::int)")
         .bind(input.profile_id.as_str())
-        .bind(input.code_hash.as_deref())
         .bind(input.ip_hash.as_str())
+        .bind(input.per_hour)
+        .bind(input.per_day)
         .fetch_optional(&mut **t)
         .await
         .map_err(db_error)?;
     let Some(row) = row else {
-        return Err(StoreError::from("app.redeem_invite_code returned no row"));
+        return Err(StoreError::from("app.activate_account returned no row"));
     };
-    to_redeem_result(get(&row, "redeem_invite_code")?)
+    to_activate_result(get(&row, "activate_account")?)
 }
 
-/// One call to `app.purge_expired_rows` (0013, 0029 for R1442, 0041 for R1044001).
+/// One call to `app.purge_expired_rows` (0013, 0029 for R1442, 0041 for R1044001, 0151);
+/// `code_attempts` is the activations' old name.
 pub async fn purge_expired(
     t: &mut PgTx<'_>,
     input: &RetentionPurgeInput,
@@ -2007,7 +2007,7 @@ pub async fn purge_expired(
         ts!("$4"),
         ")"
     ))
-    .bind(input.code_attempts_before)
+    .bind(input.activations_before)
     .bind(input.match_actions_ended_before)
     .bind(input.play_telemetry_ended_before)
     .bind(input.game_records_recorded_before)
@@ -2018,7 +2018,7 @@ pub async fn purge_expired(
         return Err(StoreError::from("app.purge_expired_rows returned no row"));
     };
     Ok(RetentionPurgeResult {
-        code_attempts: get::<i64>(&row, "code_attempts")?,
+        activations: get::<i64>(&row, "code_attempts")?,
         match_actions: get::<i64>(&row, "match_actions")?,
         play_telemetry: get::<i64>(&row, "play_telemetry")?,
         game_records: get::<i64>(&row, "game_records")?,
@@ -2581,177 +2581,31 @@ pub async fn profiles_remove(t: &mut PgTx<'_>, profile_id: &str) -> Result<bool,
     Ok(done.rows_affected() == 1)
 }
 
-// Invite codes (SPEC §9.4)
+// Activations (SPEC §9.4, §9.8)
 
-pub async fn codes_insert(t: &mut PgTx<'_>, code: &InviteCode) -> Result<(), StoreError> {
-    run_as(t, None).await?;
+pub async fn activations_append(t: &mut PgTx<'_>, row: &AccountActivation) -> Result<(), StoreError> {
+    run_as(t, row.profile_id.as_deref()).await?;
     sqlx::query(concat!(
-        "insert into public.invite_codes (id, code_hash, max_uses, uses, expires_at, revoked_at, created_at)
-         values ($1::uuid, $2::text, $3::int, $4::int,
-                 case when $5::double precision is null then null else ",
-        ts!("$5"),
-        " end,
-                 case when $6::boolean then now() else null end,
-                 ",
-        ts!("$7"),
+        "insert into public.account_activations (profile_id, ip_hash, at)
+         values ($1::uuid, $2::text, ",
+        ts!("$3"),
         ")"
     ))
-    .bind(code.id.as_str())
-    .bind(code.code_hash.as_str())
-    .bind(code.max_uses)
-    .bind(code.uses)
-    .bind(code.expires_at)
-    .bind(code.revoked)
-    .bind(code.created_at)
+    .bind(row.profile_id.as_deref())
+    .bind(row.ip_hash.as_str())
+    .bind(row.at)
     .execute(&mut **t)
     .await
     .map_err(db_error)?;
     Ok(())
-}
-
-pub async fn codes_find_by_hash(t: &mut PgTx<'_>, code_hash: &str) -> Result<Option<InviteCode>, StoreError> {
-    run_as(t, None).await?;
-    let row = sqlx::query(
-        "select id, code_hash, max_uses, uses, revoked_at, expires_at, created_at
-           from public.invite_codes where code_hash = $1::text",
-    )
-    .bind(code_hash)
-    .fetch_optional(&mut **t)
-    .await
-    .map_err(db_error)?;
-    let Some(row) = row else {
-        return Ok(None);
-    };
-    Ok(Some(InviteCode {
-        id: uuid_text(&row, "id")?,
-        code_hash: get(&row, "code_hash")?,
-        max_uses: i64::from(get::<i32>(&row, "max_uses")?),
-        uses: i64::from(get::<i32>(&row, "uses")?),
-        revoked: get::<Option<OffsetDateTime>>(&row, "revoked_at")?.is_some(),
-        expires_at: ms_or_null(get(&row, "expires_at")?),
-        created_at: ms_of(get(&row, "created_at")?),
-    }))
-}
-
-/// §9.4 step 6's atomic statement: the guard is in the `where`, so no concurrent caller splits checks from
-/// increment, and `check (uses >= 0 and uses <= max_uses)` stops even a bug over-consuming.
-pub async fn codes_claim(t: &mut PgTx<'_>, code_id: &str, now: i64) -> Result<bool, StoreError> {
-    run_as(t, None).await?;
-    let done = sqlx::query(concat!(
-        "update public.invite_codes
-            set uses = uses + 1
-          where id = $1::uuid
-            and revoked_at is null
-            and (expires_at is null or expires_at > ",
-        ts!("$2"),
-        ")
-            and uses < max_uses"
-    ))
-    .bind(code_id)
-    .bind(now)
-    .execute(&mut **t)
-    .await
-    .map_err(db_error)?;
-    Ok(done.rows_affected() == 1)
-}
-
-pub async fn codes_revoke_by_hash(t: &mut PgTx<'_>, code_hash: &str) -> Result<bool, StoreError> {
-    run_as(t, None).await?;
-    let done = sqlx::query(
-        "update public.invite_codes set revoked_at = now() where code_hash = $1::text and revoked_at is null",
-    )
-    .bind(code_hash)
-    .execute(&mut **t)
-    .await
-    .map_err(db_error)?;
-    Ok(done.rows_affected() == 1)
-}
-
-/// `CodeAttempt.reason` has no column (KNOWN DIVERGENCES, attempt reason).
-pub async fn codes_log_attempt(t: &mut PgTx<'_>, attempt: &CodeAttempt) -> Result<(), StoreError> {
-    run_as(t, attempt.profile_id.as_deref()).await?;
-    sqlx::query(concat!(
-        "insert into public.code_attempts (profile_id, ip_hash, succeeded, at)
-         values ($1::uuid, $2::text, $3::boolean, ",
-        ts!("$4"),
-        ")"
-    ))
-    .bind(attempt.profile_id.as_deref())
-    .bind(attempt.ip_hash.as_str())
-    .bind(literal(&attempt.result)? == "ok")
-    .bind(attempt.at)
-    .execute(&mut **t)
-    .await
-    .map_err(db_error)?;
-    Ok(())
-}
-
-pub async fn codes_count_attempts_by_profile(
-    t: &mut PgTx<'_>,
-    profile_id: &str,
-    since: i64,
-) -> Result<i64, StoreError> {
-    run_as(t, Some(profile_id)).await?;
-    let row = sqlx::query(concat!(
-        "select count(*)::int as n from public.code_attempts
-          where profile_id = $1::uuid and at >= ",
-        ts!("$2")
-    ))
-    .bind(profile_id)
-    .bind(since)
-    .fetch_optional(&mut **t)
-    .await
-    .map_err(db_error)?;
-    row.map_or(Ok(0), |row| get::<i32>(&row, "n").map(i64::from))
-}
-
-pub async fn codes_oldest_attempt_at_by_profile(
-    t: &mut PgTx<'_>,
-    profile_id: &str,
-    since: i64,
-) -> Result<Option<i64>, StoreError> {
-    run_as(t, Some(profile_id)).await?;
-    let row = sqlx::query(concat!(
-        "select min(at) as at from public.code_attempts
-          where profile_id = $1::uuid and at >= ",
-        ts!("$2")
-    ))
-    .bind(profile_id)
-    .bind(since)
-    .fetch_optional(&mut **t)
-    .await
-    .map_err(db_error)?;
-    match row {
-        None => Ok(None),
-        Some(row) => Ok(ms_or_null(get(&row, "at")?)),
-    }
-}
-
-pub async fn codes_count_failed_attempts_by_ip(
-    t: &mut PgTx<'_>,
-    ip_hash: &str,
-    since: i64,
-) -> Result<i64, StoreError> {
-    run_as(t, None).await?;
-    let row = sqlx::query(concat!(
-        "select count(*)::int as n from public.code_attempts
-          where ip_hash = $1::text and not succeeded and at >= ",
-        ts!("$2")
-    ))
-    .bind(ip_hash)
-    .bind(since)
-    .fetch_optional(&mut **t)
-    .await
-    .map_err(db_error)?;
-    row.map_or(Ok(0), |row| get::<i32>(&row, "n").map(i64::from))
 }
 
 /// §9.8: `count(distinct profile_id)` skips a null profile, as the fake does.
-pub async fn codes_invite_clusters(t: &mut PgTx<'_>, since: i64) -> Result<Vec<InviteCluster>, StoreError> {
+pub async fn activations_clusters(t: &mut PgTx<'_>, since: i64) -> Result<Vec<InviteCluster>, StoreError> {
     run_as(t, None).await?;
     let rows = sqlx::query(concat!(
-        "select ip_hash, count(*)::int as attempts, count(distinct profile_id)::int as accounts
-           from public.code_attempts
+        "select ip_hash, count(*)::int as activations, count(distinct profile_id)::int as accounts
+           from public.account_activations
           where at >= ",
         ts!("$1"),
         "
@@ -2767,24 +2621,26 @@ pub async fn codes_invite_clusters(t: &mut PgTx<'_>, since: i64) -> Result<Vec<I
             Ok(InviteCluster {
                 ip_hash: get(row, "ip_hash")?,
                 accounts: get::<i32>(row, "accounts").map(i64::from)?,
-                attempts: get::<i32>(row, "attempts").map(i64::from)?,
+                activations: get::<i32>(row, "activations").map(i64::from)?,
             })
         })
         .collect()
 }
 
-/// A missing `app.settings` row is an error: 0001 seeds it, so the database was never migrated.
-pub async fn redemption_set_enabled(t: &mut PgTx<'_>, enabled: bool) -> Result<bool, StoreError> {
+/// A missing `app.settings` row is an error: 0151 seeds it, so the database was never migrated.
+pub async fn new_accounts_enabled(t: &mut PgTx<'_>) -> Result<bool, StoreError> {
     run_as(t, None).await?;
-    let row = sqlx::query("select value from app.settings where key = 'redemption_enabled'")
+    let row = sqlx::query("select value from app.settings where key = 'new_accounts_enabled'")
         .fetch_optional(&mut **t)
         .await
-        .map_err(db_error)?;
-    let Some(row) = row else {
-        return Err(StoreError::from("app.settings has no redemption_enabled row"));
-    };
-    let previous: bool = json_col(&row, "value")?;
-    sqlx::query("update app.settings set value = to_jsonb($1::boolean) where key = 'redemption_enabled'")
+        .map_err(db_error)?
+        .ok_or_else(|| StoreError::from("app.settings has no new_accounts_enabled row"))?;
+    json_col(&row, "value")
+}
+
+pub async fn new_accounts_set_enabled(t: &mut PgTx<'_>, enabled: bool) -> Result<bool, StoreError> {
+    let previous = new_accounts_enabled(t).await?;
+    sqlx::query("update app.settings set value = to_jsonb($1::boolean) where key = 'new_accounts_enabled'")
         .bind(enabled)
         .execute(&mut **t)
         .await
@@ -11710,12 +11566,10 @@ mod tests {
 // Where the port and the (append-only, checksum-locked) migrations hold different information, each
 // asserted in `tests/store/contract.rs` where observable.
 //
-//  * redemption limits. §9.4's "more than 5 attempts", "more than 20" and "the last hour" are written into
-//    `app.redeem_invite_code`, so it cannot read `ApiLimits`; the fake takes them as options defaulting to
-//    `src/config.rs`'s constants.
-//  * attempt reason. `public.code_attempts` has no column for `CodeAttempt.reason`: dropped on write.
-//  * redemption's email check. The SQL reads `auth.users.email_confirmed_at`; the fake,
-//    `RedemptionSettings.email_verified`. The server refuses an unverified caller (R159) before either.
+//  * activation's hour and day. R10423002's windows are written into `app.activate_account`; the fake counts
+//    over `MS_PER_HOUR` and `MS_PER_DAY`.
+//  * activation's email check. The SQL reads `auth.users.email_confirmed_at`; the fake,
+//    `NewAccountSettings.email_verified`. The server refuses an unverified caller (R159) before either.
 //  * profile email. `Profile.email` is read from `auth.users` (§9.4's auth provider owns it;
 //    `public.profiles` has none); `profiles_create` ignores its `email` and needs the `auth.users` row
 //    `profiles.id` references.

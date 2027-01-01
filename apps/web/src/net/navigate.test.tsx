@@ -16,7 +16,6 @@ import { traverse } from "../test/flush.ts";
 function me(currentMatchId: string | null): MeResponse {
   return {
     profile: { id: "p1", status: "active" },
-    needsInviteCode: false,
     emailVerified: true,
     currentMatchId,
     currentSeriesId: null,

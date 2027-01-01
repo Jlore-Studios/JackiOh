@@ -1,12 +1,13 @@
 // 70: the wardrobe (issue #10043; SPEC §14.2, R10043002), networked: seat one opens it from the Play hub, picks a hero and a
 // profile picture there, and seat two's own browser shows both on the board of the game they then play.
 //
-// Every hero but Mr. Vanilla is earned, so seat one is the fixtures' dev account (R1310004): it redeems its code and is
-// granted every cosmetic (R3156001). The reseed at both ends puts it back at the invite gate with nothing owned or picked,
+// Every hero but Mr. Vanilla is earned, so seat one is the fixtures' dev account (R1310004): it is activated and
+// granted every cosmetic (R3156001). The reseed at both ends makes it a new account again, with nothing owned or picked,
 // so a retry and the next spec start clean. No wait depends on a clock.
 
-import { E2E_RESEED_PATH, accounts, apiUrl, bearerHeaders, inviteCodes, routes, seedFor, timeouts, type E2EAccount } from "../../support/config.ts";
+import { E2E_RESEED_PATH, accounts, apiUrl, bearerHeaders, routes, seedFor, timeouts, type E2EAccount } from "../../support/config.ts";
 import { PROFILE_FACE, heroId, ts, wardrobeStarId, wardrobeTabId, wardrobeTileId } from "../../support/testids.ts";
+import { activate } from "../../support/turnstile.ts";
 
 const SEED = seedFor("70-wardrobe");
 const HERO = "gary";
@@ -41,7 +42,7 @@ describe("70 the wardrobe", () => {
     let matchId = "";
     cy.freeAccount(two);
     reseed();
-    send(one, "POST", "/api/codes/redeem", { code: inviteCodes.good() });
+    activate(one).its("body.status").should("eq", "active");
     send(one, "POST", "/api/dev/cosmetics", {});
 
     // The Play hub leads to the wardrobe's heroes; a star marks one.

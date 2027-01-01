@@ -1,21 +1,19 @@
-//! Operator levers onto the server's abuse controls (SPEC §9.4): ban an account, revoke an invite code,
-//! pause redemption; and the chat reports players file (B53).
+//! Operator levers onto the server's abuse controls (SPEC §9.4): ban an account, pause new
+//! accounts (R10423003); and the chat reports players file (B53).
 //!
 //! ```text
 //! jackioh-server moderate ban <profile-id>
 //! jackioh-server moderate unban <profile-id>
-//! jackioh-server moderate revoke-code <CODE>
-//! jackioh-server moderate redemption <on|off>
+//! jackioh-server moderate new-accounts <on|off>
 //! jackioh-server moderate chat-reports
 //! ```
 //!
 //! A ban applies at once even mid-match: new requests and upgrades are refused (`assert_active`), while
 //! the running actor is untouched and the reaper owns the in-flight game.
 //!
-//! The environment is read through `load_env()`, so a revoked code's hash is the one the running server
-//! computes (`cli/mint_code.rs`). A lever that changes something writes one `admin_actions` row in its own
+//! A lever that changes something writes one `admin_actions` row in its own
 //! transaction (R3074000's audit, migration 0096): its route (`MODERATE_ROUTES`), the request and the
-//! states before and after; a revoked code by its stored hash, never the code.
+//! states before and after.
 //!
 //! `chat-reports` prints each message as stored (masked by the word filter); a report lives as long as its
 //! message, `CHAT_RETENTION_DAYS` (`docs/compliance.md` §6).
@@ -25,10 +23,8 @@ use indexmap::IndexMap;
 use serde_json::json;
 
 use crate::admin::store::{
-    MODERATE_BAN_ROUTE, MODERATE_REDEMPTION_ROUTE, MODERATE_REVOKE_CODE_ROUTE, MODERATE_UNBAN_ROUTE,
-    NewAdminAction,
+    MODERATE_BAN_ROUTE, MODERATE_NEW_ACCOUNTS_ROUTE, MODERATE_UNBAN_ROUTE, NewAdminAction,
 };
-use crate::api::crypto::{canonical_invite_code, hashes_for_pepper};
 use crate::app::now_ms;
 use crate::cli::connect_one;
 use crate::config::CHAT_RETENTION_DAYS;
@@ -43,23 +39,20 @@ const USAGE: &str = "Usage: jackioh-server moderate <command> [arguments]
                         and its /ws/match upgrade is refused. Idempotent.
   unban <profile-id>    Restore a banned account to active, a device account to pending.
                         Refuses a pending account.
-  revoke-code <CODE>    Revoke the invite code, which then redeems exactly as an
-                        exhausted one. Idempotent.
-  redemption <on|off>   Pause (off) or resume (on) redemption for everyone, the
-                        only global pause (§9.4, R4131000). Pausing touches no
-                        account or session. Idempotent.
+  new-accounts <on|off> Pause (off) or resume (on) new accounts for everyone, the
+                        only global pause (§9.4, R10423003). While paused no account
+                        becomes active; those already active notice nothing. Idempotent.
   chat-reports          List every chat report held, oldest first: when, the reason,
                         the reporter, the sender and the message. Changes nothing.
 
 Prints what changed and writes it to the dev dashboard's audit. An unknown profile
-or code is refused without writing anything.";
+is refused without writing anything.";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ModerateCommand {
     Ban { profile_id: String },
     Unban { profile_id: String },
-    RevokeCode { code: String },
-    Redemption { enabled: bool },
+    NewAccounts { enabled: bool },
     ChatReports,
 }
 
@@ -88,27 +81,15 @@ pub fn parse_moderate_args(argv: &[String]) -> anyhow::Result<ModerateCommand> {
                 })
             }
         }
-        "revoke-code" => {
-            let [code] = rest else {
-                bail!("revoke-code takes exactly one code.\n\n{USAGE}");
-            };
-            if code.is_empty() {
-                bail!(
-                    "revoke-code takes exactly one code (got {}).\n\n{USAGE}",
-                    quoted(code)
-                );
-            }
-            Ok(ModerateCommand::RevokeCode { code: code.clone() })
-        }
-        "redemption" => {
+        "new-accounts" => {
             let [state] = rest else {
-                bail!("redemption takes exactly one of on, off.\n\n{USAGE}");
+                bail!("new-accounts takes exactly one of on, off.\n\n{USAGE}");
             };
             match state.as_str() {
-                "on" => Ok(ModerateCommand::Redemption { enabled: true }),
-                "off" => Ok(ModerateCommand::Redemption { enabled: false }),
+                "on" => Ok(ModerateCommand::NewAccounts { enabled: true }),
+                "off" => Ok(ModerateCommand::NewAccounts { enabled: false }),
                 _ => bail!(
-                    "redemption takes exactly one of on, off (got {}).\n\n{USAGE}",
+                    "new-accounts takes exactly one of on, off (got {}).\n\n{USAGE}",
                     quoted(state)
                 ),
             }
@@ -149,9 +130,9 @@ pub async fn ban_profile(db: &Db, profile_id: &str) -> anyhow::Result<String> {
     Ok(format!("banned {profile_id}"))
 }
 
-/// Restores a banned profile to active. A pending account is refused: unbanning it would skip the gate
-/// and R111's launch grant. Back to pending goes a device account, all it ever is (R10417001), and a player
-/// banned before they were let in, whom the gate has not asked anything yet (R10222009).
+/// Restores a banned profile to active. A pending account is refused: unbanning it would skip the checks
+/// on a new account (R10423000). Back to pending goes a device account, all it ever is (R10417001), and a
+/// player banned before they were let in, whom those checks have not asked anything yet (R10222009).
 pub async fn unban_profile(db: &Db, profile_id: &str) -> anyhow::Result<String> {
     let mut tx = db.begin(Some(profile_id)).await?;
     let profile = tx.profiles_get_by_id(profile_id).await?;
@@ -159,7 +140,7 @@ pub async fn unban_profile(db: &Db, profile_id: &str) -> anyhow::Result<String> 
         bail!("no such profile {profile_id}");
     };
     if profile.status == ProfileStatus::Pending && profile.kind != ProfileKind::Device {
-        bail!("cannot unban {profile_id}: it never redeemed an invite code (still pending)");
+        bail!("cannot unban {profile_id}: it never finished signing up (still pending)");
     }
     let restored = match profile.kind {
         ProfileKind::Device => ProfileStatus::Pending,
@@ -185,42 +166,13 @@ pub async fn unban_profile(db: &Db, profile_id: &str) -> anyhow::Result<String> 
     Ok(format!("unbanned {profile_id}"))
 }
 
-/// Revokes the invite code by its hash, so §9.4 step 5 rejects it as an exhausted one (R145, R107).
-pub async fn revoke_code(db: &Db, pepper: &str, plain: &str) -> anyhow::Result<String> {
-    let Some(canonical) = canonical_invite_code(plain) else {
-        bail!("not an invite code {}", quoted(plain));
-    };
-    let hash = hashes_for_pepper(pepper).code(&canonical);
+/// R10423003: flips the pause on new accounts, whose activation then gets a 503.
+pub async fn set_new_accounts(db: &Db, enabled: bool) -> anyhow::Result<String> {
     let mut tx = db.begin(None).await?;
-    if tx.codes_find_by_hash(&hash).await?.is_none() {
-        bail!("unknown code {}", quoted(&canonical));
-    }
-    let revoked = tx.codes_revoke_by_hash(&hash).await?;
-    if revoked {
-        tx.admin_actions_append(&NewAdminAction::lever(
-            MODERATE_REVOKE_CODE_ROUTE,
-            json!({ "codeHash": hash }),
-            json!({ "revoked": false }),
-            json!({ "revoked": true }),
-            now_ms(),
-        ))
-        .await?;
-    }
-    tx.commit().await?;
-    if revoked {
-        Ok(format!("revoked {canonical}"))
-    } else {
-        Ok(format!("already revoked {canonical}"))
-    }
-}
-
-/// Flips the redemption pause (§9.4, R4131000): new redemptions get a 503.
-pub async fn set_redemption(db: &Db, enabled: bool) -> anyhow::Result<String> {
-    let mut tx = db.begin(None).await?;
-    let previous = tx.redemption_set_enabled(enabled).await?;
+    let previous = tx.new_accounts_set_enabled(enabled).await?;
     if previous != enabled {
         tx.admin_actions_append(&NewAdminAction::lever(
-            MODERATE_REDEMPTION_ROUTE,
+            MODERATE_NEW_ACCOUNTS_ROUTE,
             json!({ "enabled": enabled }),
             json!({ "enabled": previous }),
             json!({ "enabled": enabled }),
@@ -230,10 +182,10 @@ pub async fn set_redemption(db: &Db, enabled: bool) -> anyhow::Result<String> {
     }
     tx.commit().await?;
     Ok(match (enabled, previous) {
-        (false, true) => "redemption paused".to_string(),
-        (false, false) => "redemption already paused".to_string(),
-        (true, false) => "redemption resumed".to_string(),
-        (true, true) => "redemption already resumed".to_string(),
+        (false, true) => "new accounts paused".to_string(),
+        (false, false) => "new accounts already paused".to_string(),
+        (true, false) => "new accounts resumed".to_string(),
+        (true, true) => "new accounts already resumed".to_string(),
     })
 }
 
@@ -280,8 +232,7 @@ pub async fn run(args: Vec<String>) -> anyhow::Result<()> {
     let outcome = match &command {
         ModerateCommand::Ban { profile_id } => ban_profile(&db, profile_id).await,
         ModerateCommand::Unban { profile_id } => unban_profile(&db, profile_id).await,
-        ModerateCommand::RevokeCode { code } => revoke_code(&db, &env.code_pepper, code).await,
-        ModerateCommand::Redemption { enabled } => set_redemption(&db, *enabled).await,
+        ModerateCommand::NewAccounts { enabled } => set_new_accounts(&db, *enabled).await,
         ModerateCommand::ChatReports => chat_reports(&db).await,
     };
     db.close().await;
