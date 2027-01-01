@@ -567,8 +567,10 @@ async fn r10222009_a_kept_ban_finds_a_pending_player_until_its_time_is_up() {
             .expect("the write");
     };
     let mark = |of: char| of.to_string().repeat(64);
-    let recall =
-        async |of: char, now| accounts.recall_ban(&player, &[mark(of)], now).await.expect("the write");
+    let recall = async |of: &[char], now| {
+        let marks: Vec<String> = of.iter().copied().map(mark).collect();
+        accounts.recall_ban(&player, &marks, now).await.expect("the write")
+    };
     let rows = async || {
         sqlx::query_scalar::<_, i64>("select count(*) from public.kept_bans")
             .fetch_one(&pool)
@@ -576,21 +578,46 @@ async fn r10222009_a_kept_ban_finds_a_pending_player_until_its_time_is_up() {
             .expect("a count")
     };
 
-    accounts.keep_ban(&[mark('a'), mark('b')], 5_000).await.expect("the write");
-    accounts.keep_ban(&[mark('d')], 5_000).await.expect("somebody else's");
-    assert!(!recall('c', 1_000).await, "nobody we know");
-    assert!(!recall('a', 5_000).await, "its time is up");
+    let whose = async |of: char| {
+        sqlx::query_scalar::<_, Option<String>>(
+            "select profile_id::text from public.kept_bans where mark = $1",
+        )
+        .bind(mark(of))
+        .fetch_one(&pool)
+        .await
+        .expect("a kept ban")
+    };
+    let back = async || {
+        sqlx::query("delete from public.profiles where id = $1::uuid").bind(&player).execute(&pool).await?;
+        sqlx::query("insert into public.profiles (id) values ($1::uuid)").bind(&player).execute(&pool).await
+    };
+
+    accounts.keep_ban(&player, &[mark('a'), mark('b')], 5_000).await.expect("the write");
+    accounts.keep_ban(&player, &[mark('d')], 5_000).await.expect("another ban");
+    assert_eq!(whose('a').await.as_ref(), Some(&player));
+    back().await.expect("the same person, new here");
+    assert_eq!(whose('a').await, None, "nobody's while they have no account");
+    assert!(!recall(&['c'], 1_000).await, "nobody we know");
+    assert!(!recall(&['a'], 5_000).await, "its time is up");
     assert_eq!(status().await, "pending");
-    assert!(recall('b', 4_999).await);
+
+    assert!(recall(&['c', 'b'], 4_999).await, "found by one mark of two");
     assert_eq!(status().await, "banned");
+    assert_eq!(rows().await, 4, "and known by the other from now on");
+    assert_eq!((whose('a').await, whose('d').await), (Some(player.clone()), None));
+    back().await.expect("gone again");
+    assert!(recall(&['c'], 4_999).await);
+
+    becomes("pending").await;
+    assert_eq!(rows().await, 1, "a person's unban forgets the whole ban, and nobody else's");
+    assert!(!recall(&['a', 'b', 'c'], 1_000).await);
     becomes("active").await;
-    assert!(!recall('b', 1_000).await, "one a person unbanned plays on");
+    assert!(!recall(&['d'], 1_000).await, "one who plays is not banned by a mark");
     assert_eq!(status().await, "active");
 
-    accounts.keep_ban(&[mark('a'), mark('c')], 9_000).await.expect("banned and gone again");
-    assert_eq!(accounts.purge_bans(5_000).await.expect("the purge"), 2, "b and d, since a counts anew");
-    accounts.drop_ban(&[mark('c')]).await.expect("the write");
-    assert_eq!(rows().await, 0, "a goes with c: one person's");
+    accounts.keep_ban(&player, &[mark('d'), mark('e')], 9_000).await.expect("banned and gone again");
+    assert_eq!(accounts.purge_bans(5_000).await.expect("the purge"), 0, "d counts anew");
+    assert_eq!(accounts.purge_bans(9_000).await.expect("the purge"), 2);
     not_in_amplify(&url, auth_id).await;
     pool.close().await;
 }

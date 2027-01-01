@@ -40,6 +40,9 @@ const HARD_SEED = `${seedFor("13-practice")}:hard`;
 /** Few human turns: the passive human must outlive any AI a training lane promotes (R745: `Log.test.tsx`). */
 const HUMAN_TURNS = 1;
 
+/** All a visitor's Play page asks: their country (R9600000), whether guest play is on (R10420004) and which modes are open. */
+const MENU_PATHS = [COUNTRY_PATH, "/api/device-accounts", "/api/battlegrounds/constants", "/api/jlards/constants"];
+
 /** The worker loads engine, card scripts, and AI before its first answer. */
 const BOOT_TIMEOUT = 60_000;
 
@@ -221,9 +224,13 @@ function practiceUrl(seed: string, difficulty: Difficulty, seat: PlayerId): stri
   return `/practice?${params.toString()}`;
 }
 
-function visitPractice(url: string, options: { reducedMotion?: boolean; downloads?: boolean } = {}): void {
+type VisitOptions = { reducedMotion?: boolean; downloads?: boolean; onLeave?: () => void };
+
+/** `onLeave` runs once the page before is gone and can ask nothing more. */
+function visitPractice(url: string, options: VisitOptions = {}): void {
   cy.visit(url, {
     onBeforeLoad(win) {
+      options.onLeave?.();
       installRecorder(win);
       if (options.reducedMotion === true) preferReducedMotion(win);
       if (options.downloads === true) spyOnDownloads(win);
@@ -564,14 +571,21 @@ describe("13 — practice against the AI, with no account and no server (§9.9, 
     // #4742: the main menu is the Play hub's Solo group.
     cy.location("pathname").should("eq", "/play");
     cy.location("hash").should("eq", "#solo");
-    // R9600000: a boot on /practice asks for the visitor's country at the first menu, and nothing else is asked there.
+    // A boot on /practice asks for the visitor's country at the first menu (R9600000).
     cy.wrap(null, { log: false }).should(() => {
-      expect(apiRequests, "requests to /api from the menu").to.deep.eq([COUNTRY_PATH]);
+      expect(apiRequests, "requests to /api from the menu").to.include(COUNTRY_PATH);
+    });
+    // Each of the menu's questions may wait for the answer before it, so they count until the menu is gone.
+    let fromMenu: string[] = [];
+    visitPractice("/practice?pace=fast", {
+      onLeave() {
+        fromMenu = apiRequests;
+        apiRequests = [];
+      },
     });
     cy.then(() => {
-      apiRequests = [];
+      expect(MENU_PATHS, "all a menu asks").to.include.members(fromMenu);
     });
-    visitPractice("/practice?pace=fast");
     cy.get(ts(practiceTestid.setup), { timeout: BOOT_TIMEOUT }).should("be.visible");
     cy.get(ts(PRACTICE_RESUME_BANNER)).should("not.exist");
     cy.get(ts(practiceTestid.hud)).should("not.exist");

@@ -426,17 +426,45 @@ async fn r10222009_a_banned_player_erased_at_the_login_is_known_since_they_asked
 }
 
 #[tokio::test]
-async fn r10222009_nobody_who_is_not_banned_is_kept_and_an_unbanned_player_is_forgotten() {
+async fn r10222009_a_login_that_does_not_say_the_address_is_asked_for_it_again() {
+    let site = Site::start().await;
+    assert_eq!(site.me().await.0, 200);
+    site.becomes(ProfileStatus::Banned).await;
+    site.login.says(None);
+    assert_eq!(site.notice(&person("closed", 2)).await, 503);
+    assert_eq!(site.me().await.0, 503, "shut all the same");
+    site.login.says(Some(person("closed", 2)));
+    assert_eq!(site.notice(&person("closed", 2)).await, 204);
+    assert!(site.is_known("address", "alice@example.test", 0).await);
+}
+
+#[tokio::test]
+async fn r10222009_a_notice_lets_nobody_in_before_their_kept_ban_is_looked_for() {
+    let site = Site::start().await;
+    site.login.says(None);
+    assert_eq!(site.me().await.0, 503, "signed in, and the login has not said who they are");
+    assert_eq!(site.notice(&person("active", 1)).await, 503, "nor what their address is");
+    site.login.says(Some(person("active", 1)));
+    site.login.asked();
+    assert_eq!(site.notice(&person("active", 1)).await, 204);
+    assert_eq!(site.login.asked(), ["person.mail"]);
+    assert_eq!(site.notice(&person("active", 2)).await, 204);
+    assert!(site.login.asked().is_empty(), "once they are in");
+}
+
+#[tokio::test]
+async fn r10222009_only_a_ban_is_kept_and_a_deletion_forgets_none() {
     let site = Site::start().await;
     site.amplify.reply("/auth/admin/remove-user", 200, json!({ "success": true }), &[]);
     assert_eq!(site.me().await.0, 200);
     assert_eq!(site.notice(&person("closed", 2)).await, 204);
     assert!(!site.is_known("jlore id", ID, 0).await);
-    site.app.auth.settle_ban(ALICE, true).await.expect("kept");
-    assert!(site.is_known("address", "alice@example.test", 0).await);
-    site.app.auth.settle_ban(ALICE, false).await.expect("forgotten");
+    site.login.says(Some(person("active", 3)));
+    assert_eq!(site.me_later().await, 200);
+    site.app.auth.keep_ban(ALICE).await.expect("kept");
+    assert_eq!(raw(&site.app, "DELETE", "/api/account", Some(TOKEN), None).await.0, 204, "not banned yet");
     assert!(
-        !site.is_known("address", "alice@example.test", 0).await && !site.is_known("jlore id", ID, 0).await
+        site.is_known("jlore id", ID, 0).await && site.is_known("address", "alice@example.test", 0).await
     );
 }
 
