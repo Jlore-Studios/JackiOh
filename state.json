@@ -22112,7 +22112,7 @@
       "issue": 10716,
       "kind": "revise",
       "last_findings": [],
-      "live": "resolving",
+      "live": "fixing-ci",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
@@ -22122,10 +22122,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "53181598045",
+      "run_id": "pending:33a4f553-1798840128",
       "runs_on": "ubuntu-latest",
       "source": "ci",
-      "started_at": "2027-01-01T18:36:00Z",
+      "started_at": "2027-01-01T21:49:36Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -50299,9 +50299,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T21:48:33Z",
+    "at": "2027-01-01T21:49:36Z",
     "url": "",
-    "what": "review #10846 on claude-8"
+    "what": "revise #10750 on claude-8"
   },
   "last_sweep": {
     "at": "2027-01-01T21:06:33Z",
