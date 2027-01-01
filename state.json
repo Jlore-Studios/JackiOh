@@ -22916,6 +22916,8 @@
       "taken_asks": []
     },
     "10761": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2027-01-01T09:16:37Z",
@@ -22929,8 +22931,11 @@
         "trail": "s after fixing current_version() order; menus 7/7; web tests, eslint, clippy clean. Left: spec/comments/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974; CARGO_TERM_COLOR=never cargo test -p jackioh-scans 2>&1 | grep \\\"test result\\\\|FAILED\\\\|panicked\\\\|failed\\\" | head -20; CARGO_TERM_COLOR=never \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974; cargo fmt --check && echo fmt ok; sh /tmp/cyc.sh battlegrounds-puzzle; sh /tmp/cyc.sh hit-areas | grep -v png\", \"description\": \"Rerun the two c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974/apps/web && npx vitest run --exclude 'src/puzzles/**' --exclude 'src/battlegrounds/**' --exclude 'src/i18n/**' > /tmp/vall.log 2>&1; grep \\\"Test\u2026\n- said: Component specs pass. The rest of the web suite is running in the background; meanwhile, the run crate's Battlegrounds tests and the generated-file check.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974; CARGO_TERM_COLOR=never cargo test -p jackioh-run --features jackioh-engine/ts battlegrounds::puzzle_tests 2>&1 | grep \\\"test result\\\\|FAILED\\\\|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974/apps/web; NODE_OPTIONS=--max-old-space-size=5000 npx tsc -p tsconfig.json && echo web types ok; cd ..; cd ..; pnpm --dir e2e typecheck 2>&1 | ta\u2026\n- Bash: {\"command\": \"until grep -q \\\"Duration \\\" /tmp/vall.log; do sleep 3; done; grep \\\"Tests \\\\|Test Files\\\\|FAIL\\\\|AssertionError\\\" /tmp/vall.log | head -30\", \"description\": \"Wait for the rest of the web \u2026\n- Bash: {\"command\": \"uptime; ls -la --time-sort=yes /tmp/vall.log 2>/dev/null || ls -la /tmp/vall.log; date; grep -c \\\"\\u2713\\\" /tmp/vall.log; grep \\\"FAIL\\\\|\\u276f\\\\|\\u00d7\\\" /tmp/vall.log | head -20; ps aux\u2026\n- said: Worth running in full: this surfaced real failures in the repository's writing and layout scans, caused by my change. Getting the details.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974/apps/web; npx vitest run src/writing.test.ts src/game/placeWords.test.ts src/breakpoints.test.ts src/spacing.test.ts 2>&1 | grep -v \\\"^::error\\\"\u2026\n- said: These are the intended guards on how words and sizes are written, not test noise. Reading what each scan wants, so I change my code rather than widen the allowlists.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974/apps/web; cat src/puzzles/bgMoves.ts; sed -n 50,83p src/puzzles/words.ts; grep -n \\\"ALLOW\\\" -A14 src/game/placeWords.test.ts | head -60; grep -n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974/apps/web; grep -rln \\\"COUNT_WORD\\\\|COUNT_MODULES\\\\|count-word\\\" src | head; grep -n \\\"count-word\\\\|COUNT_WORD\\\\|HELPERS\\\" src/writing.test.ts | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974/apps/web; cat src/breakpoints.ts | head -50; sed -n 1,60p src/game/placeWords.ts; grep -n \\\"space-\\\" src/spacing.css | head -20; grep -rn \\\"max-\u2026\n- said: Two more of the same kind are in the full run (the page heading, and text under 14px). Reading those two, then fixing all ten.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974/apps/web; F1=$(grep -rl \\\"only PageTitle draws a menu's h1\\\" src | head -1); F2=$(grep -rl \\\"no menu sets a word under 14 px\\\" src | head -1); e\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974/apps/web; grep -rhn \\\"^ *--type-[a-z0-9]*:\\\" src/*.css | head -12\\npython3 - <<'E'\\nimport json,glob,re\\ndef sub(p,a,b,n=1):\\n s=open(p).read();\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974/apps/web; python3 - <<'E'\\nimport json,re\\ndef sub(p,a,b,n=1):\\n s=open(p).read(); assert a in s,(p,a); open(p,'w').write(s.replace(a,b,n) if n \u2026\n- said: All ten are fixed. Seven small changes touched layout and words, so I'm checking the small phone once more, and the rest of the big run.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974; grep \\\"FAIL \\\\|Tests \\\\|Duration\\\" /tmp/vall.log | sort -u | cut -c1-200; ps aux | grep \\\"vitest\\\" | grep -v grep | wc -l; pnpm --dir apps/web \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974 && E2E=1 /home/runner/work/JackiOh/JackiOh/target/debug/jackioh-server\", \"description\": \"Run the local end-to-end test server\", \"timeout\": 90000\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974 && pnpm --dir apps/web exec vite preview --port 5173 --strictPort\", \"description\": \"Serve the built client locally\", \"timeout\": 900000, \"run_in_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974/e2e; cat > cypress/e2e/tmp-hub.cy.ts <<'E'\\nimport { accounts } from \\\"../../support/config.ts\\\";\\nimport { visitPuzzles } from \\\"../../support/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974; sh /tmp/cyc.sh battlegrounds-puzzle | head -12; cp e2e/artifacts/component/screenshots/battlegrounds-puzzle.cy.tsx/battlegrounds-puzzle-small-p\u2026\n- Read: {\"file_path\": \"/tmp/s/hub-320.png\"}\n- Read: {\"file_path\": \"/tmp/s/small.png\"}\n- said: Both look right. Stopping my servers so the remaining web run has the machine, and repeating the quick checks on the final files.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974; pkill -x jackioh-server; pkill -f \\\"vite preview --port 5173\\\"; J=/home/runner/work/JackiOh/JackiOh/target/debug/jackioh; $J spec check | tail \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974/apps/web; printf '\\\\n- web scans fixed (writing, places, breakpoints, spacing, title, plaque). Full rest of web suite timed out at 25 min; rerun\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9974; (cd apps/web && npx vitest run src/battlegrounds 2>&1 | grep \\\"FAIL \\\\|Tests \\\"); git status --short | grep -v \\\"^ M\\\"; git diff --stat | tail \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Battlegrounds puzzles in the Puzzles tab: pick one, play the shop turn, watch the fight\"} --> Battlegrounds puzzles can now be picked in the Puzzles tab, played on the mode's own tavern, submitted and watched. **A person needs to attach the screenshots.\u2026"
       },
       "issue": 9974,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T11:49:48Z",
         "from_run": "53118144897",
         "gates": [
           {
@@ -23053,7 +23058,14 @@
         "source": "build",
         "until": "2027-01-01T12:18:39Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2027-01-01T11:48:39Z",
+      "run_id": "pending:54a0a110-1798804163",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T11:49:48Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -47101,9 +47113,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T11:45:33Z",
+    "at": "2027-01-01T11:49:48Z",
     "url": "",
-    "what": "build #10759 on muse-3"
+    "what": "review #10761 on claude-8"
   },
   "last_sweep": {
     "at": "2027-01-01T11:45:49Z",
