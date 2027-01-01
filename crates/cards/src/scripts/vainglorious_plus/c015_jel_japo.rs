@@ -1,4 +1,4 @@
-//! SPEC §8.19 VG+ #15 Jel Japo (R1846000, R5558000, R387, R60, R80).
+//! SPEC §8.19 VG+ #15 Jel Japo (R1846000, R5558000, R387, R60, R80; its earlier stats R767000).
 //! Tribute 1 is the play validator's, read off `staticFlags.tribute`; Flashback is a catalog keyword. Cry:
 //! `cards` random BUSTED cards (R1846000: the Busted complexity level, R5558000) of the sets that ship, Radiant on
 //! the Radiant face, shuffled into its controller's deck. "Smuggle" is flavor, no keyword.

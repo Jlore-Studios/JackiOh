@@ -2076,7 +2076,11 @@ fn r8395000_a_heroic_face_keeps_its_other_lines() {
         "Gain +1 Armor for each time this game you've Frozen or Vanilla'd an enemy."
     );
     let viola = printed("vainglorious-054", true, Locale::En);
-    assert!(viola.text.full.contains("\nCry: Add a Harmony Note, a Discord Note"), "{}", viola.text.full);
+    assert!(
+        viola.text.full.contains("\nCry: Add a Radiant Harmony Note and a Radiant Discord Note"),
+        "{}",
+        viola.text.full
+    );
     assert!(viola.text.full.contains("\nMighty: Discard your deck.\n"), "{}", viola.text.full);
     let plain = printed("core-001", false, Locale::En);
     assert!(heroic_options_of(&plain).is_empty());
