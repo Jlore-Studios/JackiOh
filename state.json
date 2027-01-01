@@ -21797,6 +21797,7 @@
       "asks": [],
       "ci_fixed_head": "2469fef9408198faec0abb3edb840112d7c23163",
       "ci_fixes": 1,
+      "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
