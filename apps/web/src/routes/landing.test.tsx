@@ -721,10 +721,47 @@ describe("R639 the homescreen rotation", () => {
     });
     expect(shownIds()).toEqual(dealt);
     fireEvent.mouseLeave(fan);
+    expect(shownIds()).toEqual(dealt);
     act(() => {
-      vi.advanceTimersByTime(ROTATION_INTERVAL_MS);
+      vi.advanceTimersByTime(ROTATION_INTERVAL_MS - 1);
+    });
+    expect(shownIds()).toEqual(dealt);
+    act(() => {
+      vi.advanceTimersByTime(1);
     });
     expect(shownIds()).not.toEqual(dealt);
+  });
+
+  it("R639 focus moving from one fan card to the next swaps nothing, however long the first was held", () => {
+    vi.useFakeTimers();
+    withGames(ROTATION_MIN_GAMES);
+    render(<LandingRoute random={seeded(5)} />);
+    const dealt = shownIds();
+    const first = screen.getByTestId(landingFanCardTestid(0));
+    fireEvent.focus(first);
+    act(() => {
+      vi.advanceTimersByTime(ROTATION_INTERVAL_MS * 2);
+    });
+    fireEvent.blur(first);
+    fireEvent.focus(screen.getByTestId(landingFanCardTestid(1)));
+    expect(shownIds()).toEqual(dealt);
+    act(() => {
+      vi.advanceTimersByTime(ROTATION_INTERVAL_MS * 2);
+    });
+    expect(shownIds()).toEqual(dealt);
+  });
+
+  it("R639 a tick still queued when the fan is held swaps nothing", () => {
+    vi.useFakeTimers();
+    withGames(ROTATION_MIN_GAMES);
+    render(<LandingRoute random={seeded(5)} />);
+    const dealt = shownIds();
+    // One act, so the tick and the hold reach the page in one render.
+    act(() => {
+      vi.advanceTimersByTime(ROTATION_INTERVAL_MS);
+      fireEvent.mouseEnter(screen.getByTestId(landingTestid.fan));
+    });
+    expect(shownIds()).toEqual(dealt);
   });
 });
 
