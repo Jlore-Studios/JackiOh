@@ -26242,9 +26242,11 @@
         "by": "`claude` (strong)",
         "sha": "769687c959f8593129acc05ba5034857d45f0a8b"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T22:57:56Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T23:26:28Z",
         "family": "claude",
@@ -26254,6 +26256,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; git status --short; cat apps/web/src/battlegrounds/BgCard.tsx; cat apps/web/src/battlegrounds/WatchedShop.tsx\", \"description\": \"Read notes and the two sourc\u2026\n- Bash: {\"command\": \"cat apps/web/src/battlegrounds/TableFace.tsx; grep -n \\\"export function CardBack\\\" -A8 apps/web/src/cards/CardBack.tsx; grep -rn \\\"BgFace\\\\b\\\\|TableFace\\\\b\\\" apps/web/src e2e/cypress --i\u2026\n- Bash: {\"command\": \"cat > apps/web/src/battlegrounds/BgFace.tsx <<'EOF'\\n// Which face a Battlegrounds card draws: its back when hidden from the viewer, else its table portrait or the whole card.\\n\\nimport \u2026\n- Bash: {\"command\": \"timeout 590 pnpm --dir apps/web test src/battlegrounds/wear.test.tsx src/battlegrounds/TableFace.test.tsx src/battlegrounds/Spectator.test.tsx src/battlegrounds/screens.test.tsx 2>&1 | t\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -8; echo \\\"typecheck exit ${PIPESTATUS[0]}\\\"; pnpm exec eslint apps/web/src/battlegrounds/BgFace.tsx apps/web/src/battlegrounds/BgCard.tsx apps/\u2026\n- Bash: {\"command\": \"timeout 590 cargo jackioh comments check 2>&1 | tail -12; echo \\\"comments exit ${PIPESTATUS[0]}\\\"; timeout 590 cargo test -p jackioh-scans 2>&1 | grep -E \\\"test result|FAILED|panicked|er\u2026\n- Bash: {\"command\": \"cat apps/web/package.json | grep -n typecheck; pnpm --dir apps/web typecheck 2>&1 | head -30; free -g\", \"description\": \"Look at why typecheck aborted\", \"timeout\": 600000}\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -15; echo \\\"typecheck exit ${PIPESTATUS[0]}\\\"; grep -rn \\\"max-old-space-size\\\" .github/workflows/ci.yml b\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- 165 tests pass, eslint, comments check, scans pass; typecheck passes with NODE_OPTIONS=--max-old-space-size=8192 (OOMs at the default 2 GB here). Done; no\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared face behind the Battlegrounds card copies\"} --> The three Battlegrounds spots that chose between a card's back, table portrait and whole card now share one component, `BgFace` (`apps/web/src/battlegrounds/BgFace.tsx`). They are `BgCard`, `Hel\u2026"
       },
+      "interruptions": 0,
       "issue": 10852,
       "kind": "review",
       "live": "reviewing",
