@@ -1,13 +1,22 @@
 """The loader: record files into the `games`, `seats` and `seat_cards` tables."""
 
 import json
+import re
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
 from helpers import record, seat, write_records
-from jackioh_records import load
+from jackioh_records import (
+    SEATS_SOURCE_PATH,
+    STATS_SOURCE_PATH,
+    game_modes,
+    game_seats,
+    game_sources,
+    load,
+    source_filters,
+)
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
@@ -243,6 +252,38 @@ def test_refuses_a_build_that_is_not_a_commit_and_a_whole_generation(tmp_path, b
     path = write_records(tmp_path / "bad.jsonl", [record("g1", seat(["a"]), seat(["b"]), build=build)])
     with pytest.raises(ValueError, match=r"bad\.jsonl: line 1: not a game record"):
         load(path)
+
+
+def test_seats_modes_and_sources_are_read_off_the_rust(tmp_path):
+    assert game_seats() == ("p1", "p2")
+    assert game_sources() == ("live", "dev")
+    assert source_filters() == ("live", "dev", "all")
+    assert game_modes() == ("bo1", "bo3", "random")
+
+    stats_text = STATS_SOURCE_PATH.read_text(encoding="utf-8")
+
+    def words_of(enum):
+        block = re.search(rf"pub enum {enum} \{{(.*?)\n\}}", stats_text, re.DOTALL)
+        assert block is not None, f"stats.rs has no pub enum {enum}"
+        return tuple(re.findall(r'"([^"]+)"', block[1]))
+
+    assert game_sources() == words_of("GameSource")
+    assert source_filters() == words_of("SourceFilter")
+    assert game_modes() == words_of("GameMode")
+    seats_text = SEATS_SOURCE_PATH.read_text(encoding="utf-8")
+    block = re.search(r"pub enum PlayerId \{(.*?)\n\}", seats_text, re.DOTALL)
+    assert block is not None, "catalog_types.rs has no pub enum PlayerId"
+    assert game_seats() == tuple(re.findall(r'"([^"]+)"', block[1]))
+
+    bare_stats = tmp_path / "stats.rs"
+    bare_stats.write_text("pub const OTHER: u32 = 1;\n", encoding="utf-8")
+    for reader in (game_sources, source_filters, game_modes):
+        with pytest.raises(ValueError, match=re.escape(str(bare_stats))):
+            reader(bare_stats)
+    bare_seats = tmp_path / "catalog_types.rs"
+    bare_seats.write_text("pub const OTHER: u32 = 1;\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=re.escape(str(bare_seats))):
+        game_seats(bare_seats)
 
 
 def test_loads_the_fixture_whole():
