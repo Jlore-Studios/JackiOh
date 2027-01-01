@@ -959,6 +959,75 @@ describe("the Worker's routes", () => {
     }
   });
 
+  it("R10707000 a second Battlegrounds statistics visit starts no container and gets the same bytes", async () => {
+    const held = new Map<string, Response>();
+    const cache = {
+      match: vi.fn((request: Request) => Promise.resolve(held.get(request.url)?.clone())),
+      put: vi.fn((request: Request, answer: Response) => {
+        held.set(request.url, answer);
+        return Promise.resolve();
+      }),
+    };
+    vi.stubGlobal("caches", { default: cache });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const start = Date.UTC(2026, 11, 8, 12);
+      vi.setSystemTime(start);
+      const container = { running: false };
+      const sleeping = serverWithCtx({ container, waitUntil: vi.fn() }, SETTINGS);
+      const env = {
+        ...SETTINGS,
+        ASSETS: { fetch: vi.fn() },
+        SERVER: { idFromName: vi.fn((name: string) => name), get: vi.fn(() => sleeping) },
+      } as unknown as Env;
+      const pending: Promise<unknown>[] = [];
+      const ctx = {
+        waitUntil: (promise: Promise<unknown>) => {
+          pending.push(promise);
+        },
+        passThroughOnException: vi.fn(),
+      } as unknown as ExecutionContext;
+      let totals = "first";
+      library.fetch.mockImplementation(() =>
+        Promise.resolve(new Response(totals, { headers: { "Cache-Control": "public, max-age=300" } })),
+      );
+      const read = async (): Promise<string> => {
+        const answer = await worker.fetch(
+          new Request("https://jackioh.com/api/battlegrounds/stats?patch=v0.6.9"),
+          env,
+          ctx,
+        );
+        await Promise.all(pending);
+        return answer.text();
+      };
+
+      // The first read wakes the sleeping server, which then goes back to sleep.
+      expect(await read()).toBe("first");
+      expect(library.startAndWaitForPorts).toHaveBeenCalledOnce();
+      container.running = false;
+      library.startAndWaitForPorts.mockClear();
+      library.fetch.mockClear();
+
+      // A second visit, fresh and then stale, reaches no server.
+      expect(await read()).toBe("first");
+      vi.setSystemTime(start + 7 * 3_600_000);
+      totals = "second";
+      expect(await read()).toBe("first");
+      expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+      expect(library.fetch).not.toHaveBeenCalled();
+
+      // Once something else wakes it, a stale read is answered at once and refreshed behind it.
+      container.running = true;
+      expect(await read()).toBe("first");
+      expect(library.fetch).toHaveBeenCalledOnce();
+      expect(await read()).toBe("second");
+      expect(library.startAndWaitForPorts).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("R6165000 answers a sleeping server's loading check itself, so a /stats visit the edge's copies answer starts no container", async () => {
     const held = new Map<string, Response>();
     const cache = {

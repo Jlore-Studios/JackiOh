@@ -60,6 +60,18 @@ seed 77: the pool went negative at step 12
   options: {}
 """
 
+#: `jackioh fuzz --jlards`'s report (fuzz.rs `report`), in super.yml's fuzz-jlards.log (#10624).
+JLARDS = """\
+fuzz-jlards: 1 of 500 seeds failed (1 distinct failure signature(s), 60s).
+
+--- signature 1/1 — 1 seed(s) ---
+  invariant: IN a pile below zero
+  example: seed 3007 (turn 12, 140 actions)
+  message: I7: a pile holds -1 cards
+  reproduce: cargo jackioh fuzz --jlards --from 3007 --seeds 1
+  seeds: 3007
+"""
+
 #: cargo test's output with one failed unit test, one failed integration test and the summaries.
 CARGO = """\
 \x1b[1m\x1b[92m     Running\x1b[0m unittests src/lib.rs (target/debug/deps/jackioh_engine-0123abcd)
@@ -196,6 +208,15 @@ class Parse(unittest.TestCase):
         self.assertIn("replay: cargo jackioh fuzz --from 2222 --seeds 1 --handicap", text)
         self.assertIn("duos wave, seed 77\n  the pool went negative at step 12\n"
                       "  replay: cargo jackioh fuzz --duos --from 77 --seeds 1", text)
+
+    def test_a_daily_jlards_seed_is_named_with_its_replay(self):
+        """#10624: the fourth wave's failures reach the run's issue as the others' do."""
+        doc, _ = write({"fuzz-plain.log": FUZZ, "fuzz-jlards.log": JLARDS})
+        self.assertEqual(doc["count"], 4)
+        self.assertIn("jlards wave, seed(s) 3007\n", doc["text"])
+        self.assertIn("replay: cargo jackioh fuzz --from 3007 --seeds 1 --jlards", doc["text"])
+        self.assertEqual(failures.fuzz(JLARDS.splitlines(), False)[0]["keys"],
+                         ["fuzz jlards seed 3007 (I7)"])
 
     def test_cargo_names_each_failed_test_its_panic_and_its_binary(self):
         doc, _ = write({"cargo-test.log": CARGO}, "--ignored")

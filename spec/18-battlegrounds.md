@@ -268,7 +268,7 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 
 - **What counts** ([[R9259001]]): people's seats in ranked games, for each hero, Unit, backrow card, tavern spell, augment and tribe: the games it was in, their average place, top 4 rate and 1st rate, and how often it was offered and picked. No bot's seat and no custom lobby adds to them.
 - **When** ([[R9259000]]): in the transaction that ends the game, once, with its people's own history and pay.
-- **The public totals** ([[R9259003]]) are by patch, open to anyone and name nobody. They are shown as they were every `BG_STATS_PUBLISH_GAMES` ranked games, a row only once `BG_STATS_PUBLISH_SEATS` more seats are in it, so they never tell which seats of a game were people's. A row with fewer than `CARD_STATS_MIN_SAMPLE` games shows its count and no rate.
+- **The public totals** ([[R9259003]]) are by patch, open to anyone and name nobody. They are shown as they were every `BG_STATS_PUBLISH_GAMES` ranked games, a row only once `BG_STATS_PUBLISH_SEATS` more seats are in it, so they never tell which seats of a game were people's. A row with fewer than `CARD_STATS_MIN_SAMPLE` games shows its count and no rate. The site's edge keeps the answer as it does the card statistics ([[R10707000]]).
 - **Your own** ([[R9259004]]): every ranked game's place, hero, last warband, augments and rating change, with your average place, top 4 rate, 1st rate and best heroes.
 - **Rewards** ([[R9259002]]) are [[§14.8]]'s: a top 4 place pays a ladder win and any other a ladder loss, inside the same daily cap, and XP is by the rounds a person took an action in. No quest moves.
 - A finished game's own rows go `GAME_RECORD_RAW_RETENTION_DAYS` after its end ([[R9259005]]).
