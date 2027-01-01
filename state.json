@@ -48087,12 +48087,23 @@
     "what": "build #10798 on claude-4"
   },
   "last_sweep": {
-    "at": "2027-01-01T16:25:53Z",
+    "at": "2027-01-01T16:41:56Z",
     "notes": [
-      "delivered review #10778 on claude-7 (run 53165754614): reviewed",
-      "delivered review #10784 on claude-4 (run 53164672054): reviewed",
-      "started review #10774 on claude-7 (run 53166588637)",
-      "nothing more to start: nothing is queued"
+      "delivered review #10790 on claude-7 (run 53167435413): reviewed",
+      "delivered review #10774 on claude-7 (run 53166588637): reviewed",
+      "delivered suggest on muse-3 (run 53165983541): suggested",
+      "delivered suggest on muse-4 (run 53164792632): suggested",
+      "started build #10794 on muse-3 (run 53168631290)",
+      "started build #10795 on muse-4 (run 53168751826)",
+      "started build #10796 on claude-7 (run 53168869680)",
+      "started build #10797 on claude-7 (run 53168983752)",
+      "started build #10798 on claude-4 (run 53169098517)",
+      "nothing more to start: nothing is queued",
+      "#10798: typed it Task",
+      "#10797: typed it Task",
+      "#10796: typed it Feature",
+      "#10795: typed it Task",
+      "#10794: typed it Feature"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -48814,7 +48825,7 @@
     "53168983752": "2027-01-01T16:53:08Z",
     "53169098517": "2027-01-01T16:54:07Z"
   },
-  "loop_tick": "2027-01-01T16:25:53Z",
+  "loop_tick": "2027-01-01T16:41:56Z",
   "machine_disk": {
     "issue": null,
     "reading": {
