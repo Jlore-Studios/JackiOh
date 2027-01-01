@@ -208,6 +208,58 @@ async fn the_matchmaker_alerts_when_the_queue_cannot_be_read() {
 }
 
 /// A live match of `players`, started past the ceiling and not answering, as a crashed actor leaves it.
+#[tokio::test(start_paused = true)]
+async fn the_ranked_battlegrounds_queue_alerts_on_its_own_streak_and_again_after_a_recovery() {
+    let logs = record_logs();
+    let app = empty_test_app().await;
+    let interval = ms(MATCHMAKER_SWEEP_INTERVAL_SECONDS);
+    let alerting = alerting_pass(interval);
+    fail_on(&app, "battlegrounds.tickets", "the ranked queue cannot be read").await;
+    let matchmaker = tokio::spawn(queue::run_matchmaker(app.clone()));
+
+    let passes = alerting + 3;
+    assert_eq!(
+        alerts_after_each_pass(
+            &logs,
+            "battlegrounds.queue.failing",
+            interval + interval / 2,
+            interval,
+            passes
+        )
+        .await,
+        expected_alerts(alerting, passes)
+    );
+    let alerts = logs.named("battlegrounds.queue.failing");
+    assert!(
+        alerts[0].data["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("the ranked queue cannot be read")),
+        "{:?}",
+        alerts[0]
+    );
+    assert_eq!(failing_alerts(&logs), ["battlegrounds.queue.failing"], "no other step alerts");
+    assert_eq!(
+        logs.named("battlegrounds.queue_failed").len(),
+        usize::try_from(passes).expect("a count"),
+        "every failed pass keeps its one warning"
+    );
+
+    stop_failing(&app).await;
+    sleep_settled(interval).await;
+    let recovered = logs.named("battlegrounds.queue.recovered");
+    assert_eq!(recovered.len(), 1);
+    assert_eq!(recovered[0].level, "info");
+
+    fail_on(&app, "battlegrounds.tickets", "the ranked queue cannot be read").await;
+    let passes = alerting + 2;
+    assert_eq!(
+        alerts_after_each_pass(&logs, "battlegrounds.queue.failing", interval, interval, passes).await,
+        expected_alerts(alerting, passes)
+    );
+    assert_eq!(logs.named("battlegrounds.queue.failing").len(), 2);
+    matchmaker.abort();
+}
+
 async fn stuck_match(app: &Arc<App>, id: &str, players: (&str, &str)) {
     for player in [players.0, players.1] {
         fake_lock(app).await.seed_profile(json!({ "id": player, "inMatchId": id }));
