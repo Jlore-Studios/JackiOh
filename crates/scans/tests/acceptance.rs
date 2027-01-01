@@ -41,6 +41,8 @@
 //!    `pub const` of `crates/run/src/config.rs`, and `spec/README.md` maps the four notes (#4584);
 //!  - Jlore Jlards' pools (#10373): spec §19.3 lists `crates/engine/src/jlards/pool.rs`'s draft and Prophet
 //!    pools, and a row's comment there starts with its card's name;
+//!  - Jlore Jlards' constants (#10832): spec §19's constants table has one row per `JLARDS_*`
+//!    `pub const` of `crates/engine/src/config.rs`, and `spec/README.md` maps the note;
 //!  - Discards (#3914): no test under the card scripts or `crates/engine/tests` drops a noted value
 //!    with a bare `let _ = <identifier>;`;
 //!  - Shared tests (#4610): every Rust file directly under `crates/shared/tests` is declared by its
@@ -8345,6 +8347,39 @@ fn dungeon_the_spec_section_tables_every_run_constant_and_the_map_links_it() {
 }
 
 /// R8359003: whether the puzzles are open to players whose Terms do not say a Rush battle's opponent may be simulated.
+// Jlards constants (#10832): spec §19's constants table holds one row per `JLARDS_*` `pub const`
+// of `crates/engine/src/config.rs`, and the spec's map links it. It stays a text read, so this
+// crate still compiles no game crate (`scans_links_no_jackioh_crate`).
+#[test]
+fn jlards_the_spec_section_tables_every_jlards_constant() {
+    let root = repo();
+    let config =
+        fs::read_to_string(root.join("crates/engine/src/config.rs")).expect("the engine's config.rs");
+    let section = fs::read_to_string(root.join("spec/19-jlore-jlards.md")).expect("spec/19-jlore-jlards.md");
+    let map = fs::read_to_string(root.join("spec/README.md")).expect("spec/README.md");
+    let constants: BTreeSet<String> = config_constants(&config)
+        .into_iter()
+        .filter(|name| name.starts_with("JLARDS_"))
+        .collect();
+    assert!(
+        constants.len() >= 29,
+        "only {} JLARDS_* constants found in crates/engine/src/config.rs",
+        constants.len()
+    );
+    let rows: BTreeSet<String> = spec_table_constants(&section).into_iter().collect();
+    let missing: Vec<&String> = constants.difference(&rows).collect();
+    let stale: Vec<&String> = rows.difference(&constants).collect();
+    assert!(
+        missing.is_empty() && stale.is_empty(),
+        "spec/19-jlore-jlards.md's constants table and crates/engine/src/config.rs's JLARDS_* constants disagree: rows to add {missing:?}, rows naming no constant {stale:?}"
+    );
+    assert!(
+        map.lines()
+            .any(|line| line.starts_with("- [[§19]]") && line.contains("(19-jlore-jlards.md)")),
+        "spec/README.md does not map spec/19-jlore-jlards.md"
+    );
+}
+
 /// `terms` is `terms.tsx`; only its "AI opponents" section counts.
 fn rush_battles_undisclosed(server_config: &str, terms: &str) -> bool {
     let open = server_config.contains("pub const PUZZLES_OPEN: bool = true;");
