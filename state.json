@@ -73279,41 +73279,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-25T03:16:49Z",
-        "every": 5,
-        "findings": 0,
-        "head": "9183d1d6a2cd2e878ec611871f70ef3c4abcf7e9",
-        "issue": 9175,
-        "merged_at": "2026-12-25T03:02:44Z",
-        "n": 1525,
-        "pr": 9203,
-        "queued_at": "2026-12-25T03:02:44Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51714524904",
-        "sha": "371efba4e7727684a998e1f0916f636c756412c8",
-        "started_at": "2026-12-25T03:07:46Z",
-        "status": "done",
-        "title": "Patch: a daily challenge says which card sets it plays before you accept, and offers only those sets",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-1",
           "tier": "strong"
         },
@@ -76799,7 +76764,9 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2027-01-01T23:30:48Z",
         "every": 5,
+        "findings": 0,
         "head": "a59b9feaf5bfa96deb9af6688fbe6175e19b0f66",
         "issue": 10813,
         "merged_at": "2027-01-01T23:23:03Z",
@@ -76812,12 +76779,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:85e27ea3-1798845912",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53216060489",
         "sha": "346d580a21ee1ff2751a7c8bd77e58a4e6e41098",
         "started_at": "2027-01-01T23:25:47Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: one phone off-face marks stack behind the duel and Battlegrounds badges",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 2025
