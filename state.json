@@ -16728,9 +16728,10 @@
       "started_at": "2027-01-01T02:15:41Z",
       "stop_requested": false,
       "strike_log": [
-        "`claude-8` (claude, opus) rejected it: `crates/cards/languages/it.yaml:sentences`: The two Italian files translate the same English sentence differently 289 times, so the interface and the faces or lo"
+        "`claude-8` (claude, opus) rejected it: `crates/cards/languages/it.yaml:sentences`: The two Italian files translate the same English sentence differently 289 times, so the interface and the faces or lo",
+        "`claude-1` (claude, opus) rejected it: `apps/web/src/i18n/it.json:2195`: Three lines still say \"note sulla patch\" although the glossary term and the branch's own test require \"note della patch\", so th"
       ],
-      "strikes": 1,
+      "strikes": 2,
       "taken_asks": [],
       "verdict_rounds": 3
     },
