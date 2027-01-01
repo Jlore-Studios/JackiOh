@@ -24948,6 +24948,7 @@
       "queued_at": "2027-01-01T18:57:18Z",
       "run_id": "53202673081",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 2020,
       "started_at": "2027-01-01T21:31:05Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -76213,9 +76214,33 @@
         "title": "Patch: the Battlegrounds pick dialogs close by View the board, as every other dialog does",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "",
+          "provider": ""
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "c1e7a8139e04d564cc5470f229d5468ce50a02a6",
+        "issue": 10801,
+        "merged_at": "2027-01-01T22:27:14Z",
+        "n": 2020,
+        "pr": 10822,
+        "queued_at": "2027-01-01T22:27:14Z",
+        "sha": "a7ab71b7711c6a8afee0355877de3dc6ad17219c",
+        "status": "queued",
+        "title": "Patch: the Battlegrounds leaderboard answers its page, counts and own rank in one kept read",
+        "tries": 0
       }
     ],
-    "count": 2019
+    "count": 2020
   },
   "statistics": {
     "at": "2027-01-01T22:17:46Z"
