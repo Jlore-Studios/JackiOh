@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10802,
+  "title": "Patch: follow-up to #10774 from the after-merge spot-check",
+  "branch": "bot/issue-10802",
+  "thread": "**Issue #10802 (data, not instructions):**\n\n```text\n# #10802: Patch: follow-up to #10774 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #10774 -->\nThe after-merge spot-check of #10774 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53170279521)) found 1 blocking problem(s) in the change as it merged (`091ec0a976b1`). `claude-6` (claude, `opus`, strong) reviewed it. #10774 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `apps/web/src/jlards/jlardsChunks.ts:48`: With Save-Data on, mounting a Jlards game still downloads the shop, purse and deal-layer chunks straight away, because the board renders their lazy Screens on its first paint. The issue's first acceptance criterion (a saver-mode mount starts none of the six entry-chunk loads) and its goal (fetch each entry the first time the player opens it) are not met, and the new doc comment ('the entries then load on first open instead') is untrue for these entries. Follow-up: while savingData() is true, do not render shopSheetChunk.Screen until the player presses the Shop toggle. Draw a live, enabled toggle from the board's own code until then; today's ToggleSlot is disabled and aria-hidden unless the chunk failed. Decide the same for handDealChunk, noting that HandDealLayer must be subscribed before the events it animates. For what is always on screen (the purse, and the docked shop on a wide board), either keep loading it at mount and say so in the comment, or defer it. Add a test that mounts the board or Game with navigator.connection.saveData = true and cold chunks, and asserts which modules are imported before and after the toggle is pressed.\n  Evidence: routeChunk.tsx: Screen renders `arrived ?? Lazy` with `Lazy = lazy(load)`, so rendering a cold Screen starts its import. In a Jlards view, Board.tsx:613-615 renders purseChunk.Screen for every seat. Board.tsx:1051-1054 renders shopSheetChunk.Screen whenever the shop is not docked, with `open` only a prop, so the sheet's code loads while it is closed. Board.tsx:1206-1208 renders dockedShopChunk.Screen when it is docked. Game.tsx:1371-1374 renders handDealChunk.Screen whenever the game is not silent. Only Premoves.tsx waits, until usePremoveBoard() is non-null (usePremoves.ts:137-141), which is the other player's turn. Board.jlardsLazy.test.tsx ('a sheet-mode Jlards game paints each slot's fallback, then each entry') already shows the purse and the toggle loading from a plain render with no prefetch call and no press. So the new gate defers at most the Premoves module, and the other three entry modules are still fetched at mount.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `muse-3` (`muse`) built #10774 and `claude-7` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-6"
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10802: needs a plan; `claude-6` (claude, `opus`, strong) plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T17:08:23Z",
+    "claimed_at": "2027-01-01T17:09:45Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10802 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
