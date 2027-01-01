@@ -23163,7 +23163,7 @@
       "started_at": "2027-01-01T15:53:22Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [],
         "builder": "muse",
