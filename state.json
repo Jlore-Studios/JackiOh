@@ -23596,9 +23596,11 @@
     "10790": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T14:59:54Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T16:03:32Z",
         "family": "muse",
@@ -23608,6 +23610,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds fuzz holds each seat's hand, gold, lanes, backrow and actions to their caps\"} -->\n- `check_after` in [fuzz.rs](/home/runner/work/_temp/work/item-10781/crates/tools/src/battlegrounds/fuzz.rs) now calls a new `check_caps` last, after the pool, fight, offer, place, and view checks. It holds every seat to its caps each step: hand within `BG_HAND_MAX`, gold never below empty, board wit\u2026\n- Seven planted unit tests force one over-cap state each and assert the fault and its replay; only `fuzz.rs` changed, with no rule, content, or client edits.\n- How I tested it:\n- - `cargo test -p jackioh-tools fuzz` \u2014 250 passed, 0 failed (243 existing plus the 7 new).\n- - `cargo jackioh battlegrounds fuzz --seeds 24` \u2014 24 lobbies, 14734 steps applied, 1472 refused, 0 faults.\n- - `cargo fmt --check`, `cargo clippy -p jackioh-tools --all-targets -- -D warnings`, and `cargo jackioh spec check` (4930 rulings, 11008 proofs) \u2014 all pass.\n- Decisions the issue left open, with rejected alternatives:\n- - Gold is floored only (`gold < 0` faults, no upper bound), because the spec table scopes `BG_GOLD_MAX` to the round-start deal \"before what cards and augments add\" (SPEC \u00a718.1) while `sell` adds its payout with no clamp \u2014 an unconditional upper bound would fault legal sales. I did not import `BG_G\u2026\n- - Backrow is occupancy, not vector length (always length 5; open slots from `BG_BACKROW_SLOTS[tier - 1]`), and the Units cap counts only open slots per R9948000. The tier lookup uses `.get()` and faults instead of indexing, so a bad tier names the seat rather than panicking.\n- - Results are bounded loosely (`len <= round.max(0)`), since each combat appends at most one result per seat; a tighter phase-dependent bound risked false positives.\n- - Planted mutations use `None` padding, scalars, or pool-neutral cards (spells/backrow with `copies: 0`) so the earlier pool check never fires first; each test's stepper behaves exactly like `bg_step` except on the planted step.\n- - No ruling and no spec edit: this is a fuzz-driver check over existing rules, so the new check cites SPEC \u00a7\u00a718.1\u201318.4 and precedents R9249001/R9249009 in its doc comment only.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10781 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10781/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10781,
       "kind": "review",
       "live": "reviewing",
