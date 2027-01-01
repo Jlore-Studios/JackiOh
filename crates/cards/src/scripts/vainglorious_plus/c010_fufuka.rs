@@ -1,4 +1,4 @@
-//! SPEC §8.19 VG+ #10 Fufuka (R9663141, R1107, R81, R78, R8817000, R64, R1, R5653000).
+//! SPEC §8.19 VG+ #10 Fufuka (R9663141, R1107, R81, R78, R8817000, R64, R1, R5653000, R767000).
 //! One declared Unit of either side (R81) is granted a Death (`grant_ability`) that summons a fresh copy of it for
 //! the controller it died under: its card on its face, a token at its summoned X/X (R8817000), no Cry (R1). Once:
 //! the copy holds no Death from it. Embiggened: the copy is granted the same Death again. Radiant's Cleave: the
