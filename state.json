@@ -20993,6 +20993,8 @@
       "provider": "claude-6",
       "question": "",
       "queued_at": "2027-01-01T13:07:59Z",
+      "review_floor": "",
+      "review_notes": "",
       "round_tier": "medium",
       "run_id": "53142955579",
       "runs_on": "ubuntu-latest",
