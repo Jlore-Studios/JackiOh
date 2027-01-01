@@ -48,7 +48,7 @@ pub const MEDITATIVE_HASH: &str = "48ae00fe";
 pub const STINKYSCAPE_HASH: &str = "eace4e05";
 
 /// The state hash the Vainglorious-format record ends on.
-pub const VAINGLORIOUS_HASH: &str = "78d20956";
+pub const VAINGLORIOUS_HASH: &str = "5648baac";
 
 /// The Duos wave's seed the played co-op record plays (`DUOS_PLAYED_SEED` in the bin, #8559).
 pub const DUOS_PLAYED_SEED: &str = "354";
