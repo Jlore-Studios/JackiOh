@@ -22984,6 +22984,7 @@
       "queued_at": "2026-12-31T23:48:17Z",
       "run_id": "53057841610",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1965,
       "started_at": "2026-12-31T23:49:28Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -78015,9 +78016,33 @@
         "title": "Patch: one hook sets the your-move tab title on the 1v1 and Duos routes",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "01494a3e7c9d46505d86c0475e19eb42369556d5",
+        "issue": 10683,
+        "merged_at": "2027-01-01T00:23:49Z",
+        "n": 1965,
+        "pr": 10689,
+        "queued_at": "2027-01-01T00:23:49Z",
+        "sha": "264660217eae5912b3ec5345154d862e6902e9ed",
+        "status": "queued",
+        "title": "Patch: the failure triage files the changed-Battlegrounds rotation's lobbies",
+        "tries": 0
       }
     ],
-    "count": 1964
+    "count": 1965
   },
   "statistics": {
     "at": "2027-01-01T00:13:29Z"
