@@ -24265,7 +24265,7 @@
       "verdict_rounds": 1
     },
     "10803": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "handoff": {
         "at": "2027-01-01T17:54:06Z",
@@ -24277,20 +24277,20 @@
         "trail": "\": \"for i in $(seq 55); do grep -q '^test result\\\\|^error' /tmp/b/probe.log && break; sleep 5; done; grep -v Compiling /tmp/b/probe.log | tail -40 | cut -c1-700; tail -1 /tmp/b/cgu.peak; tai\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10803; sed -n 1,60p scripts/ci-shards.toml | cut -c1-200; grep -n \\\"Smoke\\\\|\\\\\\\"Choose\\\" crates/shared/data/zh-CN.json | head -40; git log -1 --forma\u2026\n- Bash: {\"command\": \"R=/home/runner/work/_temp/work/item-10803; mkdir -p /tmp/b/rot/src /tmp/b/rot/tests; cd /tmp/b/rot\\nF=$R/crates/shared/tests/sentences.rs\\nn=$(grep -n '^#\\\\[test\\\\]' $F | head -1 | cut -\u2026\n- Bash: {\"command\": \"sleep 25; tail -5 /tmp/b/rot.log; tail -n 4 /tmp/b/d-run.log; tail -n 4 /tmp/b/d-shared.log; tail -n 2 /tmp/b/cgu.log; tail -n 1 /tmp/b/cgu.peak; free -m | sed -n 2p\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10803; git diff 493c65f HEAD -- crates/shared/data/zh-CN.json crates/shared/src/face | grep '^[+-]'; git diff 493c65f HEAD --stat -- crates/shared/te\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-10803/.bot-plan.md\", \"content\": \"DRAFT (planner still measuring, 17:42)\\n\\nFindings so far:\\n- `daily tests (every crate ...)`: no test failed. rustc \u2026\n- Bash: {\"command\": \"for i in $(seq 50); do grep -q '^test result\\\\|^error' /tmp/b/rot.log && break; sleep 5; done; grep -v Compiling /tmp/b/rot.log | cut -c1-500 | tail -70; tail -n 1 /tmp/b/cgu.peak; tail \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10803; pkill -f 'codegen-units=64'; touch /tmp/b/cgu.done; sleep 1\\ncat > /tmp/b/peak.sh <<'E'\\n# peak.sh <opt>: peak RSS and seconds of the cards li\u2026\n- Bash: {\"command\": \"sleep 45; cat /tmp/b/o1.peak; grep -A60 '^running' /tmp/b/rot.log | cut -c1-500; tail -n 7 /tmp/b/d-run.log; tail -n 9 /tmp/b/d-shared.log; tail -n 3 /tmp/b/d-cards.log; free -m | sed -n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10803; sed -n 150,260p .github/ci/rust-test.toml | grep -n \\\"^test\\\\|^group\\\\|^build\\\" ; grep -rn \\\"opt-level 2\\\\|Cargo.toml's opt\\\" crates docs scri\u2026\n- Bash: {\"command\": \"for i in $(seq 40); do grep -q '^test result\\\\|^error' /tmp/b/rot.log && [ -f /tmp/b/o1.done ] && break; sleep 5; done; cat /tmp/b/o1.peak /tmp/b/o1.done /tmp/b/o0.peak; grep -A60 '^runn\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10803; grep -n \\\"fn said\\\" -B12 -A40 crates/shared/src/face/words.rs 2>/dev/null | head -80; ls crates/shared/src/face; grep -rn \\\"POOL_PROBE_SHIFT\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10803; pkill -f 'cards.opt-level=1'; echo killed\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10803; grep -rn \\\"ironMandate\\\\|wolfsMaw\\\" crates apps/web/src docs spec --include=*.rs --include=*.ts --include=*.tsx --include=*.json --include=*.m\u2026\n- Bash: {\"command\": \"sleep 40; cat /tmp/b/o0.peak /tmp/b/o1.done\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10803; pkill -f 'cards.opt-level=0 *$|peak.sh'; grep -n \\\"MAW\\\\|OVERWHELM\\\\|MANDATE\\\\|PromptOption\\\\|label\\\\|modes\\\" crates/cards/src/scripts/vainglo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10803; cat .github/ci/super_limits.py | grep -n \\\"daily\\\\|known\\\\|unknown\\\\|def \\\\|missing\\\" | head -40; grep -rn \\\"daily-tests-minutes\\\\|daily_tests\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10803; grep -n \\\"Wolf's Maw\\\\|Overwhelm\\\\|Iron Mandate\\\\|Devastation\\\" crates/shared/data/zh-CN.json crates/cards/languages/*.yaml | cut -c1-160 | he\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10803; sed -n 225,275p crates/cards/src/scripts/stinkyscape_plus/c004_profe_yates.rs; grep -n \\\"fn script\\\\|script_v\\\" crates/cards/src/scripts/stink\u2026\n- Bash: {\"command\": \"cd /tmp/b/rot; cat > tests/who.rs <<'E'\\nE\\npython3 - <<'E'\\ns=open('/tmp/b/rot/tests/rot.rs').read()\\ni=s.index('fn run(shift')\\ns=s[:i]+'''#[test]\\nfn who() {\\n ready();\\n jackioh_engi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10803; date; grep -rn '\\\"Cast: \\\\|Cast: {' crates/engine/src crates/shared/data/zh-CN.json --include=*.rs --include=*.json | head; sed -n 1512,1530p \u2026\n- Bash: {\"command\": \"cd /tmp/b/rot; python3 - <<'E'\\ns=open('/tmp/b/rot/tests/rot.rs').read()\\ni=s.index('fn run(shift')\\ns=s[:i]+'''#[test]\\nfn modes() {\\n ready();\\n let state = scenario(json!({})).state()\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10803; sed -n 492,515p apps/web/src/game/Prompt.tsx; sed -n 580,625p apps/web/src/game/Prompt.tsx; sed -n 2585,2665p crates/engine/src/play_steps.rs;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10803; grep -rn \\\"ModeDecl\\\\|\\\\.modes\\\" crates/tools/tests/export_card_modes.rs | head -8; tail -n 2 /tmp/b/d-run.log; cat /tmp/b/d-cards.log | tail \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10803; sed -n 536,580p apps/web/src/game/Prompt.tsx; sed -n 20,75p crates/tools/tests/export_card_modes.rs; sed -n 45,62p apps/web/src/game/modeText.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10803; grep MISS /tmp/b/modes.log | grep -v '@' | awk '{print $2,$4,$5,$6,$7,$8,$9}' | sort -u | wc -l; python3 - <<'E'\\nimport json,re\\nm=json.load(\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10803; grep -rln \\\"cardModes\\\" apps crates scripts e2e docs --include=*.ts --include=*.tsx --include=*.rs --include=*.sh --include=*.md --include=*.m\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-10803/.bot-plan.md\", \"content\": \"## Goal\\n\\nThree of the nine rows are live. The other six were fixed before this run and have not been seen since: se\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10803; grep -ac '\\\\.\\\\.\\\\. ok' /tmp/b/d-run.log; grep -a 'ok$\\\\|FAILED' /tmp/b/d-run.log | cut -c1-110; tail -n 4 /tmp/b/d-cards.log; grep -n \\\"fn pa\u2026\n- Bash: {\"command\": \"pkill -f 'jackioh_run-cba143a2a68b8642'; pkill -f 'cards-090a6eb23d984d5d'; pkill -f peak.sh; cd /home/runner/work/_temp/work/item-10803; git status --short; wc -w .bot-plan.md\"}\n- said: Planned."
       },
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2027-01-01T17:14:28Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-8",
+      "owner_since": "2027-01-01T18:37:08Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2027-01-01T18:02:41Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
-      "run_id": "53171600702",
+      "provider": "claude-8",
+      "run_id": "pending:30f0a7b0-1798828575",
       "runs_on": "ubuntu-latest",
-      "started_at": "2027-01-01T17:14:28Z",
+      "started_at": "2027-01-01T18:37:08Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -49364,9 +49364,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T18:36:00Z",
+    "at": "2027-01-01T18:37:08Z",
     "url": "",
-    "what": "revise #10750 on claude-8"
+    "what": "build #10803 on claude-8"
   },
   "last_sweep": {
     "at": "2027-01-01T18:06:35Z",
