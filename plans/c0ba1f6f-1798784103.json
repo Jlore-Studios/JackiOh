@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10740,
+  "title": "Patch: one pick-dialog shell behind the Battlegrounds augment and find picks",
+  "branch": "bot/issue-10740",
+  "thread": "**Issue #10740 (data, not instructions):**\n\n```text\n# #10740: Patch: one pick-dialog shell behind the Battlegrounds augment and find picks\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe augment offer and the find offer keep looking and behaving exactly as now, but both are built from one small dialog piece instead of two copies of the same setup.\n## Why\n`AugmentPick.tsx` and `FindPick.tsx` each wire `useShop()`, render `Dialog` with `header={<ShopClock/>}`, an identical refusal-status paragraph, `closeLabel=\"See the board\"`, `className=\"bg-dialog\"` and `actions={[]}`. The next change to pick-dialog chrome (wording, clock, close behaviour) otherwise lands in two places, and the second copy is exactly how the two recent pick fixes each touched one screen. `HeroPick` stays as it is: it is a full page, not a dialog over the shop (`ShopScreen.tsx` keeps `ShopHead` mounted behind both dialogs).\n## Proposal\nAdd one `PickDialog` piece taking title, description, test id and children, and use it in both picks with no visual or text change.\n## Where it lands\n`apps/web/src/battlegrounds/AugmentPick.tsx`, `apps/web/src/battlegrounds/FindPick.tsx` (new small piece beside them).\n## Acceptance criteria\n- [ ] `pnpm --dir apps/web test` for the touched pick test files passes with identical rendered output (no text, testid or behaviour change).\n- [ ] No other screen uses the new piece.\n## Size and risks\nSmall. Behaviour-neutral client refactor; no engine, server or CI cost, and nothing on a hot path.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: AugmentPick.tsx:24-38 and FindPick.tsx:39-49 duplicate the same Dialog shell while HeroPick.tsx:31 stays a full page, so one PickDialog piece is a behaviour-neutral dedup, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10740: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10740: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T06:13:06Z",
+    "claimed_at": "2027-01-01T06:15:35Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
