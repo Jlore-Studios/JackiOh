@@ -334,16 +334,17 @@ the plans):
 | At the turn limit | under 3% | none | none | met |
 | Hard beats Resources and Valor alone | at least 60% | 66.0% ±6.6 | 61.5% ±6.7 | met, with nothing to spare |
 | Hard beats a plan that never buys Valor | at least 60% | 47.0% ±6.9 | 66.5% ±6.5 | met |
-| No draft card in over 75% of the winners' decks | none | 47 of 241 cards | 11 of 241 cards | **missed** |
+| No draft card in over 75% of the winners' decks | none | 48 of 241 cards | 18 of 241 cards | **missed** |
 
 Player 2 gets no gift (more Health, or a card fewer in Player 1's first hand): Player 1's share holds without one, and a gift would be a
 rule without a reason.
 
-The last row is read from `quick` games (400 before, 1,600 after), since a card is on offer in about one game in 26. Those 1,600 games agree
+The last row is read from `quick` games (1,600 on each side), since a card is on offer in about one game in 26. The 1,600 after agree
 on the rest: 45.6% ±2.4 won on Valor, Player 1 wins 52.7% ±2.4, 82.0% ±1.9 end in 9 to 15 turns each.
 
-**The target that is missed.** Eleven draft cards are in over 75% of the winners' decks of the games that offered them. Their buyers win no
-more than anyone:
+**The target that is missed.** Eighteen draft cards are in over 75% of the winners' decks of the games that offered them (`jlards-sim` names
+them in its last line, and under `overTarget` in `--json`). The buyers of the first seventeen win 46% to 55%, about as often as anyone;
+Gatling Pea's do better, and it is read on its own below.
 
 | Card | Games on offer | In the winner's deck | Its buyers win |
 | --- | --- | --- | --- |
@@ -358,11 +359,34 @@ more than anyone:
 | Boulder Fist Ogre | 44 | 89% | 50% |
 | The Propagation's Wasp | 34 | 88% | 51% |
 | MC Tech | 40 | 88% | 49% |
+| Rampaging Rhino | 38 | 84% | 55% |
+| Back Breaker | 49 | 80% | 46% |
+| Knife Juggler | 37 | 78% | 52% |
+| Nature Titan | 41 | 78% | 46% |
+| Jilliax | 45 | 78% | 46% |
+| Gargantuar | 72 | 78% | 46% |
+| Gatling Pea | 46 | 76% | 65% |
 
-The target counts a card both players bought as in the winner's deck, so it says how often the AI buys a card, not how much the card wins. These
-are the best body for their price in most shops, and both sides buy them. They stay in the pool: dropping them would only make the
+The target counts a card both players bought as in the winner's deck, so it says how often the AI buys a card, not how much the card wins. The first
+seventeen are the best bodies for their price in most shops, and both sides buy them. They stay in the pool: dropping them would only make the
 next best bodies the ones everybody buys. An earlier trial that dropped the top cards saw that, but it was not measured again here. Genn and State of
 the Game, over the line in the first pool, left it with #10400.
+
+**Gatling Pea** was bought by 54 sides in those games, too few to judge it by. So it was put in the shop of 320 more `quick` games (seed
+`forced`, in place of one cheap draft pile, by a build that was not kept), and the same seeds were played without that:
+
+| 320 games | Sold in every shop | The shops as dealt |
+| --- | --- | --- |
+| Gatling Pea in the winner's deck | 64% ±5 | |
+| Its buyers win | 60% ±5 (339 sides) | |
+| Its buyers win when the other side has none | 76% ±7 (133 sides) | |
+| Won on Valor | 22% ±5 | 48% ±5 |
+| Player 1 wins | 40% ±5 | 51% ±5 |
+
+So it is under the 75% line once enough games are read, but it is a strong card: its damage grows every turn and the deck keeps bringing it
+back. A side that leaves it to the other usually loses, and its games are mostly won on Health. It stays for now because it keeps the target
+it was listed for, both sides can buy it, and about one shop in 35 sells it, so the lines above hold with it in. If a later pass drops one card,
+it should be this one.
 
 **What these games cannot say.**
 

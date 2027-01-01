@@ -40,6 +40,8 @@ const DECK_STEP: usize = 4;
 const TURNS_SHOWN: i32 = 20;
 /// JJ15 of docs/jlore-jlards.md: the lengths half of the games end within, in turns each.
 const TARGET_TURNS: std::ops::RangeInclusive<i32> = 9..=15;
+/// JJ15: the share of the winners' decks no draft card is to pass, of the games that offered it.
+const TARGET_IN_WINNERS: f64 = 0.75;
 /// Normal quantile of a 95% interval.
 const Z95: f64 = 1.96;
 const PERCENT: f64 = 100.0;
@@ -195,6 +197,9 @@ struct Report {
     /// The Valor a side ends on.
     final_valor: f64,
     cards: Vec<CardRow>,
+    /// The draft cards on offer in the run, and the ids of those past `TARGET_IN_WINNERS`, the most bought first.
+    draft_cards: usize,
+    over_target: Vec<String>,
     turns: Vec<TurnRow>,
     decks: Vec<DeckRow>,
     /// The nodes a decision of either policy took, and the most one did.
@@ -365,6 +370,13 @@ fn card_rows(records: &[(usize, JlardsRecord)]) -> Vec<CardRow> {
     rows
 }
 
+fn over_target(rows: &[CardRow]) -> Vec<String> {
+    rows.iter()
+        .filter(|row| row.kind == PileKind::Draft && row.in_winners > TARGET_IN_WINNERS)
+        .map(|row| row.id.clone())
+        .collect()
+}
+
 fn turn_rows(records: &[(usize, JlardsRecord)]) -> Vec<TurnRow> {
     let mut rows: BTreeMap<i32, TurnRow> = BTreeMap::new();
     for row in records.iter().flat_map(|(_, record)| &record.rows) {
@@ -481,6 +493,7 @@ fn report_of(records: &[(usize, JlardsRecord)], seconds: f64) -> Report {
         })
         .collect();
     game_rows.sort_by_key(|row| row.game);
+    let cards = card_rows(records);
     Report {
         games: records.len(),
         seconds,
@@ -500,7 +513,9 @@ fn report_of(records: &[(usize, JlardsRecord)], seconds: f64) -> Report {
         reasons,
         purchases,
         final_valor: mean(&valor),
-        cards: card_rows(records),
+        draft_cards: cards.iter().filter(|row| row.kind == PileKind::Draft).count(),
+        over_target: over_target(&cards),
+        cards,
         turns: turn_rows(records),
         decks: deck_rows(records),
         nodes: nodes as f64 / decisions.max(1) as f64,
@@ -602,6 +617,13 @@ fn print_report(report: &Report) {
             row.id
         );
     }
+    println!(
+        "\nin over {:.0}% of the winners' decks: {} of {} draft cards on offer: {}",
+        PERCENT * TARGET_IN_WINNERS,
+        report.over_target.len(),
+        report.draft_cards,
+        report.over_target.join(", ")
+    );
 }
 
 pub fn run(args: Args) -> anyhow::Result<()> {
@@ -647,6 +669,7 @@ pub fn run(args: Args) -> anyhow::Result<()> {
 mod tests {
     use super::*;
     use jackioh_engine::GameResult;
+    use jackioh_engine::jlards::BoughtCard;
 
     fn args(games: usize) -> Args {
         Args {
@@ -770,6 +793,38 @@ mod tests {
             (2, 4, Some(2))
         );
     }
+
+    #[test]
+    fn a_report_names_each_draft_card_over_the_winners_target() {
+        let (_, played) = play_all(&args(1)).remove(0);
+        let of_kind = |kind: PileKind| {
+            let ids = played.piles.iter().filter(|pile| pile.kind == kind);
+            ids.map(|pile| pile.def_id.clone()).collect::<Vec<_>>()
+        };
+        let drafts = of_kind(PileKind::Draft);
+        let resource = of_kind(PileKind::Resource).remove(0);
+        let copy = |id: &String| BoughtCard {
+            def_id: id.clone(),
+            radiant: false,
+            turn: 1,
+        };
+        // Both sides buy the first draft card and a Resource in all four games, and the second in three: 75%, no more.
+        let records: Vec<(usize, JlardsRecord)> = (0..4)
+            .map(|game| {
+                let mut record = played.clone();
+                let mut bought = vec![copy(&drafts[0]), copy(&resource)];
+                if game < 3 {
+                    bought.push(copy(&drafts[1]));
+                }
+                record.bought = PerPlayer::new(bought.clone(), bought);
+                (game, record)
+            })
+            .collect();
+        let report = report_of(&records, 1.0);
+        assert_eq!(report.draft_cards, drafts.len());
+        assert_eq!(report.over_target, vec![drafts[0].clone()]);
+    }
+
     #[test]
     fn jlards_sim_json_lists_each_game_row() {
         let played = args(6);

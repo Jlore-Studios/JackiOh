@@ -1,7 +1,7 @@
 {
   "games": 12,
-  "seconds": 4.964183763,
-  "gamesAMinute": 145.03894988063115,
+  "seconds": 2.334239841,
+  "gamesAMinute": 308.4515941136316,
   "gameRows": [
     {
       "game": 0,
@@ -2278,6 +2278,18 @@
       "firstTurn": 0.0,
       "played": 0.0
     }
+  ],
+  "draftCards": 93,
+  "overTarget": [
+    "core-008",
+    "meditativeplus-008",
+    "traininggrounds-003",
+    "traininggrounds-018",
+    "felinorsvshumans-093",
+    "core-022",
+    "vainglorious-017",
+    "vainglorious-132",
+    "core-032"
   ],
   "turns": [
     {
