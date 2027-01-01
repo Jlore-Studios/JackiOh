@@ -25016,6 +25016,8 @@
       }
     },
     "10822": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T17:06:34Z",
@@ -25029,8 +25031,11 @@
         "trail": "s/server/tests/store/round_trips.rs; grep -n \\\"struct TestAppOptions\\\" -A5 crates/server/tests/support/test_app.rs | head; cat crates/server/tests/db/run.sh\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/store/round_trips.rs'\\ns=open(p).read()\\na=s.index('/// `GET /api/auth/me`: one transaction for the caller lookup and the route')\\ns=s[:a]+'''//\u2026\n- Bash: {\"command\": \"sed -i 's/^async fn pins_the_battlegrounds_leaderboard_read() {/async fn r10801000_pins_the_battlegrounds_leaderboard_read() {/' crates/server/tests/store/round_trips.rs && cargo jackioh\u2026\n- Bash: {\"command\": \"sed -n 555,575p /tmp/db-run.log; grep -c . /tmp/db-run.log; grep -nE \\\"^=== |FAILED|r9257001_ratings|r10801000\\\" /tmp/db-run.log\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/store/round_trips.rs'\\ns=open(p).read()\\na=''' assert_eq!(get(&warm, path, &warm_token).await.0, 200);\\n settle(&pool).await;\\n let ready = prox\u2026\n- Bash: {\"command\": \"grep -n \\\"BG_BOARD_PAGE\\\\|RANK_PLACEMENT_GAMES\\\" crates/server/src/config.rs crates/shared/src/config.rs | head; mkdir -p /tmp/bgbench && cat > /tmp/bgbench/run.py <<'EOF'\\nimport statis\u2026\n- Bash: {\"command\": \"cd /tmp/bgbench && python3 -I run.py 50\", \"timeout\": 600000}\n- Bash: {\"command\": \"docker rm -f jackioh-pg-store-test >/dev/null && rm -rf /tmp/bgbench && cat >> .bot-notes.md <<'EOF'\\n- supabase db suite green (1139), pin 8/4. SQL latency on real schema: 1k rows page \u2026\n- Bash: {\"command\": \"DB_KIND=amplify sh crates/server/tests/db/run.sh > /tmp/db-amplify.log 2>&1; echo exit $?; grep -nE \\\"FAILED|r9257001_ratings|r10801000|test result|left:|right:\\\" /tmp/db-amplify.log | h\u2026\n- Bash: {\"command\": \"git diff crates/server/src/\"}\n- said: The source diff reads correctly. While Amplify runs, I'll check that no e2e spec or web caller expects this route to be fresh within 15 s.\n- Grep: {\"pattern\": \"battlegrounds/leaderboard|bg-leaderboard|bgLeaderboard|BgLeaderboard|bg-board|bg-rating|bg-door-rating\", \"path\": \"/home/runner/work/_temp/work/item-10801\", \"glob\": \"{e2e,apps,crates}/**/\u2026\n- said: No e2e spec reads this route, so nothing there depends on a fresh board. Waiting for the Amplify run before I start clippy, to keep the two builds from contending.\n- Bash: {\"command\": \"cargo fmt --check; echo fmt $?; cargo jackioh catalog check 2>&1 | tail -2; cargo jackioh patches check 2>&1 | tail -2; cargo test -p jackioh-scans 2>&1 | grep -E \\\"test result|FAILED|pa\u2026\n- Bash: {\"command\": \"sed -n 2940,3040p crates/scans/tests/acceptance.rs; grep -n \\\"round_trips\\\\|store suite\\\\|rust_store\\\\|battlegrounds\\\" scripts/ci-scope.sh | head -40; cargo test -p jackioh-scans ci_scop\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10801/scripts/ci-scope.sh\", \"offset\": 222, \"limit\": 40}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='scripts/ci-scope.sh'\\ns=open(p).read()\\na=''' crates/server/src/api/settings.rs | crates/server/src/battlegrounds/mod.rs | \\\\\\\\\\n'''\\nb=''' crates/server/src/api/se\u2026\n- said: All 217 scans pass. Checking on the Amplify run.\n- Bash: {\"command\": \"sleep 60; grep -nE \\\"FAILED|r9257001_ratings|r10801000|test result|left:|right:|^---|exit\\\" /tmp/db-amplify.log | head -30; cat /tmp/claude-1001/-home-runner-work--temp-work-item-10801/5\u2026\n- Bash: {\"command\": \"sleep 150; grep -nE \\\"FAILED|r9257001_ratings|test result|^--- shard\\\" /tmp/db-amplify.log; cat /tmp/claude-1001/-home-runner-work--temp-work-item-10801/53b9d4f5-c38f-48fc-a009-2f2d8a4af\u2026\n- said: The Amplify (Postgres 17) run passed too: 1139 tests, including the pin and the contract test. Now clippy and the whole server test suite.\n- Bash: {\"command\": \"echo \\\"- scans 217 ok (added board.rs to scripts/ci-scope.sh db_store), amplify db suite 1139 ok. Now clippy + server tests.\\\" >> .bot-notes.md && cargo clippy -p jackioh-server --all-ta\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/store/contract.rs'\\ns=open(p).read()\\na='assert!(read.is_sorted_by(|a, b| order(a, b)), \\\"best first, ties by id\\\");'\\nassert a in s\\ns=s.replac\u2026\n- Bash: {\"command\": \"(timeout 595 cargo test -p jackioh-server > /tmp/server-tests.log 2>&1); echo exit $?; grep -E \\\"test result|FAILED|panicked|^error\\\" /tmp/server-tests.log | head -30; git status --short\u2026\n- said: The full server suite is longer than the 10-minute foreground limit, so I'll rerun it in the background.\n- Bash: {\"command\": \"cargo test -p jackioh-server > /tmp/server-tests.log 2>&1; echo exit $?; grep -E \\\"test result|FAILED|panicked at|^error\\\" /tmp/server-tests.log | head -40; git status --short -- apps/we\u2026\n- Bash: {\"command\": \"sed -n '/\\\\*\\\\*Decision/,$p' spec/rulings/R9263000.md; git diff spec/ crates/server/README.md | grep \\\"^[+-]\\\" | cut -c1-200; git status --short --ignored .bot-notes.md\"}\n- said: The spec edits hold up against the page's ruling (R9263000). Waiting on the server suite.\n- Bash: {\"command\": \"sleep 540; grep -E \\\"test result|FAILED|panicked at|^error|Running\\\" /tmp/server-tests.log | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 240; grep -aE \\\"test result|FAILED|panicked at|^error|^ +Running|running [0-9]+ tests\\\" /tmp/server-tests.log | tail -12\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 360; cat /tmp/claude-1001/-home-runner-work--temp-work-item-10801/53b9d4f5-c38f-48fc-a009-2f2d8a4aff20/tasks/bt38st5v6.output; grep -aE \\\"test result|running [0-9]+ tests\\\" /tmp/se\u2026\n- said: The server suite passes in full and the generated wire files are unchanged. A last pass of the cheap gates on the final tree.\n- Bash: {\"command\": \"cargo fmt --check; echo fmt $?; cargo jackioh spec check 2>&1 | tail -1; cargo jackioh comments check 2>&1 | tail -1; cargo jackioh patches check 2>&1 | tail -1; git status --short; git \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds leaderboard answers its page, counts and own rank in one kept read\"} --> `GET /api/battlegrounds/leaderboard` now reads the whole board in one store statement and keeps it for `LEADERBOARD_CACHE_TTL_SECONDS` (15 s), keyed by the board \u2026"
       },
       "issue": 10801,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T18:59:06Z",
         "from_run": "53170628375",
         "gates": [
           {
@@ -25164,7 +25169,14 @@
         "source": "build",
         "until": "2027-01-01T19:27:18Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2027-01-01T18:57:18Z",
+      "run_id": "pending:48ddd734-1798829888",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T18:59:06Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -49212,9 +49224,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T18:50:37Z",
+    "at": "2027-01-01T18:59:06Z",
     "url": "",
-    "what": "review #10816 on claude-4"
+    "what": "review #10822 on claude-4"
   },
   "last_sweep": {
     "at": "2027-01-01T18:32:11Z",
