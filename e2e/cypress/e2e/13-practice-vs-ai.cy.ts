@@ -250,6 +250,8 @@ function endHumanTurns(remaining: number): void {
 
 // No server.
 
+const DEVICE_ACCOUNTS_PATH = "/api/device-accounts";
+
 let apiRequests: string[] = [];
 
 beforeEach(() => {
@@ -517,6 +519,11 @@ describe("13 — practice against the AI, with no account and no server (§9.9, 
   });
 
   it("R765 Save and leave keeps the game for the menu's banner, Resume picks it up on the same state, and Leave without saving keeps nothing", () => {
+    // Guest play off, whatever server is up (spec 71 turns it on): with it on, the menu goes on to ask which modes are open.
+    cy.intercept({ method: "GET", url: `**${DEVICE_ACCOUNTS_PATH}` }, (request) => {
+      apiRequests.push(DEVICE_ACCOUNTS_PATH);
+      request.reply({ statusCode: 404, body: { code: "not_found", message: "no such endpoint" } });
+    });
     visitPractice(practiceUrl(`${SEED}:save`, "medium", "p2"), { reducedMotion: true });
     cy.get(ts(GAME), { timeout: BOOT_TIMEOUT }).should("be.visible");
     cy.get(ts("hero-opponent")).should("contain.text", "AI · Medium");
@@ -564,9 +571,10 @@ describe("13 — practice against the AI, with no account and no server (§9.9, 
     // #4742: the main menu is the Play hub's Solo group.
     cy.location("pathname").should("eq", "/play");
     cy.location("hash").should("eq", "#solo");
-    // R9600000: a boot on /practice asks for the visitor's country at the first menu, and nothing else is asked there.
+    // The signed-out menu's own two questions, the visitor's country (R9600000) and whether guest play is on
+    // (R10420004), and nothing else. Both are in before the count starts again, or the later one would be practice's.
     cy.wrap(null, { log: false }).should(() => {
-      expect(apiRequests, "requests to /api from the menu").to.deep.eq([COUNTRY_PATH]);
+      expect(apiRequests, "requests to /api from the menu").to.have.members([COUNTRY_PATH, DEVICE_ACCOUNTS_PATH]);
     });
     cy.then(() => {
       apiRequests = [];
