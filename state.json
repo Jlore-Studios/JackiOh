@@ -47163,8 +47163,10 @@
     "what": "review #10757 on muse-2"
   },
   "last_sweep": {
-    "at": "2027-01-01T11:03:50Z",
-    "notes": [],
+    "at": "2027-01-01T11:11:00Z",
+    "notes": [
+      "runner gate: started 1 of 1 waiting run(s) (run 53130251773 on claude/adoring-hopper-w4fbhn, 47 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -47882,7 +47884,7 @@
     "53129272351": "2027-01-01T11:02:49Z",
     "53130265160": "2027-01-01T11:11:55Z"
   },
-  "loop_tick": "2027-01-01T11:03:50Z",
+  "loop_tick": "2027-01-01T11:11:00Z",
   "machine_disk": {
     "issue": null,
     "reading": {
