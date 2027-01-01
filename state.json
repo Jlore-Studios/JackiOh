@@ -21674,6 +21674,13 @@
     "10738": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T07:36:52Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Bot policy in crates/run, not engine rules or crates/ai; two files, no migration, so not hard by any line"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
