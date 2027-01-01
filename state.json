@@ -22564,7 +22564,7 @@
       "verdict_rounds": 1
     },
     "10761": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -22588,26 +22588,19 @@
       "issue": 9974,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
       "queued_at": "2027-01-01T20:57:24Z",
       "round_tier": "strong",
-      "run_id": "53178183407",
+      "run_id": "pending:d2167c40-1798837030",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2027-01-01T18:08:34Z",
+      "started_at": "2027-01-01T20:58:13Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2027-01-01T20:57:24Z",
-        "until": "2027-01-01T21:27:24Z",
-        "why": "it conflicts with `main` now"
-      },
       "verdict_rounds": 3,
       "votes": {
         "approvals": [
@@ -50193,9 +50186,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T20:49:27Z",
+    "at": "2027-01-01T20:58:13Z",
     "url": "",
-    "what": "review #10842 on claude-8"
+    "what": "revise #10761 on claude-6"
   },
   "last_sweep": {
     "at": "2027-01-01T20:36:32Z",
