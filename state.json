@@ -21133,6 +21133,8 @@
       "provider": "claude-8",
       "question": "",
       "queued_at": "2027-01-01T13:42:54Z",
+      "review_floor": "",
+      "review_notes": "",
       "round_tier": "medium",
       "run_id": "53146845934",
       "runs_on": "ubuntu-latest",
