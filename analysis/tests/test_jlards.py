@@ -13,7 +13,7 @@ JLARDS_SMALL = FIXTURES / "jlards-small.json"
 
 
 def jlards_row(game=0, seed="jlards:0", a_seat="p1", winner="p1", reason="hero-death", actions=82):
-    """One `gameRows` entry, as `jlards-sim --json` writes it."""
+    """One `gameRows` entry, as `jlards-sim --json` writes it (R10836000: with its slowest fields)."""
     return {
         "game": game,
         "seed": seed,
@@ -21,6 +21,9 @@ def jlards_row(game=0, seed="jlards:0", a_seat="p1", winner="p1", reason="hero-d
         "winner": winner,
         "reason": reason,
         "actions": actions,
+        "slowestDecisionMs": 12.5,
+        "slowestDecisionSeat": a_seat,
+        "slowestDecisionAt": 7,
     }
 
 
@@ -83,6 +86,9 @@ def jlards_report(rows, cards=(), **fields):
         "mostNodes": 0,
         "decisions": 0,
         "faults": 0,
+        "slowestDecisionMs": 12.5,
+        "slowestDecisionSeed": "jlards:0",
+        "meanDecisionMs": 4.5,
     }
     report.update(fields)
     return report
@@ -281,4 +287,96 @@ def test_load_jlards_names_the_decision_it_cannot_read(tmp_path, field):
     with pytest.raises(ValueError) as raised:
         load_jlards(path)
     assert f"{path}: row 1, decision 2" in str(raised.value)
+    assert field in str(raised.value)
+
+
+def test_load_jlards_maps_the_slowest_fields_onto_the_games_columns(tmp_path):
+    rows = [
+        {**jlards_row(0, "jlards:0"), "decisions": [jlards_buy("jlorejlards-003")] * 8},
+        {
+            **jlards_row(1, "jlards:1", "p2"),
+            "slowestDecisionMs": 30.0,
+            "slowestDecisionSeat": "p1",
+            "slowestDecisionAt": 41,
+            "decisions": [jlards_buy("jlorejlards-003", "p2")] * 42,
+        },
+    ]
+    path = write_report(
+        tmp_path / "timed.json",
+        jlards_report(rows, slowestDecisionMs=30.0, slowestDecisionSeed="jlards:1", meanDecisionMs=9.0),
+    )
+    games = load_jlards(path).games
+    first, second = games.iloc[0], games.iloc[1]
+    assert (first["slowest_decision_ms"], first["slowest_decision_seat"]) == (12.5, "p1")
+    assert first["slowest_decision_at"] == 7
+    assert (second["slowest_decision_ms"], second["slowest_decision_seat"]) == (30.0, "p1")
+    assert second["slowest_decision_at"] == 41
+    # The report's slowest seed and mean ride along on every row.
+    assert (second["slowest_decision_seed"], second["mean_decision_ms"]) == ("jlards:1", 9.0)
+    assert (first["slowest_decision_seed"], first["mean_decision_ms"]) == ("jlards:1", 9.0)
+
+
+def test_load_jlards_numbers_each_decision_by_its_action(tmp_path):
+    rows = [{**jlards_row(), "decisions": [jlards_buy("jlorejlards-003")] * 3}]
+    decisions = load_jlards(write_report(tmp_path / "at.json", jlards_report(rows))).decisions
+    assert list(decisions["at"]) == [0, 1, 2]
+
+
+@pytest.mark.parametrize("field", ["slowestDecisionMs", "slowestDecisionSeat", "slowestDecisionAt"])
+def test_load_jlards_refuses_a_game_row_without_its_slowest_fields(tmp_path, field):
+    row = jlards_row()
+    del row[field]
+    path = write_report(tmp_path / "bad.json", jlards_report([row]))
+    with pytest.raises(ValueError) as raised:
+        load_jlards(path)
+    assert f"{path}: row 1" in str(raised.value)
+    assert field in str(raised.value)
+
+
+@pytest.mark.parametrize("field", ["slowestDecisionMs", "slowestDecisionSeed", "meanDecisionMs"])
+def test_load_jlards_refuses_a_report_without_its_slowest_figures(tmp_path, field):
+    report = jlards_report([jlards_row()])
+    del report[field]
+    path = write_report(tmp_path / "bad.json", report)
+    with pytest.raises(ValueError) as raised:
+        load_jlards(path)
+    assert "--json" in str(raised.value)
+    assert field in str(raised.value)
+
+
+def test_load_jlards_reads_null_timings_as_no_timed_decision(tmp_path):
+    row = {
+        **jlards_row(),
+        "slowestDecisionMs": None,
+        "slowestDecisionSeat": None,
+        "slowestDecisionAt": None,
+    }
+    report = jlards_report(
+        [row], slowestDecisionMs=None, slowestDecisionSeed=None, meanDecisionMs=None
+    )
+    games = load_jlards(write_report(tmp_path / "null.json", report)).games
+    assert len(games) == 1
+    first = games.iloc[0]
+    assert first["slowest_decision_ms"] != first["slowest_decision_ms"]  # NaN
+    assert first["slowest_decision_seat"] == ""
+    assert str(first["slowest_decision_at"]) == "<NA>"
+    assert first["slowest_decision_seed"] == ""
+    assert first["mean_decision_ms"] != first["mean_decision_ms"]  # NaN
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("slowestDecisionMs", "slow"),
+        ("slowestDecisionSeat", 7),
+        ("slowestDecisionAt", "early"),
+    ],
+)
+def test_load_jlards_refuses_a_mistyped_slowest_field(tmp_path, field, value):
+    row = jlards_row()
+    row[field] = value
+    path = write_report(tmp_path / "bad.json", jlards_report([row]))
+    with pytest.raises(ValueError) as raised:
+        load_jlards(path)
+    assert f"{path}: row 1" in str(raised.value)
     assert field in str(raised.value)

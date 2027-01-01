@@ -32,6 +32,28 @@ struct Move {
     determinizations: usize,
 }
 
+/// R10836000: what the runner hands its timing hook around one AI policy's decision: the seat's
+/// rng cursor before the decision, for replaying it, and the game's action number the decision is
+/// made at (`m{at}` is the nonce of the action it led to), for triage.
+#[derive(Clone, Copy, Debug)]
+pub struct JlardsTimeContext {
+    pub cursor: u32,
+    pub at: usize,
+}
+
+/// R10836000: wraps one AI policy's decision for tools-side timing (`jlards-sim`'s slowest-decision
+/// timing): handed the pre-decision state, the seat and what the decision is made at, with `run`
+/// playing the decision. The clock lives in the tool, never here (CLAUDE.md rule 4); a hook that
+/// only watches leaves the game as the untimed runner plays it. It must invoke `run` once.
+pub type JlardsTimeHook<'a> = Box<dyn FnMut(&GameState, PlayerId, JlardsTimeContext, &mut dyn FnMut()) + 'a>;
+
+/// R10836000: the runner's hooks. `time_decision` watches each AI policy's decision; random play
+/// and the runner's own End turn are never timed.
+#[derive(Default)]
+pub struct JlardsHooks<'a> {
+    pub time_decision: Option<JlardsTimeHook<'a>>,
+}
+
 /// Who plays a seat.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[expect(
@@ -209,6 +231,17 @@ pub fn play_jlards_on(
     piles: Option<&[Pile]>,
     policies: &PerPlayer<JlardsPolicy>,
 ) -> JlardsRecord {
+    play_jlards_on_with_hook(seed, piles, policies, &mut JlardsHooks::default())
+}
+
+/// R10836000: `play_jlards_on`, timing each AI policy's decision through `hooks` (random play and
+/// the runner's own End turn are never timed). `None` plays exactly as `play_jlards_on` always has.
+pub fn play_jlards_on_with_hook(
+    seed: &str,
+    piles: Option<&[Pile]>,
+    policies: &PerPlayer<JlardsPolicy>,
+    hooks: &mut JlardsHooks<'_>,
+) -> JlardsRecord {
     let mut created = create_game(&CreateGameOptions {
         seed: seed.to_string(),
         jlards: Some(JlardsSetup::default()),
@@ -255,8 +288,24 @@ pub fn play_jlards_on(
         } else {
             let policy = policies[seat];
             let rng = &mut rngs[seat];
-            catch_unwind(AssertUnwindSafe(|| policy.act(&state, seat, rng)))
-                .map_err(|payload| panic_message(payload.as_ref()))
+            match hooks.time_decision.as_mut() {
+                Some(hook) if matches!(policy, JlardsPolicy::Ai(_)) => {
+                    let context = JlardsTimeContext {
+                        cursor: rng.cursor(),
+                        at: log.len(),
+                    };
+                    let mut chosen = None;
+                    hook(&state, seat, context, &mut || {
+                        chosen = Some(
+                            catch_unwind(AssertUnwindSafe(|| policy.act(&state, seat, rng)))
+                                .map_err(|payload| panic_message(payload.as_ref())),
+                        );
+                    });
+                    chosen.expect("a Jlards timing hook runs its decision once (R10836000)")
+                }
+                _ => catch_unwind(AssertUnwindSafe(|| policy.act(&state, seat, rng)))
+                    .map_err(|payload| panic_message(payload.as_ref())),
+            }
         };
         in_turn += 1;
         let moved = chosen.unwrap_or_else(|message| {
@@ -371,6 +420,25 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn r10836000_a_timing_hook_watches_without_changing_the_game() {
+        jackioh_cards::register_all();
+        let quick = JlardsPolicy::parse("quick").expect("quick parses");
+        let policies = PerPlayer::new(quick, quick);
+        let plain = play_jlards("jlards-hook", &policies);
+        let mut decisions = 0;
+        let mut hooks = JlardsHooks {
+            time_decision: Some(Box::new(|_, _, _, run| {
+                decisions += 1;
+                run();
+            })),
+        };
+        let hooked = play_jlards_on_with_hook("jlards-hook", None, &policies, &mut hooks);
+        drop(hooks);
+        assert_eq!(hooked, plain, "a hook that only watches changes nothing");
+        assert!(decisions > 0, "the hook watched an AI decision");
+    }
 
     #[test]
     fn r10634000_a_decision_that_fell_back_keeps_its_row() {

@@ -521,6 +521,12 @@ fn r6833000_duos_pinned_position_decides() {
     );
 }
 
+/// R10836000: the slowest Hard decision of a measured `jlards-sim --games 8 --a hard --b hard`
+/// run on `main`, in the pinned fixtures' shape: the pre-decision state, the seat and its stream.
+/// It stays out of `all()`: that array is decided with the 1v1 `decide` at `AI_BUDGET`, while a
+/// Jlards seat decides through its own wrapper at the Hard tier's budget.
+const PINNED_JLARDS_SLOWEST: &str = include_str!("../fixtures/pinned-jlards-slowest.json");
+
 /// R10374000-R10374003 (§19.6/§19.7, R185): a Hard-tier Jlards mid-game from a real `play_jlards`
 /// game, folded from its log where the shop is open and both sides have bought: a Buy the mode's own
 /// path prices (`decide_jlards_at` over per-decision `JlardsPrices`, R10374001's hidden-deck surface).
@@ -545,6 +551,33 @@ fn pinned_jlards_position_decides_deterministically_legally_and_within_budget() 
     let at = jlards_pinned();
     assert_eq!(seat_to_act(&at.state), Some(at.seat));
     let first = decide_jlards_on(&at.state, &at);
+    assert_eq!(
+        decide_jlards_on(&at.state, &at),
+        first,
+        "the same state and stream decide alike"
+    );
+    assert!(first.stats.nodes <= AI_BUDGET.nodes, "{:?}", first.stats);
+    assert!(
+        legal_actions(&at.state, at.seat).contains(&first.action),
+        "{:?} is legal on the true state",
+        first.action
+    );
+}
+
+/// R10836000: the pinned slowest Hard seat decides on the run's stream at the Hard tier's
+/// budget: a search decision, never a fallback, deterministic and legal on the true state, within
+/// `AI_BUDGET` nodes.
+#[test]
+fn r10836000_jlards_pinned_slowest_position_decides() {
+    let at = pinned(PINNED_JLARDS_SLOWEST);
+    assert_eq!(seat_to_act(&at.state), Some(at.seat));
+    let first = decide_jlards_on(&at.state, &at);
+    assert_ne!(
+        first.reason,
+        DecisionReason::Fallback,
+        "the pinned slowest decision searched: {:?}",
+        first.action
+    );
     assert_eq!(
         decide_jlards_on(&at.state, &at),
         first,
