@@ -1920,6 +1920,151 @@ mod i8_an_activation_reduce_accepts_that_the_list_leaves_out {
     }
 }
 
+/// The `unoffered-row` probe (R3543000, R10014000, §3.2, §10.5): a play forged into the row its card
+/// may not stand in is refused, and no forge names a row the card may lawfully stand in.
+mod unoffered_row_forge_is_refused_and_skips_the_lawful {
+    use super::*;
+
+    const FLYING: &str = "classicplus-051"; // Jlockeed's J15 Fighter: Flying, so Flexible
+    const GOO_PUDDLE: &str = "vainglorious-151-1"; // a Field Spell printing Flexible (R10014000)
+    const MANA_WELL: &str = "core-006"; // a Field Spell without Flexible
+
+    fn hand(board: Value) -> Scenario {
+        let mut p1 = json!({ "hand": [VANILLA, FLYING, GOO_PUDDLE, MANA_WELL], "mana": 10 });
+        for (key, value) in board.as_object().expect("a board object") {
+            p1[key] = value.clone();
+        }
+        scenario(json!({ "p1": p1, "p2": {} }))
+    }
+
+    fn board() -> Scenario {
+        hand(json!({ "library": [VANILLA, VANILLA] }))
+    }
+
+    fn named_play(g: &Scenario, def_id: &str, row: Row) -> ActionBody {
+        g.plays_of(g.card(def_id))
+            .into_iter()
+            .find(|body| matches!(body, ActionBody::Play { zone: Some(at), .. } if at.row == row))
+            .unwrap_or_else(|| panic!("the list should hold a play of {def_id} into the {row} row"))
+    }
+
+    fn forged_names(state: &GameState, seat: PlayerId, body: &ActionBody) -> Vec<&'static str> {
+        malformed_actions(state, seat, body).iter().map(|(name, _, _)| *name).collect()
+    }
+
+    fn assert_refused(state: &GameState, name: &str, seat: PlayerId, body: ActionBody) {
+        let result = reduce(state, &Action::new(body, seat, "malformed".to_string()));
+        assert!(result.error.is_some(), "{name} was accepted");
+        assert!(result.events.is_empty(), "{name} emitted {:?}", result.events);
+        assert!(result.state == *state, "{name} moved the state");
+    }
+
+    #[test]
+    fn a_plain_unit_names_the_backrow_and_a_plain_field_spell_the_unit_row_and_both_are_refused() {
+        let g = board();
+        let state = g.state();
+        for (def_id, row, other) in
+            [(VANILLA, Row::Units, Row::Backrow), (MANA_WELL, Row::Backrow, Row::Units)]
+        {
+            let play = named_play(&g, def_id, row);
+            let forged = malformed_actions(state, PlayerId::P1, &play);
+            let row_forge = forged
+                .iter()
+                .find(|(name, _, _)| *name == UNOFFERED_ROW_ACTION)
+                .unwrap_or_else(|| panic!("a play of {def_id} should forge {UNOFFERED_ROW_ACTION}"));
+            match &row_forge.2 {
+                ActionBody::Play { zone: Some(at), .. } => {
+                    assert_eq!(at.row, other, "{def_id} forges the {other} row");
+                    assert_eq!(at.lane, 1, "{def_id} forges the first open lane");
+                    assert_eq!(at.player, None, "{def_id} forges its own side");
+                }
+                body => panic!("{UNOFFERED_ROW_ACTION} of {def_id} names a zone: {body:?}"),
+            }
+            for (name, seat, body) in forged {
+                assert_eq!(seat, PlayerId::P1, "{name}");
+                assert_refused(state, name, seat, body);
+            }
+        }
+    }
+
+    #[test]
+    fn a_listed_unit_play_forges_every_variant_in_order() {
+        let g = board();
+        let play = named_play(&g, VANILLA, Row::Units);
+        assert_eq!(
+            forged_names(g.state(), PlayerId::P1, &play),
+            [
+                UNOFFERED_TARGET_ACTION,
+                UNOFFERED_MODE_ACTION,
+                UNOFFERED_ZONE_ACTION,
+                UNOFFERED_ROW_ACTION,
+                UNOFFERED_TRIBUTE_ACTION,
+                UNOFFERED_PLAGUE_ACTION,
+                UNOFFERED_REVEAL_ACTION
+            ]
+        );
+    }
+
+    #[test]
+    fn a_flexible_unit_a_flexible_field_spell_equip_and_a_full_other_row_forge_no_row() {
+        let g = board();
+        // A Flexible Unit may stand in the backrow and a Flexible Field Spell may lie on a unit
+        // zone, so neither forges the crossing (R3543000, R10014000).
+        for (def_id, row) in [(FLYING, Row::Units), (GOO_PUDDLE, Row::Backrow)] {
+            let play = named_play(&g, def_id, row);
+            assert!(
+                !forged_names(g.state(), PlayerId::P1, &play).contains(&UNOFFERED_ROW_ACTION),
+                "{def_id} forges no {UNOFFERED_ROW_ACTION}"
+            );
+        }
+        // The zone follows the host, so an Equip play forges no row (R1086).
+        let mut equipped =
+            PlayAction::from_body(&named_play(&g, VANILLA, Row::Units)).expect("a listed play");
+        equipped.equip = Some(true);
+        let equipped = equipped.into_body();
+        assert!(
+            !forged_names(g.state(), PlayerId::P1, &equipped).contains(&UNOFFERED_ROW_ACTION),
+            "an Equip play forges no {UNOFFERED_ROW_ACTION}"
+        );
+        // A refused-for-occupancy probe would prove nothing about the row: the backrow is full
+        // of Field Spells (a Unit def in setup would stand in the unit row instead).
+        let full = hand(json!({
+            "backrow": [
+                { "def": MANA_WELL, "lane": 1 }, { "def": MANA_WELL, "lane": 2 },
+                { "def": MANA_WELL, "lane": 3 }, { "def": MANA_WELL, "lane": 4 },
+                { "def": MANA_WELL, "lane": 5 },
+            ],
+            "library": [VANILLA, VANILLA],
+        }));
+        let play = named_play(&full, VANILLA, Row::Units);
+        assert!(
+            !forged_names(full.state(), PlayerId::P1, &play).contains(&UNOFFERED_ROW_ACTION),
+            "a full backrow forges no {UNOFFERED_ROW_ACTION}"
+        );
+    }
+
+    #[test]
+    fn a_face_down_flexible_unit_still_forges_the_unit_row_and_is_refused() {
+        let g = board();
+        // A set is a Trap (backrow only), so the Flexible carve-out never skips it (R3806000).
+        let mut set = PlayAction::from_body(&named_play(&g, FLYING, Row::Backrow)).expect("a listed play");
+        set.face_down = Some(RevealAt::Cloaked);
+        let backrow = set.into_body();
+        let forged = malformed_actions(g.state(), PlayerId::P1, &backrow);
+        let row_forge = forged
+            .iter()
+            .find(|(name, _, _)| *name == UNOFFERED_ROW_ACTION)
+            .expect("a face-down set should forge the unit row");
+        match &row_forge.2 {
+            ActionBody::Play { zone: Some(at), .. } => assert_eq!(at.row, Row::Units),
+            body => panic!("{UNOFFERED_ROW_ACTION} names a zone: {body:?}"),
+        }
+        for (name, seat, body) in forged {
+            assert_refused(g.state(), name, seat, body);
+        }
+    }
+}
+
 /// I14 (#3062): every action `legal_actions` lists, `reduce` accepts: a forged listing and a planted reducer stand in for the bug.
 mod i14_a_listed_action_reduce_refuses {
     use std::cell::Cell;
