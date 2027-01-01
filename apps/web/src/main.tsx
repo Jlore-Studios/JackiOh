@@ -10,7 +10,7 @@
 //
 // ONE GATE PER SCREEN: each route's gate is keyed by its path, or React would reuse one instance, and the account it read, across in-app moves.
 // It opens at once on the page's last answer only for an active account that owes nothing, and reads behind it (R2630000).
-// Its answer is handed to `/invite`, `/decks` and `/play`, which read the account no second time (R3207003).
+// Its answer is handed to `/activate`, `/decks` and `/play`, which read the account no second time (R3207003).
 //
 // ONE SOCKET PER SESSION (R194): the match screen is keyed by the token's provider session, so the gate's renewal keeps its socket
 // (the new token waits for the next reconnect; `sessionKeyOf`).
@@ -66,6 +66,7 @@ import { t, useLocale } from "./i18n/i18n.ts";
 import { bootLocale } from "./net/addressLanguage.ts";
 import { installClientErrorReports, isChunkLoadFailure, reportClientError } from "./net/clientErrors.ts";
 import { useAccount, type Account } from "./net/gate.ts";
+import { readGuest } from "./net/guest.ts";
 import { useBattlegroundsOpen } from "./net/battlegroundsOpen.ts";
 import { useJlardsOpen } from "./net/jlardsOpen.ts";
 import { startLanguageOffer } from "./net/languageOffer.ts";
@@ -139,7 +140,7 @@ const LobbyScreen = routeChunks.lobby.Screen;
 const ReplaysRoute = routeChunks.replays.Screen;
 const LoginRoute = routeChunks.login.Screen;
 const ResetPasswordRoute = routeChunks.resetPassword.Screen;
-const InviteRoute = routeChunks.invite.Screen;
+const ActivateRoute = routeChunks.activate.Screen;
 const DecksRoute = routeChunks.decks.Screen;
 const PlayRoute = routeChunks.play.Screen;
 const MatchRoute = routeChunks.match.Screen;
@@ -183,6 +184,8 @@ const GlitchPath = routeChunk(() => importNotFound().then((m) => ({ default: m.G
 const NotFoundPlay = routeChunk(() => importNotFound().then((m) => ({ default: m.NotFoundPlay }))).Screen;
 // #9647: few accounts owe the terms (R757000), so the screen that asks rides its own chunk, as the 404's game does.
 const ConsentPrompt = routeChunk(() => import("./auth/ConsentPrompt.tsx")).Screen;
+// R10420000: nor does a first visit load the way in for a visitor with no account, or the engine wait for it.
+const GuestGate = routeChunk(() => import("./auth/GuestGate.tsx")).Screen;
 
 /** A path the client serves nothing at: shown, never followed. #3119, R3119000: the path glitches and settles, a lost card says its line, three cards turn into ways out. */
 function NotFound({ path }: { path: string }): ReactElement {
@@ -362,15 +365,28 @@ function EngineGate({ children }: { children: ReactNode }): ReactElement {
 }
 
 
+/** An old address: replaced at once, so Back does not return to it. */
+function Moved({ to }: { to: string }): ReactElement {
+  useEffect(() => {
+    navigate(to, { replace: true });
+  }, [to]);
+  return <Loading what="Loading…" slow skeleton="panel" />;
+}
+
 export type ReadyAccount = { token: string; me: MeResponse };
 
 export type GatedProps = {
-  /** `/invite`, the one screen a pending account may see, opens to both statuses; all else is `active`-only. */
+  /** `/activate`, the one screen a pending account may see, opens to both statuses; all else is `active`-only. */
   allowPending?: boolean;
   /** R757001: `/account` opens whether or not the account owes the consent screen, so a player who will not agree can still delete their account or sign out. */
   consentExempt?: boolean;
   /** R2630001: the screen calls the engine (its children open with `EngineGate`), so the gate asks for the module as it mounts, beside `/api/auth/me`, with the screen's code. */
   engine?: boolean;
+  /**
+   * R10420000: a visitor with no session may be here as a guest while the server lets them (`auth/GuestGate.tsx`):
+   * `ask` makes the device an account when it has none, `resume` lets in only one that has. Without it, they sign in.
+   */
+  guests?: "ask" | "resume";
   children: (account: ReadyAccount) => ReactElement;
 };
 
@@ -381,14 +397,14 @@ export function redirectFor(account: Account, allowPending: boolean): string | n
     return account.reason === "expired" ? loginPath({ reason: "expired" }) : paths.login;
   }
   if (account.kind === "ready" && account.me.profile.status === "pending" && !allowPending) {
-    return paths.invite;
+    return paths.activate;
   }
   return null;
 }
 
 /**
  * R1435: the profiles this page has let past the username prompt: one a gated screen was shown to while active, and one that answered it here.
- * Page-wide, since each route mounts a gate whose state would forget it. A pending account's `/invite` screen does not count.
+ * Page-wide, since each route mounts a gate whose state would forget it. A pending account's `/activate` screen does not count.
  */
 const usernamePromptPassed = new Set<string>();
 
@@ -403,7 +419,7 @@ export function resetUsernamePromptForTests(): void {
   consentAnswered.clear();
 }
 
-export function Gated({ allowPending = false, consentExempt = false, engine = false, children }: GatedProps): ReactElement {
+export function Gated({ allowPending = false, consentExempt = false, engine = false, guests, children }: GatedProps): ReactElement {
   const account = useAccount();
   // R2630001: the screen's code, and the engine when it calls it, start beside the account read (whose effect
   // `useAccount` has already queued), not once it answers; no session, nothing starts. Keyed by path, a gate mounts
@@ -414,6 +430,13 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
       startFirstRead(currentPath());
     }
   }, [engine]);
+  /** R10420000: the server lets no guest play here, so the visitor signs in. */
+  const [noGuests, setNoGuests] = useState(false);
+  const asGuest =
+    account.kind === "anonymous" &&
+    account.reason === undefined &&
+    !noGuests &&
+    (guests === "ask" || (guests === "resume" && readGuest() !== null));
   // R757001: this gate has shown its screen to an active account that owed nothing: a later read finding the terms owed
   // leaves it up, and the next screen asks. Per gate, since each screen mounts its own (ONE GATE PER SCREEN).
   const [screenShown] = useState(() => new Set<string>());
@@ -425,7 +448,7 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
   useProficiencyAccountSync(account);
   // R767, R3730006: a link kept through the sign-in opens its lobby once this account is active.
   useKeptLinkOpensLobby(account);
-  const target = redirectFor(account, allowPending);
+  const target = asGuest ? null : redirectFor(account, allowPending);
   // R1435: renders the gate again once the prompt is answered here, since the page-wide set renders nothing by changing.
   const [, setAnswered] = useState(0);
 
@@ -437,11 +460,24 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
   }, [target]);
 
   if (account.kind === "loading") return <Loading what="Checking your account…" slow skeleton="panel" />;
+  if (asGuest) {
+    return (
+      <GuestGate
+        ask={guests === "ask"}
+        what={guests === "ask" ? t("The lobby didn't load.") : t("The match didn't load.")}
+        onSignIn={() => {
+          setNoGuests(true);
+        }}
+      >
+        {children}
+      </GuestGate>
+    );
+  }
   if (account.kind === "anonymous") return <Loading what="Sign in to continue." />;
   if (account.kind === "error") return <GateError account={account} />;
 
   const status = account.me.profile.status;
-  if (status === "pending" && !allowPending) return <Loading what="Redeem an invite code first." />;
+  if (status === "pending" && !allowPending) return <Loading what="Finish signing up first." />;
   if (status === "banned") {
     // Not in SPEC, and no R-row: §9.4 names a screen for two of its three statuses. This is a terminal
     // message, not a decision: the server already refuses a banned account at every door (R145).
@@ -462,8 +498,8 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
   const profileId = account.me.profile.id;
   const playing =
     account.me.currentMatchId !== null || (account.me.currentSeriesId ?? null) !== null || battlegroundsGameOf(account.me) !== null;
-  // R757000, R757001: an account owing the age check or agreement to the terms meets the consent screen first, a pending one before the code
-  // screen, whose redemption the server refuses until it is answered.
+  // R757000, R757001: an account owing the age check or agreement to the terms meets the consent screen first, a pending one before
+  // `/activate`, which the server refuses until it is answered.
   const consentOwed = account.me.ageCheckOwed === true || account.me.termsOwed === true;
   if (
     consentOwed &&
@@ -571,9 +607,11 @@ export function App(): ReactElement {
     if (path === paths.login) return <LoginRoute />;
     if (path === paths.resetPassword) return <ResetPasswordRoute />;
     // `key={path}` on every gate: see ONE GATE PER SCREEN above.
-    if (path === paths.invite) {
-      return <Gated key={path} allowPending>{(account) => <InviteRoute account={account} />}</Gated>;
+    if (path === paths.activate) {
+      return <Gated key={path} allowPending>{(account) => <ActivateRoute account={account} />}</Gated>;
     }
+    // R10423004: the code screen's old address.
+    if (path === paths.invite) return <Moved key={path} to={paths.activate} />;
     if (path === paths.decks) {
       return (
         <Gated key={path} engine>
@@ -588,7 +626,18 @@ export function App(): ReactElement {
     if (path === paths.play) {
       // R1578000: the hub is every mode's front door, so a visitor with no account sees it too, its online panel a sign-in. A room link waits through
       // the sign-in (R767), and a stored session, even a stale one, still meets the gate.
-      if (!signedIn && readRoomLink() === null) return <PlayRoute token={null} />;
+      if (!signedIn && readRoomLink() === null) {
+        return (
+          <PlayRoute
+            token={null}
+            asGuest={({ key, children: play, ...gate }) => (
+              <GuestGate key={key} {...gate} what={t("Online play didn't load.")}>
+                {(account) => <EngineGate>{play(account)}</EngineGate>}
+              </GuestGate>
+            )}
+          />
+        );
+      }
       return (
         <Gated key={path} engine>
           {(account) => (
@@ -600,7 +649,7 @@ export function App(): ReactElement {
       );
     }
     // `allowPending`: a pending account still has an email, a status and a way to sign out; being unable to sign out of the screen that tells you to
-    // redeem a code is the trap this route exists to remove.
+    // finish signing up is the trap this route exists to remove.
     if (path === paths.account) {
       return (
         <Gated key={path} allowPending consentExempt engine>
@@ -761,7 +810,7 @@ export function App(): ReactElement {
     const matchId = matchIdOf(path);
     if (matchId !== null) {
       return (
-        <Gated key={path} engine>
+        <Gated key={path} engine guests="resume">
           {(account) => (
             <EngineGate>
               <MatchRoute key={sessionKeyOf(account.token)} matchId={matchId} token={account.token} />
@@ -806,11 +855,12 @@ export function App(): ReactElement {
       );
     }
 
-    // R3730000: a private lobby, 1v1 or co-op, behind the gate; a signed-out visitor's code waits through the sign-in (R3730006).
+    // R3730000: a private lobby, 1v1 or co-op, behind the gate; a signed-out visitor's code waits through the sign-in (R3730006), or they go in
+    // as a guest (R10420000).
     const lobbyCode = lobbyCodeOf(path);
     if (lobbyCode !== null) {
       return (
-        <Gated key={path} engine>
+        <Gated key={path} engine guests="ask">
           {(account) => (
             <EngineGate>
               <LobbyScreen key={sessionKeyOf(account.token)} token={account.token} code={lobbyCode.toUpperCase()} />

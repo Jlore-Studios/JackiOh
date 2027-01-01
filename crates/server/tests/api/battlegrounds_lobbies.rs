@@ -11,7 +11,9 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::battlegrounds::lobby_store::BgLobby;
 use jackioh_server::battlegrounds::store::{BgGameRow, BgSave};
 use jackioh_server::battlegrounds::sweep;
-use jackioh_server::config::{BG_LIVE_GAMES_MAX, BG_LOBBY_TTL_MS, CHALLENGES_PER_HOUR, PRESENCE_TTL_MS};
+use jackioh_server::config::{
+    BG_LIVE_GAMES_MAX, BG_LOBBY_TTL_MS, CHALLENGES_PER_HOUR, LOBBY_READ_ATTEMPTS, PRESENCE_TTL_MS,
+};
 use jackioh_server::db::fake::{CallOutcome, FakeTables};
 use jackioh_server::seats::Seat;
 
@@ -28,6 +30,14 @@ const LOBBIES: &str = "/api/battlegrounds/lobbies";
 /// What a member's read of their lobby begins: the caller's lookup, then one for seats and names together
 /// (3 when the names took their own).
 const LOBBY_READ_TRANSACTIONS: usize = 2;
+
+/// What each membership question's request begins, the caller's lookup first. A create: one membership read and
+/// the create.
+const CREATE_TRANSACTIONS: usize = 3;
+/// A join: the target's read, one membership read and the write.
+const JOIN_TRANSACTIONS: usize = 4;
+/// The caller's own lobby: one membership read.
+const MY_LOBBY_TRANSACTIONS: usize = 2;
 
 pub(crate) async fn make(app: &Arc<App>, host: &Account, body: Value) -> String {
     let made = api_expect(201, app, "POST", LOBBIES, &host.token, body).await;
@@ -367,15 +377,238 @@ async fn r9258000_my_lobby_keeps_both_while_their_game_runs() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn r9258000_a_blocked_member_creates_at_once() {
+    // Either direction of the block: the later joiner creates at once, and the healed
+    // lobby no longer seats them.
+    for host_blocks in [false, true] {
+        let (app, [host, guest]) = app_with_accounts(["Ana", "Bo"]).await;
+        let old = make(&app, &host, json!({})).await;
+        ok_act(&app, &guest, &old, "join", Value::Null).await;
+        if host_blocks {
+            block(&app, &host, &guest).await;
+        } else {
+            block(&app, &guest, &host).await;
+        }
+        let (status, made) = api(&app, "POST", LOBBIES, &guest.token, json!({})).await;
+        assert_eq!(status, 201, "{made}");
+        let code = made["code"].as_str().expect("a code").to_string();
+        assert_ne!(code, old);
+        let healed = lobby(&app, &old).await;
+        assert_eq!(healed.seat_of(&guest.id), None, "the healed lobby");
+        assert!(healed.seat_of(&host.id).is_some(), "the host stays");
+        assert_eq!(my_lobby(&app, &guest).await, json!(code));
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258000_a_blocked_member_joins_at_once() {
+    // The shared door: the later joiner joins a third party's open lobby at once too.
+    for host_blocks in [false, true] {
+        let (app, [host, guest, third]) = app_with_accounts(["Ana", "Bo", "Cy"]).await;
+        let old = make(&app, &host, json!({})).await;
+        ok_act(&app, &guest, &old, "join", Value::Null).await;
+        let fresh = make(&app, &third, json!({})).await;
+        if host_blocks {
+            block(&app, &host, &guest).await;
+        } else {
+            block(&app, &guest, &host).await;
+        }
+        ok_act(&app, &guest, &fresh, "join", Value::Null).await;
+        assert_eq!(lobby(&app, &old).await.seat_of(&guest.id), None, "the healed lobby");
+        assert_eq!(my_lobby(&app, &guest).await, json!(fresh));
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258000_a_block_during_the_game_keeps_both_in_the_lobby() {
+    let (app, [host, guest]) = app_with_accounts(["Ana", "Bo"]).await;
+    let people = [host.clone(), guest.clone()];
+    let code = filled(&app, &people, 2, "normal").await;
+    started(&app, &people, &code).await;
+    block(&app, &guest, &host).await;
+    let rev = lobby(&app, &code).await.rev;
+    // The game's own refusal comes first (create checks it before the lobby door), and the
+    // block drops nobody while it runs.
+    for who in [&host, &guest] {
+        let (status, body) = api(&app, "POST", LOBBIES, &who.token, json!({})).await;
+        assert_eq!(status, 409, "{body}");
+        assert_eq!(body["error"]["message"], json!("Finish your Battlegrounds game first."), "{body}");
+    }
+    assert_eq!(my_lobby(&app, &host).await, json!(code));
+    assert_eq!(my_lobby(&app, &guest).await, json!(code));
+    let kept = lobby(&app, &code).await;
+    assert_eq!(kept.rev, rev, "no seat freed");
+    assert!(kept.seat_of(&host.id).is_some() && kept.seat_of(&guest.id).is_some());
+}
+
+/// A lobby of `host` and `guest`, who a block now separates: `guest`, the later to join, is due to be dropped.
+async fn blocked_pair(app: &Arc<App>, host: &Account, guest: &Account) -> String {
+    let code = make(app, host, json!({})).await;
+    ok_act(app, guest, &code, "join", Value::Null).await;
+    block(app, guest, host).await;
+    code
+}
+
+async fn create_as(app: &Arc<App>, who: &Account) -> (u16, Value) {
+    api(app, "POST", LOBBIES, &who.token, json!({})).await
+}
+
+/// Runs `first` to its first transaction after the `times`th `method` call, then `second`, then the rest of
+/// `first`.
+async fn overtaken<F: Future, S: Future>(
+    app: &App,
+    method: &'static str,
+    times: usize,
+    first: F,
+    second: S,
+) -> (F::Output, S::Output) {
+    let held = hold_after(app, method, times).await;
+    tokio::pin!(first);
+    tokio::select! {
+        _ = &mut first => panic!("the first request was never held"),
+        () = held.reached.notified() => {}
+    }
+    let second = second.await;
+    held.go.notify_one();
+    let first = first.await;
+    let mut data = fake_lock(app).await;
+    (data.on_call, data.held_begin) = (None, None);
+    (first, second)
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258000_a_create_or_join_that_loses_the_drop_to_another_read_goes_through() {
+    let (app, [host, guest]) = app_with_accounts(["Ana", "Bo"]).await;
+    let old = blocked_pair(&app, &host, &guest).await;
+    let create = create_as(&app, &guest);
+    let ((status, made), _) =
+        overtaken(&app, "blocks.between_many", 1, create, view(&app, &host, &old)).await;
+    assert_eq!(status, 201, "{made}");
+    assert_eq!(lobby(&app, &old).await.seat_of(&guest.id), None);
+    assert_eq!(my_lobby(&app, &guest).await, made["code"]);
+
+    let (app, [host, guest, third]) = app_with_accounts(["Ana", "Bo", "Cy"]).await;
+    let old = blocked_pair(&app, &host, &guest).await;
+    let fresh = make(&app, &third, json!({})).await;
+    // The join reads its target's blocks first: the second read is its membership's.
+    let join = act(&app, &guest, &fresh, "join", Value::Null);
+    let ((status, body), _) = overtaken(&app, "blocks.between_many", 2, join, view(&app, &host, &old)).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(lobby(&app, &old).await.seat_of(&guest.id), None);
+    assert_eq!(my_lobby(&app, &guest).await, json!(fresh));
+}
+
+/// The rival of a drop write that keeps `guest` seated: another revision, at every membership read up to
+/// `times` of them.
+async fn keep_writing(app: &App, times: usize) -> Arc<AtomicUsize> {
+    let fires = Arc::new(AtomicUsize::new(0));
+    let fired = Arc::clone(&fires);
+    fake_lock(app).await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+        if method == "blocks.between_many" && fired.fetch_add(1, Ordering::SeqCst) < times {
+            tables.battlegrounds.lobbies[0].rev += 1;
+        }
+        CallOutcome::Proceed
+    }));
+    fires
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258000_a_drop_lost_to_a_write_that_kept_the_guest_still_frees_them() {
+    let (app, [host, guest]) = app_with_accounts(["Ana", "Bo"]).await;
+    let old = blocked_pair(&app, &host, &guest).await;
+    let fires = keep_writing(&app, 1).await;
+    let (status, made) = create_as(&app, &guest).await;
+    fake_lock(&app).await.before_call = None;
+    assert_eq!(status, 201, "{made}");
+    assert_eq!(fires.load(Ordering::SeqCst), 2, "a second pass read the blocks again");
+    assert_eq!(lobby(&app, &old).await.seat_of(&guest.id), None);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258000_a_membership_drop_lost_on_every_pass_answers_changed() {
+    let (app, [host, guest]) = app_with_accounts(["Ana", "Bo"]).await;
+    let old = blocked_pair(&app, &host, &guest).await;
+    keep_writing(&app, usize::MAX).await;
+    fake_lock(&app).await.take_counts();
+    let answer = create_as(&app, &guest).await;
+    let (calls, _) = fake_lock(&app).await.take_counts();
+    fake_lock(&app).await.before_call = None;
+    assert_eq!(refusal(answer), because("changed"));
+    assert_eq!(calls.get("bgLobbies.write"), Some(&LOBBY_READ_ATTEMPTS), "{calls:?}");
+    assert!(lobby(&app, &old).await.seat_of(&guest.id).is_some(), "no drop landed");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258000_two_racing_creates_leave_the_player_in_one_lobby() {
+    let (app, [host, guest]) = app_with_accounts(["Ana", "Bo"]).await;
+    blocked_pair(&app, &host, &guest).await;
+    let first = create_as(&app, &guest);
+    let (first, (status, made)) =
+        overtaken(&app, "blocks.between_many", 1, first, create_as(&app, &guest)).await;
+    assert_eq!(status, 201, "{made}");
+    assert_eq!(refusal(first), because("in_lobby"), "they are in the lobby the other one made");
+    let code = made["code"].as_str().expect("a code");
+    assert_eq!(my_lobby(&app, &guest).await, json!(code));
+
+    ok_act(&app, &guest, code, "leave", Value::Null).await;
+    assert_eq!(create_as(&app, &guest).await.0, 201);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_lobby_membership_check_takes_one_store_transaction() {
+    let (app, [host, guest]) = app_with_accounts(["Ana", "Bo"]).await;
+    let counted = async || fake_lock(&app).await.take_counts();
+    // A first request also records presence, in its own transaction: get everyone's out of the way.
+    let warm = async |who: &Account| api_expect(200, &app, "GET", LOBBIES, &who.token, Value::Null).await;
+    warm(&host).await;
+    warm(&guest).await;
+
+    counted().await;
+    let code = make(&app, &host, json!({})).await;
+    let (calls, begins) = counted().await;
+    assert_eq!(begins, CREATE_TRANSACTIONS, "{calls:?}");
+    assert_eq!(calls.get("bgLobbies.of"), Some(&1), "{calls:?}");
+    assert_eq!(calls.get("bgLobbies.get"), None, "{calls:?}");
+
+    ok_act(&app, &guest, &code, "join", Value::Null).await;
+    let (calls, begins) = counted().await;
+    assert_eq!(begins, JOIN_TRANSACTIONS, "{calls:?}");
+    assert_eq!(calls.get("bgLobbies.of"), Some(&1), "{calls:?}");
+    assert_eq!(calls.get("bgLobbies.get"), Some(&1), "{calls:?}");
+    assert_eq!(calls.get("blocks.between_many"), Some(&1), "the target's: {calls:?}");
+
+    assert_eq!(my_lobby(&app, &guest).await, json!(code));
+    let (calls, begins) = counted().await;
+    assert_eq!(begins, MY_LOBBY_TRANSACTIONS, "{calls:?}");
+    assert_eq!(calls.get("bgLobbies.of"), Some(&1), "{calls:?}");
+    assert_eq!(calls.get("bgLobbies.get"), None, "{calls:?}");
+    assert_eq!(calls.get("blocks.between_many"), Some(&1), "{calls:?}");
+
+    // Their own ran out: the same transactions delete it and make the next.
+    advance(BG_LOBBY_TTL_MS).await;
+    warm(&host).await;
+    counted().await;
+    make(&app, &host, json!({})).await;
+    let (calls, begins) = counted().await;
+    assert_eq!(begins, CREATE_TRANSACTIONS, "{calls:?}");
+    assert_eq!(calls.get("bgLobbies.of"), Some(&1), "{calls:?}");
+    assert_eq!(calls.get("bgLobbies.delete"), Some(&1), "{calls:?}");
+}
+
+#[tokio::test(start_paused = true)]
 async fn r9258000_my_lobby_is_null_for_one_removed_between_its_reads() {
     let (app, [host, guest]) = app_with_accounts(["Ana", "Bo"]).await;
     let code = make(&app, &host, json!({})).await;
     ok_act(&app, &guest, &code, "join", Value::Null).await;
     let fires = Arc::new(AtomicUsize::new(0));
     let (fired, gone) = (Arc::clone(&fires), guest.id.clone());
+    // The block makes the membership read drop them, and the removal beats that write.
+    block(&app, &guest, &host).await;
     fake_lock(&app).await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
-        if method == "bgLobbies.get" && fired.fetch_add(1, Ordering::SeqCst) == 0 {
-            tables.battlegrounds.lobbies[0].free(&gone);
+        if method == "blocks.between_many" && fired.fetch_add(1, Ordering::SeqCst) == 0 {
+            let lobby = &mut tables.battlegrounds.lobbies[0];
+            lobby.free(&gone);
+            lobby.rev += 1;
         }
         CallOutcome::Proceed
     }));

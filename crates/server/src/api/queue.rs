@@ -1087,7 +1087,7 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
             if !qualifies(a, b, now, casual) || !meet(a, b) {
                 continue;
             }
-            // R10418001: past the cap on device accounts in games the start would fail after the claim, and
+            // R10418001: past a cap on visitors in games (R10639000) the start would fail after the claim, and
             // cost the other side their ticket. Both wait instead.
             if !app.seats.have_room_for(&[&a.profile_id, &b.profile_id]) {
                 continue;
@@ -1106,6 +1106,10 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
             // §9.5: "both tickets are claimed in one atomic statement". Everything before this is a
             // guess; only a `true` here gives this process the right to create a match.
             let claimed: Result<bool, ApiError> = async {
+                // R10639000: before the claim, so a failure leaves both tickets open.
+                if [a, b].iter().any(|ticket| people.get(&ticket.id).is_some_and(|side| side.visitor)) {
+                    crate::seats::admit_visitors(app, &[&a.profile_id, &b.profile_id]).await?;
+                }
                 let mut tx = app.db.begin(None).await?;
                 // R1523000: a server a newer one has fenced claims nothing; both stay open for its sweep.
                 tx.seats_fence(app.seats.epoch()).await?;
@@ -1322,6 +1326,10 @@ async fn pair_with_bots(
             .matches
             .starting(&match_id, &[&ticket.profile_id, &bot.profile_id]);
         let claimed: Result<bool, ApiError> = async {
+            // R10639000, as for a pair.
+            if visitor {
+                crate::seats::admit_visitors(app, &[&ticket.profile_id]).await?;
+            }
             let mut tx = app.db.begin(None).await?;
             tx.seats_fence(app.seats.epoch()).await?;
             let won = tx
@@ -1854,6 +1862,8 @@ pub(crate) async fn sweep_for_join<Q: SweptQueue>(app: &Arc<App>) -> JoinSweep<Q
 /// after the last, on tokio's clock, so a test drives it with `tokio::time::advance`.
 pub async fn run_matchmaker(app: Arc<App>) {
     let mut failing = FailingStreak::new("matchmaker");
+    // Its own streak: a healthy card queue must not reset it.
+    let mut failing_battlegrounds = FailingStreak::new("battlegrounds.queue");
     loop {
         tokio::time::sleep(Duration::from_secs(MATCHMAKER_SWEEP_INTERVAL_SECONDS as u64)).await;
         // R1454: a bot (and its player) a cut-off start still holds is let go before the sweep, whatever
@@ -1871,8 +1881,9 @@ pub async fn run_matchmaker(app: Arc<App>) {
             tracing::warn!(event = "arena.sweep_failed", message = %error.message);
         }
         // R9257000: Battlegrounds' queue, emptied while the mode is closed, and then its bots' own games (R9257002).
-        // Its runner logs a failed sweep.
-        let _ = shared_sweep::<crate::battlegrounds::queue::RankedQueue>(&app).await;
+        // Its runner logs a failed sweep; the beat only counts the run of them.
+        let _ =
+            failing_battlegrounds.track(shared_sweep::<crate::battlegrounds::queue::RankedQueue>(&app).await);
         crate::battlegrounds::careers::kick_off(&app);
         // R1555000: after the sweep, so a ticket it could pair is never left for a bot match, and only
         // with the queue empty.

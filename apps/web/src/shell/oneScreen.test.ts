@@ -15,6 +15,7 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 const EXCEPTIONS: Readonly<Record<string, string>> = {
   "shell/Loading.tsx": "a wait, a few lines tall",
+  "auth/GuestScreen.tsx": "a prompt, a few lines tall",
   "auth/ConsentPrompt.tsx": "a prompt, a few lines tall",
   "auth/UsernamePrompt.tsx": "a prompt, a few lines tall",
   "game/deckbuilder/WorkshopFrame.tsx": "sized by deckbuilder.css and workshop.css",
@@ -23,7 +24,7 @@ const EXCEPTIONS: Readonly<Record<string, string>> = {
   "practice/FightStages.tsx": "a fight's setup and failure stages, a few lines tall",
   "routes/almanac.tsx": "sized by routes/almanac.css",
   "routes/reset-password.tsx": "sized by auth/tavern.css's auth screens",
-  "routes/invite.tsx": "sized by auth/code-field.css",
+  "routes/activate.tsx": "sized by auth/activate.css",
   "routes/play.tsx": "sized by routes/lobby.css; the private lobby's page scrolls under its sticky answers",
   "routes/privacy.tsx": "a legal page",
   "routes/terms.tsx": "a legal page",

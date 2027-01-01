@@ -42,15 +42,17 @@ import {
   viewDerivedState,
   type SocketFactory,
 } from "../game/net.ts";
-import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { Loading, ShellPanel } from "../main.tsx";
+import { t } from "../i18n/i18n.ts";
 import Username from "../auth/Username.tsx";
 import { AutomatedSeatsLine } from "../bots/AutomatedBadge.tsx";
 import { ReportBot, useReportBot } from "../bots/ReportBot.tsx";
 import { getMatchRanks, type MatchRanksResponse } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
-import { registerTitleOverride } from "../net/head.ts";
+import { saysWhatAnAccountKeeps } from "../net/casualGame.ts";
+import { isDeviceKey } from "../net/guest.ts";
 import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
+import { useYourMoveTitle } from "../net/yourMoveTitle.ts";
 import OpenedReplay from "../replay/OpenedReplay.tsx";
 import { openOnlineMatchReplay } from "../replay/sources.ts";
 import { rankCaption, rankShortWords } from "../rank/rank.ts";
@@ -96,6 +98,8 @@ export const matchTestid = {
   resultFormat: "match-result-format",
   /** R2388000: one seat's rank before → after in a ranked match's result panel (`data-seat`). */
   rankMove: rankMovesTestid.move,
+  /** R10420006 */
+  accountKeeps: "match-account-keeps",
   /** R768000: in a finished match's result panel, its replay from step 0. */
   watchReplay: "match-watch-replay",
   /** R768000: in a finished match's result panel, its last turn's GIF. */
@@ -169,13 +173,15 @@ function recorded(ranks: MatchRanksResponse): boolean {
  * Both seats' ranks and win streaks for the match bar (R604, R612, R2101000), by username, never profile id (R1436).
  * Read when the match opens, so a promotion mid-match shows on the next one, and again once its result has come while a
  * ranked read carries no move (R2388000). An answer that is not a ranks body leaves no banner rather than breaking the board.
- * `spent`: those reads after this match's result have run out, so no move is still on its way.
+ * No token, a guest's (R10420003), reads nothing. `spent`: those reads after this match's result have run out, so no move is still on its way.
  */
-function useMatchRanks(token: string, matchId: string, gameOver: boolean): { ranks: MatchRanksResponse | null; spent: boolean } {
+function useMatchRanks(token: string | null, matchId: string, gameOver: boolean): { ranks: MatchRanksResponse | null; spent: boolean } {
   const [ranks, setRanks] = useState<MatchRanksResponse | null>(null);
   // Which match's reads ran out, not whether some did: a rematch keeps this route mounted.
   const [spentFor, setSpentFor] = useState<string | null>(null);
   useEffect(() => {
+    if (token === null) return undefined;
+    const account = token;
     let canceled = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
     function scheduleRetry(reads: number): void {
@@ -190,7 +196,7 @@ function useMatchRanks(token: string, matchId: string, gameOver: boolean): { ran
     }
     function read(reads: number): void {
       if (canceled) return;
-      getMatchRanks(token, matchId).then(
+      getMatchRanks(account, matchId).then(
         (answer) => {
           if (canceled) return;
           const body = asMatchRanks(answer);
@@ -221,15 +227,17 @@ function useMatchRanks(token: string, matchId: string, gameOver: boolean): { ran
 }
 
 export default function MatchRoute({ matchId, token, socketFactory }: MatchRouteProps): ReactElement {
-  const locale = useLocale();
   const match = useMatch({
     matchId,
     token,
     ...(socketFactory === undefined ? {} : { socketFactory }),
   });
-  const { ranks, spent: rankReadsSpent } = useMatchRanks(token, matchId, match.view?.result != null);
+  // R10420003: a guest has no rank, series or kept replay, and the server refuses them the reads.
+  const guest = isDeviceKey(token);
+  const accountToken = guest ? null : token;
+  const { ranks, spent: rankReadsSpent } = useMatchRanks(accountToken, matchId, match.view?.result != null);
   // R336: a Conquest game shows its series' score and won decks, and once it is over the way to the next game.
-  const series = useMatchSeries(token, matchId, match.view?.result != null, match.series);
+  const series = useMatchSeries(accountToken, matchId, match.view?.result != null, match.series);
   // #8768: held here, above the result panel, which unmounts its actions when folded or behind the replay.
   const botReport = useReportBot(token, matchId);
   const lookup = currentCatalogLookup();
@@ -376,16 +384,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
 
   // #1792: the tab says when the game waits on the player, so a match in a background tab can be found.
   const yourMove = held && view !== null && awaitsYou(view);
-  useEffect(() => {
-    const title = (): string => `${t("Your turn")} · ${SITE_NAME}`;
-    if (!yourMove) {
-      document.title = documentTitleFor(paths.match(matchId));
-      return undefined;
-    }
-    document.title = title();
-    // #6765: the shell rewrites the title on a language switch after this effect ran; it reads this one then.
-    return registerTitleOverride(title);
-  }, [yourMove, matchId, locale]);
+  useYourMoveTitle(yourMove, paths.match(matchId));
 
   // R2479000: while the match is live, every way off the board (its Back, the browser's Back, any
   // in-app move but a forced one) asks first and names the disconnect grace (§9.5). A finished,
@@ -584,7 +583,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
             />
           ) : null}
           <SeriesContinue series={series} matchId={matchId} />
-          {voided ? null : (
+          {voided || guest ? null : (
             <>
               <button type="button" data-testid={matchTestid.watchReplay} onClick={() => setWatching({ share: false })}>
                 {t("Watch the replay")}
@@ -598,10 +597,16 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
               R8804000: after the replay, since the panel's first action wears the primary. */}
           <ReportBot
             over={view.result !== null && !voided}
-            opponentAutomated={match.automated?.[opponent] === true}
+            opponentAutomated={!guest && match.automated?.[opponent] === true}
             report={botReport}
           />
           <MainMenuButton testid="result-back" route={paths.play} onClick={() => navigate(paths.play)} />
+          {/* R10420006: one quiet line, after some of a guest's Casual games. */}
+          {guest && view.result !== null && saysWhatAnAccountKeeps(matchId) ? (
+            <p className="result-overlay__note" data-testid={matchTestid.accountKeeps}>
+              {t("An account keeps your rank, decks and cards.")}
+            </p>
+          ) : null}
           {/* R6371000: the format the game was dealt in, on the result as on the board's rail. */}
           {view.result !== null && match.format !== "all" ? (
             <p className="result-overlay__note">

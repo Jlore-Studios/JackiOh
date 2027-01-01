@@ -1124,6 +1124,9 @@ a shop given to it (`play_jlards_on`), as `cargo jackioh perf` plays its pinned 
 AI at a strength, a baseline plan (`JlardsPlan`: Resources and Valor alone, no Valor, draft and Prophet cards alone) or
 random play. A policy may name weights of its own (`ai@quick:deck=0.8`), so tuning needs no build. The weights are
 `JLARDS_WEIGHTS`; tune them with the simulation and hold the result in `tests/ai/jlards_gate.rs`.
+Each game keeps one `JlardsDecisionRow` per decision (R10634000): turn, seat, the action chosen, reason, nodes,
+determinizations, whether it fell back and the panics its search caught. No count or verdict reads them;
+`load_jlards` (`analysis/`) does.
 
 A decision of Hard took 39 ms on average with buys among its moves, over 200 whole games (146 nodes, 1,200 at most),
 where the duel gate's took 131 to 233 ms on the same machine.

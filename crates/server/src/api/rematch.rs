@@ -229,6 +229,7 @@ async fn create_rematch(
         )
     });
 
+    crate::seats::admit_visitors(app, &[&seats.0.profile_id, &seats.1.profile_id]).await?;
     // Refuse before minting anything: a seat that found another game meanwhile keeps it. R1523000: both
     // seats, or neither, reserved in one step; a seat holding a match, an unfinished series or a live
     // co-op match refuses with no details, as it may be the other player's (R1065000). Every undo before

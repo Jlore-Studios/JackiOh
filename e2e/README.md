@@ -1,6 +1,6 @@
 # `e2e/` — the Cypress suite
 
-The end-to-end specs are the files of `cypress/e2e/*.cy.ts`, numbered by the work that added them: BUILD M8's `01`–`17`, `18`–`28`, patch v0.2.0's `29`–`32`, the Card Almanac's `33`, the public Statistics page's `34`, the settings dialog's `35`, the Meditative play-through's `36` (three files, `36-meditative-play-through`, `-1` and `-2`, which share the cards between them, #10457), the rematch offers' `37`, the accessibility check's `38`, the replays' `39`, Duos co-op's `41`, Play together's `42`, the preview rings' `43`, watching a friend's `44`, the economy loop's `45`, every menu on one screen's `46` (two files, `46-menus-fit-one-screen` and `46-menus-fit-one-screen-1`, which share the window sizes between them, #10196), the tap areas' `47`, the tutorial's final exam's `48`, the busy board's frame probe `50` (below), the menus' shell's `51`, daily games' `52` and `53`, the private lobby's `54`, the 2v2 lobby's `55`, the Play hub's `56-play-hub` and the board notices' overlay's `56-board-notices-overlay` (two unrelated files share the number `56`; neither was renumbered), the inbox's `57`, the notification feed's `58`, the Infinite Assault's `59`, the dungeon run's `60-dungeon-run`, the Format picker's `61-formats`, every screen by keyboard and screen reader's `62-keyboard-and-landmarks`, the in-game chrome's overlays' `63-board-chrome-overlay`, the legibility benchmark's `64-legibility` (below), the Puzzles' `65-puzzles`, Battlegrounds' `66-battlegrounds`, the start's language retry's `67-language-retry`, Battlegrounds against the server, `68-battlegrounds-online`, the hand of emotes, `69-emote-hand`, a Radiant Jogg's Box's casts shown one by one, `69-effect-chains` (below; two unrelated files share the number `69`), the wardrobe's, `70-wardrobe`, and a public page whose engine does not load, `70-engine-not-loaded` (two unrelated files share the number `70`). The component specs are the files of `cypress/component/*.cy.tsx`. `ls` them for the list: this file states no count of either.
+The end-to-end specs are the files of `cypress/e2e/*.cy.ts`, numbered by the work that added them: BUILD M8's `01`–`17`, `18`–`28`, patch v0.2.0's `29`–`32`, the Card Almanac's `33`, the public Statistics page's `34`, the settings dialog's `35`, the Meditative play-through's `36` (three files, `36-meditative-play-through`, `-1` and `-2`, which share the cards between them, #10457), the rematch offers' `37`, the accessibility check's `38`, the replays' `39`, Duos co-op's `41`, Play together's `42`, the preview rings' `43`, watching a friend's `44`, the economy loop's `45`, every menu on one screen's `46` (two files, `46-menus-fit-one-screen` and `46-menus-fit-one-screen-1`, which share the window sizes between them, #10196), the tap areas' `47`, the tutorial's final exam's `48`, the busy board's frame probe `50` (below), the menus' shell's `51`, daily games' `52` and `53`, the private lobby's `54`, the 2v2 lobby's `55`, the Play hub's `56-play-hub` and the board notices' overlay's `56-board-notices-overlay` (two unrelated files share the number `56`; neither was renumbered), the inbox's `57`, the notification feed's `58`, the Infinite Assault's `59`, the dungeon run's `60-dungeon-run`, the Format picker's `61-formats`, every screen by keyboard and screen reader's `62-keyboard-and-landmarks`, the in-game chrome's overlays' `63-board-chrome-overlay`, the legibility benchmark's `64-legibility` (below), the Puzzles' `65-puzzles`, Battlegrounds' `66-battlegrounds`, the start's language retry's `67-language-retry`, Battlegrounds against the server, `68-battlegrounds-online`, the hand of emotes, `69-emote-hand`, a Radiant Jogg's Box's casts shown one by one, `69-effect-chains` (below; two unrelated files share the number `69`), the wardrobe's, `70-wardrobe`, a public page whose engine does not load, `70-engine-not-loaded` (two unrelated files share the number `70`), and playing with no account, `71-guest-play` (below). The component specs are the files of `cypress/component/*.cy.tsx`. `ls` them for the list: this file states no count of either.
 
 Cypress runs against `apps/web` in `E2E=1` mode: the `/dev/hotseat` route for the local specs and
 a test server with fixture accounts for the networked ones, the Rust `jackioh-server` started with
@@ -42,7 +42,7 @@ pnpm check:fixtures                       # every deck fixture obeys L2/L3/L6 an
 # 1. the client, in E2E mode
 E2E=1 pnpm --dir apps/web dev                  # must serve http://localhost:5173
 
-# 2. the server, in E2E mode, for the networked specs 05, 06, 09, 10, 18, 19, 20, 26, 27, 35, 37, 38, 39, 41, 42, 44, 45, 46, 47, 51, 52, 53, 54, 55, 56, 57, 58, 61, 65, 68, 69, 70
+# 2. the server, in E2E mode, for the networked specs 05, 06, 09, 10, 18, 19, 20, 26, 27, 35, 37, 38, 39, 41, 42, 44, 45, 46, 47, 51, 52, 53, 54, 55, 56, 57, 58, 61, 65, 68, 69, 70, 71
 E2E=1 cargo run --release -p jackioh-server    # http://localhost:8787 and ws://…/ws/match (WS_PATH)
 
 # 3. the suite
@@ -53,9 +53,11 @@ pnpm open                                      # interactive
 pnpm exec cypress run --spec cypress/e2e/01-hotseat-full-game.cy.ts
 ```
 
+Spec 71 also needs guest play (below).
+
 Under `E2E=1` the server needs no other variable: the Supabase, database and pepper settings fall
 back to fixture placeholders, the store is in memory, and `CATALOG_VERSION` defaults to the version
-compiled into it. It reseeds its fixture accounts and invite codes at every boot and on
+compiled into it. It reseeds its fixture accounts at every boot and on
 `POST /api/e2e/reseed` (R144), which specs 10 and 19 call before each test, so each re-runs, and a retried test
 starts afresh, against the same server with no restart. Before every spec file, `before:spec`
 (`support/tasks/index.ts`) also calls `POST /api/e2e/rate-limits/reset` (R7887000,
@@ -184,8 +186,8 @@ E2E_BASE_URL=http://localhost:4173 pnpm test:e2e
 pnpm test:e2e --expose wsUrl=ws://127.0.0.1:8787/ws/match --expose apiUrl=http://127.0.0.1:8787
 ```
 
-`support/config.ts` lists every overridable key (`loginRoute`, `inviteRoute`, `deckbuilderRoute`,
-`playRoute`, `matchRoute`, `apiUrl`, `wsUrl`, the fixture accounts and the invite codes). Cypress
+`support/config.ts` lists every overridable key (`loginRoute`, `activateRoute`, `deckbuilderRoute`,
+`playRoute`, `matchRoute`, `apiUrl`, `wsUrl`, the fixture accounts). Cypress
 16 replaced `Cypress.env()` with `expose` / `Cypress.expose()`, which is why the flag is
 `--expose`.
 
@@ -297,7 +299,7 @@ place to change.
 
 | # | Assumption | Where | Ask |
 | --- | --- | --- | --- |
-| A6 | Routes and fixtures for the non-hotseat specs: `/login`, `/invite`, `/decks`, `/play`, `/match/<id>`; `http://localhost:8787` + `ws://localhost:8787/ws/match` (the path is `WS_PATH`, not an assumption); fixture accounts `e2e-p1`, `e2e-p2`, `e2e-p3` and `e2e-p4` (active, own every card; spec 55's 2v2 seats all four), `e2e-pending` (pending, verified email) and `e2e-econ` (pending, verified email, and a dev account under `E2E=1` alone: spec 45 redeems it into a new account's starter cards, R1310000, R1310004); seeded invite codes — one good, one missing, one expired, one exhausted. | `support/config.ts` | `apps/web`, `crates/server` |
+| A6 | Routes and fixtures for the non-hotseat specs: `/login`, `/activate`, `/decks`, `/play`, `/match/<id>`; `http://localhost:8787` + `ws://localhost:8787/ws/match` (the path is `WS_PATH`, not an assumption); fixture accounts `e2e-p1`, `e2e-p2`, `e2e-p3` and `e2e-p4` (active, own every card; spec 55's 2v2 seats all four), `e2e-new` (pending, verified email, owing the age check and the terms: spec 10 signs it up, R10423000), `e2e-pending` (pending, verified email) and `e2e-econ` (pending, verified email, and a dev account under `E2E=1` alone: spec 45 activates it into a new account's starter cards, R1310000, R1310004); Cloudflare's check answered by `support/turnstile.ts`, whose site key and token are the server's fixtures. | `support/config.ts` | `apps/web`, `crates/server` |
 | A8 | The WS protocol `cy.task("wsPlayer")` speaks: `-> hello {token?,matchId?,roomCode?}`, `-> action {action:{…,nonce}}`; `<- view {view}`, `<- ack {nonce,seq}`, `<- error {code,message,nonce?}`, `<- prompt {forYou,…}`, `<- clock {now,clocks}`. Read off `crates/server/src/actor/protocol.rs`, which fixes every shape, so this is documentation now rather than an assumption. Joining a room is **not** on the socket: `POST /api/rooms/:code/join` is, and a `joinRoom` frame is answered `error {code:"malformed"}` (`protocol.rs`, SURFACE §11.3). | `support/tasks/wsPlayer.ts` | — |
 
 ## What `support/` owns, so a spec does not
@@ -349,6 +351,7 @@ waiting helpers (`settled`, `expectAnimating`, `waitForPrompt`, `noPrompt`):
 | 69 (`69-emote-hand.cy.ts`) | The hand of emotes an account brings (issue #10041; SPEC §9.9, R10041000, R10041001), networked: seat one picks two emotes on the Settings panel's Emotes tab and the account keeps them; a room's game offers exactly that hand, and the emote sent from the board reaches seat two; seat two's emote from outside its own saved hand is dropped, and one of its hand is drawn. Both accounts' picks are taken back at the end. Daily only. `emotes-collected.cy.tsx` is its component spec: the sheet of the 24 collected emotes and the picker on a desktop and a phone, pictured with `--expose shots=1`. |
 | 70 (`70-wardrobe.cy.ts`) | The wardrobe (issue #10043; SPEC §14.2, R10043002), networked: seat one opens it from the Play hub, stars a hero and presses a profile picture, the preview shows both, and seat two's own browser shows them on the board of the room's game. Daily only. |
 | 70 (`70-engine-not-loaded.cy.ts`) | A public page whose engine does not load (issue #10434; R10434000), against `build:e2e` with no server: the module's file is answered cut short, as Google's renderer is given it, and `/practice`, `/tutorial`, `/almanac` and a card's page each keep their own title and show the words their static page was served with, beside the notice; `/` keeps its title and its Play door. |
+| 71 (`71-guest-play.cy.ts`) | Playing with no account (issue #10420; SPEC §9.4, §9.5, R10420000, R10420005), networked, on a server with guest play on (below): signed out, Play now goes through the one screen and Cloudflare's check into a Casual game, which seat two gives up; and a friend's 1v1 lobby link, opened signed out at 390x844, goes through the same screen into the lobby and a game against its host. Daily only. |
 
 Spec 14 (`14-landing-and-sign-in.cy.ts`) never submits to the auth provider, because a `build:e2e`
 bundle has no `VITE_SUPABASE_URL`. So it runs against a static preview with nothing else started:
@@ -358,6 +361,21 @@ pnpm --dir apps/web build:e2e
 pnpm --dir apps/web exec vite preview --port 5173 --strictPort
 E2E_BASE_URL=http://localhost:5173 pnpm --dir e2e exec cypress run --spec cypress/e2e/14-landing-and-sign-in.cy.ts
 ```
+
+## Guest play (spec 71, issue #10420)
+
+CI starts its e2e server (`.github/actions/e2e-shard`) with guest play on, and so does `scripts/restart-server.sh`; both
+sites have it off. Start yours the same way:
+
+```
+E2E=1 GUEST_PLAY=on TURNSTILE_SITE_KEY=1x00000000000000000000AA TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA \
+  PUBLIC_ORIGINS=http://localhost:5173,http://example.com target/release/jackioh-server
+```
+
+The keys are the ones Cloudflare publishes for tests: they pass everyone, and the answer about a token names
+`example.com`, so that is among the origins. Spec 71 loads Cloudflare's own script and the server asks Cloudflare, so
+both need the network, and no other spec does. Every other spec sees the signed-out Play page and the title screen as
+they are with guest play on.
 
 ## The legibility benchmark (spec 64, issue #8518)
 

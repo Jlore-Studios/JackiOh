@@ -29,6 +29,9 @@ pub struct Moved {
     pub no_way_in: Vec<String>,
     /// Players whose ways to sign in belong to two people at the login, or whose person has another player here.
     pub two_accounts: Vec<String>,
+    /// Players who moved in this start or who stay, and whose old sessions Amplify did not end, or does not say it
+    /// did.
+    pub still_signed_in: Vec<String>,
 }
 
 /// R10222008: refuses to go on while Amplify has another way in, or is up and takes no question. One that does not
@@ -116,8 +119,11 @@ pub async fn run() -> anyhow::Result<Option<Moved>> {
     pool.close().await;
     let moved = moved?;
     println!(
-        "jlore: {} players moved; these stay: no way in at the login {:?}, two accounts there {:?}",
-        moved.moved, moved.no_way_in, moved.two_accounts
+        "jlore: the move is done: {} players moved, {} players perhaps still signed in from before; these stay: no way in at the login {:?}, two accounts there {:?}",
+        moved.moved,
+        moved.still_signed_in.len(),
+        moved.no_way_in,
+        moved.two_accounts
     );
     Ok(Some(moved))
 }
@@ -223,6 +229,7 @@ pub async fn move_players(
 ) -> anyhow::Result<Moved> {
     let accounts = Accounts::Pg(pool.clone());
     let mut done = Moved::default();
+    let mut behind: Vec<Player> = Vec::new();
     for player in Player::all(pool).await? {
         if login.is_stand_in(&player.email) {
             continue;
@@ -242,6 +249,7 @@ pub async fn move_players(
         };
         if import.email.is_none() && import.roblox.is_none() {
             done.no_way_in.push(user_id.clone());
+            behind.push(player);
             continue;
         }
         let brought = login.import(&import).await;
@@ -249,10 +257,12 @@ pub async fn move_players(
             Whose::One(jlore_id) => jlore_id,
             Whose::NoWayIn => {
                 done.no_way_in.push(user_id.clone());
+                behind.push(player);
                 continue;
             }
             Whose::Two | Whose::Nobody => {
                 done.two_accounts.push(user_id.clone());
+                behind.push(player);
                 continue;
             }
         };
@@ -262,11 +272,13 @@ pub async fn move_players(
         let holder = Holder::of(pool, &stand_in, &player.auth_id).await?;
         if holder.is_some_and(|holder| holder.known) {
             done.two_accounts.push(user_id.clone());
+            behind.push(player);
             continue;
         }
         accounts.link(user_id, &jlore_id).await?;
         if accounts.jlore_id_of(user_id).await?.as_deref() != Some(jlore_id.as_str()) {
             done.two_accounts.push(user_id.clone());
+            behind.push(player);
             continue;
         }
         let person = login
@@ -281,6 +293,8 @@ pub async fn move_players(
             .scrap_password(&player.auth_id)
             .await
             .map_err(|problem| stopped(&problem))?;
+        // No reason to stop: the login shuts out an old session as it does any other (R10222008).
+        let sessions = admin.end_sessions(&player.auth_id).await;
         // Last, so that a player this stops at is found again.
         // Twice, for somebody who signs in just before the first.
         let mut given = Err(String::new());
@@ -304,8 +318,29 @@ pub async fn move_players(
             })
             .await?;
         done.moved += 1;
+        // Now, since a start that stops at a later player finds this one moved and would not say it again.
+        println!("jlore: player {user_id} moved; {}", left_of(&sessions));
+        if sessions != Ok(0) {
+            done.still_signed_in.push(user_id.clone());
+        }
+    }
+    // They cannot sign in here any more, and the login was asked nothing about an old session of theirs.
+    for player in behind {
+        let sessions = admin.end_sessions(&player.auth_id).await;
+        println!("jlore: player {} stays; {}", player.user_id, left_of(&sessions));
+        if sessions != Ok(0) {
+            done.still_signed_in.push(player.user_id);
+        }
     }
     Ok(done)
+}
+
+fn left_of(sessions: &Result<usize, String>) -> String {
+    let left = match sessions {
+        Ok(left) => left.to_string(),
+        Err(problem) => format!("unknown ({problem})"),
+    };
+    format!("sessions left from before: {left}")
 }
 
 #[cfg(test)]

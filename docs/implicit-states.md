@@ -1522,7 +1522,7 @@ are IK1 to IK25 (IK for the idempotency key).
 | IK9 | the key's first commit, then the key again | Reachable | One spend; the retry answers what the first did (R2124000) | `crates/server/tests/api/packs.rs::r2124000_the_same_key_twice_buys_one_pack_and_answers_the_same`, `…::r2124000_the_same_key_twice_opens_one_pack_and_answers_the_same_slots`, `crates/server/tests/api/quests.rs::r2124000_the_same_key_twice_replaces_once_and_answers_the_same` |
 | IK10 | the key with another route or body | Reachable | 422, nothing written (R2124000) | `crates/server/tests/api/packs.rs::r2124000_the_same_key_with_another_body_or_route_is_refused_and_writes_nothing`, `crates/server/tests/api/quests.rs::r2124000_the_same_key_for_another_quest_is_422_and_spends_nothing` |
 | IK11 | a key past `IDEMPOTENCY_KEY_TTL_HOURS`, not yet swept | Reachable: a retry in the hour before the sweep | **Unspecified**: it still replays (`replayed` reads no age), where R2124000 has a key the account's "for `IDEMPOTENCY_KEY_TTL_HOURS`" | Not reached by a test |
-| IK12 | a refused keyed spend | Reachable: a short wallet, a quest not held | Nothing kept, so the key runs again once the refusal no longer holds (R2124000) | `crates/server/tests/api/packs.rs::r2124000_a_refused_keyed_buy_keeps_nothing_and_its_key_buys_once_funded`, `crates/server/tests/api/codes.rs::r2124000_idempotency_key::r2124000_a_refused_redemption_keeps_nothing_so_its_key_runs_again`, `crates/server/tests/api/quests.rs::r2124000_a_refused_keyed_replace_keeps_nothing_and_its_key_commits_once_held` |
+| IK12 | a refused keyed spend | Reachable: a short wallet, a quest not held | Nothing kept, so the key runs again once the refusal no longer holds (R2124000) | `crates/server/tests/api/packs.rs::r2124000_a_refused_keyed_buy_keeps_nothing_and_its_key_buys_once_funded`, `crates/server/tests/api/quests.rs::r2124000_a_refused_keyed_replace_keeps_nothing_and_its_key_commits_once_held` |
 | IK13 | a key written exactly `IDEMPOTENCY_KEY_TTL_HOURS` ago | Reachable | Kept: both stores sweep with a strict `created_at <` cutoff | `crates/server/tests/store/contract.rs::…::r2124000_an_idempotency_key_keeps_one_answer_per_account_and_sweeps` (its edge row, new; **fixed**: `sweep_expired`'s doc said "ago or more") |
 | IK14 | `CODE_PEPPER` changed between a try and its retry | Reachable: a deploy that rotates it | **Unspecified**: the body's hash differs, so a true retry is refused 422 | Not reached by a test |
 | IK15 | a key kept for a press, then another account signs in and presses the same | Reachable | **Unspecified**: the second account sends the first's key; harmless at the server, which keys by account (IK16) | Not reached by a test |
@@ -1682,10 +1682,11 @@ house game, `bot_api/arena.rs`'s `start_house_game`, and since #9384 a Battlegro
 
 **Fields:** per profile, `Held { seat, lease }`: nothing, a pending seat (a lease id) over nothing, over a series
 between games, or over the same seat (a retry), or a committed seat; and the clock's `changed` stamps while a read
-(`reading`) is open. A seat is a match's, a series', a co-op match's or a Battlegrounds game's.
+(`reading`) is open. A seat is a match's, a series', a co-op match's or a Battlegrounds game's. Since #10639 also
+`visitors`: each visitor met, seated or not, and their network, if heard (R10639000).
 
 **What moves it:** a door's `reserve`, then the lease's commit or drop; an ending (`end_game`, `release`); boot's
-`fill`, and an end-to-end reseed's (`POST /api/e2e/reseed` boots the ledger again); a reaper tick's `mark` and `settle`. Its rows are SL1 to SL16 (SL for the seat ledger).
+`fill`, and an end-to-end reseed's (`POST /api/e2e/reseed` boots the ledger again); a reaper tick's `mark` and `settle`. Its rows are SL1 to SL20 (SL for the seat ledger).
 
 | # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
 |---|---|---|---|---|
@@ -1705,6 +1706,10 @@ between games, or over the same seat (a retry), or a committed seat; and the clo
 | SL14 | a lease's commit or drop finding its profile under another lease | Unreachable: while pending, nothing but its own lease writes the seat (`reserve` refuses, `release` and `end_game` skip it, `fill` and `settle` leave it), and a profile named twice in one `reserve` is reserved once | — | SL3's and SL4's tests |
 | SL15 | an ending or a release that frees nothing (no seat, another game's, or a pending one), a read open | Reachable: a stale ending mid-tick | Nothing is stamped, so the open read still settles that profile's drift (R1523000: the tick "frees a seat whose game the record says ended and adopts one the record holds and the ledger lacks") | `::r1523000_a_release_or_ending_that_changes_nothing_stamps_nothing`, `::r1523000_a_call_that_changes_nothing_leaves_drift_to_the_read_in_flight` (new in #9796) |
 | SL16 | SL15, the ledger lacking the ended game's seat and the read's record still naming it | Reachable: drift, then that game's end between a tick's read and its settle | The tick adopts the ended game's seat and the next one frees it (R1523000: "a missed release holds a player for one tick at most") | `::r1523000_an_ending_of_a_seat_the_ledger_lacked_is_freed_by_the_next_tick` (new in #9796) |
+| SL17 | a visitor with no seat, their network or all the guest places full | Reachable | Refused, `Taken` naming no seat, and nobody of the door's is seated; a visitor of another network, or an active account, is seated (R10417003, R10639000) | `::r10639000_a_network_takes_its_last_place_and_the_next_is_refused` (new in #10639) |
+| SL18 | a seated visitor heard from on another network | Reachable: wifi to mobile data in a game | The place stays the first network's until they leave it (R10639000) | `::r10639000_a_seated_visitor_keeps_the_network_they_sat_down_on` (new in #10639) |
+| SL19 | a visitor, their network unknown | Reachable: a lobby's Start after a restart, before the guest's next read | All such count as one network, and the next request names theirs (R10639000) | `::r10639000_an_unknown_network_has_one_share_of_its_own` (new in #10639) |
+| SL20 | a network kept in `guest_places`, its visitor in no seat | Reachable: the game ended, or a door kept it and was then refused | The next tick deletes it, but for one kept since the tick began, whose game may be starting (R10639000) | `crates/server/tests/api/casual.rs::r10639000_a_network_is_forgotten_once_its_place_is_free` (new in #10639) |
 
 ## 34. The language switch
 

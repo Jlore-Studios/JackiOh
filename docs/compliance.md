@@ -211,7 +211,22 @@ their connection comes from. The Privacy Policy says so under "Why".
 
 ## 12. What is kept for a device account (#10417, SPEC §9.4)
 
-A device account (guest play, off on both sites; R10417000) is a profile, that its age check passed, its agreement to
+A device account (guest play, on for staging, off in production; R10417000) is a profile, that its age check passed, its agreement to
 the terms and, in `device_accounts`, its key's SHA-256 and the times it was made and last used, deleted together
 `DEVICE_ACCOUNT_UNUSED_DAYS` (30) after its last use (R10417004). The check sends Cloudflare the token and no
-address. The Privacy Policy does not say this yet: the change that sets `GUEST_PLAY` to `on` says it first.
+address. While a visitor (a device account, or a signed-up account not active yet) is in a game, `guest_places` keeps a
+keyed hash of their network and when they sat down, never the address, deleted within a reaper tick of the game's end
+(R10639000). The Privacy Policy says all of this (its "What we collect", "Who sees it" and "How long"); keep it true.
+
+## 13. Cloudflare's check on a new account (R10423001)
+
+An account becomes active only once Cloudflare Turnstile says its owner is not a program. The Privacy Policy says that
+Cloudflare runs the check and sees the visitor's IP address and browser details.
+
+- Cloudflare's script loads on two screens alone: `/activate`, before the account is active, and a visitor's guest
+  screen (section 12). An active player never meets it again.
+- The server sends Cloudflare the token and no address, and keeps neither the token nor the answer.
+- `account_activations` keeps which account became active, its address as a hash and when, for
+  `ACTIVATION_RETENTION_DAYS` (30): the address limits and `invite-clusters` read it (R10423002).
+- Keep it true. Loading the script on another screen, or sending Cloudflare more, changes the policy's words and
+  `TERMS_VERSION` with them (section 4).

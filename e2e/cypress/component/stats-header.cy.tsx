@@ -53,7 +53,6 @@ const VIEWPORTS = [
 
 const ME: MeResponse = {
   profile: { id: "p1", status: "active" },
-  needsInviteCode: false,
   emailVerified: true,
   currentMatchId: null,
   email: null,

@@ -104,7 +104,6 @@ select s.id, (1000 + row_number() over (order by s.id))::text, 'Starter ' || s.i
                     'core-072', 'core-080', 'core-089', 'core-091']) as s(id)
  where not exists (select 1 from public.cards c where c.id = s.id);
 -- An account that went live under the old list, one still pending and a ladder bot.
-insert into public.invite_codes (code_hash, label, max_uses) values ('hash-r1705002', 'r1705002', 1);
 insert into auth.users (id, email, email_confirmed_at)
 values ('e1705002-0000-4000-8000-000000000001', 'r1705002-active@example.test', now()),
        ('e1705002-0000-4000-8000-000000000002', 'r1705002-pending@example.test', now());
@@ -115,9 +114,9 @@ declare
   v_text text;
 begin
   insert into public.profiles (id, kind, status) values (bot, 'bot', 'active');
-  v_text := app.redeem_invite_code(newbie, 'hash-r1705002', 'ip-r1705002');
+  v_text := app.activate_account(newbie, 'ip-r1705002', 100, 200);
   if v_text <> 'ok' then
-    raise exception 'FAIL (R1705002): the redemption returned "%", expected ok', v_text;
+    raise exception 'FAIL (R1705002): the activation returned "%", expected ok', v_text;
   end if;
   select string_agg(card_id, ', ' order by card_id) into v_text
     from public.collection_grants where profile_id = newbie and reason = 'launch';

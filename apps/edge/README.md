@@ -177,6 +177,8 @@ The custom domains and Access are `infra/cloudflare.json`'s.
   with the server's `public, max-age=60`, expired by the data centre after a minute and never served
   stale while the server sleeps (R6190000 amends R6128000, #6190): its answer is the same for every
   reader, and the server marks it `public` for `PLAYER_STATS_CACHE_TTL_SECONDS`.
+  The public Battlegrounds statistics, `GET /api/battlegrounds/stats`, are kept as the card
+  statistics are, six hours fresh (R10707000, #10707); no other Battlegrounds read is cached.
 - **A sleeping server's loading check is the Worker's** (R6165000, #6165). `GET /api/stats/loading`
   (`isLoadingCheck`) reaches the server only when its container already runs (`Server.fetchIfAwake`),
   so a load it runs still shows. While it sleeps, `loadingCheck` answers what a server just started
@@ -251,9 +253,9 @@ secret since the repository is public. The Worker reads `CREATE_ISSUES_TOKEN`, `
 `ALERT_EMAILS` itself too, for its own alert when the server cannot be reached (#3618, above). `SUPABASE_JWT_SECRET` is optional, and preferred: the project's HS256 JWT secret, the sign-in key that holds if every elliptic curve is broken (#5724, `crates/server/README.md`). `ENGINE_SECRET_KEY` is required: the key every game's seed and checkpoint is sealed under (#5717; `docs/deploy-cloudflare.md` section 4 says how to make, keep and rotate it, with `ENGINE_SECRET_KEYS_OLD`). `PLAYER_RESEND_API_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_PUBLIC_KEY`
 are optional too: the daily games' "your move" email and Web Push (#3727, `docs/deploy-cloudflare.md` section 3
 says how to make the VAPID pair); with one unset its channel is off.
-`GUEST_PLAY` and `TURNSTILE_SITE_KEY` (`vars`), with the optional secret `TURNSTILE_SECRET_KEY`, are device
-accounts (R10417000, `docs/deploy-cloudflare.md` section 3): off on both sites, and with it on and a key missing
-the server starts with them closed.
+`TURNSTILE_SITE_KEY` (`vars`) and the secret `TURNSTILE_SECRET_KEY` are Cloudflare's check on a new account
+(R10423001, `docs/deploy-cloudflare.md` section 3): with either missing the server starts, and no new account
+becomes active. `GUEST_PLAY` (`vars`) is device accounts (R10417000), which need the same two: on for staging, off in production.
 `SUPABASE_JWKS_URL` and `GITHUB_ISSUES_REPO` are optional `vars` too (#6821): the address sign-in
 tokens are checked against, defaulting to `${SUPABASE_URL}/auth/v1/.well-known/jwks.json`, and the
 `owner/name` automatic bug reports are filed in, default `Jlore-Studios/JackiOh`

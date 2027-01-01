@@ -13,23 +13,22 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 use tracing_subscriber::layer::SubscriberExt;
 
+use jackioh_server::api::e2e::E2E_TURNSTILE_TOKEN;
 use jackioh_server::api::http::{UNKNOWN_CLIENT_ADDRESS, client_address, rate_limit_address};
 use jackioh_server::app::{self, App};
 use jackioh_server::config::{
-    API_REQUESTS_PER_MINUTE, CODE_ATTEMPTS_PER_IP_PER_HOUR, DEFAULT_TRUSTED_PROXY_HOPS,
-    IPV6_RATE_LIMIT_PREFIX_BITS, MAX_TRUSTED_PROXY_HOPS, REDEMPTION_IDENTICAL_ERROR,
+    ACTIVATIONS_PER_ADDRESS_PER_HOUR, API_REQUESTS_PER_MINUTE, DEFAULT_TRUSTED_PROXY_HOPS,
+    IPV6_RATE_LIMIT_PREFIX_BITS, MAX_TRUSTED_PROXY_HOPS, MIN_ACCOUNT_AGE_YEARS, TERMS_VERSION,
 };
+use jackioh_server::db::store::{AccountActivation, TermsSource};
 use jackioh_server::env::{SERVER_ONLY_ENV_VARS, load_env};
 
 use crate::support::common::{json_rows, now_ms};
-use crate::support::deps::{self, env_with, from_json};
+use crate::support::deps::{self, env_with};
 use crate::support::store::{fake, hmac_sha256_hex};
 
 /// R109's allowance.
 const LIMIT: usize = API_REQUESTS_PER_MINUTE;
-
-/// A well-formed code inside R104's alphabet that is never minted.
-const UNMINTED_CODE: &str = "ABCD-EFGH-JKMN-PQRT";
 
 const CLIENT: &str = "203.0.113.20";
 const PEER: &str = "192.0.2.10";
@@ -128,19 +127,20 @@ fn request(method: &str, path: &str, entries: &[(&str, &str)], body: Body) -> Re
     built
 }
 
-fn redeem_request(token: &str, extra: &[(&str, &str)]) -> Request<Body> {
+fn activate_request(token: &str, extra: &[(&str, &str)]) -> Request<Body> {
     let bearer = format!("Bearer {token}");
     let mut entries = vec![("content-type", "application/json"), ("authorization", bearer.as_str())];
     entries.extend_from_slice(extra);
-    request("POST", "/api/codes/redeem", &entries, Body::from(json!({ "code": UNMINTED_CODE }).to_string()))
+    let body = json!({ "turnstileToken": E2E_TURNSTILE_TOKEN }).to_string();
+    request("POST", "/api/account/activate", &entries, Body::from(body))
 }
 
 fn open_request(extra: &[(&str, &str)]) -> Request<Body> {
     request("GET", "/api/catalog", extra, Body::empty())
 }
 
-/// Redemption on tokio's paused clock with the production floor, as `codes.rs` runs it.
-async fn code_server() -> Server {
+/// The end-to-end server, whose own Turnstile check passes `E2E_TURNSTILE_TOKEN`.
+async fn activation_server() -> Server {
     server_from(&test_env()).await
 }
 
@@ -149,7 +149,7 @@ struct Seeded {
     profile_id: String,
 }
 
-/// An auth user with a verified email, and a pending profile for them.
+/// An auth user with a verified email, and a pending profile for them that owes nothing.
 async fn seed_caller(server: &Server, id: &str) -> Seeded {
     let user_id = format!("user-{id}");
     let token = deps::add_user(&server.app, &user_id, &format!("{id}@example.test"), true);
@@ -157,6 +157,10 @@ async fn seed_caller(server: &Server, id: &str) -> Seeded {
         .lock()
         .await
         .seed_profile(json!({ "id": id, "userId": user_id, "status": "pending" }));
+    let mut tx = server.app.db.begin(None).await.expect("a transaction opens");
+    tx.consent_record_age(id, MIN_ACCOUNT_AGE_YEARS, now_ms()).await.expect("the age check");
+    tx.consent_record_terms(id, TERMS_VERSION, TermsSource::Signup, now_ms()).await.expect("the terms");
+    tx.commit().await.expect("the transaction commits");
     Seeded { token, profile_id: id.to_string() }
 }
 
@@ -165,27 +169,24 @@ async fn open_server(source: &IndexMap<String, String>) -> Server {
     server_from(source).await
 }
 
-/// Puts `address` over §9.4 step 3's per-IP limit, through other people's attempts.
+/// Spends `address`'s activations of the hour (R10423002) on other people's accounts.
 async fn flood_address(server: &Server, address: &str) {
     let hash = ip_hash(address);
-    let at = now_ms();
-    for i in 0..CODE_ATTEMPTS_PER_IP_PER_HOUR as usize + 1 {
-        let mut tx = server.app.db.begin(None).await.expect("a transaction opens");
-        tx.codes_log_attempt(&from_json(json!({
-            "profileId": format!("neighbour-{i}"),
-            "ipHash": hash,
-            "result": "rejected",
-            "reason": "missing",
-            "at": at,
-        })))
+    let mut tx = server.app.db.begin(None).await.expect("a transaction opens");
+    for i in 0..ACTIVATIONS_PER_ADDRESS_PER_HOUR {
+        tx.activations_append(&AccountActivation {
+            profile_id: Some(format!("neighbour-{i}")),
+            ip_hash: hash.clone(),
+            at: now_ms(),
+        })
         .await
-        .expect("the attempt is logged");
-        tx.commit().await.expect("the transaction commits");
+        .expect("the activation is logged");
     }
+    tx.commit().await.expect("the transaction commits");
 }
 
-async fn attempt_ip_hash(server: &Server, profile_id: &str) -> String {
-    let rows: Vec<Value> = json_rows(&fake(&server.app).lock().await.tables.attempts)
+async fn activation_ip_hash(server: &Server, profile_id: &str) -> String {
+    let rows: Vec<Value> = json_rows(&fake(&server.app).lock().await.tables.activations)
         .into_iter()
         .filter(|row| row["profileId"] == json!(profile_id))
         .collect();
@@ -373,26 +374,26 @@ mod r190_client_address {
     }
 }
 
-// The router: §9.4 step 3 and R157's anonymous bucket
+// The router: R10423002's limit and R157's anonymous bucket
 
 mod r190_the_per_ip_keys_behind_a_proxy {
     use super::*;
 
     #[tokio::test(start_paused = true)]
-    async fn r190_b10_hashes_the_rightmost_entry_into_code_attempts_ip_hash() {
-        let server = code_server().await;
+    async fn r190_b10_hashes_the_rightmost_entry_into_the_activations_ip_hash() {
+        let server = activation_server().await;
         let first = seed_caller(&server, "left-one").await;
         let second = seed_caller(&server, "left-two").await;
 
         server
             .send(
-                redeem_request(&first.token, &[("x-forwarded-for", &format!("198.51.100.1, {CLIENT}"))]),
+                activate_request(&first.token, &[("x-forwarded-for", &format!("198.51.100.1, {CLIENT}"))]),
                 Some(PEER),
             )
             .await;
         server
             .send(
-                redeem_request(
+                activate_request(
                     &second.token,
                     &[("x-forwarded-for", &format!("198.51.100.2, 10.9.8.7, {CLIENT}"))],
                 ),
@@ -400,37 +401,34 @@ mod r190_the_per_ip_keys_behind_a_proxy {
             )
             .await;
 
-        assert_eq!(attempt_ip_hash(&server, &first.profile_id).await, ip_hash(CLIENT));
-        assert_eq!(attempt_ip_hash(&server, &second.profile_id).await, ip_hash(CLIENT));
-        assert_ne!(attempt_ip_hash(&server, &first.profile_id).await, ip_hash("198.51.100.1"));
+        assert_eq!(activation_ip_hash(&server, &first.profile_id).await, ip_hash(CLIENT));
+        assert_eq!(activation_ip_hash(&server, &second.profile_id).await, ip_hash(CLIENT));
+        assert_ne!(activation_ip_hash(&server, &first.profile_id).await, ip_hash("198.51.100.1"));
     }
 
     #[tokio::test(start_paused = true)]
-    async fn r190_b10_a_fresh_leftmost_entry_does_not_escape_section_9_4_step_3() {
-        let server = code_server().await;
+    async fn r190_b10_a_fresh_leftmost_entry_does_not_escape_the_activation_limit() {
+        let server = activation_server().await;
         let caller = seed_caller(&server, "spoofer").await;
         flood_address(&server, CLIENT).await;
 
         let spoofed = server
             .send(
-                redeem_request(&caller.token, &[("x-forwarded-for", &format!("198.51.100.250, {CLIENT}"))]),
+                activate_request(&caller.token, &[("x-forwarded-for", &format!("198.51.100.250, {CLIENT}"))]),
                 Some(PEER),
             )
             .await;
         assert_eq!(spoofed.status, 429);
         assert_eq!(spoofed.error_code(), "rate_limited");
 
-        // CONTROL: the same caller from an address with room reaches the lookup and fails there.
+        // CONTROL: the same caller from an address with room becomes active.
         let elsewhere = server
             .send(
-                redeem_request(&caller.token, &[("x-forwarded-for", &format!("{CLIENT}, 203.0.113.21"))]),
+                activate_request(&caller.token, &[("x-forwarded-for", &format!("{CLIENT}, 203.0.113.21"))]),
                 Some(PEER),
             )
             .await;
-        assert_eq!(elsewhere.status, 400);
-        let body = elsewhere.json();
-        assert_eq!(body["error"]["code"], json!("invalid_code"));
-        assert_eq!(body["error"]["message"], json!(REDEMPTION_IDENTICAL_ERROR));
+        assert_eq!((elsewhere.status, elsewhere.json()), (200, json!({ "status": "active" })));
     }
 
     #[tokio::test(start_paused = true)]
@@ -442,7 +440,7 @@ mod r190_the_per_ip_keys_behind_a_proxy {
         // Ours: `CLIENT` as the edge saw it, then the edge as the load balancer saw it.
         let spoofed = server
             .send(
-                redeem_request(
+                activate_request(
                     &caller.token,
                     &[("x-forwarded-for", &format!("198.51.100.251, 198.51.100.252, {CLIENT}, 10.0.0.5"))],
                 ),
@@ -455,26 +453,27 @@ mod r190_the_per_ip_keys_behind_a_proxy {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn r190_b11_a_fresh_x_real_ip_does_not_escape_section_9_4_step_3_for_a_flooded_peer() {
-        let server = code_server().await;
+    async fn r190_b11_a_fresh_x_real_ip_does_not_escape_the_activation_limit_for_a_flooded_peer() {
+        let server = activation_server().await;
         let caller = seed_caller(&server, "real-ip-spoofer").await;
         flood_address(&server, PEER).await;
 
-        let response =
-            server.send(redeem_request(&caller.token, &[("x-real-ip", "198.51.100.253")]), Some(PEER)).await;
+        let response = server
+            .send(activate_request(&caller.token, &[("x-real-ip", "198.51.100.253")]), Some(PEER))
+            .await;
 
         assert_eq!(response.status, 429);
         assert_eq!(response.error_code(), "rate_limited");
     }
 
     #[tokio::test(start_paused = true)]
-    async fn r190_b11_a_fresh_cf_connecting_ip_does_not_escape_section_9_4_step_3_for_a_flooded_peer() {
-        let server = code_server().await;
+    async fn r190_b11_a_fresh_cf_connecting_ip_does_not_escape_the_activation_limit_for_a_flooded_peer() {
+        let server = activation_server().await;
         let caller = seed_caller(&server, "cf-spoofer").await;
         flood_address(&server, PEER).await;
 
         let response = server
-            .send(redeem_request(&caller.token, &[("cf-connecting-ip", "198.51.100.254")]), Some(PEER))
+            .send(activate_request(&caller.token, &[("cf-connecting-ip", "198.51.100.254")]), Some(PEER))
             .await;
 
         assert_eq!(response.status, 429);
@@ -507,12 +506,12 @@ mod r190_the_per_ip_keys_behind_a_proxy {
 
     #[tokio::test(start_paused = true)]
     async fn r190_b11_keys_a_request_with_no_x_forwarded_for_on_the_peer_whatever_cf_connecting_ip_says() {
-        let server = code_server().await;
+        let server = activation_server().await;
         let caller = seed_caller(&server, "direct").await;
 
         server
             .send(
-                redeem_request(
+                activate_request(
                     &caller.token,
                     &[("cf-connecting-ip", "198.51.100.66"), ("x-real-ip", "198.51.100.77")],
                 ),
@@ -520,7 +519,7 @@ mod r190_the_per_ip_keys_behind_a_proxy {
             )
             .await;
 
-        assert_eq!(attempt_ip_hash(&server, &caller.profile_id).await, ip_hash(PEER));
+        assert_eq!(activation_ip_hash(&server, &caller.profile_id).await, ip_hash(PEER));
     }
 
     #[tokio::test(start_paused = true)]
@@ -550,18 +549,18 @@ mod r190_the_per_ip_keys_behind_a_proxy {
 
     #[tokio::test(start_paused = true)]
     async fn r190_b11_keys_a_request_with_no_header_and_no_peer_on_unknown_client_address() {
-        let server = code_server().await;
+        let server = activation_server().await;
         let without_context = seed_caller(&server, "no-context").await;
         let null_peer = seed_caller(&server, "null-peer").await;
 
-        server.send(redeem_request(&without_context.token, &[]), None).await;
-        server.send(redeem_request(&null_peer.token, &[("x-real-ip", "198.51.100.77")]), None).await;
+        server.send(activate_request(&without_context.token, &[]), None).await;
+        server.send(activate_request(&null_peer.token, &[("x-real-ip", "198.51.100.77")]), None).await;
 
         assert_eq!(
-            attempt_ip_hash(&server, &without_context.profile_id).await,
+            activation_ip_hash(&server, &without_context.profile_id).await,
             ip_hash(UNKNOWN_CLIENT_ADDRESS)
         );
-        assert_eq!(attempt_ip_hash(&server, &null_peer.profile_id).await, ip_hash(UNKNOWN_CLIENT_ADDRESS));
+        assert_eq!(activation_ip_hash(&server, &null_peer.profile_id).await, ip_hash(UNKNOWN_CLIENT_ADDRESS));
     }
 
     #[tokio::test(start_paused = true)]
@@ -570,16 +569,16 @@ mod r190_the_per_ip_keys_behind_a_proxy {
         let short = seed_caller(&server, "one-entry").await;
         let full = seed_caller(&server, "two-entries").await;
 
-        server.send(redeem_request(&short.token, &[("x-forwarded-for", CLIENT)]), Some(PEER)).await;
+        server.send(activate_request(&short.token, &[("x-forwarded-for", CLIENT)]), Some(PEER)).await;
         server
             .send(
-                redeem_request(&full.token, &[("x-forwarded-for", &format!("{CLIENT}, 10.0.0.5"))]),
+                activate_request(&full.token, &[("x-forwarded-for", &format!("{CLIENT}, 10.0.0.5"))]),
                 Some(PEER),
             )
             .await;
 
-        assert_eq!(attempt_ip_hash(&server, &short.profile_id).await, ip_hash(PEER));
-        assert_eq!(attempt_ip_hash(&server, &full.profile_id).await, ip_hash(CLIENT));
+        assert_eq!(activation_ip_hash(&server, &short.profile_id).await, ip_hash(PEER));
+        assert_eq!(activation_ip_hash(&server, &full.profile_id).await, ip_hash(CLIENT));
     }
 
     #[tokio::test(start_paused = true)]
@@ -589,23 +588,23 @@ mod r190_the_per_ip_keys_behind_a_proxy {
 
         server
             .send(
-                redeem_request(&caller.token, &[("x-forwarded-for", &format!("198.51.100.1, {CLIENT}"))]),
+                activate_request(&caller.token, &[("x-forwarded-for", &format!("198.51.100.1, {CLIENT}"))]),
                 Some(PEER),
             )
             .await;
 
-        assert_eq!(attempt_ip_hash(&server, &caller.profile_id).await, ip_hash(PEER));
+        assert_eq!(activation_ip_hash(&server, &caller.profile_id).await, ip_hash(PEER));
     }
 
     /// `app::router` puts the CORS layer in front of the API (SURFACE §11.2).
     #[tokio::test(start_paused = true)]
     async fn r190_b11_with_cors_hands_the_request_context_through_to_the_router() {
-        let server = code_server().await;
+        let server = activation_server().await;
         let caller = seed_caller(&server, "through-cors").await;
 
-        server.send(redeem_request(&caller.token, &[]), Some(PEER)).await;
+        server.send(activate_request(&caller.token, &[]), Some(PEER)).await;
 
-        assert_eq!(attempt_ip_hash(&server, &caller.profile_id).await, ip_hash(PEER));
+        assert_eq!(activation_ip_hash(&server, &caller.profile_id).await, ip_hash(PEER));
     }
 }
 
@@ -894,13 +893,16 @@ mod r190_rate_limit_address {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn r190_a_host_rotating_addresses_inside_its_56_does_not_escape_section_9_4_step_3() {
-        let server = code_server().await;
+    async fn r190_a_host_rotating_addresses_inside_its_56_does_not_escape_the_activation_limit() {
+        let server = activation_server().await;
         let caller = seed_caller(&server, "rotator").await;
         flood_address(&server, &rate_limit_address("2001:db8:1:2::1")).await;
 
         let rotated = server
-            .send(redeem_request(&caller.token, &[("x-forwarded-for", "2001:db8:1:ee::2")]), Some("10.0.0.1"))
+            .send(
+                activate_request(&caller.token, &[("x-forwarded-for", "2001:db8:1:ee::2")]),
+                Some("10.0.0.1"),
+            )
             .await;
 
         assert_eq!(rotated.status, 429);
@@ -909,12 +911,12 @@ mod r190_rate_limit_address {
 
     #[tokio::test(start_paused = true)]
     async fn r190_an_ipv4_peer_reported_as_ipv4_mapped_ipv6_shares_its_bucket() {
-        let server = code_server().await;
+        let server = activation_server().await;
         let caller = seed_caller(&server, "dual-stack").await;
 
-        server.send(redeem_request(&caller.token, &[]), Some("::ffff:192.0.2.10")).await;
+        server.send(activate_request(&caller.token, &[]), Some("::ffff:192.0.2.10")).await;
 
-        assert_eq!(attempt_ip_hash(&server, &caller.profile_id).await, ip_hash("192.0.2.10"));
+        assert_eq!(activation_ip_hash(&server, &caller.profile_id).await, ip_hash("192.0.2.10"));
     }
 }
 

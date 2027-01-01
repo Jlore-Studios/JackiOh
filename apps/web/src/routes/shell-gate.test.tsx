@@ -8,14 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   API_REQUEST_TIMEOUT_SECONDS,
-  CODE_ALPHABET,
   GATE_SLOW_NOTICE_SECONDS,
-  INVITE_CODE_GROUP_SIZE,
-  INVITE_CODE_LENGTH,
-  INVITE_CODE_SEPARATOR,
 } from "@jackioh/server-config";
 import { clearConsumedAuthRedirect } from "../auth/redirect.ts";
-import { inviteTestid, landingTestid, loginTestid, shellTestid } from "../auth/testids.ts";
+import { activateTestid, landingTestid, loginTestid, shellTestid } from "../auth/testids.ts";
 import { loadFailedTestid } from "../failed/LoadFailed.tsx";
 import { API_UNREACHABLE_MESSAGE } from "../net/api.ts";
 import { navigate, paths } from "../net/navigate.ts";
@@ -24,6 +20,7 @@ import { E2E_SESSION_STORAGE_KEY, SESSION_STORAGE_KEY } from "../net/session.ts"
 import { at } from "../test/stubServer.ts";
 import { accountTestid } from "./account.tsx";
 import { playTestid } from "./play.tsx";
+import { SITE_KEY, stubTurnstile } from "../test/turnstile.ts";
 import { flushMicrotasks } from "../test/flush.ts";
 
 const { App } = await import("../main.tsx");
@@ -31,16 +28,6 @@ const { routeChunks } = await import("./chunks.tsx");
 
 const API = "http://localhost:8787";
 const SLOW = { timeout: 5_000 } as const;
-
-const LETTERS = CODE_ALPHABET.replace(/[0-9]/g, "");
-function grouped(characters: string): string {
-  const groups: string[] = [];
-  for (let i = 0; i < characters.length; i += INVITE_CODE_GROUP_SIZE) {
-    groups.push(characters.slice(i, i + INVITE_CODE_GROUP_SIZE));
-  }
-  return groups.join(INVITE_CODE_SEPARATOR);
-}
-const GOOD = grouped(LETTERS.slice(0, INVITE_CODE_LENGTH));
 
 function json(status: number, body?: unknown): Response {
   const text = body === undefined ? "" : JSON.stringify(body);
@@ -57,7 +44,6 @@ function json(status: number, body?: unknown): Response {
 function me(status: "pending" | "active") {
   return {
     profile: { id: "p1", status },
-    needsInviteCode: status === "pending",
     emailVerified: true,
     currentMatchId: null,
     email: "player@example.test",
@@ -94,40 +80,37 @@ afterEach(() => {
 });
 
 describe("B40 one gate per screen", () => {
-  it("B40 a successful redemption on /invite says so, and its way on lands on /decks and stays there", async () => {
+  it("B40 R10423000 a check passed on /activate activates with no press, and lands on /play and stays there", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
     window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ accessToken: "tok" }));
-    let redeemed = false;
+    const turnstile = stubTurnstile();
+    let activated = false;
     stubFetch((url) => {
-      if (url === `${API}/api/auth/me`) return json(200, me(redeemed ? "active" : "pending"));
-      if (url === `${API}/api/codes/status`) {
-        return json(200, { redemptionEnabled: true, retryAfterMs: 0, attemptsRemaining: 6 });
+      if (url === `${API}/api/auth/me`) return json(200, me(activated ? "active" : "pending"));
+      if (url === `${API}/api/account/activation`) {
+        return json(200, { siteKey: SITE_KEY, paused: false });
       }
-      if (url === `${API}/api/codes/redeem`) {
-        redeemed = true;
-        return json(200, { status: "active", needsInviteCode: false });
+      if (url === `${API}/api/account/activate`) {
+        activated = true;
+        return json(200, { status: "active" });
       }
-      return "hang"; // whatever /decks reads
+      return "hang"; // whatever /play reads
     });
-    at(paths.invite);
+    at(paths.activate);
     render(<App />);
 
-    fireEvent.change(await screen.findByTestId(inviteTestid.input, undefined, SLOW), { target: { value: GOOD } });
-    const submit = screen.getByTestId(inviteTestid.submit);
     await waitFor(() => {
-      expect(submit).toBeEnabled();
+      expect(turnstile.drawn).toHaveLength(1);
     }, SLOW);
-    fireEvent.click(submit);
-
-    fireEvent.click(await screen.findByTestId(inviteTestid.goToDecks, undefined, SLOW));
+    await turnstile.pass();
     await waitFor(() => {
-      expect(window.location.pathname).toBe(paths.decks);
+      expect(window.location.pathname).toBe(paths.play);
     }, SLOW);
-    // The gate on /decks read the account afresh: active, so it does not bounce back.
+    // The gate on /play read the account afresh: active, so it does not bounce back.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(GATE_SLOW_NOTICE_SECONDS * 1000 + 1);
     });
-    expect(window.location.pathname).toBe(paths.decks);
+    expect(window.location.pathname).toBe(paths.play);
   });
 
   it("B40 after a sign-out in another tab, the next move to a gated screen is gated again", async () => {
@@ -270,7 +253,7 @@ describe("B40 the gate's error panel", () => {
   it("B40 says a transport failure in a plain sentence, not the browser's words", async () => {
     window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ accessToken: "tok" }));
     stubFetch(() => "reject");
-    at(paths.invite);
+    at(paths.activate);
     render(<App />);
     const panel = await screen.findByTestId(shellTestid.error, undefined, SLOW);
     // R7364000
@@ -529,35 +512,33 @@ describe("B35 #479 a sign-in lands on the main menu, whichever screen sent the p
     ["a room link", `${paths.play}?room=abc234&mode=bo3`],
     ["a lobby path", "/lobby/abc234"],
   ])(
-    "R767 R3730006 %s opened by a pending account waits through the invite page, and opens its lobby once the code is redeemed",
+    "R767 R3730006 %s opened by a pending account waits through /activate, and opens its lobby once the account is active",
     async (_what, link) => {
       window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ accessToken: "tok" }));
-      let redeemed = false;
+      const turnstile = stubTurnstile();
+      let activated = false;
       stubFetch((url) => {
-        if (url === `${API}/api/auth/me`) return json(200, me(redeemed ? "active" : "pending"));
-        if (url === `${API}/api/codes/status`) {
-          return json(200, { redemptionEnabled: true, retryAfterMs: 0, attemptsRemaining: 6 });
+        if (url === `${API}/api/auth/me`) return json(200, me(activated ? "active" : "pending"));
+        if (url === `${API}/api/account/activation`) {
+          return json(200, { siteKey: SITE_KEY, paused: false });
         }
-        if (url === `${API}/api/codes/redeem`) {
-          redeemed = true;
-          return json(200, { status: "active", needsInviteCode: false });
+        if (url === `${API}/api/account/activate`) {
+          activated = true;
+          return json(200, { status: "active" });
         }
         return "hang";
       });
       at(link);
       render(<App />);
 
-      fireEvent.change(await screen.findByTestId(inviteTestid.input, undefined, SLOW), { target: { value: GOOD } });
-      expect(window.location.pathname).toBe(paths.invite);
-      expect(window.sessionStorage.getItem(ROOM_LINK_STORAGE_KEY)).not.toBeNull();
-      const submit = screen.getByTestId(inviteTestid.submit);
       await waitFor(() => {
-        expect(submit).toBeEnabled();
+        expect(turnstile.drawn).toHaveLength(1);
       }, SLOW);
-      fireEvent.click(submit);
-      fireEvent.click(await screen.findByTestId(inviteTestid.goToDecks, undefined, SLOW));
+      expect(window.location.pathname).toBe(paths.activate);
+      expect(window.sessionStorage.getItem(ROOM_LINK_STORAGE_KEY)).not.toBeNull();
+      await turnstile.pass();
 
-      // Active now: the next screen's gate opens the lobby, once.
+      // Active now: the gate opens the lobby, once.
       await waitFor(() => {
         expect(window.location.pathname).toBe(paths.lobby("ABC234"));
       }, SLOW);
@@ -601,13 +582,13 @@ describe("B35 #479 a sign-in lands on the main menu, whichever screen sent the p
 });
 
 describe("a pending account's account screen", () => {
-  it("shows the address and status from the gate's read, and the way to the code screen", async () => {
+  it("shows the address and status from the gate's read, and the way to finish", async () => {
     window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ accessToken: "tok" }));
     const urls = stubFetch((url) => {
       if (url === `${API}/api/auth/me`) return json(200, me("pending"));
       // What the server answers a pending account: /api/profile is `auth: "active"`.
       if (url === `${API}/api/profile`) {
-        return json(403, { error: { code: "account_pending", message: "redeem an invite code to activate this account" } });
+        return json(403, { error: { code: "account_pending", message: "finish signing up to activate this account" } });
       }
       return "hang";
     });
@@ -615,18 +596,18 @@ describe("a pending account's account screen", () => {
     render(<App />);
 
     expect((await screen.findByTestId(accountTestid.email, undefined, SLOW)).textContent).toBe("player@example.test");
-    expect(screen.getByTestId(accountTestid.status).textContent).toBe("Waiting for an invite code");
+    expect(screen.getByTestId(accountTestid.status).textContent).toBe("Not active yet");
     expect(screen.getByTestId(accountTestid.status)).toHaveAttribute("data-status", "pending");
     expect(screen.queryByTestId(accountTestid.error)).toBeNull();
     expect(screen.queryByTestId(accountTestid.loading)).toBeNull();
     expect(urls).not.toContain(`${API}/api/profile`);
-    const redeem = screen.getByTestId(accountTestid.redeem);
-    expect(redeem).toHaveAttribute("href", paths.invite);
-    fireEvent.click(redeem);
+    const finish = screen.getByTestId(accountTestid.finish);
+    expect(finish).toHaveAttribute("href", paths.activate);
+    fireEvent.click(finish);
     await waitFor(() => {
-      expect(window.location.pathname).toBe(paths.invite);
+      expect(window.location.pathname).toBe(paths.activate);
     });
-    expect(await screen.findByTestId(inviteTestid.input, undefined, SLOW)).toBeInTheDocument();
+    expect(await screen.findByTestId(activateTestid.accountEmail, undefined, SLOW)).toBeInTheDocument();
   });
 });
 
@@ -655,14 +636,15 @@ describe("the landing page's corner while a sleeping server wakes", () => {
   });
 });
 
-describe("the code screen when the device moves to another account", () => {
+describe("the activation screen when the device moves to another account", () => {
   function tokenFor(sub: string): string {
     const part = (value: unknown): string =>
       btoa(JSON.stringify(value)).replace(/\+/g, "-").replace(/\//g, "_").replace(/(?:==?)?$/, "");
     return `${part({ alg: "HS256" })}.${part({ sub })}.sig`;
   }
 
-  it("after the device signs B in over A, /invite starts again for B: none of A's rate limit, refusal or code", async () => {
+  it("after the device signs B in over A, /activate starts again for B: none of A's rate limit or refusal", async () => {
+    const turnstile = stubTurnstile();
     const a = tokenFor("user-a");
     const b = tokenFor("user-b");
     window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ accessToken: a }));
@@ -675,10 +657,10 @@ describe("the code screen when the device moves to another account", () => {
         if (url === `${API}/api/auth/me`) {
           return Promise.resolve(json(200, isA ? account("a", "a@example.test") : account("b", "b@example.test")));
         }
-        if (url === `${API}/api/codes/status`) {
-          return Promise.resolve(json(200, { redemptionEnabled: true, retryAfterMs: 0, attemptsRemaining: isA ? 1 : 6 }));
+        if (url === `${API}/api/account/activation`) {
+          return Promise.resolve(json(200, { siteKey: SITE_KEY, paused: false }));
         }
-        if (url === `${API}/api/codes/redeem`) {
+        if (url === `${API}/api/account/activate`) {
           return Promise.resolve(
             json(429, { error: { code: "rate_limited", message: "Too many tries.", details: { retryAfterMs: 3_600_000 } } }),
           );
@@ -686,15 +668,13 @@ describe("the code screen when the device moves to another account", () => {
         return new Promise<Response>(() => {});
       }),
     );
-    at(paths.invite);
+    at(paths.activate);
     render(<App />);
-    const field = await screen.findByTestId(inviteTestid.input, undefined, SLOW);
-    fireEvent.change(field, { target: { value: GOOD } });
     await waitFor(() => {
-      expect(screen.getByTestId(inviteTestid.submit)).toBeEnabled();
-    });
-    fireEvent.click(screen.getByTestId(inviteTestid.submit));
-    await screen.findByTestId(inviteTestid.rateLimited);
+      expect(turnstile.drawn).toHaveLength(1);
+    }, SLOW);
+    await turnstile.pass();
+    await screen.findByTestId(activateTestid.rateLimited);
 
     // B is signed in over A: one storage event here.
     await act(async () => {
@@ -702,15 +682,12 @@ describe("the code screen when the device moves to another account", () => {
       window.dispatchEvent(new StorageEvent("storage", { key: SESSION_STORAGE_KEY }));
     });
     await waitFor(() => {
-      expect(screen.getByTestId(inviteTestid.accountEmail)).toHaveTextContent("b@example.test");
+      expect(screen.getByTestId(activateTestid.accountEmail)).toHaveTextContent("b@example.test");
     });
-    expect(screen.queryByTestId(inviteTestid.rateLimited)).toBeNull();
-    expect(screen.queryByTestId(inviteTestid.error)).toBeNull();
-    expect(screen.getByTestId(inviteTestid.input)).toHaveValue("");
+    expect(screen.queryByTestId(activateTestid.rateLimited)).toBeNull();
+    expect(screen.queryByTestId(activateTestid.error)).toBeNull();
     await waitFor(() => {
-      expect(screen.getByTestId(inviteTestid.attempts)).toHaveAttribute("data-remaining", "6");
-    });
-    fireEvent.change(screen.getByTestId(inviteTestid.input), { target: { value: GOOD } });
-    expect(screen.getByTestId(inviteTestid.submit)).toBeEnabled();
+      expect(turnstile.drawn, "B's own check").toHaveLength(2);
+    }, SLOW);
   });
 });

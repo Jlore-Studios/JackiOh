@@ -149,7 +149,7 @@ export const AUTH_NOTICES: Readonly<{
   recoveryClaim: string;
   recoveryClaimMismatch: string;
   inviteNeedsPassword: string;
-  inviteOnly: string;
+  afterSignUp: string;
   emailCodeSent: string;
   emailCodeOnlySent: string;
   mfaRequired: string;
@@ -190,7 +190,7 @@ export const AUTH_NOTICES: Readonly<{
   recoveryClaimMismatch: "That isn't the address this reset link was sent to. Type your account's email address.",
   inviteNeedsPassword:
     "You've been invited. Your account needs a password before you can sign in: ask for a link to set one below.",
-  inviteOnly: "Online play needs an invite code, which you enter after confirming your email.",
+  afterSignUp: "Online play opens once you confirm your email.",
   // R664, R192: the same notice serves every address.
   emailCodeSent:
     `If that address has a confirmed account, an email with a sign-in link and a code is on its way. ` +

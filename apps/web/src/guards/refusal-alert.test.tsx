@@ -658,7 +658,7 @@ async function chatEarlier(): Promise<void> {
     if (call.path === "/api/auth/me") {
       return {
         status: 200,
-        body: { profile: { id: "profile-1", status: "active" }, needsInviteCode: false, emailVerified: true, currentMatchId: null, email: null },
+        body: { profile: { id: "profile-1", status: "active" }, emailVerified: true, currentMatchId: null, email: null },
       };
     }
     if (call.method !== "GET" || call.path !== `/api/chat/${ANN_ID}`) return undefined;
@@ -894,6 +894,8 @@ const ACTION = "a one-press action with no pick beside it: pressing it again cle
  */
 const EXEMPT: Record<string, string> = {
   "auth/ConsentPrompt.tsx": FORM,
+  "auth/GuestScreen.tsx":
+    "a visitor's age and terms form: each message drops as its field changes, and a failed check is no field's, so Try again clears it (auth/GuestGate.test.tsx)",
   "bots/BotsPage.tsx":
     "the mint form's refusal drops as its name, scopes or life change (bots/bots.test.tsx), and Revoke is a one-press action: pressing it again clears the last answer",
   "auth/LinkedAccounts.tsx": FORM,
@@ -902,7 +904,6 @@ const EXEMPT: Record<string, string> = {
   "auth/UsernameField.tsx": FORM,
   "auth/UsernamePrompt.tsx": FORM,
   "routes/account.tsx": FORM,
-  "routes/invite.tsx": FORM,
   "routes/login.tsx": FORM,
   "routes/reset-password.tsx": FORM,
   "routes/shared-login.tsx": FORM,

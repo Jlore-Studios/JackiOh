@@ -944,7 +944,7 @@ fn place_with(
     };
     // R3546000, R5865215, R9762000: a bigger card lands only on zones all free (a caller such as Crater
     // empties them); a wide Unit's own zone is read below, as for a card of one zone.
-    if size != Size::One
+    if size.is_multi_zone()
         && !size.fits(slot, |s| {
             (size == Size::Wide && s == slot) || (is_empty(state, s) && !is_reserved(state, s))
         })

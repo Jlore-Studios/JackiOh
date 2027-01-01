@@ -1,5 +1,5 @@
-// One code, typed into one field and drawn as groups (§9.4, R191). ONE INPUT, NOT FOUR keeps paste, autofill,
-// undo and screen readers working; four `aria-hidden` segments draw what it holds, its text and highlight
+// One code, typed into one field and drawn as groups (R191, R4669000). ONE INPUT, NOT ONE A CHARACTER, keeps paste, autofill,
+// undo and screen readers working; `aria-hidden` segments draw what it holds, its text and highlight
 // transparent (`color: transparent`, never `opacity: 0`: Cypress reads that as hidden). NOTHING IS DROPPED:
 // every change is read as the server reads it, and a keystroke that adds a problem is refused and named,
 // since dropping it would shift every later character. No `maxLength`: it would cut a padded paste before
@@ -31,7 +31,6 @@ import {
 } from "@jackioh/shared";
 
 import {
-  INVITE_CODE_FORMAT,
   codeProblemMessage,
   codeProgressText,
   groupCount,
@@ -39,7 +38,7 @@ import {
   pastedText,
   placeholderFor,
 } from "./codeInput.ts";
-import { codeFieldSegmentTestid, codeFieldTestid, inviteTestid } from "./testids.ts";
+import { codeFieldSegmentTestid, codeFieldTestid } from "./testids.ts";
 
 import "./code-field.css";
 
@@ -47,8 +46,8 @@ export type CodeFieldProps = {
   id: string;
   value: string;
   onChange: (next: { formatted: string; complete: boolean }) => void;
-  format?: CodeFormat;
-  testId?: string;
+  format: CodeFormat;
+  testId: string;
   disabled?: boolean;
   describedBy?: string;
   /** R4669000: the two-step code asks for the numeric keyboard and the one-time-code autofill. */
@@ -89,10 +88,10 @@ function clamp(value: number, lo: number, hi: number): number {
 type SegmentState = "empty" | "partial" | "complete";
 
 export default function CodeField(props: CodeFieldProps): ReactElement {
-  const format = props.format ?? INVITE_CODE_FORMAT;
-  const testId = props.testId ?? inviteTestid.input;
   const {
     id,
+    format,
+    testId,
     value,
     onChange,
     disabled = false,

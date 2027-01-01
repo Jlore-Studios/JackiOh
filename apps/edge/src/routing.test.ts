@@ -134,6 +134,33 @@ describe("R6003000 only a path the server routes is handed on", () => {
     }
   });
 
+  it("R6003000 refuses a percent-encoded probe under a parameterized route, in either hex case", () => {
+    for (const path of [
+      "/api/catalog/x%2Ephp",
+      "/api/catalog/x%2ephp",
+      "/api/catalog/%2Eenv",
+      "/api/catalog/%2eenv",
+      "/api/catalog/%2E%2E",
+      "/api/catalog/%2e%2e",
+    ]) {
+      expect(isRoutedRequest("GET", path, false), path).toBe(false);
+    }
+    for (const path of ["/api/rooms/%2E%65nv/join", "/api/rooms/%2e%65nv/join"]) {
+      expect(isRoutedRequest("POST", path, false), path).toBe(false);
+    }
+  });
+
+  it("R6003000 still routes a legit percent-encoded name, decoding once as the server does", () => {
+    expect(isRoutedRequest("GET", "/api/catalog/v0%2E10%2E4", false)).toBe(true);
+    // `%2500` decodes once to `%00`, which holds no NUL, so it still routes, as on the server.
+    expect(isRoutedRequest("GET", "/api/catalog/%2500", false)).toBe(true);
+  });
+
+  it("R5160000 refuses a :name decoding to NUL at the edge, the same 404 the server's router gives", () => {
+    expect(isRoutedRequest("GET", "/api/catalog/%00", false)).toBe(false);
+    expect(isRoutedRequest("POST", "/api/rooms/%00/join", false)).toBe(false);
+  });
+
   it("R6003000 takes a probe by its dotfile or its ending, and never a shipped version's name", () => {
     for (const path of ["/api/.env", "/api/x/.git/config", "/api/a.php", "/api/a.ENV", "/api/b.sql"]) {
       expect(PROBE_PATH.test(path), path).toBe(true);
@@ -844,6 +871,162 @@ describe("R4691002 a shipped patch's catalog from the edge's cache", () => {
       );
       expect(cache.put).not.toHaveBeenCalled();
     }
+  });
+
+  describe("R10707000 the public Battlegrounds statistics", () => {
+    const BATTLEGROUNDS = "https://jackioh.com/api/battlegrounds/stats";
+    const PATCH = `${BATTLEGROUNDS}?patch=v0.6.9`;
+    const BROWSER = "public, max-age=300";
+    const HOUR_MS = 3_600_000;
+    const START = Date.UTC(2026, 11, 8, 12);
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(START);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const asleep = () => Promise.resolve<Response | undefined>(undefined);
+
+    /** Reads `request` once and settles what it kept. */
+    async function read(
+      cache: ReturnType<typeof mapCache>,
+      request: string | Request,
+      load: () => Promise<Response>,
+      loadIfAwake: () => Promise<Response | undefined> = asleep,
+      commit = "abc123",
+    ): Promise<Response> {
+      const pending: Promise<unknown>[] = [];
+      const answer = await edgeCachedRead(
+        new Request(request),
+        cache,
+        load,
+        (promise) => {
+          pending.push(promise);
+        },
+        { commit, loadIfAwake },
+      );
+      await Promise.all(pending);
+      return answer;
+    }
+
+    function totals(body: string) {
+      return vi.fn(() => Promise.resolve(new Response(body, { headers: { "Cache-Control": BROWSER } })));
+    }
+
+    it("R10707000 names the public Battlegrounds statistics with any query string, and no other Battlegrounds read", () => {
+      for (const url of [BATTLEGROUNDS, PATCH, `${BATTLEGROUNDS}?patch=`]) {
+        expect(isEdgeCachedRead(new Request(url)), url).toBe(true);
+        expect(isEdgeCachedRead(new Request(url, { method: "POST" })), url).toBe(false);
+        expect(isEdgeCachedRead(new Request(url, { headers: { Authorization: "Bearer a-token" } })), url).toBe(false);
+      }
+      for (const path of [
+        "/api/battlegrounds/me/stats",
+        "/api/battlegrounds/leaderboard",
+        "/api/battlegrounds/constants",
+        "/api/battlegrounds/games/x",
+        "/api/battlegrounds/stats/x",
+        "/api/battlegrounds/statsx",
+        "/x/api/battlegrounds/stats",
+      ]) {
+        expect(isEdgeCachedRead(new Request(`https://jackioh.com${path}`)), path).toBe(false);
+      }
+    });
+
+    it("R10707000 keeps a Battlegrounds statistics copy fresh for the server's six hours, the browser's Cache-Control unchanged", async () => {
+      const cache = mapCache();
+      const load = totals("first");
+      const loadIfAwake = vi.fn(asleep);
+
+      await read(cache, PATCH, load, loadIfAwake);
+      vi.setSystemTime(START + STATS_EDGE_FRESH_SECONDS * 1000 - 1);
+      const later = await read(cache, PATCH, load, loadIfAwake);
+
+      expect(load).toHaveBeenCalledOnce();
+      expect(loadIfAwake).not.toHaveBeenCalled();
+      expect(await later.text()).toBe("first");
+      expect(later.headers.get("Cache-Control")).toBe(BROWSER);
+      expect(later.headers.has(STATS_BROWSER_CONTROL_HEADER)).toBe(false);
+      expect(later.headers.has(STATS_KEPT_AT_HEADER)).toBe(false);
+    });
+
+    it("R10707000 answers from a stale Battlegrounds copy with max-age 0 and wakes no sleeping server", async () => {
+      const cache = mapCache();
+      const load = totals("first");
+      const loadIfAwake = vi.fn(asleep);
+
+      await read(cache, PATCH, load, loadIfAwake);
+      vi.setSystemTime(START + STATS_EDGE_FRESH_SECONDS * 1000);
+      const stale = await read(cache, PATCH, load, loadIfAwake);
+      vi.setSystemTime(START + 30 * 24 * HOUR_MS);
+      const older = await read(cache, PATCH, load, loadIfAwake);
+
+      expect(load).toHaveBeenCalledOnce();
+      expect(loadIfAwake).toHaveBeenCalledTimes(2);
+      expect(await stale.text()).toBe("first");
+      expect(await older.text()).toBe("first");
+      expect(stale.headers.get("Cache-Control")).toBe("public, max-age=0");
+      expect(older.headers.get("Cache-Control")).toBe("public, max-age=0");
+    });
+
+    it("R10707000 refreshes a stale Battlegrounds copy only from an awake server, under the refresh cause", async () => {
+      const cache = mapCache();
+      const load = totals("first");
+      const loadIfAwake = vi.fn(() =>
+        Promise.resolve<Response | undefined>(new Response("second", { headers: { "Cache-Control": BROWSER } })),
+      );
+
+      await read(cache, PATCH, load, loadIfAwake);
+      vi.setSystemTime(START + 7 * HOUR_MS);
+      const stale = await read(cache, PATCH, load, loadIfAwake);
+      const refreshed = await read(cache, PATCH, load, loadIfAwake);
+
+      expect(await stale.text()).toBe("first");
+      expect(await refreshed.text()).toBe("second");
+      expect(load).toHaveBeenCalledOnce();
+      expect(loadIfAwake).toHaveBeenCalledOnce();
+      expect(loadIfAwake).toHaveBeenCalledWith("refresh");
+    });
+
+    it("R10707000 keys a Battlegrounds copy by commit and patch", async () => {
+      const cache = mapCache();
+
+      await read(cache, PATCH, totals("a"), asleep, "old-commit");
+      await read(cache, `${BATTLEGROUNDS}?patch=v0.6.8`, totals("b"), asleep, "old-commit");
+      const deployed = await read(cache, PATCH, totals("c"), asleep, "new-commit");
+
+      expect(await deployed.text()).toBe("c");
+      expect([...cache.held.keys()]).toEqual([
+        "https://jackioh.com/old-commit/api/battlegrounds/stats?patch=v0.6.9",
+        "https://jackioh.com/old-commit/api/battlegrounds/stats?patch=v0.6.8",
+        "https://jackioh.com/new-commit/api/battlegrounds/stats?patch=v0.6.9",
+      ]);
+    });
+
+    it("R10707000 neither reads nor keeps with Authorization, and keeps no 400, 404 or no-store answer", async () => {
+      const authed = mapCache();
+      const load = totals("mine");
+      const request = new Request(PATCH, { headers: { Authorization: "Bearer dev-token" } });
+      await read(authed, request, load);
+      await read(authed, request, load);
+      expect(load).toHaveBeenCalledTimes(2);
+      expect(authed.match).not.toHaveBeenCalled();
+      expect(authed.put).not.toHaveBeenCalled();
+
+      for (const answer of [
+        new Response("bad patch", { status: 400, headers: { "Cache-Control": BROWSER } }),
+        new Response("closed", { status: 404 }),
+        new Response("{}", { headers: { "Cache-Control": "no-store" } }),
+        new Response("{}"),
+      ]) {
+        const cache = mapCache();
+        await read(cache, PATCH, () => Promise.resolve(answer));
+        expect(cache.put).not.toHaveBeenCalled();
+      }
+    });
   });
 
   it("R4691002 keeps a public answer, and the next read never reaches the server", async () => {

@@ -254,9 +254,8 @@ function sameAddress(a: string, b: string): boolean {
 function readEntry(): Entry {
   // The query first (a link is scrubbed with its query, though `/login`'s own never carries one).
   const search = window.location.search;
-  const forgot = loginModeOf(search) === "forgot";
   const entry: Entry = {
-    mode: forgot ? "forgot" : "signIn",
+    mode: loginModeOf(search) ?? "signIn",
     sessionExpired: loginReasonOf(search) === "expired",
     // Empty, always: `mode=forgot` is a public link, and the address this browser last asked to
     // reset may be another person's.
@@ -1337,8 +1336,8 @@ export default function LoginRoute(): ReactElement {
             ) : null}
             {signingUp && !refusedHere ? (
               // Said before the player has an account, not after they have confirmed one.
-              <p className="auth-hint" data-testid={loginTestid.inviteOnly}>
-                {t(AUTH_NOTICES.inviteOnly)}
+              <p className="auth-hint" data-testid={loginTestid.afterSignUp}>
+                {t(AUTH_NOTICES.afterSignUp)}
               </p>
             ) : null}
           </div>

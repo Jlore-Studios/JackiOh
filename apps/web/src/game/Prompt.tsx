@@ -100,13 +100,13 @@ import {
 import { CraftEditor } from "./craft/CraftEditor.tsx";
 import { closeSequence, useSequenceSecondsLeft } from "./sequenceClock.ts";
 import MarketPrompt from "./MarketPrompt.tsx";
-import { PromptCountdown } from "./PromptCountdown.tsx";
+import { PromptClockWords, PromptCountdown } from "./PromptCountdown.tsx";
 import { faceModelIn, liveFace, sameFaceInfo, useLiveFace } from "./faces.ts";
 import { pickRange } from "./promptRange.ts";
 import { useKept } from "./useKept.ts";
 import { lastInputWasKey } from "./focusKeeper.ts";
 import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, cardsPerRow, sideOf, testid } from "./contract.ts";
-import { budgetWord, minuteSecondText, plagueCounterWord, readyBackWord } from "./countWords.ts";
+import { budgetWord, plagueCounterWord, readyBackWord } from "./countWords.ts";
 import {
   backrowPlace,
   exilePlace,
@@ -119,6 +119,7 @@ import {
   zonePlace,
 } from "./placeWords.ts";
 import { abilityLabel, usesWords } from "./ActivateControl.tsx";
+import { opponentChoosingWords } from "./opponentWords.ts";
 import { ChoiceCard, choiceSeed, type ChoiceArt } from "./ChoiceCard.tsx";
 import { useChoiceHoverEmitter, type ChoiceHover } from "./choiceHover.ts";
 import LanePick, { neighbourZone, type LaneChoice } from "./LanePick.tsx";
@@ -1055,14 +1056,14 @@ function priceLine(face: FaceModel): string {
   return face.cost.text === UNKNOWN_PRICE ? t("Pay the Embiggened cost") : t("Pay ({cost})", { cost: face.cost.text });
 }
 
-/** R1563006: the seconds a question sequence has left, ticking; at 0 its host answers Stop. */
+/** R1563006: the seconds a question sequence has left, ticking; at 0 its host answers Stop. It reads through the prompt clock's shape. */
 function SequenceCountdown(props: { choiceId: string; streak: number }) {
   useLocale();
   const left = useSequenceSecondsLeft(props.choiceId, props.streak);
   if (left === null) return null;
   return (
-    <p className="prompt-sequence-clock" data-testid="prompt-sequence-clock" data-seconds={left} aria-live="off">
-      {t("Time left: {seconds}", { seconds: minuteSecondText(left) })}
+    <p className="prompt-clock" data-testid="prompt-sequence-clock" data-seconds={left} role="timer" aria-label={t("Time left")}>
+      <PromptClockWords seconds={left} />
     </p>
   );
 }
@@ -2169,7 +2170,7 @@ function Waiting(props: { pendingFor: PlayerId; prompt?: string }) {
       >
         <p className="prompt-title">{title}</p>
         <p className="prompt-sub" role="status">
-          {props.prompt === undefined ? t("Your opponent is choosing…") : t("A replay doesn't show this choice.")}
+          {props.prompt === undefined ? opponentChoosingWords() : t("A replay doesn't show this choice.")}
         </p>
       </div>
     </div>
@@ -2190,7 +2191,7 @@ function OpponentMulliganStatus(props: { mulligan: MulliganView }) {
       data-ready={ready ? "true" : "false"}
       role="status"
     >
-      {ready ? <span data-testid={testid.mulliganOpponentReady}>{t("Your opponent is ready")}</span> : t("Your opponent is choosing…")}
+      {ready ? <span data-testid={testid.mulliganOpponentReady}>{t("Your opponent is ready")}</span> : opponentChoosingWords()}
     </p>
   );
 }
@@ -2251,7 +2252,7 @@ function MulliganWaiting(props: { view: PlayerView; mulligan: MulliganView }) {
         aria-labelledby={titleId}
       >
         <p className="prompt-title" id={titleId}>
-          {t("Waiting for your opponent…")}
+          {opponentChoosingWords()}
         </p>
         <p className="prompt-sub" role="status">
           {back === 0

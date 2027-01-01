@@ -15,11 +15,15 @@ use sha2::Sha256;
 use tower::ServiceExt as _;
 
 use jackioh_server::app::{App, now_ms, router};
-use jackioh_server::auth::AuthError;
 use jackioh_server::auth::amplify::{Backend, Unsure};
-use jackioh_server::config::{AUTH_SESSION_LIVE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_GRACE_SECONDS};
+use jackioh_server::auth::{Auth, AuthError};
+use jackioh_server::config::{
+    AUTH_SESSION_LIVE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_GRACE_SECONDS, BAN_KEPT_DAYS, MS_PER_DAY,
+};
+use jackioh_server::db::store::ProfileStatus;
 use jackioh_server::jlore::Login;
 use jackioh_server::jlore::moving::only_way_in;
+use jackioh_server::seal::EngineKeys;
 
 use super::amplify_auth::{ALICE, Amplify, TOKEN, live};
 use super::auth::{Clock, app_with, raw};
@@ -212,8 +216,13 @@ async fn r10222001_a_stand_in_address_nobody_confirmed_opens_nothing() {
 async fn r10222008_a_player_of_the_login_who_takes_an_address_of_their_own_is_let_in_nowhere() {
     let site = Site::start().await;
     let own = || live(json!({ "email": "alice@example.test", "emailVerified": true }));
+    let mut signed_up = own();
+    signed_up["user"]["id"] = json!("Zb3uKq9vYtR2mXwL7cJhN5dPfS8aGeT1");
+    signed_up["session"]["userId"] = signed_up["user"]["id"].clone();
+    site.amplify.session(signed_up);
+    assert_eq!(site.me_later().await, 401, "signed up before the login, and never let in here");
     site.amplify.session(own());
-    assert_eq!(site.me_later().await, 200, "nobody the login knows");
+    assert_eq!(site.me_later().await, 200, "let in before the login, which does not know them");
     site.amplify.session(session(true));
     assert_eq!(site.me_later().await, 200);
     site.amplify.session(own());
@@ -358,6 +367,110 @@ async fn r10222004_a_login_that_is_down_stops_no_deletion() {
     assert_eq!(site.me().await.0, 200);
     site.login.says(None);
     assert_eq!(raw(&site.app, "DELETE", "/api/account", Some(TOKEN), None).await.0, 204);
+}
+
+impl Site {
+    async fn becomes(&self, status: ProfileStatus) {
+        let mut tx = self.app.db.begin(Some(ALICE)).await.expect("a transaction");
+        let profile = tx.profiles_get_by_user_id(ALICE).await.expect("the read").expect("a profile");
+        tx.profiles_set_status(&profile.id, status).await.expect("the write");
+        tx.commit().await.expect("the commit");
+    }
+
+    /// Whether a kept ban would find the player with this Jlore ID or this address, `days` from now.
+    async fn is_known(&self, kind: &str, value: &str, days: i64) -> bool {
+        let Auth::Amplify(auth) = &self.app.auth else { panic!("on Amplify") };
+        let marks = EngineKeys::new(Some([7; 32]), Vec::new()).expect("one key").marks(kind, value);
+        let now = self.clock.now() + days * MS_PER_DAY;
+        auth.accounts.recall_ban(ALICE, &marks, now).await.expect("the read")
+    }
+}
+
+#[tokio::test]
+async fn r10222009_a_banned_player_who_deletes_their_account_is_known_by_id_and_address() {
+    let site = Site::start().await;
+    site.amplify.reply("/auth/admin/remove-user", 200, json!({ "success": true }), &[]);
+    site.login.address(Some("Alice@Example.test"));
+    assert_eq!(site.me().await.0, 200);
+    site.becomes(ProfileStatus::Banned).await;
+    assert_eq!(raw(&site.app, "DELETE", "/api/account", Some(TOKEN), None).await.0, 204);
+    for (kind, value) in [("jlore id", ID), ("address", "alice@example.test")] {
+        assert!(site.is_known(kind, value, BAN_KEPT_DAYS - 1).await, "{kind}");
+        assert!(!site.is_known(kind, value, BAN_KEPT_DAYS).await, "{kind}, after its time");
+    }
+    assert!(!site.is_known("address", "max@example.test", 0).await);
+}
+
+#[tokio::test]
+async fn r10222009_a_login_that_is_down_leaves_the_id_alone_known() {
+    let site = Site::start().await;
+    site.amplify.reply("/auth/admin/remove-user", 200, json!({ "success": true }), &[]);
+    assert_eq!(site.me().await.0, 200);
+    site.becomes(ProfileStatus::Banned).await;
+    site.login.says(None);
+    assert_eq!(raw(&site.app, "DELETE", "/api/account", Some(TOKEN), None).await.0, 204);
+    assert!(site.is_known("jlore id", ID, 0).await);
+    assert!(!site.is_known("address", "alice@example.test", 0).await);
+}
+
+#[tokio::test]
+async fn r10222009_a_banned_player_erased_at_the_login_is_known_since_they_asked_for_it() {
+    let site = Site::start().await;
+    site.amplify.reply("/auth/admin/remove-user", 200, json!({ "success": true }), &[]);
+    assert_eq!(site.me().await.0, 200);
+    site.becomes(ProfileStatus::Banned).await;
+    assert_eq!(site.notice(&person("closed", 2)).await, 204);
+    assert!(site.is_known("address", "alice@example.test", 0).await);
+    site.login.says(None);
+    let gone = json!({ "sub": ID, "status": "deleted", "version": 9_007_199_254_740_991_i64 });
+    assert_eq!(site.notice(&gone).await, 204);
+    assert!(!has_profile(&site.app).await);
+    assert!(
+        site.is_known("jlore id", ID, 0).await && site.is_known("address", "alice@example.test", 0).await
+    );
+}
+
+#[tokio::test]
+async fn r10222009_a_login_that_does_not_say_the_address_is_asked_for_it_again() {
+    let site = Site::start().await;
+    assert_eq!(site.me().await.0, 200);
+    site.becomes(ProfileStatus::Banned).await;
+    site.login.says(None);
+    assert_eq!(site.notice(&person("closed", 2)).await, 503);
+    assert_eq!(site.me().await.0, 503, "shut all the same");
+    site.login.says(Some(person("closed", 2)));
+    assert_eq!(site.notice(&person("closed", 2)).await, 204);
+    assert!(site.is_known("address", "alice@example.test", 0).await);
+}
+
+#[tokio::test]
+async fn r10222009_a_notice_lets_nobody_in_before_their_kept_ban_is_looked_for() {
+    let site = Site::start().await;
+    site.login.says(None);
+    assert_eq!(site.me().await.0, 503, "signed in, and the login has not said who they are");
+    assert_eq!(site.notice(&person("active", 1)).await, 503, "nor what their address is");
+    site.login.says(Some(person("active", 1)));
+    site.login.asked();
+    assert_eq!(site.notice(&person("active", 1)).await, 204);
+    assert_eq!(site.login.asked(), ["person.mail"]);
+    assert_eq!(site.notice(&person("active", 2)).await, 204);
+    assert!(site.login.asked().is_empty(), "once they are in");
+}
+
+#[tokio::test]
+async fn r10222009_only_a_ban_is_kept_and_a_deletion_forgets_none() {
+    let site = Site::start().await;
+    site.amplify.reply("/auth/admin/remove-user", 200, json!({ "success": true }), &[]);
+    assert_eq!(site.me().await.0, 200);
+    assert_eq!(site.notice(&person("closed", 2)).await, 204);
+    assert!(!site.is_known("jlore id", ID, 0).await);
+    site.login.says(Some(person("active", 3)));
+    assert_eq!(site.me_later().await, 200);
+    site.app.auth.keep_ban(ALICE).await.expect("kept");
+    assert_eq!(raw(&site.app, "DELETE", "/api/account", Some(TOKEN), None).await.0, 204, "not banned yet");
+    assert!(
+        site.is_known("jlore id", ID, 0).await && site.is_known("address", "alice@example.test", 0).await
+    );
 }
 
 /// Amplify's sign-in with only these ways on. It answers as the real one did on 2026-12-31.

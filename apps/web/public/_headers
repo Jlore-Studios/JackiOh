@@ -9,6 +9,8 @@
 # apps/web/src/net/cloudflare-config.test.ts holds this file.
 # R2983000: Google's own sign-in button (Google Identity Services, on /login) needs its script, its
 # frames, its styles and its requests (static-pages.ts `GOOGLE_IDENTITY_SOURCE`), and nothing else.
+# R10420002, R10423001: Cloudflare's check (Turnstile, on /activate and the guest screen) needs its script, which redirects within the one
+# folder named here, and its frame (auth/turnstile.ts), and nothing else.
 # R3507000: `img-src` also names Roblox's one image host (auth/LinkedAccounts.tsx shows a linked Roblox
 # account's headshot from it; net/auth.ts `ROBLOX_AVATAR_IMAGE_HOST`), and no wildcard.
 # #5132: nothing lets in Cloudflare's Web Analytics beacon (static.cloudflareinsights.com): the privacy
@@ -23,9 +25,9 @@
 # reaching its window, except the popups it opens itself (`same-origin-allow-popups`), which Google's
 # sign-in button opens in popup mode (auth/GoogleButton.tsx). Cross-Origin-Resource-Policy keeps another
 # site from embedding these files. Neither is `require-trusted-types-for`: React writes no HTML from text,
-# and the CSP already allows scripts only from this origin and Google's one script.
+# and the CSP already allows scripts only from this origin, Google's one script and Cloudflare's one folder.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; worker-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://tr.rbxcdn.com; media-src 'self' blob:; font-src 'self'; frame-src 'self' https://accounts.google.com/gsi/; connect-src %CONNECT_SRC%; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client https://challenges.cloudflare.com/turnstile/v0/; worker-src 'self'; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://tr.rbxcdn.com; media-src 'self' blob:; font-src 'self'; frame-src 'self' https://accounts.google.com/gsi/ https://challenges.cloudflare.com; connect-src %CONNECT_SRC%; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

@@ -103,7 +103,7 @@ The AI plays the mode with the search it plays the duel with ([[§9.9]], [[R185]
 - **What it knows.** The opponent's hidden cards are taken from the deck their purchases show ([[R10374001]]), and the luck of its own next hand does not count ([[R10374002]]).
 - **Strengths.** Easy, Medium and Hard differ in how well the AI searches and buys. None has a handicap ([[R10374003]]).
 
-`cargo jackioh jlards-sim` plays the mode between two policies and prints game lengths, win reasons, seat shares and how each card of the shop does.
+`cargo jackioh jlards-sim` plays the mode between two policies and prints game lengths, win reasons, seat shares and how each card of the shop does. With `--json` each game also lists its decisions, each with its action, its reason and what its search spent ([[R10634000]]).
 
 ### 19.8 Online
 

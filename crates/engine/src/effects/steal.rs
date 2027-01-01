@@ -10,7 +10,7 @@ use crate::effects::destroy::mark_destroyed_unpreventably;
 use crate::effects::health::{SetStatsArgs, set_stats};
 use crate::effects::radiant::{RadiantTarget, set_radiant};
 use crate::effects::targets::{TargetSpec, instance_by_id_or_spec, instance_on_its_stay};
-use crate::giga::{Size, entry_anchor, size_of};
+use crate::giga::{entry_anchor, size_of};
 use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, find_instance};
 use crate::wire::{ControlHow, GameEvent, PlayerId, Row, opponent_of};
@@ -329,8 +329,7 @@ pub fn capture(args: CaptureArgs) -> Effect {
             return;
         }
         // R3546000, R9699000: no GIGA or wide captor or captive.
-        let whole = |card: &CardInstance| size_of(card) != Size::One;
-        if whole(holder_live) || whole(&target_card) {
+        if size_of(holder_live).is_multi_zone() || size_of(&target_card).is_multi_zone() {
             return;
         }
 

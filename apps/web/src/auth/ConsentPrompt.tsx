@@ -1,4 +1,4 @@
-// The consent screen (R757000, R757001), before the code screen and the username prompt. The gate decides
+// The consent screen (R757000, R757001), before `/activate` and the username prompt. The gate decides
 // nothing (rule 7): `POST /api/account/consent` counts the age, deletes an account under the minimum and
 // records the agreement; a refusal signs the device out and locks sign-up on it. THE GATE'S FRAME is
 // `ShellPanel`'s markup, written out as `UsernamePrompt.tsx` does.

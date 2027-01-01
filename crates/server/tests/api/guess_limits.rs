@@ -12,19 +12,16 @@ use serde_json::{Value, json};
 use jackioh_server::actor::protocol::{ClientMessage, parse_client_message};
 use jackioh_server::app::App;
 use jackioh_server::config::{
-    API_REQUESTS_PER_MINUTE, CODE_ALPHABET, CODE_ATTEMPTS_PER_IP_PER_HOUR,
-    CODE_ATTEMPTS_PER_PROFILE_PER_HOUR, CODE_TRIES_PER_ACCOUNT_PER_HOUR, CODE_TRIES_PER_ADDRESS_PER_HOUR,
+    API_REQUESTS_PER_MINUTE, CODE_ALPHABET, CODE_TRIES_PER_ACCOUNT_PER_HOUR, CODE_TRIES_PER_ADDRESS_PER_HOUR,
     CODE_TRY_WINDOW_MS, FRIEND_REQUESTS_PER_ADDRESS_PER_HOUR, FRIEND_REQUESTS_PER_HOUR, ROOM_CODE_LENGTH,
 };
 
 use crate::support::common::app_with_accounts;
-use crate::support::deps::{add_user, empty_test_app, json_request, send, test_app};
-use crate::support::store::{Account, account, advance, fake, fake_ref, uuid};
+use crate::support::deps::{empty_test_app, json_request, send, test_app};
+use crate::support::store::{Account, account, advance, fake_ref, uuid};
 
 const OTHER_IP: &str = "198.51.100.9";
 const IP: &str = "198.51.100.7";
-
-const UNMINTED_INVITE: &str = "ABCD-EFGH-JKMN-PQRT";
 
 async fn from_ip(
     app: &Arc<App>,
@@ -52,15 +49,6 @@ fn unheld_code(n: usize) -> String {
 
 fn error_code(body: &Value) -> &str {
     body["error"]["code"].as_str().unwrap_or_default()
-}
-
-/// A pending account with a verified email: §9.4's redemption caller.
-async fn pending_account(app: &Arc<App>, n: usize) -> String {
-    let id = format!("pending-{n}");
-    let user_id = format!("user-{id}");
-    let token = add_user(app, &user_id, &format!("{id}@example.test"), true);
-    fake(app).lock().await.seed_profile(json!({ "id": id, "userId": user_id, "status": "pending" }));
-    token
 }
 
 async fn duos_get(app: &Arc<App>, who: &Account, ip: &str, code: &str) -> (u16, Value) {
@@ -569,72 +557,6 @@ async fn r4008001_a_friend_request_carries_one_name() {
         from_ip(&app, "POST", "/api/friends/requests", &who.token, IP, json!({ "username": ["A#1", "B#2"] }))
             .await;
     assert_eq!(status, 400, "{body}");
-}
-
-async fn redeem(app: &Arc<App>, token: &str, ip: &str, body: Value) -> (u16, Value) {
-    from_ip(app, "POST", "/api/codes/redeem", token, ip, body).await
-}
-
-async fn attempts_remaining(app: &Arc<App>, token: &str, ip: &str) -> i64 {
-    let (status, body) = from_ip(app, "GET", "/api/codes/status", token, ip, Value::Null).await;
-    assert_eq!(status, 200, "{body}");
-    body["attemptsRemaining"].as_i64().expect("attemptsRemaining")
-}
-
-#[tokio::test(start_paused = true)]
-async fn r4008000_invite_code_guesses_past_the_profiles_allowance_are_refused() {
-    let app = empty_test_app().await;
-    let token = pending_account(&app, 1).await;
-    for _ in 0..=CODE_ATTEMPTS_PER_PROFILE_PER_HOUR {
-        let (status, body) = redeem(&app, &token, IP, json!({ "code": UNMINTED_INVITE })).await;
-        assert_eq!((status, error_code(&body)), (400, "invalid_code"), "{body}");
-    }
-    let (status, body) = redeem(&app, &token, IP, json!({ "code": UNMINTED_INVITE })).await;
-    assert_eq!((status, error_code(&body)), (429, "rate_limited"), "{body}");
-}
-
-#[tokio::test(start_paused = true)]
-async fn r4008000_invite_code_guesses_past_the_addresss_allowance_are_refused_across_accounts() {
-    let app = empty_test_app().await;
-    let per_ip = usize::try_from(CODE_ATTEMPTS_PER_IP_PER_HOUR).expect("a count");
-    let per_profile = usize::try_from(CODE_ATTEMPTS_PER_PROFILE_PER_HOUR).expect("a count");
-    let mut made = 0;
-    let mut k = 0;
-    while made <= per_ip {
-        let token = pending_account(&app, k).await;
-        k += 1;
-        for _ in 0..(per_profile + 1).min(per_ip + 1 - made) {
-            let (status, body) = redeem(&app, &token, IP, json!({ "code": UNMINTED_INVITE })).await;
-            assert_eq!((status, error_code(&body)), (400, "invalid_code"), "{body}");
-            made += 1;
-        }
-    }
-    let fresh = pending_account(&app, 999).await;
-    let (status, body) = redeem(&app, &fresh, IP, json!({ "code": UNMINTED_INVITE })).await;
-    assert_eq!((status, error_code(&body)), (429, "rate_limited"), "{body}");
-    let (status, body) = redeem(&app, &fresh, OTHER_IP, json!({ "code": UNMINTED_INVITE })).await;
-    assert_eq!((status, error_code(&body)), (400, "invalid_code"), "{body}");
-}
-
-#[tokio::test(start_paused = true)]
-async fn r4008000_a_redeem_request_carries_one_code() {
-    let app = empty_test_app().await;
-    let token = pending_account(&app, 1).await;
-    let before = attempts_remaining(&app, &token, IP).await;
-    let (status, body) =
-        redeem(&app, &token, IP, json!({ "code": [UNMINTED_INVITE, "WXYZ-2345-6789-ABCD"] })).await;
-    assert_eq!((status, error_code(&body)), (400, "bad_request"), "{body}");
-    assert_eq!(attempts_remaining(&app, &token, IP).await, before);
-
-    let (status, body) = redeem(
-        &app,
-        &token,
-        IP,
-        json!({ "code": UNMINTED_INVITE, "codes": ["WXYZ-2345-6789-ABCD", "WXYZ-2345-6789-ABCE"] }),
-    )
-    .await;
-    assert_eq!((status, error_code(&body)), (400, "invalid_code"), "{body}");
-    assert_eq!(attempts_remaining(&app, &token, IP).await, before - 1);
 }
 
 #[tokio::test(start_paused = true)]
