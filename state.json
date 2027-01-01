@@ -22365,30 +22365,17 @@
     "10752": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2027-01-01T12:36:53Z",
+      "feedback_since": "2027-01-01T14:16:58Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10743,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The new `pileTaken` event makes the hidden-information check (I6) report a false leak whenever a take leaves the copies in the taker's hand and the opponent can read no other copy of that card, so a lawful Cult Leader take fails the Jlards fuzz.",
-          "evidence": "`redact_event` (view_for.rs:2745) sends `pileTaken` to both seats with `defId` intact. `hidden_from` puts every card in the rival's hand into `defs`. `information_violations_against` strips `pile` and `defId` only from `Bought` and `PileLocked` events (line 3878, '\u00a719.6: the pile a purchase was from, and so its card'), not from `PileTaken`. `is_public_shop_card` exempts paths ending in `.pile` and the `view.jlards` lists, not `view.events[n].defId`. So the def is recorded as named and reported as 'I6 hidden definition in the view'. The fuzz runs `monitor.hidden` on the Jlards wave (fuzz.rs:2632). The new tests miss it because `pile_findings` keeps only messages starting with `I36` and never calls `monitor.hidden`. Fix: add `GameEvent::PileTaken { .. }` to the match at line 3878, and have the scripted-take test in crates/cards/tests/cross/jlards.rs assert that `monitor.hidden(s.state())` is empty straight after the take, while the copies are in hand.",
-          "severity": "blocking",
-          "where": "crates/engine/src/testkit/invariants.rs:3878"
-        },
-        {
-          "claim": "The I36 takes shadow is not restarted by a Glitch reset, so after any take a lawful reset makes I36 report the re-dealt pile as astray on every later step; the I14 branch copy has the same fault.",
-          "evidence": "`reset_match` (subsystems/glitch.rs) builds a fresh game with `jlards: opening.jlards`, commented 'deals its own decks and shop again', so piles return to their dealt counts and `bought` is emptied. `self.jlards_taken` is set only at construction (line 6606) and added to at line 8481, never cleared, so `want = dealt - 0 - taken` disagrees with `left = dealt`. The reset-sensitive shadows beside it restart (`counted_fatigue`, `counted_health`, `counted_damage` and `heroic_stay_findings` take the `reset` flag computed at line 8426). The I14 branch (line 5307) adds the branch point's implied takes to a state that may have reset. It is rare in random play, since Glitch needs a System play first, but the engine supports it in this mode. Fix: when `resets` moved, clear `jlards_taken` (the reset runs after the action's takes) before the check; in the branch, use an empty map when `result.state.resets != probed.resets`. Add a test that takes, resets, and expects no I36.",
-          "severity": "blocking",
-          "where": "crates/engine/src/testkit/invariants.rs:8478"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-7",
@@ -22396,14 +22383,14 @@
       "queued_at": "2027-01-01T14:15:54Z",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "medium",
+      "round_tier": "strong",
       "run_id": "53150558735",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2027-01-01T14:16:58Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
