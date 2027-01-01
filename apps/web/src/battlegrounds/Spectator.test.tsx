@@ -2,18 +2,25 @@
 // that it takes nothing back, is crates/server/tests/actor/battlegrounds.rs's; where each part stands is measured by
 // e2e/cypress/component/battlegrounds-spectator.cy.tsx.
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { act, cleanup, createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BgCardView } from "@jackioh/run";
 
 import { resetLocaleForTests } from "../i18n/i18n.ts";
+import { parseSheet } from "../test/cssSheet.ts";
 import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
 import { COMBAT_SEEN_MS } from "./config.ts";
 import type { FinalScreenProps } from "./FinalScreen.tsx";
 import { BattlegroundsContext, type BgWatched } from "./store.ts";
-import { fightWhere, playedLobby, seenBy, shopView, spectating, testStore, type TestStore } from "./test/fixtures.ts";
+import { card, fightWhere, playedLobby, seenBy, shopView, spectating, testStore, type TestStore } from "./test/fixtures.ts";
 import { bgTestid } from "./testids.ts";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
 
 const at = (testId: string): HTMLElement => screen.getByTestId(testId);
 
@@ -97,12 +104,127 @@ describe("a watched shop", () => {
     expect(at(bgTestid.watchNext)).toHaveFocus();
   });
 
+/** A watched shop whose tavern the test sets by hand, and whose hand it sets too. */
+function watchedWith(
+  watched: BgWatched,
+  shop: Partial<BgWatched["view"]["own"]["shop"]>,
+  hand: BgWatched["view"]["own"]["hand"],
+): BgWatched {
+  return {
+    view: { ...watched.view, own: { ...watched.view.own, shop: { ...watched.view.own.shop, ...shop }, hand } },
+    fight: null,
+  };
+}
+
+const watchedName = (watched: BgWatched): string => watched.view.seats[watched.view.seat]?.name ?? "";
+
+describe("a watched tavern", () => {
+  it("a watched bought-out tavern names its player and marks no data-closed", () => {
+    const watched = theirShop();
+    const name = watchedName(watched);
+    show(watchedWith(watched, { units: [], spell: null, backrow: null, closed: false, frozen: false }, [card("bg-spikey-steven")]), 0);
+    const empty = within(at(bgTestid.tavern)).getByText(`${name} bought everything here.`);
+    expect(empty).toHaveClass("bg-empty");
+    expect(empty).not.toHaveAttribute("data-closed");
+  });
+
+  it("a watched closed tavern reads closed and marks data-closed", () => {
+    const watched = theirShop();
+    show(watchedWith(watched, { units: [], spell: null, backrow: null, closed: true, frozen: false }, [card("bg-spikey-steven")]), 0);
+    const empty = within(at(bgTestid.tavern)).getByText("The tavern is closed this round.");
+    expect(empty).toHaveClass("bg-empty");
+    expect(empty).toHaveAttribute("data-closed", "true");
+  });
+
+  it("a watched frozen tavern draws the frost marker", () => {
+    const watched = theirShop();
+    for (const frozen of [true, false]) {
+      show(watchedWith(watched, { frozen }, watched.view.own.hand), 0);
+      const tavern = at(bgTestid.tavern);
+      expect(tavern.hasAttribute("data-frozen")).toBe(frozen);
+      expect(tavern.querySelector(".bg-frost") !== null).toBe(frozen);
+      cleanup();
+    }
+  });
+
+  it("a watched tavern marks the gap before its wares like the shop", () => {
+    const watched = theirShop();
+    const hand = [card("bg-spikey-steven")];
+    for (const [count, breaks] of [
+      [5, false],
+      [4, true],
+      [1, true],
+    ] as const) {
+      const units = Array.from({ length: count }, () => card("bg-spikey-steven"));
+      show(watchedWith(watched, { units, spell: card("bg-mana-well"), backrow: null, closed: false, frozen: false }, hand), 0);
+      const gap = at(bgTestid.tavern).querySelector(".bg-tavern__gap");
+      expect(gap).not.toBeNull();
+      expect(gap?.hasAttribute("data-break")).toBe(breaks);
+      cleanup();
+    }
+    for (const shop of [
+      { units: [card("bg-spikey-steven")], spell: null, backrow: null },
+      { units: [], spell: card("bg-mana-well"), backrow: null },
+    ]) {
+      show(watchedWith(watched, { ...shop, closed: false, frozen: false }, hand), 0);
+      expect(at(bgTestid.tavern).querySelector(".bg-tavern__gap")).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("a phone keeps a watched tavern in one row, so the gap's line break is off there", () => {
+    const decl = (sheet: string, selector: string, name: string): string | undefined =>
+      parseSheet(readFileSync(join(HERE, sheet), "utf8"))
+        .rules.find((rule) => rule.media === "@media (max-width: 600px)" && rule.selectors.includes(selector))
+        ?.decls.get(name);
+    const gap = '.bg-tavern__gap[data-break="true"]';
+    expect(decl("shop/shopRow.css", gap, "flex-basis")).toBe("100%");
+    expect(decl("spectator.css", ".bg-shop--watched .bg-tavern", "flex-wrap")).toBe("nowrap");
+    // A full-width gap in a row that cannot wrap would push the Units and the wares to its two edges.
+    expect(decl("spectator.css", `.bg-shop--watched ${gap}`, "flex-basis")).toBe("auto");
+  });
+});
+
+describe("a watched hand", () => {
+  it("a watched empty hand keeps its outline and names its player", () => {
+    const watched = theirShop();
+    const name = watchedName(watched);
+    show(watchedWith(watched, {}, []), 0);
+    const hand = at(bgTestid.hand);
+    expect(hand).toHaveAttribute("aria-label", `${name}'s hand`);
+    const outline = within(hand).getByTestId(bgTestid.handEmpty);
+    expect(outline.tagName).toBe("LI");
+    expect(outline).toHaveClass("bg-hand-empty");
+    expect(outline).toHaveTextContent("Hand empty");
+    expect(outline).toHaveAttribute("aria-hidden", "true");
+    expect(within(hand).getByText(`${name}'s hand is empty.`)).toHaveClass("bg-heard");
+    // The outline is no card: nothing to press, drag or drop.
+    expect(hand.querySelector(".bg-card")).toBeNull();
+    expect(hand.querySelector("button")).toBeNull();
+    expect(hand.querySelector("[data-bg-drop]")).toBeNull();
+  });
+
+  it("a watched hand with cards shows only its cards", () => {
+    const watched = theirShop();
+    const name = watchedName(watched);
+    show(watchedWith(watched, {}, [card("bg-spikey-steven")]), 0);
+    const hand = at(bgTestid.hand);
+    expect(hand).toHaveAttribute("aria-label", `${name}'s hand`);
+    expect(within(hand).queryByTestId(bgTestid.handEmpty)).toBeNull();
+    expect(hand.querySelector(".bg-card")).not.toBeNull();
+    expect(hand.querySelector("button")).toBeNull();
+    expect(hand.querySelector("[data-bg-drop]")).toBeNull();
+  });
+});
+
+describe("a watched hero pick", () => {
   it("says that a watched player is still picking a hero", () => {
     const { view } = theirShop();
     show({ view: { ...view, phase: "hero", round: 0 }, fight: null }, 0);
     expect(at(bgTestid.watchedShop)).toHaveTextContent("Player 3 is picking a hero");
     expect(at(bgTestid.watchPanel)).toBeInTheDocument();
   });
+});
 
   it("R9261002 the end shows everyone's places, and nobody is watched any more", () => {
     const store = show(theirShop(), 0);

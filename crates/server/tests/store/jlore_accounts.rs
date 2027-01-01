@@ -48,11 +48,11 @@ async fn r10222002_the_row_keeps_the_newest_word_and_goes_with_the_account() {
         None,
         "nobody we know"
     );
-    assert!(!accounts.is_from_login(auth_id).await.expect("the read"));
+    assert!(accounts.is_from_before(auth_id).await.expect("the read"));
     accounts.link(&user_id, ID).await.expect("the write");
     accounts.link(&user_id, ID).await.expect("the same again");
-    assert!(accounts.is_from_login(auth_id).await.expect("the read"), "R10222008");
-    assert!(!accounts.is_from_login("zNobody").await.expect("the read"));
+    assert!(!accounts.is_from_before(auth_id).await.expect("the read"), "R10222008");
+    assert!(!accounts.is_from_before("zNobody").await.expect("the read"), "R10222008");
     assert_eq!(accounts.linked(ID).await.expect("the read"), None, "the login has not answered yet");
     assert_eq!(accounts.player_of(ID).await.expect("the read").as_deref(), Some(user_id.as_str()));
     assert_eq!(accounts.jlore_id_of(&user_id).await.expect("the read").as_deref(), Some(ID));
@@ -459,10 +459,10 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
         "a refusal stops nobody's move"
     );
     let signed_out = std::mem::take(&mut *there.signed_out.lock().expect("the sessions"));
-    let moved = [1, 1, 1, 2].map(|n| format!("zMove{n:027}"));
+    let whose = [1, 1, 1, 2, 3, 4, 5, 6, 7, 8].map(|n| format!("zMove{n:027}"));
     assert_eq!(
-        signed_out, moved,
-        "Alice's again for the busy answer and for the stop, and nobody's who stays behind"
+        signed_out, whose,
+        "Alice's again for the busy answer and for the stop, then everybody's who stays behind"
     );
     // R10222008. Alice's twice, since the first try stopped at her address.
     let passwords = std::mem::take(&mut *there.passwords.lock().expect("the passwords"));

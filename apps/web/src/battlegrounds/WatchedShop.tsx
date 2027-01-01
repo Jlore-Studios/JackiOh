@@ -11,7 +11,7 @@ import { DEFAULT_CARD_COSMETICS } from "../cards/cosmetics.ts";
 import { CardFace } from "../cards/index.ts";
 import { useInspectTrigger } from "../cards/inspect/index.ts";
 import { TheirCopy } from "../cards/loadouts.ts";
-import { watchedHandPlace, watchedZonePlace } from "../game/placeWords.ts";
+import { HAND_EMPTY_TEXT, watchedHandPlace, watchedZonePlace } from "../game/placeWords.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
 import { Backdrop } from "./shop/Backdrop.tsx";
@@ -146,8 +146,20 @@ export function WatchedShop(): ReactElement {
           style={{ "--bg-units": units.length, "--bg-wares": wares.length } as CSSProperties}
         >
           {units.map((card) => cell(card, false))}
+          {/* A phone stands the wares on a line of their own where the Units leave none beside them. */}
+          {units.length > 0 && wares.length > 0 && <span className="bg-tavern__gap" data-break={units.length <= 4 ? "true" : undefined} />}
           {wares.map((card) => cell(card, true))}
-          {closed && units.length + wares.length === 0 && <p className="bg-empty">{t("The tavern is closed this round.")}</p>}
+          {units.length + wares.length === 0 && (
+            <p className="bg-empty" data-closed={closed ? "true" : undefined}>
+              {closed ? t("The tavern is closed this round.") : t("{name} bought everything here.", { name })}
+            </p>
+          )}
+          {frozen && (
+            <svg className="bg-frost" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 0H100V3L97 9L94 2L88 4L85 12L82 3L74 2L70 7L66 2L58 4L54 10L51 3L43 2L39 6L35 2L27 4L23 11L20 3L12 2L8 7L5 3L2 13L0 5Z" />
+              <path d="M0 100H100V95L96 98L91 94L86 98L77 96L71 99L62 95L55 98L46 96L38 99L30 95L22 98L13 96L6 98L0 93Z" />
+            </svg>
+          )}
         </section>
         <div className="bg-lanes bg-mat" data-table={table === DEFAULT_CARD_COSMETICS.table ? undefined : table}>
           <Row on="units" cards={own.board} slots={own.board.length} />
@@ -159,6 +171,14 @@ export function WatchedShop(): ReactElement {
               <WatchedCard card={card} />
             </li>
           ))}
+          {own.hand.length === 0 && (
+            <>
+              <li className="bg-hand-empty" data-testid={bgTestid.handEmpty} aria-hidden="true">
+                {t(HAND_EMPTY_TEXT)}
+              </li>
+              <li className="bg-heard">{t("{name}'s hand is empty.", { name })}</li>
+            </>
+          )}
         </ul>
       </div>
     </div>

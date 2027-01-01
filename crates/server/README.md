@@ -698,7 +698,7 @@ mode is closed nothing here runs but the sweep, which empties the queue.
 - A join of this queue and one of the card queue take the account's one lock (`Tx::queue_lock_account`) and look at the
   other queue's tickets before they write their own, so two at once leave one ticket (R9257000).
 - `queue::sweep` runs for each enqueue and each matchmaker beat (R9257000), shared and waited for as the card queue's is
-  (`api::queue::SweptQueue`, R9573000), a failed one logged as `battlegrounds.queue_failed`: it drops the tickets of people who may not play, starts
+  (`api::queue::SweptQueue`, R9573000), a failed one logged as `battlegrounds.queue_failed` and a run of failed beats raising `battlegrounds.queue.failing`: it drops the tickets of people who may not play, starts
   each full lobby of people, then fills with ladder bots, while `LADDER_BOTS` is on, one for each ticket past its fallback time. A
   start takes its tickets in the transaction that makes the game, so two sweeps start a ticket once; one that fails is
   `battlegrounds.start_failed` and leaves them for the next sweep. At `BG_LIVE_GAMES_MAX` live games (R9258005) the pass stops,
@@ -1212,7 +1212,7 @@ has failed on at least `LOOP_FAILING_ALERT_PASSES` passes in a row over at least
 (both must hold, so the 3 s matchmaker alerts after five minutes and the hourly purge on its third failed
 pass), with the failure's text in the line's `message` (the issue shows only the event name, the email every
 field); `ALERT_WINDOW_MS` then holds the event to one notice an hour. The steps are `matchmaker`,
-`matches.reaper`, `matches.open_reaper`, `seats.reconcile`, `series.sweeper`, `duos.sweeper`, `battlegrounds.sweeper`, `challenges.sweeper`, `daily.sweeper`, `admin.daily` and the retention
+`matches.reaper`, `matches.open_reaper`, `seats.reconcile`, `series.sweeper`, `duos.sweeper`, `battlegrounds.sweeper`, `battlegrounds.queue` (the ranked Battlegrounds queue, on the matchmaker's beat), `challenges.sweeper`, `daily.sweeper`, `admin.daily` and the retention
 purge's sixteen, `game_records.fold`, `game_records.refile`, `stats.roll_up`, `retention.purge`, `shares.purge`, `tickets.purge`, `bots.purge`, `chat.purge`, `duos.logs.purge`, `puzzles.logs.purge`, `battlegrounds.purge`, `device_accounts.purge`,
 `idempotency.sweep`, `lobbies.sweep`, `practice.sweep` and `practice.prune`. Each step's text in `alerts::meaning` names its job and what
 players notice while it fails (for the matchmaker, that nobody who queues gets a game), and says that the
