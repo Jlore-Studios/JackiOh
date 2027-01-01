@@ -45574,14 +45574,25 @@
       "verdict_rounds": 3
     },
     "9974": {
+      "action": "build",
+      "asks": [],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
       "kind": "build",
+      "live": "building",
+      "owner": "claude-8",
+      "owner_since": "2027-01-01T09:16:37Z",
+      "owner_why": "it took it up",
       "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-28T15:13:36Z",
       "requested_by": "jgoetzmann",
-      "stop_requested": false
+      "run_id": "pending:b0c2e23c-1798794967",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T09:16:37Z",
+      "stop_requested": false,
+      "taken_asks": []
     },
     "9975": {
       "failures": 0,
@@ -46162,9 +46173,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T09:15:53Z",
+    "at": "2027-01-01T09:16:37Z",
     "url": "",
-    "what": "suggestions (ai) on muse-2"
+    "what": "build #9974 on claude-8"
   },
   "last_sweep": {
     "at": "2027-01-01T09:06:44Z",
