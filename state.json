@@ -20028,9 +20028,11 @@
         "by": "`claude` (strong)",
         "sha": "6ad980691a59fea6b1f06cd59cc9582259eb4676"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T01:11:22Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T01:33:57Z",
         "family": "claude",
@@ -20040,6 +20042,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10700; cat .bot-notes.md; git status --short; wc -l analysis/tests/test_notebooks.py analysis/tests/test_jlards.py analysis/README.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10700/analysis; python3 - <<'E'\\nimport json\\nnb=json.load(open('notebooks/03-ai-sweep-and-generations.ipynb'))\\nprint(nb['nbformat'],nb['nbformat_mi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10700/analysis; grep -n -i -B2 -A45 'jlards' tests/test_notebooks.py | head -250; sed -n 1,80p tests/test_notebooks.py; grep -n -A40 'def jlards_deci\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10700/analysis; python3 - <<'E'\\nimport json\\nnb=json.load(open('notebooks/03-ai-sweep-and-generations.ipynb'))\\nfor c in nb['cells']:\\n s=''.join(c[\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10700 && cat > /tmp/add_cells.py <<'E'\\nimport json\\np='analysis/notebooks/03-ai-sweep-and-generations.ipynb'\\nraw=open(p,encoding='utf-8').read()\\nn\u2026\n- Bash: {\"command\": \"grep -n -A30 'def _jlards_decision' analysis/jackioh_records/__init__.py; grep -n 'fallback\\\\|action:' crates/ai/src/jlards_play.rs | head -30\"}\n- Bash: {\"command\": \"sed -i 's/jlards_decision(end, \\\"p2\\\", turn=5, reason=\\\"\\\", action={}, fallback=True)/jlards_decision(None, \\\"p2\\\", turn=5, reason=None, fallback=True)/' analysis/tests/test_notebooks.py\u2026\n- Bash: {\"command\": \"export UV_PROJECT_ENVIRONMENT=/tmp/analysis-venv && timeout 590 /tmp/uvenv/bin/uv run --frozen --project analysis pytest -q -p no:warnings analysis/tests 2>&1 | tail -5; git status --sho\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: notebook 03 triages Jlards fallbacks and panics by policy\"} --> Notebook 03 now shows which Jlards policy fell back or panicked, and in which games. It previously showed only each file's fault total. **What changed** - **Notebook:** two new cells (one m\u2026"
       },
+      "interruptions": 0,
       "issue": 10700,
       "kind": "review",
       "live": "reviewing",
