@@ -516,11 +516,11 @@ impl AmplifyAuth {
                 {
                     return self.jlore_account(login, account, began).await;
                 }
-                // R10222008: read before `seen` files the address, which mail would then go to.
+                // R10222008: read before `seen` files the address, which mail would then go to, or makes a player.
                 Some(_)
-                    if self
+                    if !self
                         .accounts
-                        .is_from_login(&account.auth_id)
+                        .is_from_before(&account.auth_id)
                         .await
                         .map_err(unread)? =>
                 {

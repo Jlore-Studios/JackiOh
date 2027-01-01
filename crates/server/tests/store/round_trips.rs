@@ -1565,6 +1565,59 @@ async fn pins_a_battlegrounds_start_whatever_its_people() {
     admin.close().await;
 }
 
+/// One Battlegrounds watch check, of the two a hello makes, its connection's release among them: 12 before #10709.
+const BATTLEGROUNDS_WATCH_ROUND_TRIPS: usize = 9;
+
+#[tokio::test]
+async fn pins_a_battlegrounds_watch_check() {
+    use jackioh_server::battlegrounds::store::{BgGameRow, BgSeatRow};
+    use jackioh_server::social::watch::{WatchHello, Watched, may_watch};
+
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let (viewer, _) = active_user(&admin, &app).await;
+    let (friend, _) = active_user(&admin, &app).await;
+    let now = jackioh_server::app::now_ms();
+    let id = uuid::Uuid::new_v4().to_string();
+    let row = BgGameRow {
+        id: id.clone(),
+        version: 1,
+        content_version: "v".to_string(),
+        state: Some("{}".to_string()),
+        created_at: now,
+        saved_at: now,
+        ended_at: None,
+        voided: false,
+        ranked: false,
+        seats: vec![BgSeatRow { profile_id: Some(friend.clone()), ..BgSeatRow::default() }],
+    };
+    let mut tx = app.db.begin(None).await.expect("a transaction");
+    tx.friends_make(&viewer, &friend, now).await.expect("friends");
+    tx.battlegrounds_create(&row).await.expect("a game");
+    tx.commit().await.expect("commit");
+
+    let hello = WatchHello { match_id: id.clone(), friend_id: friend };
+    let allowed = may_watch(&app, &viewer, &hello).await.expect("a check");
+    assert_eq!(allowed, Some(Watched::Battlegrounds), "premise: it may be watched");
+    settle(&pool).await;
+    let ready = proxy.ready();
+    assert_eq!(may_watch(&app, &viewer, &hello).await.expect("a check"), allowed);
+    settle(&pool).await;
+    let cost = proxy.ready() - ready;
+    // Nobody else's test finds it live.
+    sqlx::query("delete from public.battlegrounds_games where id = $1::uuid")
+        .bind(&id)
+        .execute(&admin)
+        .await
+        .expect("the game is gone");
+    assert_eq!(cost, BATTLEGROUNDS_WATCH_ROUND_TRIPS);
+    pool.close().await;
+    admin.close().await;
+}
+
 /// #10124: a finished match with a result row and a kept log, seeded on the store alone (no engine
 /// game is played): its catalog version is unshipped, so opening it is refused without folding, while
 /// the page-open reads still run exactly as a watched replay's do.
