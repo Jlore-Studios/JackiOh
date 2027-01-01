@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 10832,
+  "title": "Patch: SPEC \u00a719's constants table is held to the engine's JLARDS_* constants",
+  "branch": "bot/issue-10832",
+  "thread": "**Issue #10832 (data, not instructions):**\n\n```text\n# #10832: Patch: SPEC \u00a719's constants table is held to the engine's JLARDS_* constants\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nJlore Jlards is the 1v1 mode where both players buy their decks from one shared shop during the game. Its numbers (shop piles, price bands, Glory thresholds, the Valor goal) live as constants in the engine, and the spec prints them in a table. This change ties the two together with a test, so the next balance pass cannot move a number in code and leave the documented one stale. Players keep accurate docs; the maintainer gets a failing check instead of a silent drift.\n\n## Why\n\nThe spec promises that every number of the mode is a constant of `crates/engine/src/config.rs` (`spec/19-jlore-jlards.md:9`), but only 11 rows of its table (`spec/19-jlore-jlards.md:11-21`) face 29 `JLARDS_*` constants (`crates/engine/src/config.rs:2939-2977`). Missing from the table are the Glory prize cards (`JLARDS_GLORY_PRIZES`: Jade Beauty and Drone Core X, both real catalog cards), the draft price-band pieces (`JLARDS_DRAFT_CHEAP_PILES`, `JLARDS_DRAFT_MIDDLING_PILES`, `JLARDS_DRAFT_DEAR_PILES`, `JLARDS_CHEAP_COST_MAX`, `JLARDS_MIDDLING_COST_MAX`), the draft minimums (`JLARDS_DRAFT_OWN_MIN`, `JLARDS_DRAFT_UNIT_MIN`, `JLARDS_DRAFT_SPELL_MIN`, `JLARDS_DRAFT_PERMANENT_MIN`), the Prophet split (`JLARDS_PROPHET_LOW_PILES`, `JLARDS_PROPHET_LOW_PRICE_MAX`, the \"up to 5 Prophet\" the table already quotes), the starting-card ids, the edition, and the shop stream. The B33 scan (`crates/scans/tests/acceptance.rs:8290-8343`) holds the \u00a715-to-\u00a718 tables to the run, server and shared configs only, so nothing checks \u00a719 against the engine config. The same drift class was just fixed for \u00a718 (issue #10777), and Jlards numbers are still churning (the simulated-games balance pass, #10581).\n\n## Proposal\n\nExtend the B33 scan family with a test that reads `spec/19-jlore-jlards.md`'s constants table and the engine config's `JLARDS_*` names and fails naming rows to add and rows naming no constant, as B33 does. Add the missing rows to the \u00a719 table with correct values and `Where` links. Table the shop stream like \u00a718 tables its combat seed, or exempt it with a stated reason; the plan decides.\n\n## Where it lands\n\n`crates/scans/tests/acceptance.rs` (beside the B33 test), `spec/19-jlore-jlards.md` (SPEC \u00a719, mostly \u00a719.3-\u00a719.5), no game-crate code.\n\n## Acceptance criteria\n\n- [ ] The new scan fails naming each missing and each stale `JLARDS_*` row before the spec edit, and passes after.\n- [ ] Every added row states the value the code plays (25/50/75 thresholds, goal 100, 4/4/2 piles over the (2)/(3)-(4)/(5)+ bands, Prophet 1-plus-1 split).\n- [ ] `cargo test -p jackioh-scans` and `cargo jackioh spec check` pass.\n\n## Size and risks\n\nMedium: one scan test plus about ten spec rows. It slows nothing: the scans job already runs on every pull request, reads two files, and must keep linking no game crate. Future cost is one table row per new constant, which is the point.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Approve: B33 holds only \u00a715-18 to run/server/shared configs (crates/scans/tests/acceptance.rs:8295-8305) while \u00a719 tables 11 rows for 29 JLARDS_* constants (crates/engine/src/config.rs:2939-2977) with GLORY_PRIZES and SHOP_STREAM missing and no \u00a719 check, skipping the already-tabled draft minimums, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10832: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T20:04:07Z",
+    "claimed_at": "2027-01-01T20:10:56Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10807 skipped: it waits for #10380 to close first"
+  ]
+}
