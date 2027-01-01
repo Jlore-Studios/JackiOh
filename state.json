@@ -21250,27 +21250,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-3",
-        "rejections": [
-          "claude"
-        ],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-3",
-            "run": "53086816727",
-            "tier": "medium"
-          }
-        ],
-        "sha": "ab6d0d56b8094f5cf85c7cfb84ca1437b4a182a8",
-        "tiers": {
-          "claude": "strong",
-          "muse": "medium"
-        }
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "54f9a3760f1dbba94d14dda7ee8cab7b02d2829d",
+        "tiers": {}
       }
     },
     "10730": {
