@@ -1,4 +1,4 @@
--- §18.13, migrations 0137 and 0150 (R9257000, R9257001, #9257): one ticket an account, a ladder bot's one live seat, what
+-- §18.13, migrations 0137 and 0152 (R9257000, R9257001, #9257): one ticket an account, a ladder bot's one live seat, what
 -- a rating row may hold, and what an account's deletion takes. The block that writes is rolled back. The client's
 -- refusal on the tables is 02_rls_as_client.sql's CHECK 3; their RLS is 01's.
 \set ON_ERROR_STOP on

@@ -130,9 +130,8 @@ pub fn iso(ms: i64) -> String {
     try_iso(ms).unwrap_or_else(|_| ms.to_string())
 }
 
-/// `iso`, or why the instant cannot be written: `mint-code` fails on that rather than print a number
-/// as an expiry (`cli::mint_code`).
-pub(crate) fn try_iso(ms: i64) -> Result<String, time::Error> {
+/// `iso`, or why the instant cannot be written.
+fn try_iso(ms: i64) -> Result<String, time::Error> {
     let at = OffsetDateTime::from_unix_timestamp_nanos(i128::from(ms) * NANOS_PER_MS)?;
     let format = time::format_description::parse_borrowed::<1>(ISO_FORMAT)?;
     Ok(at.format(&format)?)

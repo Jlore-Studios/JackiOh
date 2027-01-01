@@ -1554,6 +1554,214 @@ mod coop {
     }
 }
 
+// R10640000: a person's game against a visitor pays at practice's rates, and nothing when it is left early.
+
+mod against_a_visitor {
+    use super::daily_cap::{DAY_ZERO, HOUR, earlier_game_jlore};
+    use super::*;
+    use jackioh_server::api::results::{Recorded, record_result_with_economy};
+    use jackioh_server::config::{JLORE_PRACTICE_LOSS, JLORE_PRACTICE_WIN};
+    use jackioh_server::economy::proficiency::counts_proficiency;
+    use jackioh_shared::config::VISITOR_GAME_PAYS_FROM_TURN;
+    use jackioh_shared::economy::fleet::counts_fleet;
+    use jackioh_shared::economy::rewards::visitor_game_mode;
+
+    const LEFT: [GameOverReason; 2] = [GameOverReason::Concede, GameOverReason::Disconnect];
+    /// The person's moves (A, p1) and their opponent's (B, p2), odd so that halving the XP would show a rounding.
+    const MOVES: (usize, usize) = (7, 5);
+
+    /// Both kinds of visitor: a device account, and a sign-up with no invite code redeemed.
+    fn visitors() -> [Value; 2] {
+        [json!({ "kind": "device", "status": "pending" }), json!({ "status": "pending" })]
+    }
+
+    /// A game between the person A and B, who is `opponent`, its moves logged; A holds a quest that counts games.
+    async fn game_against(opponent: &Value, ranked: bool) -> (Arc<App>, String) {
+        install_test_cards();
+        let app = test_app().await;
+        fresh_store(&app).await;
+        seed_profile(&app, json!({ "id": A, "inMatchId": MATCH_ID })).await;
+        let mut other = opponent.clone();
+        other["id"] = json!(B);
+        other["inMatchId"] = json!(MATCH_ID);
+        seed_profile(&app, other).await;
+        create_match(&app, MATCH_ID, ranked, false).await;
+        let quest = hold_quest(&app, A, QuestGoal::PlayGames).await;
+        let mut log = actions_of("p1", MOVES.0);
+        log.extend(actions_of("p2", MOVES.1));
+        append_log_to(&app, MATCH_ID, &log).await;
+        (app, quest)
+    }
+
+    async fn ends_at(
+        app: &Arc<App>,
+        winner: Winner,
+        reason: GameOverReason,
+        turns: i64,
+        at: i64,
+    ) -> Recorded {
+        let input = RecordResultInput {
+            match_id: MATCH_ID.to_owned(),
+            seats: seats(),
+            outcome: TerminalOutcome { winner, reason },
+            turns: i32::try_from(turns).expect("a turn"),
+            at,
+            last_boards: None,
+            final_hash: None,
+            conduct: Vec::new(),
+        };
+        record_result_with_economy(app, input).await.expect("the result is written")
+    }
+
+    async fn ends(app: &Arc<App>, winner: Winner, reason: GameOverReason, turns: i64) -> Recorded {
+        ends_at(app, winner, reason, turns, now_ms()).await
+    }
+
+    async fn assert_no_books(app: &App, profile: &str) {
+        let ledger = to_json(&ledger_of(app, profile).await);
+        for (book, rows) in ledger.as_object().expect("the ledger's books") {
+            // The quest A holds arrived before the game, by the test's own hand.
+            let own = if profile == A && book == "quests" { 1 } else { 0 };
+            assert_eq!(rows.as_array().map(Vec::len), Some(own), "{profile}'s {book}: {rows}");
+        }
+    }
+
+    /// The person was paid practice's rates and a quest step, and the visitor nothing.
+    async fn assert_practice_pay(app: &App, quest: &str, recorded: &Recorded, won: bool) {
+        let jlore = i64::from(if won { JLORE_PRACTICE_WIN } else { JLORE_PRACTICE_LOSS });
+        let xp = rewards::game_xp(GameMode::Practice, MOVES.0 as i64, won);
+        assert_eq!(game_jlore_paid(app, A).await, jlore);
+        assert_eq!(newest_xp(app, A).await, xp);
+        assert_eq!(quest_progress(app, A, quest).await, 1);
+        let told = recorded.economy.p1.as_ref().expect("the person is told what they were paid");
+        assert_eq!((told.jlore, told.xp, told.jlore_capped), (jlore, xp, false));
+        assert_eq!(recorded.economy.p2, None);
+        assert_no_books(app, B).await;
+    }
+
+    async fn assert_nothing_paid(app: &App, quest: &str, recorded: &Recorded) {
+        assert_eq!((&recorded.economy.p1, &recorded.economy.p2), (&None, &None));
+        assert_eq!(quest_progress(app, A, quest).await, 0);
+        assert_no_books(app, A).await;
+        assert_no_books(app, B).await;
+    }
+
+    async fn assert_left_early_pays_nothing(reason: GameOverReason) {
+        for visitor in visitors() {
+            for winner in [Winner::P1, Winner::P2] {
+                let (app, quest) = game_against(&visitor, false).await;
+                let recorded = ends(&app, winner, reason, VISITOR_GAME_PAYS_FROM_TURN - 1).await;
+                assert_eq!(recorded.row.reason, reason);
+                assert_nothing_paid(&app, &quest, &recorded).await;
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn r10640000_a_win_and_a_loss_against_a_visitor_pay_practice_rates() {
+        for visitor in visitors() {
+            for (winner, won) in [(Winner::P1, true), (Winner::P2, false)] {
+                let (app, quest) = game_against(&visitor, false).await;
+                let recorded =
+                    ends(&app, winner, GameOverReason::HeroDeath, VISITOR_GAME_PAYS_FROM_TURN + 7).await;
+                assert_practice_pay(&app, &quest, &recorded, won).await;
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn r10640000_an_early_concede_pays_nothing() {
+        assert_left_early_pays_nothing(GameOverReason::Concede).await;
+    }
+
+    #[tokio::test]
+    async fn r10640000_an_early_disconnect_pays_nothing() {
+        assert_left_early_pays_nothing(GameOverReason::Disconnect).await;
+    }
+
+    #[tokio::test]
+    async fn r10640000_a_late_concede_or_disconnect_pays_practice_rates() {
+        for visitor in visitors() {
+            for reason in LEFT {
+                for (winner, won) in [(Winner::P1, true), (Winner::P2, false)] {
+                    let (app, quest) = game_against(&visitor, false).await;
+                    let recorded = ends(&app, winner, reason, VISITOR_GAME_PAYS_FROM_TURN).await;
+                    assert_practice_pay(&app, &quest, &recorded, won).await;
+                }
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn r10640000_a_short_game_played_out_pays() {
+        for visitor in visitors() {
+            let (app, quest) = game_against(&visitor, false).await;
+            let turns = VISITOR_GAME_PAYS_FROM_TURN - 1;
+            let recorded = ends(&app, Winner::P1, GameOverReason::HeroDeath, turns).await;
+            assert_practice_pay(&app, &quest, &recorded, true).await;
+
+            // The reaper's draw records no turns at all (R112).
+            let (app, quest) = game_against(&visitor, false).await;
+            let recorded = ends(&app, Winner::Draw, GameOverReason::MatchCeiling, 0).await;
+            assert_practice_pay(&app, &quest, &recorded, false).await;
+        }
+    }
+
+    #[test]
+    fn r10640000_a_visitors_game_counts_no_proficiency_or_fleet() {
+        let turns = VISITOR_GAME_PAYS_FROM_TURN;
+        let mode = visitor_game_mode(GameMode::Unranked, GameOverReason::HeroDeath, turns);
+        let mode = mode.expect("a game played out pays");
+        assert!(!counts_proficiency(mode) && !counts_fleet(mode));
+        assert!(counts_proficiency(GameMode::Unranked) && counts_fleet(GameMode::Unranked));
+    }
+
+    #[tokio::test]
+    async fn r10640000_two_people_an_ai_opponent_and_ranked_pay_as_before() {
+        let (person, bot) = (json!({}), json!({ "kind": "bot" }));
+        for (opponent, ranked, mode) in [
+            (&person, false, GameMode::Unranked),
+            (&bot, false, GameMode::Unranked),
+            (&person, true, GameMode::Ladder),
+            (&bot, true, GameMode::Ladder),
+        ] {
+            for reason in LEFT {
+                let (app, quest) = game_against(opponent, ranked).await;
+                ends(&app, Winner::P1, reason, 1).await;
+                assert_eq!(game_jlore_paid(&app, A).await, i64::from(rewards::game_jlore(mode, Some(true))));
+                assert_eq!(newest_xp(&app, A).await, rewards::game_xp(mode, MOVES.0 as i64, true));
+                assert_eq!(quest_progress(&app, A, &quest).await, 1);
+                let theirs =
+                    if opponent == &bot { 0 } else { i64::from(rewards::game_jlore(mode, Some(false))) };
+                assert_eq!(game_jlore_paid(&app, B).await, theirs);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn r10640000_the_cap_note_reads_practice_rates() {
+        let win = i64::from(JLORE_PRACTICE_WIN);
+        let late = VISITOR_GAME_PAYS_FROM_TURN;
+        for visitor in visitors() {
+            // What is left of the day's cap, the turn a concede ends the game on, and what each answers.
+            for (left, turns, paid, capped) in [
+                (win, late, win, false),
+                (win - 1, late, win - 1, true),
+                (0, late, 0, true),
+                (0, late - 1, 0, false),
+            ] {
+                let (app, _) = game_against(&visitor, false).await;
+                let earlier = JLORE_GAMES_DAILY_CAP - left;
+                earlier_game_jlore(&app, A, earlier, DAY_ZERO + HOUR).await;
+                ends_at(&app, Winner::P1, GameOverReason::Concede, turns, DAY_ZERO + 2 * HOUR).await;
+                assert_eq!(game_jlore_paid(&app, A).await, earlier + paid);
+                let caps = game_jlore_caps(&app, MATCH_ID).await.expect("the caps are read");
+                assert_eq!((caps.p1, caps.p2), (capped, false), "{left} left, over on turn {turns}");
+            }
+        }
+    }
+}
+
 // Finished game answer carries payout per seat: tracks moved, level rewards, completed quests.
 
 mod the_answer_carries_what_it_paid {

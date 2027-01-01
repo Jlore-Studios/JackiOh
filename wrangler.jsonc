@@ -63,10 +63,12 @@
     "LADDER_BOTS": "on",
     // R10449000: the owner opened Battlegrounds here on 2026-12-30.
     "BATTLEGROUNDS": "on",
-    // R10417000: device accounts, closed on both sites. Before `on`, a person makes the site's Turnstile widget,
-    // puts its public key here and its secret on the Worker (docs/deploy-cloudflare.md section 3).
+    // R10417000: device accounts, closed on both sites.
     "GUEST_PLAY": "off",
-    "TURNSTILE_SITE_KEY": "",
+    // R10423001: this site's Turnstile widget, by its public key; its secret is the Worker's TURNSTILE_SECRET_KEY
+    // (docs/deploy-cloudflare.md section 3). With either missing no new account can become active, so
+    // apps/edge/src/config.test.ts fails on an empty one.
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAHJsXKoQnZKFVLqp",
     // R10375003: Jlore Jlards is closed here until the owner opens it (docs/jlore-jlards.md JJ14).
     "JLARDS": "off",
     // R3074000: the dev dashboard is strict here: a hand-set rating is off the public ladder until it
@@ -128,7 +130,8 @@
         "BATTLEGROUNDS": "on",
         // R10417000, as production's.
         "GUEST_PLAY": "off",
-        "TURNSTILE_SITE_KEY": "",
+        // R10423001, as production's: staging's own widget.
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAHJsfCTqph0rNlpF",
         "JLARDS": "on",
         // R3074000: staging may skip the dashboard's two-step code, and a hand-set rating stays on
         // its ladder (SPEC §14.10).
@@ -146,8 +149,8 @@
         // (JLORE_MESSAGE_KEY, a secret), or the server does not start.
         "JLORE_LOGIN_URL": "https://account-staging.jlorestudios.com",
         "JLORE_ID_DOMAIN": "id-staging.jlorestudios.com",
-        // R10222007: moves the players to it at the server's next boot. Emptied once they have moved.
-        "JLORE_MOVE_PLAYERS": "yes",
+        // R10222007: `yes` moved the players to it on 2026-12-31. Empty since: nobody is left to move.
+        "JLORE_MOVE_PLAYERS": "",
         // R9324007: a label here copies Supabase's data into Amplify's database at the server's next boot, once
         // for each label. It is set with DATABASE_KIND, and emptied once the site has moved.
         "COPY_SUPABASE_DATA": "staging-1"

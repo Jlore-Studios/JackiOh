@@ -1,4 +1,4 @@
-//! `public.battlegrounds_ratings` and `public.battlegrounds_tickets` (migrations 0137 and 0150), on Postgres and in the
+//! `public.battlegrounds_ratings` and `public.battlegrounds_tickets` (migrations 0137 and 0152), on Postgres and in the
 //! fake: the queue's tickets (R9257000), the ratings (R9257001) and the leaderboard's reads of them (R9257003).
 
 use jackioh_shared::ranked::glicko2::{Glicko, START_GLICKO};

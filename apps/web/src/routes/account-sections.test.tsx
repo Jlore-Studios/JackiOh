@@ -58,14 +58,13 @@ const MADE_AT = Date.UTC(2026, 9, 5, 12);
 
 const ME: MeResponse = {
   profile: { id: "p1", status: "active" },
-  needsInviteCode: false,
   emailVerified: true,
   currentMatchId: null,
   email: "player1@example.com",
   username: { name: "Max#3", nextChangeAt: null, promptOwed: false },
 };
 
-const PENDING_ME: MeResponse = { ...ME, profile: { id: "p1", status: "pending" }, needsInviteCode: true };
+const PENDING_ME: MeResponse = { ...ME, profile: { id: "p1", status: "pending" } };
 
 function rankBody(over: Partial<OwnRankResponse> = {}): OwnRankResponse {
   return {
@@ -246,7 +245,7 @@ describe("R3733000 the account screen's sections", () => {
       const shown = screen.queryByTestId(accountTestid.listItem(section)) !== null;
       expect(shown, section).toBe(PENDING_ACCOUNT_SECTIONS.includes(section));
     }
-    expect(screen.getByTestId(accountTestid.redeem)).toBeInTheDocument();
+    expect(screen.getByTestId(accountTestid.finish)).toBeInTheDocument();
     expect(getReplays, "a pending account has no history to read").not.toHaveBeenCalled();
     expect(getProfile).not.toHaveBeenCalled();
 
@@ -254,7 +253,7 @@ describe("R3733000 the account screen's sections", () => {
     act(() => {
       navigate(accountSectionPath("history"));
     });
-    expect(screen.getByTestId(accountTestid.redeem)).toBeInTheDocument();
+    expect(screen.getByTestId(accountTestid.finish)).toBeInTheDocument();
   });
 });
 

@@ -293,7 +293,7 @@ boards' "Joining …" panels, and, each for its reason:
   among the tiers, whose height spec 46 measures), the stats' "No … yet" sub-lines, the trio editor's slot
   "No cards yet." and the chat's "No messages yet" row.
 - An option's text: "No other decks yet" and "No friends to invite yet".
-- A card face's "No pieces yet", and the accessibility statement's and the invite page's sentences, which are
+- A card face's "No pieces yet", and the accessibility statement's and the activation page's sentences, which are
   prose of the page and not a panel's empty.
 
 A wait shows only once it outlasts a moment (R2108000): `SKELETON_DELAY_MS` (300 ms) passes before
@@ -463,7 +463,7 @@ present for exactly that window.
   `prompt-option-<id>`, `prompt-submit`); its confirm reads "Ready". Under the cards,
   `mulligan-opponent-status` (`data-ready="true|false"`) says "Your opponent is choosing…" or holds
   `mulligan-opponent-ready`, "Your opponent is ready".
-- After Ready, until the game starts: `mulligan-waiting`, "Waiting for your opponent…", with the
+- After Ready, until the game starts: `mulligan-waiting`, "Your opponent is choosing…", with the
   hand and each card stamped Keep or Redraw from `kept` (`mulligan-waiting-card-<id>`,
   `data-verdict`; `data-returning` counts the cards going back). It has no `data-prompt-kind`, so no
   picker helper takes it for a question.
@@ -2089,7 +2089,7 @@ game in your browser`, which the owner allows for search engines only: it is in 
 
 ## Internationalisation
 
-The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `pt-BR`, `id`, `zh-TW`, `ko`, `tr` and `fr` are on, and `ja`, `th` and `vi` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
+The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `pt-BR`, `id`, `zh-TW`, `ko`, `th`, `tr` and `fr` are on, and `ja` and `vi` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
 
 1. Write its sentences in `src/i18n/<tag>.json`: a key of `zh-CN.json` to the words, or to `{ "one": …, "other": … }` where they agree with a number, with the plural forms `Intl.PluralRules` names for the language.
 2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates, and under `spellings` the other ways the card texts write a glossary term, which is how a keyword is found and printed bold, R10101000), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.

@@ -16,8 +16,8 @@ use axum::http::HeaderMap;
 use serde_json::json;
 
 use crate::actor::ws_server::{UpgradeFailure, WS_CLOSE, offered_credential};
+use crate::api::activation::CONSENT_OWED_MESSAGE;
 use crate::api::auth::ME_PATH;
-use crate::api::codes::CONSENT_OWED_MESSAGE;
 use crate::api::consent::{
     BIRTH_REQUIRED_MESSAGE, agreed_to_current_terms, birth_of, consent_owed, old_enough, under_age,
 };
@@ -25,7 +25,6 @@ use crate::api::crypto::{hex, random_bytes};
 use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, Caller, RateLimiter, Req, address_key, assert_active, bad_request,
     count_upgrade, create_rate_limiter, json, now_ms, ok, rate_limited, refuse_rate_limited, spent_account,
-    str,
 };
 use crate::api::queue::PresenceHold;
 use crate::app::App;
@@ -33,15 +32,15 @@ use crate::auth::AuthUser;
 use crate::bot_api::{Via, token_hash};
 use crate::config::{
     DEVICE_ACCOUNT_TOUCH_EVERY_MS, DEVICE_ACCOUNTS_PER_ADDRESS_PER_HOUR, DEVICE_KEY_PREFIX,
-    DEVICE_KEY_RANDOM_BYTES, MIN_ACCOUNT_AGE_YEARS, MS_PER_HOUR, TERMS_VERSION, TURNSTILE_TOKEN_MAX_BYTES,
+    DEVICE_KEY_RANDOM_BYTES, MIN_ACCOUNT_AGE_YEARS, MS_PER_HOUR, TERMS_VERSION,
 };
 use crate::db::store::{Profile, ProfileKind, ProfileStatus, TermsSource};
-use crate::env::{TURNSTILE_SECRET_KEY, TURNSTILE_SITE_KEY};
 use store::DeviceAccount;
-use turnstile::Verdict;
+use turnstile::Checker;
 
 /// R10417001: every signed-in route a device account reaches, as `ROUTES` spells it. While `GUEST_PLAY` is on, a
-/// pending account passes the gate on one that is `Active` too.
+/// pending account passes the gate on one that is `Active` too. A mode opened here whose games are paid outside
+/// `api/results.rs` pays a visitor's opponent by `visitor_game_mode` (R10640000).
 pub const DEVICE_ROUTES: [(&str, &str); 29] = [
     ("GET", ME_PATH),
     // R10418000: Casual.
@@ -87,42 +86,21 @@ pub const WS_DEVICE_PROTOCOL_PREFIX: &str = "jackioh.device.v1.";
 pub struct DeviceAccounts {
     /// R10417003: the accounts each address made this hour.
     pub made: RateLimiter,
-    pub http: reqwest::Client,
-    /// `config::TURNSTILE_VERIFY_URL`; a test's own.
-    pub verify_url: String,
+    pub checker: Checker,
 }
 
 impl DeviceAccounts {
-    pub fn new(verify_url: impl Into<String>) -> DeviceAccounts {
+    pub fn new(checker: Checker) -> DeviceAccounts {
         DeviceAccounts {
             made: create_rate_limiter(DEVICE_ACCOUNTS_PER_ADDRESS_PER_HOUR, MS_PER_HOUR),
-            http: turnstile::client(),
-            verify_url: verify_url.into(),
+            checker,
         }
     }
 }
 
 /// R10417002: the site key and the secret, when an account can be made.
-fn open_keys(app: &App) -> Option<(&str, &str)> {
-    let site = app.env.turnstile_site_key.as_deref()?;
-    let secret = app.env.turnstile_secret_key.as_deref()?;
-    app.env.guest_play.then_some((site, secret))
-}
-
-/// R10417002: says at boot why the switch is on and no account can be made.
-pub fn log_if_closed(app: &App) {
-    if !app.env.guest_play || open_keys(app).is_some() {
-        return;
-    }
-    let missing: Vec<&str> = [
-        (TURNSTILE_SITE_KEY, &app.env.turnstile_site_key),
-        (TURNSTILE_SECRET_KEY, &app.env.turnstile_secret_key),
-    ]
-    .into_iter()
-    .filter(|(_, value)| value.is_none())
-    .map(|(name, _)| name)
-    .collect();
-    tracing::warn!(event = "device_accounts.closed", missing = %missing.join(", "));
+fn open_keys(app: &App) -> Option<turnstile::Keys<'_>> {
+    app.env.guest_play.then(|| turnstile::keys(app)).flatten()
 }
 
 /// Switched off, the router's own answer to a path it does not know.
@@ -144,7 +122,7 @@ fn unavailable() -> ApiError {
 /// `GET /api/device-accounts` (`AuthLevel::None`): `{ open, siteKey }`, the key `null` while closed.
 pub async fn get_device_accounts(app: &Arc<App>, _req: Req) -> ApiResult {
     ensure_on(app)?;
-    let site_key = open_keys(app).map(|(site, _)| site);
+    let site_key = open_keys(app).map(|keys| keys.site);
     Ok(ok(json!({ "open": site_key.is_some(), "siteKey": site_key })))
 }
 
@@ -187,32 +165,17 @@ impl Drop for HourSlot<'_> {
 /// refusal of ours spends none, and the body is never logged.
 pub async fn post_device_account(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_on(app)?;
-    let (_, secret) = open_keys(app).ok_or_else(unavailable)?;
+    let keys = open_keys(app).ok_or_else(unavailable)?;
     agreed_to_current_terms(&req.body)?;
     let birth = birth_of(&req.body)?.ok_or_else(|| bad_request(BIRTH_REQUIRED_MESSAGE))?;
     let now = now_ms();
     if !old_enough(birth, now)? {
         return Err(under_age());
     }
-    let token = str(&req.body, "turnstileToken")?;
-    if token.len() > TURNSTILE_TOKEN_MAX_BYTES {
-        return Err(bad_request("\"turnstileToken\" is too long"));
-    }
+    let token = turnstile::token_of(&req.body)?;
 
     let mut slot = HourSlot::take(&app.device_accounts.made, address_key(&req.address), now)?;
-    match turnstile::check(app, secret, &token).await {
-        Verdict::Passed => {}
-        Verdict::Refused => {
-            return Err(ApiError::new(
-                ApiErrorCode::CheckFailed,
-                "The check didn't pass. Try it again.",
-            ));
-        }
-        Verdict::Unanswered(reason) => {
-            tracing::warn!(event = "device_accounts.check_unanswered", reason = %reason);
-            return Err(unavailable());
-        }
-    }
+    turnstile::pass(app, keys, &token, unavailable).await?;
 
     let key = format!(
         "{DEVICE_KEY_PREFIX}{}",
@@ -256,7 +219,7 @@ pub fn device_forbidden() -> ApiError {
 }
 
 /// R10418000: a visitor, who plays Casual, 1v1 private lobbies (R10419000) and unranked Battlegrounds (R10421000): a
-/// device account, or an account that signed up and has not redeemed a code.
+/// device account, or an account that signed up and is not active yet.
 pub fn is_visitor(profile: &Profile) -> bool {
     profile.kind == ProfileKind::Device || profile.status == ProfileStatus::Pending
 }

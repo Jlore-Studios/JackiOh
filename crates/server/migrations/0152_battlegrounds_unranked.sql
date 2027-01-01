@@ -1,12 +1,12 @@
 -- ============================================================================
--- Migration 0150: unranked Battlegrounds
+-- Migration 0152: unranked Battlegrounds
 -- (SPEC §18.13; R10421000; issue #10421)
 -- ============================================================================
 -- battlegrounds_tickets.ranked: which of the two queues a ticket waits in. An
 -- account still has one ticket (battlegrounds_tickets_profile_key), whichever
 -- it is. The rating of an unranked one is never compared.
 --
--- Apply order: 0137 (battlegrounds_tickets) -> ... -> 0150 (this file).
+-- Apply order: 0137 (battlegrounds_tickets) -> ... -> 0152 (this file).
 -- Safe to re-apply: `if not exists`. The table's grants and RLS are 0137's.
 -- ============================================================================
 

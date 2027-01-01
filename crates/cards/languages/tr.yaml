@@ -5460,8 +5460,8 @@ cards:
   meditative-088:
     from: "833da0e3-d01ffbbc"
     name: "Gerçek Koyun"
-    base: "Gizlenme\n{worth} Kurban değerinde.\nSavaş Narası: Kurban taşıyan bir kart keşfet. Bedeli ({setCost})."
-    radiant: "Gizlenme\n{worth} Kurban değerinde.\nSavaş Narası: Kurban taşıyan bir Işıltılı kart keşfet. Bedeli ({setCost})."
+    base: "Gizlenme\n{worth} Kurban değerindedir.\nSavaş Narası: Kurban taşıyan bir kart keşfet. Bedeli ({setCost})."
+    radiant: "Gizlenme\n{worth} Kurban değerindedir.\nSavaş Narası: Kurban taşıyan bir Işıltılı kart keşfet. Bedeli ({setCost})."
   meditative-089:
     from: "062034d5-b2036c20"
     name: "Jlarna"
@@ -6878,8 +6878,8 @@ cards:
   stinkyscape-t-shield-layer:
     from: "cd5a3776-6841a961"
     name: "Drone Savaş Gemisi (Kalkan Katmanı)"
-    base: "Saldıramaz, Kışkırtma, Uçma, Menzilli, Zırh 4\nAura: Kahramanının veya öteki Birimlerinin alacağı ölümcül hasar bu karta yönlendirilir."
-    radiant: "Saldıramaz, Kışkırtma, Uçma, Menzilli, Zırh 8\nAura: Kahramanının veya öteki Birimlerinin alacağı ölümcül hasar bu karta yönlendirilir."
+    base: "Saldıramaz, Kışkırtma, Uçma, Menzilli, Zırh 4\nAura: Kahramanının ya da öteki Birimlerinin alacağı ölümcül hasar bu karta yönlendirilir."
+    radiant: "Saldıramaz, Kışkırtma, Uçma, Menzilli, Zırh 8\nAura: Kahramanının ya da öteki Birimlerinin alacağı ölümcül hasar bu karta yönlendirilir."
   stinkyscape-t-propagation-layer:
     from: "5a3b424d-fce61ab0"
     name: "Drone Savaş Gemisi (Yayılma Katmanı)"
@@ -7999,8 +7999,8 @@ cards:
   stinkyscapeplus-123:
     from: "11d1f3e9-b89f791d"
     name: "Oct"
-    base: "Kurban 1, Saldıramaz, Savunamaz, Uçma\nTur sonunda: Tüm dostlara {heal} can yenile.\nAura: Dostların her tur alacağı ilk {pool} hasar sıfırlanır."
-    radiant: "Kurban 1, Saldıramaz, Savunamaz, Uçma\nTur sonunda: Tüm dostlara {heal} can yenile.\nAura: Dostların her tur alacağı ilk {pool} hasar sıfırlanır."
+    base: "Kurban 1, Saldıramaz, Savunamaz, Uçma\nTur sonunda: Tüm dostlara {heal} can yenile.\nAura: Dostların her tur alacağı ilk {pool} hasar geçersiz sayılır."
+    radiant: "Kurban 1, Saldıramaz, Savunamaz, Uçma\nTur sonunda: Tüm dostlara {heal} can yenile.\nAura: Dostların her tur alacağı ilk {pool} hasar geçersiz sayılır."
     previews:
       "up to {pool} each turn": "her tur alacağı ilk {pool} hasar"
   stinkyscapeplus-124:
@@ -12208,8 +12208,8 @@ cards:
   infiniteassault-159:
     from: "23810a66-ab3079e9"
     name: "Antivirüs"
-    base: "Savaş Narası: Bir düşman arka sıra kartını yok et."
-    radiant: "Savaş Narası: Bir düşman arka sıra kartını yok et. Sonra kahramanın {armor} Zırh kazanır."
+    base: "Savaş Narası: Düşman arka sırasındaki bir kartı yok et."
+    radiant: "Savaş Narası: Düşman arka sırasındaki bir kartı yok et. Sonra kahramanın {armor} Zırh kazanır."
   infiniteassault-160:
     from: "49624c19-685bbcc5"
     name: "Sıfır Güven"
@@ -12867,8 +12867,8 @@ cards:
   battlegrounds-002:
     from: "f1539729-315ccc65"
     name: "Yağmacı"
-    base: "Hücum\nBu kart bir Birim yok ettikten sonra +{buff}/+{buff} kazanır."
-    radiant: "Hücum\nBu kart bir Birim yok ettikten sonra +{buff}/+{buff} kazanır."
+    base: "Hücum\nBu kart bir Birimi yok ettikten sonra +{buff}/+{buff} kazanır."
+    radiant: "Hücum\nBu kart bir Birimi yok ettikten sonra +{buff}/+{buff} kazanır."
   battlegrounds-003:
     from: "8c1f11dc-6a4c26a2"
     name: "İnsan Habercisi"
@@ -13003,8 +13003,8 @@ cards:
   battlegrounds-029:
     from: "10efea3d-ce68541d"
     name: "Ultra Kapasitör"
-    base: "Yıldız Gemisi Parçası\nFırlatılınca, Yıldız Gemin onunla birleşmiş öteki her Yıldız Gemisi Parçası için +{per}/+{per} kazanır."
-    radiant: "Yıldız Gemisi Parçası\nFırlatılınca, Yıldız Gemin onunla birleşmiş öteki her Yıldız Gemisi Parçası için +{per}/+{per} kazanır."
+    base: "Yıldız Gemisi Parçası\nFırlatılınca Yıldız Gemin, onunla birleşmiş öteki her Yıldız Gemisi Parçası için +{per}/+{per} kazanır."
+    radiant: "Yıldız Gemisi Parçası\nFırlatılınca Yıldız Gemin, onunla birleşmiş öteki her Yıldız Gemisi Parçası için +{per}/+{per} kazanır."
     previews:
       "Starship Piece fused into it": "onunla birleşmiş öteki her Yıldız Gemisi Parçası"
   battlegrounds-030:
@@ -13020,10 +13020,10 @@ cards:
   battlegrounds-032:
     from: "a5f9f45d-84a2ad1d"
     name: "Minnacık Yavru"
-    base: "Bu kart ilk kez bir Birim yok ettiğinde +{buff}/+{buff} kazanır."
-    radiant: "Bu kart ilk kez bir Birim yok ettiğinde +{buff}/+{buff} kazanır."
+    base: "Bu kart ilk kez bir Birimi yok ettiğinde +{buff}/+{buff} kazanır."
+    radiant: "Bu kart ilk kez bir Birimi yok ettiğinde +{buff}/+{buff} kazanır."
     previews:
-      "The first time this destroys a Unit": "Bu kart ilk kez bir Birim yok ettiğinde"
+      "The first time this destroys a Unit": "Bu kart ilk kez bir Birimi yok ettiğinde"
   battlegrounds-033:
     from: "1f5db1f0-ef2c9995"
     name: "Ceset Yiyen"

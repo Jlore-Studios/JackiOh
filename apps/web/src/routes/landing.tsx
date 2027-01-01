@@ -682,7 +682,7 @@ function VisitorLine(): ReactElement {
 
 function Actions({ economyToken, motion, visitor }: { economyToken: string | null; motion: LandingMotion; visitor: boolean }): ReactElement {
   // #1577, R1578000: the three doors. Play leads to the Play hub, which holds every way to play,
-  // online first; the invite-only sentence lives on `/invite` and `/play`, where the player decides.
+  // online first.
   return (
     <nav className="landing-ctas" aria-label={t("Play")}>
       <a

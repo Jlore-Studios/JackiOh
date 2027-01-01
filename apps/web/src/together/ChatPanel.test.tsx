@@ -69,7 +69,7 @@ function serve(messages: ChatMessage[], special?: (call: Call) => Reply | Promis
     if (call.path === "/api/auth/me") {
       return {
         status: 200,
-        body: { profile: { id: ME.profileId, status: "active" }, needsInviteCode: false, emailVerified: true, currentMatchId: null, email: null },
+        body: { profile: { id: ME.profileId, status: "active" }, emailVerified: true, currentMatchId: null, email: null },
       };
     }
     if (call.method === "GET" && call.path === `/api/chat/${ANN.profileId}`) return { status: 200, body: { messages, nextCursor: null } };

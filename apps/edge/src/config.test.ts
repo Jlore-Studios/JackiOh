@@ -216,7 +216,8 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
   it("R10222000 R10222007 only staging signs in through the Jlore Studios login, its server and its pages alike", () => {
     const { JLORE_LOGIN_URL, JLORE_ID_DOMAIN, JLORE_MOVE_PLAYERS } = worker.vars;
     expect(JLORE_LOGIN_URL).toBe(label === "production" ? "" : "https://account-staging.jlorestudios.com");
-    if (label === "production") expect(JLORE_MOVE_PLAYERS).toBe("");
+    // Staging's have moved, and a start that still asked the login to import them would fail once it stops.
+    expect(JLORE_MOVE_PLAYERS).toBe("");
     expect(JLORE_ID_DOMAIN).toBe(label === "production" ? "id.jlorestudios.com" : "id-staging.jlorestudios.com");
     const page = readFileSync(join(ROOT, `apps/web/.env.${label}`), "utf8");
     expect(page).toContain(`\nVITE_JLORE_LOGIN_URL=${JLORE_LOGIN_URL}\nVITE_JLORE_ID_DOMAIN=${JLORE_ID_DOMAIN}\n`);
@@ -233,7 +234,13 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
 
   it("R10417000 keeps guest play off on both sites", () => {
     expect(worker.vars.GUEST_PLAY).toBe("off");
-    expect(worker.vars.TURNSTILE_SITE_KEY).toBe("");
+  });
+
+  // Without its key a site makes no new account active (R10423001), so an empty one never ships.
+  it("R10423001 each site names its own Turnstile key", () => {
+    expect(worker.vars.TURNSTILE_SITE_KEY).toMatch(/^0x4[\w-]+$/u);
+    const keys = ENVIRONMENTS.map(({ worker: site }) => site.vars.TURNSTILE_SITE_KEY);
+    expect(new Set(keys).size).toBe(ENVIRONMENTS.length);
   });
 
   it("R10375003 opens Jlore Jlards on staging and keeps it closed in production", () => {

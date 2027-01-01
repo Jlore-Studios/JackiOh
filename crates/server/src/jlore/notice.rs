@@ -9,6 +9,8 @@ use crate::api::auth::remove_player;
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, caller_of, now_ms, ok};
 use crate::app::App;
 use crate::auth::Auth;
+use crate::auth::amplify::AmplifyAuth;
+use crate::db::store::ProfileStatus;
 use crate::social::no_content;
 
 /// `POST /api/jlore/notice`: the login's word that something about a person changed, each with the person
@@ -38,6 +40,9 @@ pub async fn post_notice(app: &Arc<App>, req: Req) -> ApiResult {
         tracing::info!(event = "jlore.notice", kind, "erased");
         return Ok(no_content());
     }
+    if person.standing == Standing::Closed {
+        keep_ban(app, auth, &person.jlore_id).await?;
+    }
     if let Some(user_id) = auth.accounts.heard(&person).await? {
         auth.forget_sessions(&user_id);
         if person.standing != Standing::Active {
@@ -48,12 +53,26 @@ pub async fn post_notice(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(no_content())
 }
 
+/// R10222009: while the login still knows the address of somebody it is about to erase.
+async fn keep_ban(app: &App, auth: &AmplifyAuth, jlore_id: &str) -> Result<(), ApiError> {
+    let Some(user_id) = auth.accounts.player_of(jlore_id).await? else {
+        return Ok(());
+    };
+    let mut tx = app.db.begin(Some(&user_id)).await?;
+    let profile = tx.profiles_get_by_user_id(&user_id).await?;
+    tx.commit().await?;
+    if profile.is_some_and(|profile| profile.status == ProfileStatus::Banned) {
+        app.auth.settle_ban(&user_id, true).await?;
+    }
+    Ok(())
+}
+
 fn not_here() -> ApiError {
     ApiError::new(ApiErrorCode::NotFound, "no such endpoint")
 }
 
 /// `POST /api/jlore/address` (`AuthLevel::User`): asks the login whether the caller has an address of their
-/// own by now, which an invite code needs (R10222003). 200 `{ emailVerified }`.
+/// own by now, which becoming active needs (R10222003). 200 `{ emailVerified }`.
 pub async fn post_address(app: &Arc<App>, req: Req) -> ApiResult {
     let user = &caller_of(&req)?.user;
     let verified = user.email_verified || app.auth.look_for_address(&user.user_id).await?;

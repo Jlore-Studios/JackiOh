@@ -1,8 +1,8 @@
-//! The endpoints the invite gate needs; the provider half (Supabase Auth, the JWT tiers, R194's
+//! The endpoints the sign-in gate needs; the provider half (Supabase Auth, the JWT tiers, R194's
 //! liveness cache, R665's second factor) is `crate::auth`.
 //!
-//! SPEC §9.4 lets a pending account "log in, verify its email and see the code screen, and nothing
-//! else", so `/api/auth/me`, the code screen's only read, is `AuthLevel::User`, not `Active`. The gate
+//! SPEC §9.4 lets a pending account sign in and finish signing up, and nothing
+//! else, so `/api/auth/me` is `AuthLevel::User`, not `Active`. The gate
 //! itself is `http.rs`'s `assert_active`.
 //!
 //! Routes (SURFACE §11.3): `POST /api/auth/signin` (only under `E2E=1`, where the fixture provider
@@ -29,7 +29,7 @@ use crate::auth::{ACCOUNT_DELETION_UNAVAILABLE_MESSAGE, AuthError, PasswordGrant
 use crate::bot_api::Via;
 use crate::config::USERNAME_SIGN_IN_WINDOW_MS;
 use crate::cosmetics::{CosmeticKind, PickRefusal, check_pick, check_picture_pick, registry};
-use crate::db::store::{FacePatch, MeReads, Profile};
+use crate::db::store::{FacePatch, MeReads, Profile, ProfileStatus};
 use crate::social::no_content;
 use crate::username::sign_in_name;
 
@@ -306,6 +306,8 @@ pub(crate) async fn remove_player(app: &Arc<App>, user_id: &str) -> Result<(), A
     tx.commit().await?;
     // A deletion the provider did not finish left the sign-in alone.
     if let Some(profile) = &profile {
+        let banned = profile.status == ProfileStatus::Banned;
+        app.auth.settle_ban(user_id, banned).await?;
         remove_profile(app, profile).await?;
     }
     app.auth.delete_user(user_id).await.map_err(ApiError::from)
@@ -398,8 +400,8 @@ async fn remove_profile(app: &Arc<App>, profile: &Profile) -> Result<(), ApiErro
 /// `get_me`'s route, which `http::resolve_caller` matches to read what it answers with (#9580).
 pub const ME_PATH: &str = "/api/auth/me";
 
-/// `GET /api/auth/me` (`AuthLevel::User`): §9.4's code screen's read, so a pending account can see
-/// it needs a code. Every other authenticated endpoint is `active` and 403s it (BUILD M6-T1).
+/// `GET /api/auth/me` (`AuthLevel::User`): §9.4's sign-up screen's read, so a pending account can see
+/// it is not active yet. Every other authenticated endpoint is `active` and 403s it (BUILD M6-T1).
 pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
     let caller = caller_of(&req)?;
     let profile = &caller.profile;
@@ -425,8 +427,9 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
         battlegrounds_queued,
         bot,
     } = reads;
-    // R10417000: a device account has no code to redeem.
     let device = caller.via == Via::Device;
+    // R10423004: read only by a page left open from before codes went; without it such a page takes a pending
+    // account for an active one and loops. R10417000: a device account never becomes active.
     let needs_invite_code = !device && matches!(profile.status, crate::db::store::ProfileStatus::Pending);
     // R8982000: a game the caller's bot token plays is not one they can join (R7859004), so it is told by
     // the bot's name alone.
@@ -438,8 +441,6 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
     let mut body = json!({
         // R612: the hidden rating is never sent, not even to its owner.
         "profile": { "id": profile.id, "status": profile.status },
-        // §9.4: "Redeeming an invite code flips pending to active", so only a pending account is
-        // shown the code screen. A banned account is not offered a way out of it.
         "needsInviteCode": needs_invite_code,
         "emailVerified": caller.user.email_verified,
         // §9.5: set while in a match, so a waiting player or a reloaded client finds it. Safe to
@@ -455,7 +456,7 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
         // activation is owed; the last two only for its owner (R1436).
         "username": own_username(profile, now_ms()),
         // R757000: a pending account owes the age screen; R757001: an account owes agreement to the
-        // terms in force. The client shows the consent screen for either; redemption refuses until
+        // terms in force. The client shows the consent screen for either; activation refuses until
         // both are false.
         "ageCheckOwed": age_check_owed(profile, &consent),
         "termsOwed": terms_owed(&consent),

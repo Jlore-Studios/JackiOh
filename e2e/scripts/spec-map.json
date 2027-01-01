@@ -107,7 +107,7 @@
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
     ],
-    "10-invite-gate.cy.ts": [
+    "10-sign-up.cy.ts": [
       "apps/web/src/auth/",
       "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",
@@ -117,6 +117,7 @@
       "e2e/support/config.ts",
       "e2e/support/deckable.ts",
       "e2e/support/testids.ts",
+      "e2e/support/turnstile.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
     ],
@@ -171,6 +172,7 @@
       "apps/web/src/wire/",
       "e2e/support/config.ts",
       "e2e/support/testids.ts",
+      "e2e/support/turnstile.ts",
       "e2e/support/types.ts"
     ],
     "15-audio.cy.ts": [
@@ -473,6 +475,7 @@
       "e2e/support/config.ts",
       "e2e/support/shell.ts",
       "e2e/support/testids.ts",
+      "e2e/support/turnstile.ts",
       "e2e/support/types.ts"
     ],
     "39-replays.cy.ts": [
@@ -531,6 +534,7 @@
       "e2e/support/types.ts"
     ],
     "44-watch.cy.ts": [
+      "apps/web/src/auth/",
       "apps/web/src/daily/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/sideline/",
@@ -539,9 +543,11 @@
       "e2e/support/config.ts",
       "e2e/support/daily.ts",
       "e2e/support/testids.ts",
+      "e2e/support/turnstile.ts",
       "e2e/support/types.ts"
     ],
     "45-economy-loop.cy.ts": [
+      "apps/web/src/auth/",
       "apps/web/src/cards/",
       "apps/web/src/economy/",
       "apps/web/src/game/",
@@ -558,6 +564,7 @@
       "e2e/support/play.ts",
       "e2e/support/pool.ts",
       "e2e/support/testids.ts",
+      "e2e/support/turnstile.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
     ],
@@ -586,6 +593,7 @@
       "e2e/support/stats.ts",
       "e2e/support/testids.ts",
       "e2e/support/topBar.ts",
+      "e2e/support/turnstile.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
     ],
@@ -614,6 +622,7 @@
       "e2e/support/stats.ts",
       "e2e/support/testids.ts",
       "e2e/support/topBar.ts",
+      "e2e/support/turnstile.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
     ],
@@ -639,6 +648,7 @@
       "e2e/support/shell.ts",
       "e2e/support/stats.ts",
       "e2e/support/testids.ts",
+      "e2e/support/turnstile.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
     ],
@@ -681,6 +691,7 @@
       "e2e/support/evidence.ts",
       "e2e/support/shell.ts",
       "e2e/support/testids.ts",
+      "e2e/support/turnstile.ts",
       "e2e/support/types.ts"
     ],
     "52-daily-challenge.cy.ts": [
@@ -736,6 +747,7 @@
       "e2e/support/types.ts"
     ],
     "56-play-hub.cy.ts": [
+      "apps/web/src/auth/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/shell/",
       "apps/web/src/together/",
@@ -745,6 +757,7 @@
       "e2e/support/play.ts",
       "e2e/support/shell.ts",
       "e2e/support/testids.ts",
+      "e2e/support/turnstile.ts",
       "e2e/support/types.ts"
     ],
     "57-inbox.cy.ts": [
@@ -954,6 +967,7 @@
       "e2e/support/types.ts"
     ],
     "70-wardrobe.cy.ts": [
+      "apps/web/src/auth/",
       "apps/web/src/collection/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/profile/",
@@ -962,6 +976,7 @@
       "crates/server/src/loadout.rs",
       "e2e/support/config.ts",
       "e2e/support/testids.ts",
+      "e2e/support/turnstile.ts",
       "e2e/support/types.ts"
     ],
     "71-guest-play.cy.ts": [

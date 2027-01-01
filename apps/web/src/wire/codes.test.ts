@@ -2,17 +2,17 @@
 // the one table the server's Rust reading is held to (`crates/engine/tests/fixtures/code-input-cases.json`,
 // read by `crates/engine/src/wire/codes.rs`'s tests too). The client keeps `codes.ts` as TypeScript
 // and the server runs its Rust port (docs/v0.3.0/SURFACE.md §10.4), so this table is what keeps the
-// two from drifting: a row the server redeems is a row this reading accepts, character for character.
+// two from drifting: a row the server reads is a row this reading accepts, character for character.
 // Finding a code in pasted text (B4), naming the excluded characters and placing the caret (B16) are
 // the client's alone, so they are proved here only (#2160).
 //
-// The format comes from the server's config (`@jackioh/server-config`, generated from
-// `crates/server/src/config.rs`, CLAUDE.md rule 9); nothing below restates its length or groups.
+// The table's format is `test/letteredCode.ts`; the room and two-step codes' come from the server's config.
 
 import { describe, expect, it, vi } from "vitest";
 
-import { CODE_ALPHABET, INVITE_CODE_FORMAT, ROOM_CODE_FORMAT, TOTP_CODE_FORMAT } from "@jackioh/server-config";
+import { CODE_ALPHABET, ROOM_CODE_FORMAT, TOTP_CODE_FORMAT } from "@jackioh/server-config";
 
+import { LETTERED_CODE_FORMAT } from "../test/letteredCode.ts";
 import codeInputCases from "../../../../crates/engine/tests/fixtures/code-input-cases.json";
 import {
   canonicalCode,
@@ -25,11 +25,11 @@ import {
   type CodeInputProblem,
 } from "./codes.ts";
 
-/** One row: every column is what the shared reading gives for `INVITE_CODE_FORMAT`. */
+/** One row: every column is what the shared reading gives for `LETTERED_CODE_FORMAT`. */
 type CodeInputCase = {
   readonly name: string;
   readonly input: string;
-  /** canonicalCode(input). The server redeems a code minted as this; null for a malformed input. */
+  /** canonicalCode(input). The server reads the same; null for a malformed input. */
   readonly canonical: string | null;
   /** readCodeInput(input).formatted: the characters accepted before the first problem, grouped. */
   readonly formatted: string;
@@ -42,7 +42,7 @@ type CodeInputCase = {
 
 const CODE_INPUT_CASES = codeInputCases as readonly CodeInputCase[];
 
-const FORMAT = INVITE_CODE_FORMAT;
+const FORMAT = LETTERED_CODE_FORMAT;
 
 /** The problem a row expects, in the exact shape `CodeInputProblem` declares. */
 function expectedProblem(row: CodeInputCase): CodeInputProblem | null {
@@ -105,7 +105,7 @@ const BASE_FORMATTED = "ABCD-EFGH-JKMN-PQRS";
 
 describe("R191 B2 the excluded characters", () => {
   it("R191 B2 excludes exactly 0, 1, I and O from R104's alphabet", () => {
-    expect(excludedCharacters(INVITE_CODE_FORMAT)).toEqual(["0", "1", "I", "O"]);
+    expect(excludedCharacters(LETTERED_CODE_FORMAT)).toEqual(["0", "1", "I", "O"]);
     expect(excludedCharacters(ROOM_CODE_FORMAT)).toEqual(["0", "1", "I", "O"]);
   });
 });
@@ -113,12 +113,12 @@ describe("R191 B2 the excluded characters", () => {
 describe("R191 B4 findCodeInText", () => {
   const find = (text: string): string | null => findCodeInText(text, FORMAT);
 
-  it("R191 B4 finds the one grouped code in an invite sentence", () => {
-    expect(find("Your invite: abcd-efgh-jkmn-pqrs.")).toBe(BASE);
+  it("R191 B4 finds the one grouped code in a sentence", () => {
+    expect(find("Your code: abcd-efgh-jkmn-pqrs.")).toBe(BASE);
   });
 
   it("R191 B4 finds a code whose groups are joined by Unicode dashes or line breaks", () => {
-    expect(find("Invite \u2192 ABCD\u2013EFGH\u2013JKMN\u2013PQRS")).toBe(BASE);
+    expect(find("Code \u2192 ABCD\u2013EFGH\u2013JKMN\u2013PQRS")).toBe(BASE);
     expect(find("Your code:\nABCD-EFGH\nJKMN-PQRS\n")).toBe(BASE);
   });
 
@@ -140,7 +140,7 @@ describe("R191 B4 findCodeInText", () => {
   });
 
   it("R191 B4 returns null for a code with an excluded character in it", () => {
-    expect(find("Your invite: ABCD-EFGH-JKMN-PQR0.")).toBeNull();
+    expect(find("Your code: ABCD-EFGH-JKMN-PQR0.")).toBeNull();
   });
 
   it("R191 B4 returns null for groups glued to other letters or digits", () => {
@@ -157,7 +157,7 @@ describe("R191 B4 findCodeInText", () => {
       "Here ABCD-EFGH-JKMN-PQRS",
       "Take ABCD-EFGH-JKMN-PQRS",
       "HERE ABCD-EFGH-JKMN-PQRS",
-      "Your invite code:\nABCD-EFGH-JKMN-PQRS\nHave fun!",
+      "Your code:\nABCD-EFGH-JKMN-PQRS\nHave fun!",
       "ABCD-EFGH-JKMN-PQRS\n\nBest,\nJack",
       "ABCD-EFGH-JKMN-PQRS\n\u2014 Mark",
       "ABCD-EFGH-JKMN-PQRS - see you at the tavern, Jack",

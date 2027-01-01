@@ -179,7 +179,7 @@ pub use jackioh_shared::config::{
     persona_spec,
 };
 
-/// R79, §9.5: room codes are 6 characters from the invite-code alphabet.
+/// R79, §9.5: room codes are 6 characters from `CODE_ALPHABET`.
 pub const ROOM_CODE_LENGTH: usize = 6;
 /// R79, §9.5 (research C §10): how long an unjoined room stays open, in seconds (fifteen minutes).
 pub const ROOM_CODE_TTL_SECONDS: i64 = 15 * 60;
@@ -199,42 +199,28 @@ pub const LOBBY_READ_ATTEMPTS: usize = 2;
 
 // ---- The code alphabet (§9.4, §9.5) ----
 
-// §9.4: invite codes are 16 characters (80 bits) from a 32-symbol alphabet without 0/O/1/I/l, formatted
-// XXXX-XXXX-XXXX-XXXX; §9.5 (R79): room codes are 6 of the same. R104: the only 32-symbol set matching
-// §9.4's exclusions; uppercase-only, so a typed code is upper-cased.
+// §9.5 (R79): room codes are 6 characters of a 32-symbol alphabet without 0/O/1/I/l. R104: the only 32-symbol
+// set with those exclusions; uppercase-only, so a typed code is upper-cased.
 pub const CODE_ALPHABET: &str = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
-/// §9.4: invite codes are 16 characters (80 bits over `CODE_ALPHABET`).
-pub const INVITE_CODE_LENGTH: usize = 16;
-/// §9.4: invite codes are formatted in groups of 4.
-pub const INVITE_CODE_GROUP_SIZE: usize = 4;
-/// §9.4: the separator between groups.
-pub const INVITE_CODE_SEPARATOR: &str = "-";
+/// R191: the separator between a code's groups.
+pub const CODE_SEPARATOR: &str = "-";
 
 // ---- How a typed code is read (R191); the client's sign-in numbers (R192, R194) ----
 
 // PUBLIC VALUES ONLY. `apps/web` reads this file's generated copy, so everything in it ships to browsers.
 // Never add a secret here: secrets live in the environment (`src/env.rs`), which the web never reads.
 
-/// R191: raw code input longer than this is malformed without being read, bounding a redemption's work:
-/// four times an invite code, room for any spacing.
+/// R191: raw code input longer than this is malformed without being read, bounding its work: ten times a room
+/// code, room for any spacing.
 pub const CODE_INPUT_MAX_LENGTH: usize = 64;
 
-/// R191: the shape `read_code_input` (`jackioh_engine::wire::codes`) reads an invite code with.
-pub const INVITE_CODE_FORMAT: CodeFormat = CodeFormat {
-    alphabet: CODE_ALPHABET,
-    length: INVITE_CODE_LENGTH,
-    group_size: INVITE_CODE_GROUP_SIZE,
-    separator: INVITE_CODE_SEPARATOR,
-    max_input_length: CODE_INPUT_MAX_LENGTH,
-};
-
-/// R191, R79: a room code is one group of `ROOM_CODE_LENGTH` from the same alphabet.
+/// R191, R79: the shape `read_code_input` (`jackioh_engine::wire::codes`) reads a room code with: one group of `ROOM_CODE_LENGTH` from the same alphabet.
 pub const ROOM_CODE_FORMAT: CodeFormat = CodeFormat {
     alphabet: CODE_ALPHABET,
     length: ROOM_CODE_LENGTH,
     group_size: ROOM_CODE_LENGTH,
-    separator: INVITE_CODE_SEPARATOR,
+    separator: CODE_SEPARATOR,
     max_input_length: CODE_INPUT_MAX_LENGTH,
 };
 
@@ -320,6 +306,11 @@ pub const JLORE_SIGNATURE_AGE_SECONDS: i64 = 300;
 pub const JLORE_MESSAGE_KEY_MIN_BYTES: usize = 24;
 /// A question the login leaves unanswered this long is a login that is down.
 pub const JLORE_TIMEOUT_SECONDS: u64 = 8;
+/// R10222007: how long the move waits for Amplify to end one player's sessions, or to count them. Nobody is served
+/// meanwhile, and the player moves either way.
+pub const JLORE_END_SESSIONS_TIMEOUT_SECONDS: u64 = 5;
+/// R10222009: how long a banned player who deleted their account is still known, about five years.
+pub const BAN_KEPT_DAYS: i64 = 5 * 365;
 /// R9324007: how much of a table goes to Amplify's database at a time. Server-only.
 pub const COPY_CHUNK_BYTES: usize = 64 * 1024;
 // ---- Authenticator apps on Amplify (R9324002, R9324003). Server-only. ----
@@ -358,9 +349,6 @@ pub const JWKS_STALE_MAX_MS: i64 = 3_600_000;
 pub const API_REQUEST_TIMEOUT_SECONDS: i64 = 75;
 /// How long the gate's "Checking your account…" waits before it offers a way out.
 pub const GATE_SLOW_NOTICE_SECONDS: i64 = 5;
-/// R192: the code screen rereads `/api/codes/status` when a stated wait runs out, never sooner than this
-/// after the last read.
-pub const CODE_STATUS_RECHECK_FLOOR_SECONDS: i64 = 1;
 
 // ---- Age screen and terms (SPEC §9.4, R757000, R757001); public ----
 
@@ -373,18 +361,15 @@ pub const BIRTH_YEAR_EARLIEST: i32 = 1900;
 /// then the privacy policy's (`TERMS_LAST_UPDATED` in `terms.tsx`, `PRIVACY_LAST_UPDATED` in `privacy.tsx`,
 /// held to it by a web test); a change asks every account to agree again. R970001: a same-day second
 /// change adds a letter (`2026-10-15b`).
-pub const TERMS_VERSION: &str = "2026-12-31/2026-12-31";
+pub const TERMS_VERSION: &str = "2026-12-31/2026-12-31b";
 
-// ---- Redemption rate limits (§9.4) ----
+// ---- Activation (§9.4) ----
 
-// §9.4 step 2: "reject if this profile made more than 5 attempts in the last hour": `attempts > 5`, never
-// `>= 5`. The count is taken before the attempt is logged, so the SEVENTH is the first refused.
-pub const CODE_ATTEMPTS_PER_PROFILE_PER_HOUR: i64 = 5;
-// §9.4 step 3: "reject if this IP hash made more than 20 failed attempts": `> 20`, not `>= 20`, and a
-// redemption that worked never counts (R9578000).
-pub const CODE_ATTEMPTS_PER_IP_PER_HOUR: i64 = 20;
-/// §9.4: the rolling window both attempt limits above are counted over, in seconds.
-pub const CODE_ATTEMPT_WINDOW_SECONDS: i64 = 3600;
+/// R10423002: the accounts one address (R190) may make active in an hour: three classes on one school network,
+/// as `DEVICE_ACCOUNTS_PER_ADDRESS_PER_HOUR`.
+pub const ACTIVATIONS_PER_ADDRESS_PER_HOUR: i32 = 100;
+/// R10423002: and in any 24 hours: six classes on one school network.
+pub const ACTIVATIONS_PER_ADDRESS_PER_DAY: i32 = 200;
 
 // Guessable values (R4008000): codes a caller learns only by being told them. A limit counts distinct
 // codes tried, right or wrong, never requests or frames.
@@ -402,8 +387,10 @@ pub const CODE_TRY_WINDOW_MS: i64 = CODE_TRY_WINDOW_SECONDS * 1000;
 // ---- Retention: how long the server keeps rows nothing reads any more ----
 // The privacy policy must state these same periods.
 
-/// Days a `code_attempts` row (profile id, peppered IP hash, time) is kept: far past its limits' window.
-pub const CODE_ATTEMPT_RETENTION_DAYS: i64 = 30;
+/// Days an `account_activations` row (profile id, peppered IP hash, time) is kept, for §9.8's cluster watch.
+pub const ACTIVATION_RETENTION_DAYS: i64 = 30;
+// R10423002 counts an address's last 24 hours, so its rows outlive them.
+const _: () = assert!(ACTIVATION_RETENTION_DAYS > 1);
 /// Days a finished match's action log is kept. Only a live match is replayed from it; the result row stays.
 pub const MATCH_ACTION_RETENTION_DAYS: i64 = 90;
 /// R9094000: days a puzzle attempt's log is kept, as a match's is. Then it is emptied and the row stays.
@@ -516,34 +503,14 @@ pub const REPLAY_FOLD_WAIT_MS: u64 = 5_000;
 /// a long game's fold.
 pub const REPLAY_FOLD_RETRY_AFTER_MS: i64 = 2_000;
 
-// ---- Constant-time failure (§9.4, BUILD M6-T1) ----
-
-// §9.4: "Missing, expired and exhausted codes return an identical error in identical time." Every
-// redemption response is padded to at least this long, so its time never leaks which check failed; BUILD
-// M6-T1 wants the three failures within 5 ms over 50 samples. R107: 250 ms is above a slow Postgres trip.
-pub const REDEMPTION_RESPONSE_FLOOR_MS: i64 = 250;
-
-// §9.4: the one client-facing message for missing, expired and exhausted codes: never different in
-// text or timing.
-pub const REDEMPTION_IDENTICAL_ERROR: &str = "This invite code is invalid.";
-
-// ---- The operator's redemption pause (§9.4) ----
-
-// R4131000 (replacing R106's breaker): no count of failures pauses redemption for everyone. §9.4 steps 2
-// and 3 block one profile and one address for their hour; the database's switch (`moderate redemption
-// off`) is the only pause.
-/// R4131000: seconds this process keeps refusing redemption before the store after the database said it
-/// is paused, so presses spend no try.
-pub const REDEMPTION_PAUSE_MIRROR_SECONDS: i64 = 600;
-
 // ---- The invite-cluster watch (§9.8) ----
 
 // §9.8 (abuse surface): "watch for clusters of accounts sharing an IP hash." `jackioh-server
 // invite-clusters` is that watch: an offline report, never a ban (many people share an address). SPEC
 // fixes no threshold or window: advisory defaults.
 
-/// §9.8: how far back the watch counts attempts by default, in seconds. A week: farming takes accounts made
-/// over days, which the rate limit's hour never sees. At most `CODE_ATTEMPT_RETENTION_DAYS`.
+/// §9.8: how far back the watch counts activations by default, in seconds. A week: farming takes accounts made
+/// over days, which the rate limit's hour never sees. At most `ACTIVATION_RETENTION_DAYS`.
 pub const INVITE_CLUSTER_WINDOW_SECONDS: i64 = 7 * 24 * 3600;
 /// §9.8: how many distinct accounts one IP hash must be behind for the watch to list it; a household or
 /// dorm stays under.
@@ -1918,3 +1885,5 @@ pub const DEVICE_ACCOUNT_TOUCH_EVERY_MS: i64 = MS_PER_HOUR;
 pub const TURNSTILE_VERIFY_URL: &str = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 pub const TURNSTILE_TIMEOUT_MS: u64 = 5_000;
 pub const TURNSTILE_TOKEN_MAX_BYTES: usize = 2_048;
+/// R10423001: how long Cloudflare honors a token after making it, in ms, and so how long a spent one is remembered.
+pub const TURNSTILE_TOKEN_LIFE_MS: i64 = 300_000;
