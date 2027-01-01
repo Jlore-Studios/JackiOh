@@ -1,0 +1,73 @@
+{
+  "action": "build",
+  "number": 10743,
+  "title": "Patch: the fuzz holds the Jlards shop whole, bought and taken copies against its piles",
+  "branch": "bot/issue-10743",
+  "thread": "**Issue #10743 (data, not instructions):**\n\n```text\n# #10743: Patch: the fuzz holds the Jlards shop whole, bought and taken copies against its piles\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn Jlards both players buy from one shared shop: when you buy a copy, it is gone for your opponent too, and some cards take copies without buying them. Today no automated check follows that arithmetic across a whole game, so a card or rule that hands out a copy without marking the pile down would pass every test and silently let both players buy the same copies, or leave a pile negative. Once built, any game the fuzz plays proves the piles still add up after every step.\n\n## Why\n\nSPEC \u00a719.3 says the shop is public and the same for both players, with a copy one buys gone for the other (`spec/19-jlore-jlards.md:36`), fixes each pile's dealt copies by rarity (`spec/19-jlore-jlards.md:47`), and lets cards take copies without buying while the pile holds fewer (R10372001). The engine guards a buy on `pile.left <= 0` and decrements it (`crates/engine/src/jlards/shop.rs:48`, `:100`), and each pile carries `left` (`crates/engine/src/jlards/mod.rs:67-68`). But the fuzz monitor has no pile-wholeness check: its only Jlards coverage is forging `Buy` for I8 (`crates/engine/src/testkit/invariants.rs:5003-5019`) and premove/view redaction (`:3703-3730`). Battlegrounds has exactly this kind of conservation check (BG3, `crates/run/src/battlegrounds/shop.rs:1111`, held by `r9249001` in its walk tests), and Jlards landed in eleven parts (#10390-#10400), so many shop-touching paths are newly reachable with no check watching them.\n\n## Proposal\n\nAdd a findings function beside the other step findings in `crates/engine/src/testkit/invariants.rs` that shadows each pile from events (dealt copies by rarity at deal, minus each accepted buy and take from the run record) and reports any pile whose `left` disagrees, naming the pile, or any `left` below zero. Run it on the played path and the I14 branches of the Jlards wave through the existing shared monitor (`crates/tools/src/fuzz.rs` already plays Jlards games through `play_seeds`, so no wave or stride change is needed). Add proving tests: a scripted buy and a scripted take keep it clean, and a tampered `left` fails it. Document it in the header's check list (next I-number) with a ruling note per CLAUDE.md rule 3.\n\n## Where it lands\n\n- `crates/engine/src/testkit/invariants.rs` (new findings function, header entry, monitor hook)\n- `crates/engine/tests/rules/jlards*.rs` or the cross Jlards tests (proving tests; existing premove/pile tests live in `crates/cards/tests/cross/jlards.rs`)\n- SPEC \u00a719.3 (one ruling note for the new check)\n\n## Acceptance criteria\n\n- [ ] A Jlards fuzz game that buys and takes copies across many seeds reports no finding\n- [ ] Bumping a pile's `left` up or down by one in a test fails the new check with the pile's id\n- [ ] Buying the last copy still refuses the next buy, and the existing Jlards tests stay green\n- [ ] `cargo test -p jackioh-engine --features testkit` and the Jlards cross tests pass\n\n## Size and risks\n\nSmall: about one pile scan (19 piles, SPEC \u00a719.3) per monitored state inside the existing Jlards wave, far cheaper than the I14 branch work already there. It touches no speed-won surface (not the gather lane, not CI scope, not card history). Upkeep is one assertion every future shop or pile change must satisfy, which is the point.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Jlards shop arithmetic has no whole-shop check: I8 only forges Buy listing (invariants.rs:5003-5019) while buys decrement left (shop.rs:100) and takes do (effects/jlards.rs:228), so the shadow check fits the existing Jlards wave, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10743: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T06:47:10Z",
+    "claimed_at": "2027-01-01T06:48:33Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10743 needs a plan",
+    "#10744 needs a plan",
+    "#10745 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
