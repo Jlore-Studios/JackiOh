@@ -6545,6 +6545,7 @@
   "How to play Jlore Jlards": "Jlore Jlardsの遊び方",
   "How to win": "勝利条件",
   "Reach {goal} Valor, or bring the enemy hero down to 0 Health.": "武勇{goal}に達するか、敵ヒーローの体力を0にします。",
+  "Each hero starts with {health} Health.": "各ヒーローは体力{health}で始まります。",
   "After {turns} turns, counting both players', the player with more Valor wins.": "両プレイヤー合わせて{turns}ターンが過ぎると、武勇の多いプレイヤーの勝ちです。",
   "You both start with the same deck: {coppers} {copper} cards and {acolytes} {acolyte} cards. Everything else you buy while you play.": "両者は同じデッキで始めます：{copper}{coppers}枚と{acolyte}{acolytes}枚。残りはプレイしながら買います。",
   "When your deck runs out, your graveyard is shuffled into a new one. A card you buy or play comes back that way, again and again.": "デッキがなくなると、墓地を切り直して新しいデッキにします。買ったカードやプレイしたカードは、こうして何度も戻ってきます。",

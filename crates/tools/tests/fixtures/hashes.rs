@@ -63,7 +63,7 @@ pub const ENDINGS_SEED: &str = "69";
 pub const ENDINGS_HASH: &str = "f967897c";
 
 /// The Jlards record's seed (`JLARDS_SEED` in the bin).
-pub const JLARDS_SEED: &str = "27";
+pub const JLARDS_SEED: &str = "215";
 
 /// The state hash the Jlards record ends on.
-pub const JLARDS_HASH: &str = "6ccbc6e4";
+pub const JLARDS_HASH: &str = "d82c1d4a";

@@ -10,6 +10,7 @@ import {
   JLARDS_GLORY_THRESHOLDS,
   JLARDS_GOAL,
   JLARDS_HAND,
+  JLARDS_HERO_HEALTH,
   JLARDS_RADIANT_PRICE_STEP,
   JLARDS_STARTING_COPPERS,
 } from "@jackioh/engine/config";
@@ -247,6 +248,8 @@ describe("#10378 how to play", () => {
     // #10318: on a panel, never on the room's picture.
     expect(page.querySelectorAll(".panel h2")).toHaveLength(headings.length);
     expect(page).toHaveTextContent(`Reach ${String(JLARDS_GOAL)} Valor`);
+    // R10379000: the mode's own Health, not the duel's.
+    expect(page).toHaveTextContent(`Each hero starts with ${String(JLARDS_HERO_HEALTH)} Health.`);
     expect(page).toHaveTextContent(`${String(JLARDS_STARTING_COPPERS)} Copper cards and`);
     expect(page).toHaveTextContent(`draw ${String(JLARDS_HAND)} new cards`);
     expect(page).toHaveTextContent(`${String(JLARDS_DRAFT_PILES)} piles that are different`);
