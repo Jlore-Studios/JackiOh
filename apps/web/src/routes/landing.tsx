@@ -731,13 +731,6 @@ function Actions({ economyToken, motion, visitor }: { economyToken: string | nul
 
 // The page
 
-/**
- * R639: right after the fan turns back on, a change at least this long yet shorter than a full interval is
- * the shared clock's catch-up redraw, not a tick (a real-timer tick lands faster than this). Stepping on
- * the catch-up would rotate the card under the pointer.
- */
-const RESUME_CATCHUP_MIN_MS = 100;
-
 export type LandingRouteProps = {
   /** R374: where the fan's deal draws its randomness; a seeded source in tests. */
   random?: RandomSource;
@@ -847,26 +840,24 @@ export default function LandingRoute({
     };
   }, [waiting]);
 
-  // R639/R704 rotate left to right on the shared visible-tab clock (R6516000/R3205000), which holds
-  // the fan still while read, hidden, or under reduced motion. Turning back on redraws at once, catching up
-  // the time the clock stood still; that catch-up is longer than a real-timer tick yet shorter than a full
-  // interval, and stepping on it would rotate the card under the pointer, so the first change after turning
-  // back on steps nothing in that window (a tab-show redraw while on still steps, per R6516000).
+  // R639/R704 rotate left to right on the shared visible-tab clock (R6516000/R3205000), never while read,
+  // hidden, or under reduced motion. Turning on makes the clock redraw at once: that redraw, from the hook's
+  // effect just before this one, is no tick, so the fan waits a whole interval after a hold, a card or its deal.
   const on = motion === "full" && open === null && !sheetOpen && !held && fanDealt;
   const now = useVisibleNow(ROTATION_INTERVAL_MS, on);
   const prev = useRef(now);
   const wasOn = useRef(on);
-  const resumed = useRef(false);
+  const resumedAt = useRef<number | null>(null);
   useEffect(() => {
-    if (!wasOn.current && on) resumed.current = true;
+    if (on && !wasOn.current) resumedAt.current = Date.now();
     wasOn.current = on;
     if (prev.current === now) return;
-    const elapsed = now - prev.current;
     prev.current = now;
-    if (resumed.current) {
-      resumed.current = false;
-      if (elapsed >= RESUME_CATCHUP_MIN_MS && elapsed < ROTATION_INTERVAL_MS) return;
-    }
+    // A redraw queued before the fan was held again still arrives.
+    if (!on) return;
+    const redrawn = resumedAt.current !== null && now <= resumedAt.current;
+    resumedAt.current = null;
+    if (redrawn) return;
     const at = nextSlot.current;
     nextSlot.current += 1;
     const printsWords = fanPrintsWords(owned, holdsAccount, fullArt);
