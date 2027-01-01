@@ -111,8 +111,8 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R103 | The Heroic Power surface (extends R43) | [R0103](rulings/R0103.md) | #98 |
 | R104 | The code alphabet, written out | [R0104](rulings/R0104.md) | §9.4 |
 | R105 | Catalog version format | [R0105](rulings/R0105.md) | §9.4; R388 |
-| R106 | Circuit-breaker threshold and window (replaced by R4131000) | [R0106](rulings/R0106.md) | §9.4, §9.8, R4131000 |
-| R107 | The constant-time failure floor | [R0107](rulings/R0107.md) | §9.4 |
+| R106 | Circuit-breaker threshold and window (replaced by R4131000) | [R0106](rulings/R0106.md) | §9.4, §9.8, R4131000, R10423000 |
+| R107 | The constant-time failure floor (replaced by R10423000) | [R0107](rulings/R0107.md) | §9.4, R10423000 |
 | R108 | Sweeper and reaper cadence | [R0108](rulings/R0108.md) | §9.5 |
 | R109 | Action-flooding limits | [R0109](rulings/R0109.md) | §9.8 |
 | R110 | Room-code reuse | [R0110](rulings/R0110.md) | §9.5, R79 |
@@ -150,7 +150,7 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R142 | Where R110 is verified | [R0142](rulings/R0142.md) | §9.5, R110 |
 | R143 | Who chooses a match's seed | [R0143](rulings/R0143.md) | §9.3, §9.5 |
 | R144 | Fixture accounts are reseeded per run | [R0144](rulings/R0144.md) | §9.4 |
-| R145 | The scope of the identical error | [R0145](rulings/R0145.md) | §9.4, R107 |
+| R145 | The scope of the identical error (replaced by R10423000) | [R0145](rulings/R0145.md) | §9.4, R107, R160, R192, R10423000 |
 | R146 | Seat attribution for a lifecycle result | [R0146](rulings/R0146.md) | §9.5, R79, R112 |
 | R147 | A grace window cannot be extended | [R0147](rulings/R0147.md) | §9.5, R79 |
 | R148 | WebSocket close codes | [R0148](rulings/R0148.md) | §9.1, §9.2 |
@@ -166,7 +166,7 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R158 | A draw interrupted by a prompt | [R0158](rulings/R0158.md) | §2.1, §2.4, R3, R4, R9, R58, R113, R117, R122 |
 | R159 | How long a verified email stays verified | [R0159](rulings/R0159.md) | §9.2, §9.4 |
 | R160 | The scope of the identical sign-up and sign-in error (extends R145) | [R0160](rulings/R0160.md) | §9.2, §9.4, §9.8, R145, R192 |
-| R161 | How many accounts one invite code activates | [R0161](rulings/R0161.md) | §9.4, §9.8, R106, R107 |
+| R161 | How many accounts one invite code activates (replaced by R10423000) | [R0161](rulings/R0161.md) | §9.4, §9.8, R10423000 |
 | R162 | The CORS contract for the REST surface | [R0162](rulings/R0162.md) | §9.1, §9.2, §9.8 |
 | R163 | The catalog a client that ships none can read | [R0163](rulings/R0163.md) | §9.1, §9.4, R105 |
 | R164 | Where L6's ban list lives | [R0164](rulings/R0164.md) | §9.4, R105 |
@@ -175,7 +175,7 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R167 | How a player leaves the queue | [R0167](rulings/R0167.md) | §9.5, R108, R143 |
 | R168 | The view's event window is a floor, not a cap | [R0168](rulings/R0168.md) | §10.8, §10.10, #96, R44, R84 |
 | R169 | The player modifiers travel in the view, on both seats | [R0169](rulings/R0169.md) | §10.1, §10.3, §10.8, #21, #24, #35, #77, #78, #79, R48, R97 |
-| R170 | A profile that vanishes mid-redemption is a conflict, not an unauthorized caller | [R0170](rulings/R0170.md) | §9.4, R106, R145, R159 |
+| R170 | A profile that vanishes mid-redemption is a conflict, not an unauthorized caller (replaced by R10423000) | [R0170](rulings/R0170.md) | §9.4, R10423000 |
 | R171 | A change of control is an entry | [R0171](rulings/R0171.md) | #36 radiant, #49, #50, #52, #86, #87 |
 | R172 | A stolen unit dies as its controller's | [R0172](rulings/R0172.md) | #3, #81, #86, any granted Reborn (R21); R2618000 |
 | R173 | A forced attack is made on an enemy | [R0173](rulings/R0173.md) | #9, #52, #60, #86, C+ #19.5; R412 |
@@ -196,7 +196,7 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R188 | The AI and draw offers (amended by R639000, R2660001) | [R0188](rulings/R0188.md) | §2.5, R36, R84, R639000, R2660001 |
 | R190 | Which address a per-IP limit counts | [R0190](rulings/R0190.md) | §9.4, §9.8, R157 |
 | R191 | How a typed or pasted code is read (extends R104) | [R0191](rulings/R0191.md) | §9.4, §9.5, R104, R145 |
-| R192 | A rate limit is reported as a rate limit | [R0192](rulings/R0192.md) | §9.4, §9.8, R109, R145, R160 |
+| R192 | A rate limit is reported as a rate limit | [R0192](rulings/R0192.md) | §9.4, §9.8, R109, R160, R10423002 |
 | R193 | What an emailed auth link may do | [R0193](rulings/R0193.md) | §9.2, §9.4, §9.8, R160 |
 | R194 | When a session is renewed and when it ends | [R0194](rulings/R0194.md) | §9.2, §9.4 |
 | R195 | When a card glows yellow (`conditionActive`) | [R0195](rulings/R0195.md) | §10.8, §10.9, #10, #53, #68, #71, #93, C #22, C #36, C #40 |
@@ -1411,7 +1411,7 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R2120000 | A chat message shows at once while it sends, and a failed one offers Retry and Discard (issue #2120) | [R2120000](rulings/R2120000.md) | §9.5, R9566000 |
 | R2121000 | A card or pile sheet closes on a swipe down; a prompt and the mulligan never do (issue #2121) | [R2121000](rulings/R2121000.md) | §10.10, §10.6, R313, R370, issue #2036, issue #2121 |
 | R2122000 | On a phone every control takes a tap across 44x44 px, and neighbours split the gap (issue #2122) | [R2122000](rulings/R2122000.md) | R1581000, issue #2036, issue #2122 |
-| R2124000 | A spend sent with an Idempotency-Key runs once: the same key replays its answer, the key with another request is refused, and it is the account's for IDEMPOTENCY_KEY_TTL_HOURS (issue #2124, part of #2036) | [R2124000](rulings/R2124000.md) | §9.3, §9.4, §14.9, §14.11, §14.13, R107, R145, R256, R1301003, R1303001, R2875000, R9566000 |
+| R2124000 | A spend sent with an Idempotency-Key runs once: the same key replays its answer, the key with another request is refused, and it is the account's for IDEMPOTENCY_KEY_TTL_HOURS (issue #2124, part of #2036) | [R2124000](rulings/R2124000.md) | §9.3, §9.4, §14.9, §14.11, §14.13, R256, R1301003, R1303001, R2875000, R9566000 |
 | R2125000 | A menu shows its last answer at once and reads it again behind it (issue #2125; amended by R3206000) | [R2125000](rulings/R2125000.md) | §10.10, R2115000, R2119000, issue #2036, issue #2125 |
 | R2126000 | The client's own keyboard shortcuts are shown on keyboard devices, and none is added (issue #2126; amended by R2785000, R5373000, R8685000) | [R2126000](rulings/R2126000.md) | §10.10, R2118000, R2785000, R5373000, R8685000, issue #2036 |
 | R2127000 | Back closes the topmost sheet or dialog before it leaves the screen (issue #2127) | [R2127000](rulings/R2127000.md) | §10.10, §10.6, R313, R370, R641, R654, R1297000, R1655000, R1754000, R1853003, R2100000, R2117000, R2118000, R2121000, issue #2036, issue #2127, issue #2563, issue #2604, issue #2682 |
@@ -1770,7 +1770,7 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R3142001 | MELCHIOR's base Activate gives each Unit one random combat keyword and asks nothing (issue #3142) | [R3142001](rulings/R3142001.md) | §6.1, §6.3 Discover, Stinkyscape #18 Imitated Instrumentality, Stinkyscape #18.1 MELCHIOR; R21, R384, R767000, R781005, R1866001 |
 | R3142002 | A Human Unit is drawn as a crew member whatever its name holds, and the Stinkyscape Golem as a golem and ship hybrid (issue #3142) | [R3142002](rulings/R3142002.md) | Stinkyscape #45 Drone Commander, Stinkyscape #150.1 Stinkyscape Golem; R503, R1852000, R2170000, R2529000 |
 | R3147000 | Signing in with Roblox: Supabase's custom provider `custom:roblox`, which names no address | [R3147000](rulings/R3147000.md) | §9.2, §9.4, R666, R3025000, R3147001, R3147002 |
-| R3147001 | An account with no email address adds one on the code screen, as an email change | [R3147001](rulings/R3147001.md) | §9.4, R663, R3147000 |
+| R3147001 | An account with no email address adds one on `/activate`, as an email change | [R3147001](rulings/R3147001.md) | §9.4, R663, R3147000 |
 | R3147002 | A new account a provider made can be removed so the provider links to the account the player already had | [R3147002](rulings/R3147002.md) | §9.4, R757000, R3025000, R3147000 |
 | R3147003 | The username prompt starts from the sign-in provider's username | [R3147003](rulings/R3147003.md) | §9.4, R1432, R1435, R3147000 |
 | R3156000 | The Dev tools open from a Dev button on the front screen, for a dev account on a computer alone, in a dialog; the account page has none (issue #3156; amends R1300000; amended by R7327000 and R9832000) | [R3156000](rulings/R3156000.md) | §14.10; R1300000, R1310003, R3074000, R7327000, R9832000, issue #3156 |
@@ -2249,7 +2249,7 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R4084000 | The /stats Cards table's bar sits in the Adjusted cell and reads the adjusted win rate (issue #4084; amends R2777000) | [R4084000](rulings/R4084000.md) | §9.11, R2777000 |
 | R4110000 | The AI's mulligan keeps no card above its bound and ranks its cheap cards by the evaluation's price of a card in hand (issue #4110; amends R2977000, R3936000) | [R4110000](rulings/R4110000.md) | §9.9, #15, #49, #52, #54, #55, #94, C #68, C+ #19, M #25, TG #1, R290, R976000, R2977000, R3936000, issue #993, issue #4110 |
 | R4111000 | The combat forecast counts an exile on damage as it counts Poisonous, and the fuzz holds every plain attack to the forecast (issue #4111) | [R4111000](rulings/R4111000.md) | §4.3, §4.4, §9.10, R1124, R1849003, R2783000, R3100000, R3477000, R3554007, R4032000, M #72, S #104, issue #4111 |
-| R4131000 | Wrong invite codes block one profile or address for its hour, never everyone | [R4131000](rulings/R4131000.md) | §9.4, §9.8, R106, R145, R192, R9578000; issue #4131 |
+| R4131000 | Wrong invite codes block one profile or address for its hour, never everyone (replaced by R10423000) | [R4131000](rulings/R4131000.md) | §9.4, §9.8, R106, R10423000, R10423002, R10423003; issue #4131 |
 | R4132000 | The beam takes a play's placements that differ only in where its cards stand as one line: a backrow card's lane, and which side of a standing Unit a new one goes, are lane variants too (issue #4132) | [R4132000](rulings/R4132000.md) | §9.9, §3.1, R2575000, issue #1635, issue #1797 |
 | R4132001 | Hard against Easy's quality gate needs 75% of its games, below the brief's 80%: 15 of the smoke run's 20 and 38 of the full run's 50 (issue #4132) | [R4132001](rulings/R4132001.md) | §9.9, R180, R4132000, issue #4132 |
 | R4145000 | Stage 2 forces script-claimed cards in groups of five, falling back card by card (issue #4145, amending R1365000) | [R4145000](rulings/R4145000.md) | §9.4, R1365000, R3935001 |
@@ -3888,7 +3888,7 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R7995004 | The AI casts KY's Archive by its text and answers both of its Discovers (issue #7995) | [R7995004](rulings/R7995004.md) | §9.9, R186, R1675000, R5865662, R7768003, VG #217 |
 | R7995005 | The AI casts VG Item Shop by its text: it opens the market, buys within its gold and leaves (issue #7995) | [R7995005](rulings/R7995005.md) | §9.9, R186, R1675000, R5865662, R7769010, R7769012, R7780005, VG #101 |
 | R7996000 | VG #96 Hero's Journey takes no AI reading: its ban was R7985001's hidden-card panic (issue #7996) | [R7996000](rulings/R7996000.md) | §8.16, §10.8, R185, R186, R7773001, R7985001, VG #96, VG #103 |
-| R7996001 | Frozen Through Time takes no AI list: the search plays it and its Winters by their text (VG #215; amended by R9124000) | [R7996001](rulings/R7996001.md) | §8.16, R186, R1854000, R7781005, R9124000, VG #215, VG #215.1, VG #215.5, VG #215.7 |
+| R7996001 | Frozen Through Time takes no AI list: the search plays it and its Winters by their text (VG #215; amended by R9124000 and R10742009) | [R7996001](rulings/R7996001.md) | §8.16, R186, R1854000, R7781005, R9124000, R10742009, VG #215, VG #215.1, VG #215.5, VG #215.7 |
 | R7997000 | VG #123 Commander of the Guard takes no AI reading: its timeout ban did not reproduce (issue #7997) | [R7997000](rulings/R7997000.md) | §8.16, R186, R5865020, R7760010, R7782003, VG #123, VG #44 |
 | R7997001 | VG #91 Coronation takes no AI reading: Hard casts it on a spare turn (issue #7997) | [R7997001](rulings/R7997001.md) | §8.16, R186, R7760011, VG #91 |
 | R7997002 | VG #97 Deathstalker Dario takes no AI reading: Hard plays both of its Cries (issue #7997) | [R7997002](rulings/R7997002.md) | §8.16, R186, R7760010, R7782006, VG #97, VG #69, VG #97.1, VG #97.2 |
@@ -4479,7 +4479,7 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R9576000 | Live play comes first: the puzzle pool generates on a quiet server and rests between seeds (issue #9576) | [R9576000](rulings/R9576000.md) | §17.8, R8356003, R9411000, R9092000, R8445003 |
 | R9577000 | How many sockets one address and one account may hold (issue #9577) | [R9577000](rulings/R9577000.md) | §9.4, §9.5, §9.8, R148, R190, R744, R1441, R2478000, R3214000, R3767000, R7859004, issue #9577 |
 | R9577001 | What a player sees when the server has no room for their socket (issue #9577) | [R9577001](rulings/R9577001.md) | §9.5, §9.8, R148, R1441, R2478000, R4250000, R8491000, R9577000, issue #9577 |
-| R9578000 | Only failed invite-code attempts count against an address (issue #9578) | [R9578000](rulings/R9578000.md) | §9.4, R4131000 |
+| R9578000 | Only failed invite-code attempts count against an address (replaced by R10423000) | [R9578000](rulings/R9578000.md) | §9.4, R10423000, R10423002; issue #9578 |
 | R9579000 | Ranked results save side by side, each reading the ladder as last saved (issue #9579; amended by R9581000) | [R9579000](rulings/R9579000.md) | §9.12, R606, R608, R609, R7862004, R9581000, issue #9579 |
 | R9581000 | The leaderboard reads each ladder once for 15 seconds (issue #9581, amends R612, R1436, R3074001, R3290000, R9579000, R5489000 and R3206000) | [R9581000](rulings/R9581000.md) | §9.12, §10.10, R612, R1436, R3074001, R3074002, R3206000, R3290000, R5489000, R9579000, issue #9581, issue #9690 |
 | R9582000 | A panel whose code fails to load on an outdated build offers the reload, and never makes it over a board (issue #9582) | [R9582000](rulings/R9582000.md) | §10.10, R4605000, R1754000, R7364000, R3221000, issue #9582 |
@@ -4666,6 +4666,14 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R9971001 | A Battlegrounds puzzle's turn is the mode's own, with nothing drawn (issue #9971) | [R9971001](rulings/R9971001.md) | §18.15, §18.1, §18.2, §18.3, R9249000, R9249010, R9254004 |
 | R9971002 | A Battlegrounds puzzle is solved when every one of its fights meets the goal (issue #9971) | [R9971002](rulings/R9971002.md) | §18.15, §18.8, §18.9, §17.2, R9249023 |
 | R9971003 | A Battlegrounds puzzle is judged only under the version it was made under (issue #9971) | [R9971003](rulings/R9971003.md) | §18.15, R767000, R9256003 |
+| R9972000 | How a Battlegrounds puzzle is searched for its answers, and what the search may claim (issue #9972) | [R9972000](rulings/R9972000.md) | §18.15, §17.4, R9971001, R9971002 |
+| R9972001 | Where a generated Battlegrounds puzzle's position comes from (issue #9972) | [R9972001](rulings/R9972001.md) | §18.15, §17.5, §18.11, R9971000, R9971001, R9971003 |
+| R9972002 | What makes a generated Battlegrounds puzzle a good one (issue #9972) | [R9972002](rulings/R9972002.md) | §18.15, R9972000, R9972001 |
+| R9972003 | A Battlegrounds puzzle's tier and rating (issue #9972) | [R9972003](rulings/R9972003.md) | §18.15, §17.5, R8354002 |
+| R9973000 | The pool of Battlegrounds puzzles, which one Infinite serves, and the Daily (issue #9973) | [R9973000](rulings/R9973000.md) | §18.15, §17.8, §17.10, R8356000, R8356003, R8357000, R8357001, R8357002, R9092000, R9411000, R9576000, R9972001 |
+| R9973001 | A stored Battlegrounds puzzle whose rules changed is stamped anew or retired (issue #9973) | [R9973001](rulings/R9973001.md) | §18.15, §17.6, R9971003, R8356000, R9315000 |
+| R9973002 | An attempt on a Battlegrounds puzzle, its own rating, and when the solution is sent (issue #9973) | [R9973002](rulings/R9973002.md) | §18.15, §17.8, §17.9, §9.8, R8356001, R8356002, R8357001, R9094000, R9529000, R9971002 |
+| R9973003 | Who may play Battlegrounds puzzles, and where they are open (issue #9973) | [R9973003](rulings/R9973003.md) | §18.15, §18.12, §17.8, §9.8, §9.14, R8356004, R9249050, R10449000 |
 | R9981000 | Doomsayer's Terminus card costs (0), Laser Drill costs (3) and The Otherworld's Champions costs (4) (issue #9981) | [R9981000](rulings/R9981000.md) | §6.3 Add to hand, R767000, R1748003, R3549001, R3569007, R9663000; S+ #53 Laser Drill, S+ #81 Doomsayer, VG+ #22 The Otherworld's Champions |
 | R9983000 | A puzzle position can start with zones Locked (issue #9983) | [R9983000](rulings/R9983000.md) | §3.2, §17.1, R8352000 |
 | R9983001 | A Weighted Coin decides coins before they are flipped (issue #9983) | [R9983001](rulings/R9983001.md) | §8.17, R1440; PB #27 |
@@ -4733,6 +4741,7 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R10049000 | Every way to play has a rendered scene and a few words of its own (issue #10049; amends R9987000) | [R10049000](rulings/R10049000.md) | §9.5, §9.13, R9987000, R1581000, issue #10049 |
 | R10049001 | The wait for an opponent keeps the player company, and says how it ends once (issue #10049) | [R10049001](rulings/R10049001.md) | §9.5, R505, R3729001, R3205000, issue #10049 |
 | R10098000 | Frenzy has a weight of its own among the AI's keywords, and it is 0 until a screen shows a higher one wins (issue #10098; amends R4799002) | [R10098000](rulings/R10098000.md) | §6.1, §9.9, R3543003, R4319000, R4402000, R4799002, S #94, VG #67 |
+| R10100000 | Which sentences does a change owe the other languages at once, and how does a finished one read in them? | [R10100000](rulings/R10100000.md) | §10.10, R9599000, R9596000, R711000, R1303, issue #10100 |
 | R10101000 | Which words of a card's text are bold in a language other than English, and where are they listed? | [R10101000](rulings/R10101000.md) | §6, §10.10, R910000, R1301, R1303, R2098000, R5722000, R9596000, R9599000, issue #10101 |
 | R10110000 | A board wipe prints its cause's name on each card it takes (issue #10110; amends R2800000) | [R10110000](rulings/R10110000.md) | the set pieces' board clears (R2800000) and the `wipe` motif's cards; §10.10, R202, R2784000, R2800000 |
 | R10123000 | A trap that counters a Spell and casts it answers a card once a turn, so two of them kept by a Fuse do not steal one Spell back for ever (issue #10123; amends R1875007, R4594015) | [R10123000](rulings/R10123000.md) | IA #240, S #139, C+ #74, §10.3, §10.5, R70, R448, R767000, R1875007, R2226000, R3800004, R3925000, R4594015, R5710000 |
@@ -4763,6 +4772,7 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R10222006 | A player of the login goes by their display name and handle (issue #10222) | [R10222006](rulings/R10222006.md) | §9.4, R1432, R1434, R1435, R1436, R4008001, R6080000, R10222001, R10222002 |
 | R10222007 | Everybody already here moves to the login on one day, at the server's start (issue #10222) | [R10222007](rulings/R10222007.md) | §9.4, R757000, R9324001, R9324004, R9324007, R10222000, R10222001, R10222003, R10222006 |
 | R10222008 | Nothing but the Jlore Studios login opens the account of a player who came from it (issue #10222) | [R10222008](rulings/R10222008.md) | §9.4, R9324000, R10222000, R10222001, R10222007 |
+| R10222009 | A ban outlives the account of a player who came from the Jlore Studios login (issue #10222) | [R10222009](rulings/R10222009.md) | §9.4, §9.8, R10222002, R10222004 |
 | R10225000 | A card dragged onto the Battlegrounds field goes where it was let go, or to the nearest empty lane (issue #10225) | [R10225000](rulings/R10225000.md) | §18.3, §18.4, §18.10 |
 | R10226000 | Beast and Fleet are tags of the card game, and neither is a tribal tag (issue #10226) | [R10226000](rulings/R10226000.md) | §5.1, §8, §18.3, R940, R1420, R1424, R3538002, R5375000, R7619000, R9251001, R9253003, M #52, M #87, S+ #161, VG #87.1; issue #10226 |
 | R10226001 | Beast and Fleet are never a random deck's theme (issue #10226) | [R10226001](rulings/R10226001.md) | §9.9, R258, R817000, R2511001, R5235002, R10226000; issue #10226 |
@@ -4851,16 +4861,39 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R10376000 | A practice game of Jlore Jlards is a free practice game whose deck the mode deals (issue #10376) | [R10376000](rulings/R10376000.md) | §9.9, §14, §19, R508, R668, R768, R1303003, R2560000 |
 | R10378000 | Jlore Jlards shows only where the server says that it is on, and stands before Conquest in the hub (issue #10378; adds to R9959000) | [R10378000](rulings/R10378000.md) | §9.12, §19, R9262000, R9959000, R10375003 |
 | R10378001 | A listed online game says when Valor decided it (issue #10378) | [R10378001](rulings/R10378001.md) | §9.5, §19, R1834003, R10375000 |
+| R10379000 | A hero of Jlore Jlards starts at 50 Health (issue #10379) | [R10379000](rulings/R10379000.md) | §19.1, §2.2, §9.9 |
+| R10379001 | What Valor costs in Jlore Jlards, and when Glory is owed (issue #10379) | [R10379001](rulings/R10379001.md) | §19.3, §19.4, JJ #5, JJ #6, JJ #7, JJ #27 |
 | R10405000 | The shadow-ban sweep never flags `neverPlayed` on a card the AI holds back on purpose (issue #10405) | [R10405000](rulings/R10405000.md) | §9.9, R186, R390, R600, R2425000, R4783040, R5691020, R5691021, R8416000, C #37, C+ #18, S+ #79, FvH #37 |
 | R10417000 | What a device account is, and how a visitor gets one (issue #10417) | [R10417000](rulings/R10417000.md) | §9.4, §9.8, R757000, R757001, R1434 |
 | R10417001 | A device account reaches one named list of routes, and a pending account reaches the same ones (issue #10417) | [R10417001](rulings/R10417001.md) | §9.4, §9.8, R7858002, R10417000 |
 | R10417002 | The server checks a visitor's Turnstile token with Cloudflare, and makes no device account without a yes (issue #10417) | [R10417002](rulings/R10417002.md) | §9.4, §9.8, R10417000 |
-| R10417003 | How many device accounts an address makes in an hour, and how many are in games at once (issue #10417) | [R10417003](rulings/R10417003.md) | §9.4, §9.8, R157, R10417000 |
+| R10417003 | How many device accounts an address makes in an hour, and how many visitors are in games at once (issue #10417) | [R10417003](rulings/R10417003.md) | §9.4, §9.8, R157, R10417000, R10639000 |
 | R10417004 | A device account unused for 30 days is deleted (issue #10417) | [R10417004](rulings/R10417004.md) | §9.4, R10417000 |
-| R10418000 | Casual, the unranked queue, is open while guest play is on, and takes visitors for All Random and Best of 1 (issue #10418) | [R10418000](rulings/R10418000.md) | §9.4, §9.5, R7862003, R10417001, issue #10418 |
+| R10418000 | Casual, the unranked queue, is open while guest play is on, and takes visitors for every mode but Conquest (issue #10418) | [R10418000](rulings/R10418000.md) | §9.4, §9.5, R7862003, R10417001, issue #10418 |
 | R10418001 | Casual pairs the longest wait first whatever the rating, then an AI opponent (issue #10418) | [R10418001](rulings/R10418001.md) | §9.5, R1452, R1453, R7862003, R10417003, R10418000, issue #10418 |
-| R10418002 | A Casual game moves no rating, rank, streak or season record, and pays a visitor nothing (issue #10418) | [R10418002](rulings/R10418002.md) | §9.4, §9.12, R604, R10417004, R10418000, issue #10418 |
-| R10418003 | The match socket takes a device key as a subprotocol, and no other socket does (issue #10418) | [R10418003](rulings/R10418003.md) | §9.4, §9.8, R7859004, R10417000, R10417001, issue #10418 |
+| R10418002 | A Casual game moves no rating, rank, streak or season record, and pays a visitor nothing (issue #10418) | [R10418002](rulings/R10418002.md) | §9.4, §9.12, R604, R10417004, R10418000, R10640000, issue #10418 |
+| R10418003 | The match socket takes a device key as a subprotocol (issue #10418) | [R10418003](rulings/R10418003.md) | §9.4, §9.8, R7859004, R10417000, R10417001, issue #10418 |
+| R10419000 | Which private lobbies a visitor may open, enter and play, and with what (issue #10419) | [R10419000](rulings/R10419000.md) | §9.4, §9.5, R10417001, R10417003, R10418000, R3730000, R3730001, R3730002, issue #10419 |
+| R10419001 | A visitor may offer and meet a rematch of a 1v1 game they played (issue #10419) | [R10419001](rulings/R10419001.md) | §9.4, §9.5, R672, R10417001, R10418000, issue #10419 |
+| R10419002 | A visitor's requests count as presence while guest play is on (issue #10419) | [R10419002](rulings/R10419002.md) | §9.4, R3210000, R3730000, R10417001, issue #10419 |
+| R10420000 | How a visitor with no account gets into a private lobby, and how long the device stays their guest (issue #10420) | [R10420000](rulings/R10420000.md) | §9.4, §9.5, R10417000, R10417001, R10419000, R3730006 |
+| R10420001 | The one screen before a visitor's first game (issue #10420) | [R10420001](rulings/R10420001.md) | §9.4, R10417000, R757000, R757001, R10420000 |
+| R10420002 | What a visitor sees when Cloudflare's check does not let them by (issue #10420) | [R10420002](rulings/R10420002.md) | §9.4, §9.8, R10417002, R10417003, R10420001 |
+| R10420003 | What a private lobby and its game show a guest (issue #10420) | [R10420003](rulings/R10420003.md) | §9.4, §9.5, R10418000, R10419000, R10419001, R3730001, R768000 |
+| R10420004 | How a client learns that guest play is on (issue #10420) | [R10420004](rulings/R10420004.md) | §9.5, R9249051, R10417000, R10418000 |
+| R10420005 | What the Play page and the title screen offer with no account, and Casual with one (issue #10420) | [R10420005](rulings/R10420005.md) | §9.4, §9.5, R1578000, R3729000, R9959000, R9987000, R10049000, R10418000, R10420000 |
+| R10420006 | When the result of a Casual game says what an account keeps (issue #10420) | [R10420006](rulings/R10420006.md) | §9.5, R10418000, R10420003 |
+| R10420007 | What the Privacy Policy and the Terms say of playing without an account (issue #10420) | [R10420007](rulings/R10420007.md) | R3110000, R970001, R10417000, R10417004, R10418001, R10639000 |
+| R10421000 | The unranked Battlegrounds queue, and who may join it (issue #10421) | [R10421000](rulings/R10421000.md) | §9.4, §18.13, R9257000, R10417001, R10418000, issue #10421 |
+| R10421001 | Who an unranked Battlegrounds lobby seats (issue #10421) | [R10421001](rulings/R10421001.md) | §18.13, R1453, R9257000, R10417003, R10639000, issue #10421 |
+| R10421002 | An unranked Battlegrounds game counts for nothing (issue #10421) | [R10421002](rulings/R10421002.md) | §18.13, §18.14, R9257001, R9258004, R9259000, issue #10421 |
+| R10421003 | What else of Battlegrounds a device account reaches (issue #10421) | [R10421003](rulings/R10421003.md) | §9.4, §9.8, §18.12, R9256004, R9258000, R10417001, R10418003, R10419000, issue #10421 |
+| R10421004 | The Battlegrounds door while guest play is on (issue #10421) | [R10421004](rulings/R10421004.md) | §9.4, §9.5, §18.12, R9262000, R10420000, R10420001, R10420005, issue #10421 |
+| R10423000 | How an account becomes active: a confirmed address, the age check, the terms and Cloudflare's check, with no invite code (issue #10423) | [R10423000](rulings/R10423000.md) | §9.4, §9.8, R107, R111, R145, R159, R161, R170, R757000, R757001, R1310000, R1435, R4131000, R9578000, R10417002 |
+| R10423001 | Activation fails closed on Cloudflare's check, and the page reaches Cloudflare for it alone (issue #10423) | [R10423001](rulings/R10423001.md) | §9.4, §9.8, R10417000, R10417002, R10423000 |
+| R10423002 | How many accounts one address makes active in an hour and in a day, and the watch for clusters (issue #10423) | [R10423002](rulings/R10423002.md) | §9.4, §9.8, R190, R192, R10417003, R10423000 |
+| R10423003 | The operator's switch pauses new accounts (issue #10423) | [R10423003](rulings/R10423003.md) | §9.4, R4131000, R10423000 |
+| R10423004 | What an open tab and an old link meet now that there are no invite codes (issue #10423) | [R10423004](rulings/R10423004.md) | §9.4, R107, R145, R161, R10423000 |
 | R10434000 | A public page whose engine does not load keeps its own title and its static page's text, with the notice beside them (issue #10434) | [R10434000](rulings/R10434000.md) | §10.10, R9229000, R9231000, R9232000, R9367000, R6058000, issue #10434 |
 | R10440000 | A view carries the boards its newest action passed through (issue #10440) | [R10440000](rulings/R10440000.md) | §10.3, §10.8, R97, R168, R2652000, R8517001 |
 | R10440001 | The board keeps up with a chain as it plays (issue #10440) | [R10440001](rulings/R10440001.md) | §10.8, §10.10, R200, R3497000, R8519000, R9261000, R10182000, R10440000 |
@@ -4872,3 +4905,34 @@ One line per ruling: its id, its title (the question it answers), its note and w
 | R10561000 | Every game's statistics are on /stats, one tab for each (issue #10561) | [R10561000](rulings/R10561000.md) | §9.11, §18.14, R9262000, R9263002; issue #10561 |
 | R10561001 | The Almanac has a tab for each game with cards of its own (issue #10561) | [R10561001](rulings/R10561001.md) | §8.13, §10.10, §18.14, §19.1, R630, R5131000, R8851002, R9231000, R9262000, R10378000; issue #10561 |
 | R10561002 | What the Almanac's Battlegrounds tab shows (issue #10561) | [R10561002](rulings/R10561002.md) | §18.14, R630, R10561001; issue #10561 |
+| R10634000 | A simulated Jlards game keeps a row per decision, its reason, action and search stats, read by no verdict (issue #10634) | [R10634000](rulings/R10634000.md) | §19.7, §9.9, R6382000, R4319000, R10374003, issue #10634 |
+| R10637000 | A visitor plays unranked Jlore Jlards, from its door, in Casual and in a 1v1 lobby (issue #10637) | [R10637000](rulings/R10637000.md) | §9.5, §19, R10378000, R10418000, R10419000, R10420001, R10420005, issue #10637 |
+| R10637001 | A visitor opens and plays a co-op or a 2v2 lobby, and either takes a ready-made deck (issue #10637) | [R10637001](rulings/R10637001.md) | §9.5, §13.9, R10417001, R10419000, R3730001, R3731000, issue #10637 |
+| R10637002 | A visitor plays the co-op and 2v2 game on its socket and may play a co-op one again (issue #10637) | [R10637002](rulings/R10637002.md) | §9.4, §13.9, R2092000, R3731003, R10417001, R10418003, R10419001, R10420003, issue #10637 |
+| R10637003 | A co-op or 2v2 game pays a visitor nothing, and nobody when one with a visitor in it is conceded early (issue #10637) | [R10637003](rulings/R10637003.md) | §13.9, §14.8, R1483000, R1502000, R3731003, R10418002, R10640000, issue #10637 |
+| R10637004 | A solo Puzzle Rush with no account lives in the page and is not kept (issue #10637) | [R10637004](rulings/R10637004.md) | §17.11, §9.8, R8356004, R8358000, R8358001, issue #10637 |
+| R10639000 | How the guest places in games are shared between networks, and who takes one (issue #10639) | [R10639000](rulings/R10639000.md) | §9.4, §9.5, §9.8, R190, R1523000, R10417003, R10418001, R10419000, issue #10639 |
+| R10640000 | A game against a visitor pays at practice's rates, and nothing when it is left early (issue #10640) | [R10640000](rulings/R10640000.md) | §14.8, §14.9, §14.14, §14.15, R112, R1302001, R1302007, R1483000, R1502000, R3013000, R3335001, R10418000, R10418002, issue #10640 |
+| R10668000 | The browser plays Infinite's Battlegrounds puzzles and sends no attempt (issue #10668) | [R10668000](rulings/R10668000.md) | §18.15, R9973000, R9973002, R9971003 |
+| R10707000 | The site Worker keeps the public Battlegrounds statistics as it keeps the card statistics (issue #10707; extends R5365000 and R6005000) | [R10707000](rulings/R10707000.md) | §18.14, §9.11, R9259003, R5365000, R6005000, R6990000, issue #10707 |
+| R10742000 | An Overload printed on a Cry is paid whatever the Cry finds (issue #10742) | [R10742000](rulings/R10742000.md) | §6.3, R9663053, Vainglorious+ #12, Stinkyscape #96 |
+| R10742001 | Gentle but Cruel answers only the turn's first attacks, once each (issue #10742) | [R10742001](rulings/R10742001.md) | §6.3, R9663052, Vainglorious+ #11 |
+| R10742002 | Yates's Mighty counts five plays that spell MOUSE (issue #10742) | [R10742002](rulings/R10742002.md) | §6.3, R5865401, R7759000, R10343021, Vainglorious #69 |
+| R10742003 | Wolf's Maw hits the Unit after it has pulled it (issue #10742) | [R10742003](rulings/R10742003.md) | §6.3, R5865990, R5865993, Vainglorious #69 |
+| R10742004 | Viola's Cry adds one of each Note (issue #10742) | [R10742004](rulings/R10742004.md) | §6.3, Vainglorious #54 |
+| R10742005 | The Radiant Second Winter summons a 2/2 Hrimthurr (issue #10742) | [R10742005](rulings/R10742005.md) | §6.3, R1854000, Vainglorious #215.2 |
+| R10742006 | Thieves Gloves are used, not waited for (issue #10742) | [R10742006](rulings/R10742006.md) | §6.3, R33, R384, R5865704, Vainglorious #30 |
+| R10742007 | Forced Propagation also adds whole copies to hand (issue #10742) | [R10742007](rulings/R10742007.md) | §6.3, Stinkyscape+ #24 |
+| R10742008 | Boosting Session makes a card of an equal rank Radiant on both faces (issue #10742) | [R10742008](rulings/R10742008.md) | §6.3, Vainglorious #212 |
+| R10742009 | The AI sees all three Winters through (issue #10742; amends R7996001 and R9124000) | [R10742009](rulings/R10742009.md) | §9.9, R7996001, R9124000, R9280009, Vainglorious #215, Vainglorious #215.1, Vainglorious #215.2, Vainglorious #215.3 |
+| R10742010 | The AI trades Fufuka away with no Unit worth bringing back (issue #10742) | [R10742010](rulings/R10742010.md) | §9.9, R4154400, R7403000, R10232011, Vainglorious+ #10 |
+| R10742011 | A Two-Man card may be played over any card that acts: stacked, left or right (issue #10742) | [R10742011](rulings/R10742011.md) | §3.2, §6.1, §6.2, §10.1, R13, R10343020, R9663034, Vainglorious+ T-smoke, Vainglorious+ #7, Vainglorious+ #8 |
+| R10742012 | A Trap on a unit zone lies there face-down, and only its controller knows it (issue #10742) | [R10742012](rulings/R10742012.md) | §3.2, §10.8, R33, R371, R4665000, R10014000, R10742011 |
+| R10742013 | Superscout 2000's Scouts have Stack and Two-Man-R, and its player picks their zone (issue #10742) | [R10742013](rulings/R10742013.md) | §8.16, R81, R5236000, R10742011, R10742012, Vainglorious #216 |
+| R10742014 | Plagiarized: Replica Hatchery copies any of its controller's Units (issue #10742) | [R10742014](rulings/R10742014.md) | §8.14, R4588001, R57, R385, FvH #161 |
+| R10742015 | Starpiece Assembler mk5's Lucky keeps the piece with the highest Attack (issue #10742) | [R10742015](rulings/R10742015.md) | §6.1, §8.15, R5236020, R5382003, R1852000, Stinkyscape++ #3 |
+| R10742016 | Feng Shui sets its player's hand in a good order (issue #10742) | [R10742016](rulings/R10742016.md) | §8.8, §10.5, R980, R981, R982, R185, Meditative #40 |
+| R10742017 | Capacitor Plate's Activate heals what its player picks (issue #10742) | [R10742017](rulings/R10742017.md) | §8.16, R384, R5865206, Vainglorious #214 |
+| R10742018 | Certified Throwcon gives its player's Traps and Field Spells Stack, Flexible and Two-Man-R (issue #10742) | [R10742018](rulings/R10742018.md) | §6.1, §8.16, §10.4, R10232002, R10014000, R10742011, R10742012, Vainglorious #196 |
+| R10742019 | The AI plays Gold Treant on the other side alone (issue #10742) | [R10742019](rulings/R10742019.md) | §9.9, R5238002, R7775000, Vainglorious #141 |
+| R10742020 | A Two-Man card that leaves its pair is a card like any other (issue #10742) | [R10742020](rulings/R10742020.md) | §3.2, §6.1, R78, R10343020, R10742011 |
