@@ -70769,7 +70769,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10707": {
+        "at": "2027-01-01T02:12:31Z",
+        "why": "Confirmed GET /api/battlegrounds/stats marks public (stats.rs:108) yet isEdgeCachedRead misses it (routing.ts:146-155), so each fresh visit wakes the server for an identical answer."
+      }
+    },
     "auto_approved": [
       "2026-12-31T02:22:42Z",
       "2026-12-31T02:22:42Z",
