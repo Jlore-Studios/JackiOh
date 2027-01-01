@@ -11212,9 +11212,9 @@ cards:
     base: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe YÜKSELTİLİR.\nTur sonunda: En yüksek rütbeli Birimini nerfle ve rütbesini 1 düşür. Öteki Birimlerini güçlendir ve rütbelerini 1 yükselt."
     radiant: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe YÜKSELTİLİR.\nTur sonunda: En yüksek rütbeli Birimini nerfle ve rütbesini 1 düşür. Öteki Birimlerini {buffs} kez güçlendir ve rütbelerini 1 yükselt."
   vainglorious-212:
-    from: "2ca064e0-b6261774"
+    from: "2ca064e0-bb910b29"
     name: "Boost Seansı"
-    base: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe YÜKSELTİLİR.\nAura: Her oyuncunun son oynadığı kartın YÜKSELTİLMİŞ rütbesini hatırlar. Bir oyuncu, yükseltilmemiş rütbesi bundan düşük olan bir kart oynadığında onu Işıltılı yap.\nSenin son rütben, rakibinin son rütbesi."
+    base: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe YÜKSELTİLİR.\nAura: Her oyuncunun son oynadığı kartın YÜKSELTİLMİŞ rütbesini hatırlar. Bir oyuncu, yükseltilmemiş rütbesi bundan yüksek olmayan bir kart oynadığında onu Işıltılı yap.\nSenin son rütben, rakibinin son rütbesi."
     radiant: "Kartlar Vainglorious rütbe sisteminden etkilenir. Birimlerin {boost} rütbe YÜKSELTİLİR.\nAura: Her oyuncunun son oynadığı kartın YÜKSELTİLMİŞ rütbesini hatırlar. Bir oyuncu, yükseltilmemiş rütbesi bundan yüksek olmayan bir kart oynadığında onu Işıltılı yap.\nSenin son rütben, rakibinin son rütbesi."
     previews:
       "Your last rank": "Senin son rütben"
