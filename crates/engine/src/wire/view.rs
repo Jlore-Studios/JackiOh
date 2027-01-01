@@ -1710,12 +1710,14 @@ pub struct TradesView {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct JlardsView {
+    /// §19.9: the game's level. What a level leaves out is absent below, so nothing else need read it.
+    pub complexity: u8,
     pub piles: Vec<PileView>,
     pub you: JlardsSideView,
     pub opponent: JlardsSideView,
     /// The Valor that wins.
     pub goal: i32,
-    /// The Valor each Glory reward is owed at, lowest first.
+    /// The Valor each Glory reward is owed at, lowest first; empty at a level without Glory.
     pub thresholds: Vec<i32>,
     /// On the other player's turn, what the viewer could do had their own just begun, for premoves. Absent on
     /// their own turn, in setup and once the game is over.
@@ -1740,7 +1742,10 @@ pub struct PileView {
     pub left: i32,
     /// What a copy costs the viewer now, discounted: mana, or Prophet at a `prophet` pile.
     pub price: i32,
-    pub radiant_price: i32,
+    /// Absent at a level without Radiant copies, as `radiant_reason` is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub radiant_price: Option<i32>,
     /// Locked through this turn; absent on an open pile.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -1765,7 +1770,10 @@ pub struct PileView {
 #[serde(rename_all = "camelCase")]
 pub struct JlardsSideView {
     pub valor: i32,
-    pub prophet: i32,
+    /// Absent at a level without Prophet piles.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub prophet: Option<i32>,
     /// Left this turn; on the other player's turn, those of the next one.
     pub buys: i32,
     /// How many of `thresholds` this Valor has ever reached, and how many rewards are paid.

@@ -52,6 +52,14 @@ describe("#10376 the seat's counters", () => {
     expect(track.querySelector<HTMLElement>(".jl-valor-fill")?.style.inlineSize).toBe("100%");
   });
 
+  it("R10807001 a level without Invoke and Glory shows no Prophet and no reward to come", () => {
+    const { prophet: _, ...you } = jlardsView().you;
+    const jlards = jlardsView({ complexity: 1, you, thresholds: [] });
+    render(<Purse view={fullBoardView({ jlards })} jlards={jlards} side="you" />);
+    expect(screen.queryByTestId(jlardsTestid.prophet("you"))).toBeNull();
+    expect(screen.getByRole("img", { name: "Valor 12 of 100" })).toBeInTheDocument();
+  });
+
   it("#10376 the board draws the counters on both seats with no crystals, and a duel's board draws neither", () => {
     const view = fullBoardView({ jlards: jlardsView() });
     const { container, unmount } = render(withCatalog(<Game view={view} legal={[]} onAction={() => undefined} />));

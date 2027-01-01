@@ -6633,5 +6633,15 @@
   "An account keeps your rank, decks and cards.": "账户会保留你的段位、卡组和卡牌。",
   "Play right away, no account needed. Make an account to make progress and earn skins.": "无需账户即可立即游玩。创建账户即可积累进度并获得外观。",
   "Make an account": "创建账户",
-  "Online play didn't load.": "在线游玩未能加载。"
+  "Online play didn't load.": "在线游玩未能加载。",
+  "Complexity": "复杂度",
+  "Complexity: {level}": "复杂度：{level}",
+  "New here? Start at level {level}.": "第一次玩？从{level}级开始吧。",
+  "Units and Spells, Valor to gain and steal, and every way to build your deck.": "单位与法术、可获得也可偷取的勇武，以及构筑卡组的所有方式。",
+  "Adds Traps, Field Spells, Glory rewards and more keywords.": "加入陷阱、场地法术、荣耀奖励和更多关键词。",
+  "Adds Radiant copies, and the cards that need them.": "加入光辉版本，以及需要它们的卡牌。",
+  "Adds Invoke, the Prophet Shop and everything else.": "加入祈求、先知商店和其余的一切。",
+  "Units, Spells and attacks work as in a normal game. In your turn you can also buy from the shop.": "单位、法术和攻击与普通对局相同。在你的回合，你还可以从商店购买卡牌。",
+  "A pile that is empty is gone.": "一堆牌卖完就没有了。",
+  "Choose Radiant {first} or Radiant {second}. It costs (0) this turn.": "选择光辉{first}或光辉{second}。它在本回合的费用为(0)。"
 }

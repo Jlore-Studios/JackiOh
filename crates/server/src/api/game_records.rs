@@ -397,6 +397,7 @@ mod tests {
             win_rates: None,
             format,
             jlards_edition: None,
+            jlards_complexity: None,
         }
     }
 

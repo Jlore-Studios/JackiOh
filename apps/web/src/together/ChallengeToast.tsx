@@ -14,8 +14,10 @@
 // Nothing here is a rule (rule 7): whom one may challenge, which decks, and lapsing are the server's.
 
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
+import { JLARDS_COMPLEXITY_DEFAULT } from "@jackioh/engine/config";
 import { FORMAT_ALL, isFormatPick, leanInFormat, type FormatPick, type LeanPick } from "@jackioh/shared";
 
+import { ComplexityLine } from "../jlards/ComplexityPicker.tsx";
 import { FormatPicker } from "../game/FormatPicker.tsx";
 import { LeanSetPickerLazy } from "../game/LeanSetPickerLazy.tsx";
 import { readPlayLean, writePlayLean } from "../game/playLean.ts";
@@ -50,6 +52,9 @@ import { messageOf } from "../net/errors.ts";
 
 import "./together.css";
 
+/** What a challenge's room says its game plays; `complexity` is null where the room could not be read. */
+type RoomSays = { format: FormatPick; complexity: number | null };
+
 function including(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
   const next = new Set(ids);
   next.add(id);
@@ -77,32 +82,37 @@ export function ChallengeToast(): ReactElement {
   const [picks, setPicks] = useState<Readonly<Record<string, string>>>({});
   /** R2031000: the "More cards from" pick made in a toast, by challenge; until then the device's online pick. */
   const [leans, setLeans] = useState<Readonly<Record<string, LeanPick | null>>>({});
-  /** R6371000: the challenger's Format pick, by challenge, read from its room; absent until read. */
-  const [formats, setFormats] = useState<Readonly<Record<string, FormatPick>>>({});
+  /** What the challenger set, by challenge, read from its room; absent until read. */
+  const [rooms, setRooms] = useState<Readonly<Record<string, RoomSays>>>({});
   /** The last read held an open challenge of the player's own. */
   const hadOutgoing = useRef(false);
 
   const shown = social.incoming.filter((challenge) => !answered.has(challenge.challengeId) && !hidden.has(challenge.challengeId));
   const needsDecks = shown.some((challenge) => bringsDeck(challenge.mode));
-  // R6371000: the format of each All random challenge shown, read once from its room (`/api/social` names none).
+  // R6371000, R10807001: the format of each All random challenge shown and the level of each Jlore Jlards one, read once
+  // from its room (`/api/social` names neither).
   const unread = shown
-    .filter((challenge) => challenge.mode === "random" && formats[challenge.challengeId] === undefined)
+    .filter((challenge) => (challenge.mode === "random" || challenge.mode === "jlards") && rooms[challenge.challengeId] === undefined)
     .map((challenge) => `${challenge.challengeId}:${challenge.roomCode}`)
     .join(" ");
   useEffect(() => {
     let canceled = false;
     for (const entry of unread === "" ? [] : unread.split(" ")) {
       const [challengeId = "", roomCode = ""] = entry.split(":");
-      const keep = (format: FormatPick): void => {
-        if (!canceled) setFormats((before) => ({ ...before, [challengeId]: format }));
+      const keep = (says: RoomSays): void => {
+        if (!canceled) setRooms((before) => ({ ...before, [challengeId]: says }));
       };
       getLobby(roomCode).then(
         (room) => {
-          keep(room.kind === "room" && isFormatPick(room.format) ? room.format : FORMAT_ALL);
+          const open = room.kind === "room" ? room : null;
+          keep({
+            format: open !== null && isFormatPick(open.format) ? open.format : FORMAT_ALL,
+            complexity: open === null ? null : (open.complexity ?? JLARDS_COMPLEXITY_DEFAULT),
+          });
         },
         // The server's read is its own; a room that cannot be read plays All sets as far as this toast knows.
         () => {
-          keep(FORMAT_ALL);
+          keep({ format: FORMAT_ALL, complexity: null });
         },
       );
     }
@@ -246,13 +256,18 @@ export function ChallengeToast(): ReactElement {
       {shown.map((challenge) => {
         const id = challenge.challengeId;
         const pick = pickedFor(challenge);
-        const format = formats[id] ?? FORMAT_ALL;
+        const says = rooms[id];
+        const format = says?.format ?? FORMAT_ALL;
+        const complexity = says?.complexity ?? null;
         // R6371000: a lean outside the challenger's format is left out; Accept sends no format of its own (the room's host's plays).
         const lean = challenge.mode === "random" ? leanFor(challenge) : null;
-        const choice = choiceOf(challenge.mode, pick, pick, leanInFormat(lean, format));
+        // R10807001: nobody accepts a game of Jlore Jlards without having been told its level: until its room says it there is
+        // no Accept, and where it never does the lobby tells it.
+        const untold = challenge.mode === "jlards" && complexity === null;
+        const choice = untold ? null : choiceOf(challenge.mode, pick, pick, leanInFormat(lean, format));
         const list = saved === null || saved === "failed" ? [] : challenge.mode === "bo3" ? saved.trios : saved.decks;
         const busy = joining === id || declining === id;
-        const lobby = refusedId === id || (bringsDeck(challenge.mode) && saved !== null && choice === null);
+        const lobby = refusedId === id || (untold && says !== undefined) || (bringsDeck(challenge.mode) && saved !== null && choice === null);
         return (
           <Toast
             key={id}
@@ -353,7 +368,8 @@ export function ChallengeToast(): ReactElement {
                 </select>
               </label>
             ) : null}
-            {challenge.mode === "random" && formats[id] !== undefined ? (
+            {challenge.mode === "jlards" && complexity !== null ? <ComplexityLine complexity={complexity} /> : null}
+            {challenge.mode === "random" && says !== undefined ? (
               <FormatPicker value={format} disabled testid={challengeToastTestid.format} onChange={() => undefined} />
             ) : null}
             {challenge.mode === "random" ? (

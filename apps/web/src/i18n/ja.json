@@ -6606,5 +6606,15 @@
   "An account keeps your rank, decks and cards.": "アカウントがあれば、ランク、デッキ、カードが残ります。",
   "Play right away, no account needed. Make an account to make progress and earn skins.": "アカウントなしですぐにプレイできます。アカウントを作成すると、進行状況が残り、装飾品を獲得できます。",
   "Make an account": "アカウントを作成",
-  "Online play didn't load.": "オンラインプレイを読み込めませんでした。"
+  "Online play didn't load.": "オンラインプレイを読み込めませんでした。",
+  "Complexity": "複雑さ",
+  "Complexity: {level}": "複雑さ：{level}",
+  "New here? Start at level {level}.": "初めてですか？レベル{level}から始めましょう。",
+  "Units and Spells, Valor to gain and steal, and every way to build your deck.": "ユニットと呪文、獲得したり奪ったりする武勇、そしてデッキを作るためのすべての手段。",
+  "Adds Traps, Field Spells, Glory rewards and more keywords.": "罠、フィールド呪文、栄光の報酬、さらに多くのキーワードが加わります。",
+  "Adds Radiant copies, and the cards that need them.": "レディアント版と、それを必要とするカードが加わります。",
+  "Adds Invoke, the Prophet Shop and everything else.": "祈願、預言の店、残りのすべてが加わります。",
+  "Units, Spells and attacks work as in a normal game. In your turn you can also buy from the shop.": "ユニット、呪文、攻撃は通常の試合と同じです。自分のターンには店で買うこともできます。",
+  "A pile that is empty is gone.": "空になった山はなくなります。",
+  "Choose Radiant {first} or Radiant {second}. It costs (0) this turn.": "レディアント{first}かレディアント{second}を選ぶ。このターン、そのコストは(0)になる。"
 }

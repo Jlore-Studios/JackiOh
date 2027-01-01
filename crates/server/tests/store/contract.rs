@@ -4770,6 +4770,8 @@ mod game_records {
             let match_id = id();
             let mut row = match_row(&match_id, &a.id, &b.id, harness, now);
             row.jlards_edition = edition;
+            // R10807001: and its level.
+            row.jlards_complexity = edition.map(|_| 2);
             row.loadouts = Some((loadout.clone(), loadout.clone()));
             if edition.is_some() {
                 row.decks = Default::default();
@@ -4793,6 +4795,13 @@ mod game_records {
             if edition.is_none() {
                 listed.push(match_id);
             }
+        }
+        // R10807001: a room keeps its host's level, and one of the whole mode none.
+        for (code, level) in [("JKL234", Some(1)), ("JKM234", None)] {
+            let asked = json!({ "mode": "jlards", "hostDeck": [], "hostComplexity": level });
+            let room = super::rooms::room(harness, code, &a.id, asked);
+            assert!(q!(harness, rooms_create(&room)));
+            assert_eq!(must(q!(harness, rooms_get(code)), "the room").host_complexity, level);
         }
         assert_eq!(q!(harness, game_records_unfiled(0, now)), listed);
         assert_eq!(q!(harness, matches_loadout_samples(0)).len(), 2, "the duel's two seats alone");

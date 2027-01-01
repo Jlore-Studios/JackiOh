@@ -420,7 +420,7 @@ pub fn det_ground(public_state: &GameState, seat: PlayerId) -> DetGround {
 /// R10374001: `det_ground` in Jlore Jlards: the opponent's hidden cards are those of the deck its purchases show,
 /// and one that count cannot explain is of the draft pool, as is a hidden card of the seat's own library.
 fn jlards_ground(public_state: &GameState, seat: PlayerId, unseen: Vec<crate::jlards::Owned>) -> DetGround {
-    let draft = crate::jlards::draft_ids();
+    let draft = crate::jlards::draft_ids(public_state);
     let traps = crate::jlards::trap_ids(public_state, &unseen);
     let aura_traps: Vec<String> = traps
         .iter()

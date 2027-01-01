@@ -629,6 +629,10 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0154_battlegrounds_puzzles.sql",
         include_str!("../../migrations/0154_battlegrounds_puzzles.sql"),
     ),
+    (
+        "0155_jlards_complexity.sql",
+        include_str!("../../migrations/0155_jlards_complexity.sql"),
+    ),
 ];
 
 /// The runner's advisory lock, so two deploys cannot interleave. Taken per transaction, never per session:

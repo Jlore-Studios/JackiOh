@@ -1,12 +1,12 @@
 ## 19. Jlore Jlards
 
-Jlore Jlards is a 1v1 mode in which nobody brings a deck. Both players start with the same ten weak cards and buy better ones, during the game, from one shop they share. The first player with 100 **Valor** wins, or the one whose opponent's hero falls. Everything this section does not name is the duel's: the board, combat, traps, prompts, the keywords and the state check ([[§2]] to [[§6]]). The design is `docs/jlore-jlards.md`; the mode's own cards are [[§8.20]].
+Jlore Jlards is a 1v1 mode in which nobody brings a deck. Both players start with the same ten weak cards and buy better ones, during the game, from one shop they share. The first player with 100 **Valor** wins, or the one whose opponent's hero falls. Everything this section does not name is the duel's: the board, combat, traps, prompts, the keywords and the state check ([[§2]] to [[§6]]). The design is `docs/jlore-jlards.md`; the mode's own cards are [[§8.20]]. What follows is the whole mode, which is complexity level 4; a game may be made at a simpler level, which leaves some of it out ([[§19.9]]).
 
-A game is of the mode when it is created with `jlards` (`CreateGameOptions.jlards`, `ReplayInput.jlards`), which names the edition of its pools (`JLARDS_EDITION`); another edition is refused. `GameState.jlards` holds the shop and both sides of it, and a game without it hashes as it always did. The mode deals the decks, so a game of it names none, and takes no handicap, deck mark or deck set. The code is `crates/engine/src/jlards/`, and every number is a constant of `crates/engine/src/config.rs`:
+A game is of the mode when it is created with `jlards` (`CreateGameOptions.jlards`, `ReplayInput.jlards`), which names the edition of its pools (`JLARDS_EDITION`) and its complexity level, 4 when it names none ([[§19.9]]); another edition, or a level there is not, is refused. `GameState.jlards` holds the shop and both sides of it, and a game without it hashes as it always did. The mode deals the decks, so a game of it names none, and takes no handicap, deck mark or deck set. The code is `crates/engine/src/jlards/`, and every number is a constant of `crates/engine/src/config.rs`:
 
 | Constant | What it holds | Where |
 | --- | --- | --- |
-| `JLARDS_STARTING_COPPERS`, `JLARDS_STARTING_ACOLYTES` | The starting deck: 7 Copper and 3 Novice Acolyte | [[§19.1]] |
+| `JLARDS_STARTING_COPPERS`, `JLARDS_STARTING_OTHERS` | The starting deck: 7 Copper and 3 of the level's other card, Novice Acolyte in the whole mode | [[§19.1]], [[§19.9]] |
 | `JLARDS_HERO_HEALTH` | A hero's starting Health: 50 | [[§19.1]] |
 | `JLARDS_HAND` | The cards of a new hand: 5 | [[§19.1]] |
 | `JLARDS_BUYS_PER_TURN` | The Buys a turn has: 1 | [[§19.3]] |
@@ -17,6 +17,8 @@ A game is of the mode when it is created with `jlards` (`CreateGameOptions.jlard
 | `JLARDS_GLORY_THRESHOLDS` | The Valor each reward is owed at: 25, 50 and 75 | [[§19.4]] |
 | `JLARDS_GLORY_DISCOVER_COST`, `JLARDS_GLORY_CHAOS_CASTS` | The first reward's cards cost (4); the last may cast 5 Calls to Chaos | [[§19.4]] |
 | `JLARDS_GOAL` | The Valor that wins: 100 | [[§19.5]] |
+| `JLARDS_COMPLEXITY_DEFAULT` | The level of a game that names none: 4, the whole mode | [[§19.9]] |
+| `JLARDS_DRAFT_MYTHIC_PRICE` | What Prophesized Jlore costs in a draft pile, below level 4: 10 mana | [[§19.9]] |
 
 ### 19.1 Setup and the turn
 
@@ -107,4 +109,33 @@ The AI plays the mode with the search it plays the duel with ([[§9.9]], [[R185]
 
 ### 19.8 Online
 
-The mode is `jlards`, a mode of the queue, a room, a friend's challenge, a 1v1 private lobby and a rematch ([[§9.5]]), with a ranked ladder of its own ([[§9.12]], [[R10375000]]). Ladder bots fill its queue as they fill the others'. Its match keeps empty decks and the edition it was dealt under ([[R10375001]]), and no card statistic counts it ([[R10375002]]). The server offers it only where the `JLARDS` switch is on ([[R10375003]], [[R10380000]]), and the client shows it only where the server says so ([[R10378000]]). While `GUEST_PLAY` is on a visitor plays it unranked, from its door, in Casual and in a lobby ([[R10637000]]). A listed game says when Valor decided it ([[R10378001]]).
+The mode is `jlards`, a mode of the queue, a room, a friend's challenge, a 1v1 private lobby and a rematch ([[§9.5]]), with a ranked ladder of its own ([[§9.12]], [[R10375000]]). Ladder bots fill its queue as they fill the others'. Its match keeps empty decks and the edition it was dealt under ([[R10375001]]), and no card statistic counts it ([[R10375002]]). The server offers it only where the `JLARDS` switch is on ([[R10375003]], [[R10380000]]), and the client shows it only where the server says so ([[R10378000]]). A room, a challenge and a lobby are at the complexity level their host picks, and the queue is at level 4 ([[R10807001]]). While `GUEST_PLAY` is on a visitor plays it unranked, from its door, in Casual and in a lobby ([[R10637000]]). A listed game says when Valor decided it ([[R10378001]]).
+
+### 19.9 Complexity levels
+
+A game is at one of four complexity levels, picked as it is made. Each level holds all of the one below it, and level 4 is the whole mode. What a level leaves out is how much there is to know, never how strong, rare or long-lived a card is: every level deals a full shop, has both ways to win, and sells every rarity ([[R10807000]]). The code is `crates/engine/src/jlards/levels.rs`.
+
+| Level | Starting deck | What it adds | Draft cards |
+| --- | --- | --- | --- |
+| 1 | 7 Copper, 3 Cult Recruiter | The board, both ways to win, and every way to build a deck | 79, and Prophesized Jlore |
+| 2 | The same | Traps, Field Spells and Glory, and more keywords | 187, and Prophesized Jlore |
+| 3 | The same | Radiant copies, and the cards that need them | 194, and Prophesized Jlore |
+| 4 | 7 Copper, 3 Novice Acolyte | Invoke, the Prophet piles, the Calls to Chaos and the rest | 241 |
+
+| Mechanic | From level |
+| --- | --- |
+| Units, Spells, combat, Taunt, Rush, First Strike, Divine Shield; Cry, Death, Start and End of turn; draw, damage, heal, summon, destroy, transform, discard, Replenish, "Choose one" | 1 |
+| Resources, and turning one into a better one; Valor, and stealing it; extra Buys; the next purchase cheaper, or to hand; exiling your own cards; putting cards into a graveyard or on top of a library; taking copies from a pile; Locked piles; Cursed Pigs | 1 |
+| Traps, Field Spells, Reveals, Counter, Durability, Brittle, Activate, Aura | 2 |
+| Glory: the three rewards, with the printed prizes at 50 and again at 75 | 2 |
+| Evasive, Flying, Ranged, Pierce, Cleave, Trample, Charge, Windfury, Armor, Lifesteal, Reborn, Poisonous, Frenzy, Crit, Deft, Animated, Cloaked, Can't attack, Can't Defend, positions, Redirect | 2 |
+| Tribute, Recruit, Freeze, Burn, Allure, Stack, Float, Dormant, Tradable, Spell Damage, a Locked zone, Buff, Nerf | 2 |
+| Radiant copies in the shop, cards that make or read Radiant, and the Radiant prizes at 75; Indestructible, Immutable, Lucky, Echo, Flashback | 3 |
+| Invoke, Prophet and the Prophet piles; the Calls to Chaos at 75 | 4 |
+| Cards picked at random from the whole game | 4 |
+| Equip, Flexible, Two-Man, Crater, Fuse, Toxic, Overload, Unlucky, Dash, Alt-Attack, GIGA, Embiggened, Immune | 4 |
+
+- **A card's level** is the lowest at which everything it needs is there: what its base face prints, its type, and the same of every card it can make. From level 3, where a Radiant copy can be had, its Radiant face counts too. `docs/jlore-jlards.md` JJ18 lists each with its reason.
+- **Below level 2** nobody is owed a Glory reward, and the shop owes no Trap or Field Spell.
+- **Below level 3** no pile sells a Radiant copy, and the reward at 75 Valor is the one at 50 again.
+- **Below level 4** there is no Prophet pile and no count of Prophet. Prophesized Jlore may be dealt as a draft pile of 3 copies for 10 mana, as no other Mythic card could be, and a copy bought goes to the graveyard.

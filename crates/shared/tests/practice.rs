@@ -2025,7 +2025,7 @@ fn r8355001_no_other_practice_game_says_it_can_be_taken_back() {
 
 fn jlards_config(seed: &str, difficulty: Difficulty) -> PracticeConfig {
     jackioh_cards::register_all();
-    PracticeConfig::free(seed, difficulty, P2, PracticeDeckChoice::Jlards)
+    PracticeConfig::free(seed, difficulty, P2, PracticeDeckChoice::Jlards { complexity: None })
 }
 
 #[test]
@@ -2065,6 +2065,46 @@ fn r10376000_a_jlards_game_resumes_and_only_as_itself() {
     assert_eq!(resumed.snapshot(), &without_trail(session.snapshot()));
     let duel = PracticeConfig { deck: random_deck(), ..save.config.clone() };
     assert!(resume(&duel).is_err(), "a duel's address does not open it");
+}
+
+/// §19.9: the level goes with the game: into its save, its replay and the claim's fold, and a save opens at no other.
+#[test]
+fn r10807001_a_practice_game_keeps_its_level() {
+    let at = |complexity: Option<u8>| {
+        let mut asked = jlards_config("practice-jlards-level", Difficulty::Easy);
+        asked.deck = PracticeDeckChoice::Jlards { complexity };
+        asked.earning = Some(true);
+        asked
+    };
+    assert!(Session::start(&at(Some(5))).is_err() && Session::start(&at(Some(0))).is_err(), "no such level");
+    let whole = serde_json::to_value(at(None).deck).expect("a deck");
+    assert_eq!(whole, serde_json::json!({ "kind": "jlards" }), "the whole mode is asked for as before");
+
+    let level_of = |view: &jackioh_engine::PlayerView| view.jlards.as_ref().map(|jlards| jlards.complexity);
+    for complexity in [1, 2, 3] {
+        let asked = at(Some(complexity));
+        let mut session = Session::start(&asked).expect("starts");
+        assert_eq!(level_of(&session.snapshot().view), Some(complexity));
+        let mut human = Rng::new("practice-jlards-level:human", 0);
+        assert!(played(&mut session, &mut human, R668_BEFORE_SAVE));
+        let save = session.save.clone().expect("a save was asked for").expect("it is saved");
+        let resume = |config: &PracticeConfig| {
+            PracticeHost::resume(config, Some(&save), &session.catalog, Some(Vec::new()), EPOCH)
+        };
+        let (host, outputs) = resume(&asked).expect("the save resumes");
+        let resumed = Session::of(host, session.catalog.clone(), outputs);
+        assert_eq!(jackioh_engine::hash_state(resumed.state()), jackioh_engine::hash_state(session.state()));
+        assert!(resume(&at(None)).is_err() && resume(&at(Some(complexity % 3 + 1))).is_err());
+
+        let replay = kept_game(&mut session);
+        let page = page_replay(&replay, None, 0, 4, &session.catalog);
+        let ReplayPageResult::Page { steps, .. } = &page.page else {
+            panic!("{:?}", page.page);
+        };
+        assert!(steps.iter().all(|step| level_of(&step.view) == Some(complexity)));
+        check_claim(&asked, &build(), PracticeResult::Loss, session.log()).expect("it pays");
+        assert!(check_claim(&at(None), &build(), PracticeResult::Loss, session.log()).is_err());
+    }
 }
 
 #[test]

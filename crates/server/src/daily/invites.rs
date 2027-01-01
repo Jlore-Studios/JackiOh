@@ -56,7 +56,7 @@ fn daily_mode(choice: &ModeChoiceInput) -> Option<QueueMode> {
     match choice {
         ModeChoiceInput::Bo1 { .. } => Some(QueueMode::Bo1),
         ModeChoiceInput::Random { .. } => Some(QueueMode::Random),
-        ModeChoiceInput::Bo3 { .. } | ModeChoiceInput::Jlards => None,
+        ModeChoiceInput::Bo3 { .. } | ModeChoiceInput::Jlards { .. } => None,
     }
 }
 
@@ -131,7 +131,7 @@ pub(crate) fn stored_choice(row: &DailyInviteRow) -> Result<FrozenChoice, ApiErr
 pub(crate) fn format_pick_of(choice: &FrozenChoice) -> FormatPick {
     match choice {
         FrozenChoice::Random { format, .. } => *format,
-        FrozenChoice::Bo1 { .. } | FrozenChoice::Bo3 { .. } | FrozenChoice::Jlards => FormatPick::All,
+        FrozenChoice::Bo1 { .. } | FrozenChoice::Bo3 { .. } | FrozenChoice::Jlards { .. } => FormatPick::All,
     }
 }
 

@@ -22,6 +22,9 @@ pub enum LobbySettings {
         mode: QueueMode,
         #[serde(default, skip_serializing_if = "crate::api::decks::every_set")]
         card_format: FormatPick,
+        /// R10807001: a Jlore Jlards lobby's level, the host's too; absent, the whole mode.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        complexity: Option<u8>,
     },
     Coop {
         difficulty: Difficulty,
@@ -574,6 +577,7 @@ mod tests {
             json!({ "mode": "random" }),
             json!({ "mode": "random", "leanSet": "newest", "format": "random" }),
             json!({ "mode": "jlards" }),
+            json!({ "mode": "jlards", "complexity": 1 }),
         ] {
             assert!(matches!(kept(older), TicketChoice::Mode(_)));
         }

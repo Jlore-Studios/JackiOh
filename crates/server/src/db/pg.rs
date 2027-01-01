@@ -753,6 +753,7 @@ struct MatchDbRow {
     win_rates: Option<Value>,
     format: String,
     jlards_edition: Option<i32>,
+    jlards_complexity: Option<i16>,
 }
 
 impl MatchDbRow {
@@ -787,6 +788,7 @@ impl MatchDbRow {
             win_rates: get(row, "win_rates")?,
             format: get(row, "format")?,
             jlards_edition: get(row, "jlards_edition")?,
+            jlards_complexity: get(row, "jlards_complexity")?,
         })
     }
 }
@@ -796,7 +798,8 @@ macro_rules! match_columns {
         "id, status, seed, p1_profile_id, p2_profile_id, p1_deck, p2_deck,
   catalog_version, turn_deadline_at, prompt_deadline_at, p1_disconnected_at, p2_disconnected_at,
   ceiling_at, created_at, ended_at, p1_last_board, p2_last_board, ranked, p1_portrait, p2_portrait,
-  mode, stake, p1_glitch_board, p2_glitch_board, final_hash, loadouts, win_rates, format, jlards_edition"
+  mode, stake, p1_glitch_board, p2_glitch_board, final_hash, loadouts, win_rates, format, jlards_edition,
+  jlards_complexity"
     };
 }
 
@@ -899,7 +902,18 @@ fn to_match(keys: &EngineKeys, row: MatchDbRow) -> Result<MatchRow, StoreError> 
                     .map_err(|_| StoreError::from(format!("matches.jlards_edition holds {edition}")))
             })
             .transpose()?,
+        jlards_complexity: complexity_or_none(row.jlards_complexity)?,
     })
+}
+
+/// R10807001: a Jlore Jlards level (migration 0155); null, the whole mode.
+fn complexity_or_none(stored: Option<i16>) -> Result<Option<u8>, StoreError> {
+    stored
+        .map(|level| {
+            u8::try_from(level)
+                .map_err(|_| StoreError::from(format!("a Jlore Jlards complexity column holds {level}")))
+        })
+        .transpose()
 }
 
 /// The nearer per-player deadline, in `grace_deadline_at`, where 0004 puts the grace deadline for a SQL
@@ -1050,6 +1064,7 @@ struct RoomRow {
     room_deck_cosmetics: Option<Value>,
     room_lean_set: Option<String>,
     room_format_pick: String,
+    room_jlards_complexity: Option<i16>,
     catalog_version: String,
     created_at: OffsetDateTime,
     ceiling_at: OffsetDateTime,
@@ -1069,6 +1084,7 @@ impl RoomRow {
             room_deck_cosmetics: get(row, "room_deck_cosmetics")?,
             room_lean_set: get(row, "room_lean_set")?,
             room_format_pick: get(row, "room_format_pick")?,
+            room_jlards_complexity: get(row, "room_jlards_complexity")?,
             catalog_version: get(row, "catalog_version")?,
             created_at: get(row, "created_at")?,
             ceiling_at: get(row, "ceiling_at")?,
@@ -1079,7 +1095,8 @@ impl RoomRow {
 macro_rules! room_columns {
     () => {
         "id, room_code, room_mode, room_trio, p1_profile_id, p2_profile_id, p1_deck,
-  p1_portrait, room_deck_cosmetics, room_lean_set, room_format_pick, catalog_version, created_at, ceiling_at"
+  p1_portrait, room_deck_cosmetics, room_lean_set, room_format_pick, room_jlards_complexity,
+  catalog_version, created_at, ceiling_at"
     };
 }
 
@@ -1104,6 +1121,7 @@ fn to_room(row: RoomRow) -> Result<Room, StoreError> {
         host_trio: trio_or_null(row.room_trio.as_ref())?,
         host_lean: lean_or_none(row.room_lean_set.as_deref())?,
         host_format: format_pick_of(&row.room_format_pick)?,
+        host_complexity: complexity_or_none(row.room_jlards_complexity)?,
         catalog_version: row.catalog_version,
         created_at: ms_of(row.created_at),
         // An unclaimed room keeps its joinable-until instant in `ceiling_at` (KNOWN DIVERGENCES, rooms).
@@ -3106,12 +3124,12 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
                turn_deadline_at, prompt_deadline_at, p1_disconnected_at, p2_disconnected_at,
                grace_deadline_at, ceiling_at, created_at, ended_at, p1_last_board, p2_last_board,
                p1_portrait, p2_portrait, mode, stake, ranked, started_at, last_seq, p1_glitch_board, p2_glitch_board,
-               loadouts, win_rates, format, jlards_edition)
+               loadouts, win_rates, format, jlards_edition, jlards_complexity)
              values ($1::uuid, ",
             match_values!(),
             ", $21::boolean, ",
             ts!("$15"),
-            ", 0, $24::jsonb, $25::jsonb, $26::jsonb, $27::jsonb, $28::text, $29::integer)"
+            ", 0, $24::jsonb, $25::jsonb, $26::jsonb, $27::jsonb, $28::text, $29::integer, $30::smallint)"
         )
     } else {
         concat!(
@@ -3144,7 +3162,8 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
              p1_portrait = $19::text, p2_portrait = $20::text, ranked = $21::boolean,
              mode = $22::text, stake = $23::smallint,
              p1_glitch_board = $24::jsonb, p2_glitch_board = $25::jsonb, loadouts = $26::jsonb,
-             win_rates = $27::jsonb, format = $28::text, jlards_edition = $29::integer
+             win_rates = $27::jsonb, format = $28::text, jlards_edition = $29::integer,
+             jlards_complexity = $30::smallint
            where id = $1::uuid"
         )
     };
@@ -3215,6 +3234,7 @@ pub async fn matches_create(t: &mut PgTx<'_>, m: &MatchRow) -> Result<(), StoreE
             m.jlards_edition
                 .map(|edition| i32::try_from(edition).unwrap_or(i32::MAX)),
         )
+        .bind(m.jlards_complexity.map(i16::from))
         .execute(&mut **t)
         .await
         .map_err(db_error)?;
@@ -4115,7 +4135,7 @@ pub const REPLAYS_PAGE_OPEN_SQL: &str = concat!(
     " m.p2_disconnected_at, m.ceiling_at, m.created_at, m.ended_at, m.p1_last_board,",
     " m.p2_last_board, m.ranked, m.p1_portrait, m.p2_portrait, m.mode, m.stake,",
     " m.p1_glitch_board, m.p2_glitch_board, m.final_hash, m.loadouts, m.win_rates, m.format,",
-    " m.jlards_edition,",
+    " m.jlards_edition, m.jlards_complexity,",
     " m.room_code, m.room_mode,",
     " (select count(*) from public.match_actions a where a.match_id = m.id) as actions,",
     " (select t.mode from public.tickets t where t.match_id = m.id",
@@ -4223,13 +4243,14 @@ pub async fn rooms_create(t: &mut PgTx<'_>, room: &Room) -> Result<bool, StoreEr
     let done = sqlx::query(concat!(
         "insert into public.matches (
            room_code, room_mode, room_trio, status, seed, p1_profile_id, p1_deck, p1_portrait,
-           catalog_version, ceiling_at, created_at, room_lean_set, room_deck_cosmetics, room_format_pick)
+           catalog_version, ceiling_at, created_at, room_lean_set, room_deck_cosmetics, room_format_pick,
+           room_jlards_complexity)
          values ($1::text, $2::text, $3::jsonb, 'open', '', $4::uuid, $5::jsonb, $6::text,
                  $7::text, ",
         ts!("$8"),
         ", ",
         ts!("$9"),
-        ", $10::text, $11::jsonb, $12::text)
+        ", $10::text, $11::jsonb, $12::text, $13::smallint)
          on conflict (room_code) where room_code is not null and status <> 'over' do nothing"
     ))
     .bind(room.code.as_str())
@@ -4244,6 +4265,7 @@ pub async fn rooms_create(t: &mut PgTx<'_>, room: &Room) -> Result<bool, StoreEr
     .bind(room.host_lean.map(LeanPick::as_str))
     .bind(json_or_null(&room.host_deck_slots)?)
     .bind(format_pick_text(room.host_format))
+    .bind(room.host_complexity.map(i16::from))
     .execute(&mut **t)
     .await
     .map_err(db_error)?;

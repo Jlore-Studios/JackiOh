@@ -6,9 +6,10 @@
 //
 // R2031000: All random's "More cards from" pick is kept in the device's online pick (`readPlayLean`), not here.
 
-import { DECK_SIZE } from "@jackioh/engine/config";
+import { DECK_SIZE, JLARDS_COMPLEXITY_DEFAULT } from "@jackioh/engine/config";
 import { FORMAT_ALL, formatField, leanInFormat, type FormatPick, type LeanPick } from "@jackioh/shared";
 
+import { complexityField } from "../jlards/complexity.ts";
 import { isQueueMode, type ModeChoice, type QueueMode, type SavedDeck, type SavedTrio } from "../net/api.ts";
 import { readStoredJson, setStored } from "../net/storage.ts";
 
@@ -40,10 +41,11 @@ export function choiceOf(
   trioId: string | null,
   lean: LeanPick | null = null,
   format: FormatPick = FORMAT_ALL,
+  complexity: number = JLARDS_COMPLEXITY_DEFAULT,
 ): ModeChoice | null {
   switch (mode) {
     case "jlards":
-      return { mode };
+      return { mode, ...complexityField(complexity) };
     case "random": {
       // R6371000: a remembered lean outside the format reads as none, so the request omits it.
       const kept = leanInFormat(lean, format);

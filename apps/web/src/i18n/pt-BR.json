@@ -6600,5 +6600,15 @@
   "An account keeps your rank, decks and cards.": "Uma conta guarda sua patente, seus decks e suas cartas.",
   "Play right away, no account needed. Make an account to make progress and earn skins.": "Jogue agora mesmo, sem conta. Crie uma conta para progredir e ganhar cosméticos.",
   "Make an account": "Criar uma conta",
-  "Online play didn't load.": "O jogo online não carregou."
+  "Online play didn't load.": "O jogo online não carregou.",
+  "Complexity": "Complexidade",
+  "Complexity: {level}": "Complexidade: {level}",
+  "New here? Start at level {level}.": "É sua primeira vez? Comece no nível {level}.",
+  "Units and Spells, Valor to gain and steal, and every way to build your deck.": "Unidades e Feitiços, Valor para ganhar e roubar, e todas as formas de montar seu deck.",
+  "Adds Traps, Field Spells, Glory rewards and more keywords.": "Acrescenta Armadilhas, Feitiços de Campo, recompensas de Glória e mais palavras-chave.",
+  "Adds Radiant copies, and the cards that need them.": "Acrescenta cópias Radiantes e as cartas que precisam delas.",
+  "Adds Invoke, the Prophet Shop and everything else.": "Acrescenta Invocar, a Loja da Profecia e todo o resto.",
+  "Units, Spells and attacks work as in a normal game. In your turn you can also buy from the shop.": "Unidades, Feitiços e ataques funcionam como em uma partida normal. No seu turno, você também pode adquirir cartas na loja.",
+  "A pile that is empty is gone.": "Uma pilha vazia não volta mais.",
+  "Choose Radiant {first} or Radiant {second}. It costs (0) this turn.": "Escolha {first} Radiante ou {second} Radiante. A carta custa (0) neste turno."
 }

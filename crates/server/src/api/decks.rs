@@ -17,6 +17,8 @@ use indexmap::{IndexMap, IndexSet};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
+use jackioh_engine::config::JLARDS_COMPLEXITY_DEFAULT;
+use jackioh_engine::jlards::levels::find_rules;
 use jackioh_engine::validator;
 use jackioh_engine::wire::emotes::{is_portrait_id, portrait_or_default};
 use jackioh_engine::{Format, FormatPick, LeanPick, SHIPPED_SETS, SetName};
@@ -992,8 +994,11 @@ pub enum ModeChoiceInput {
         #[serde(default, skip_serializing_if = "every_set")]
         format: FormatPick,
     },
-    /// R10375000: nothing to pick.
-    Jlards,
+    /// R10375000: no deck. R10807001: its complexity level alone, absent for the whole mode.
+    Jlards {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        complexity: Option<u8>,
+    },
 }
 
 /// R6370000: whether a pick is `all`, which a stored choice leaves out.
@@ -1007,7 +1012,7 @@ impl ModeChoiceInput {
             ModeChoiceInput::Bo1 { .. } => QueueMode::Bo1,
             ModeChoiceInput::Bo3 { .. } => QueueMode::Bo3,
             ModeChoiceInput::Random { .. } => QueueMode::Random,
-            ModeChoiceInput::Jlards => QueueMode::Jlards,
+            ModeChoiceInput::Jlards { .. } => QueueMode::Jlards,
         }
     }
 }
@@ -1030,8 +1035,11 @@ pub enum FrozenChoice {
         #[serde(default, skip_serializing_if = "every_set")]
         format: FormatPick,
     },
-    /// R10375000: nothing to freeze.
-    Jlards,
+    /// R10807001: as `ModeChoiceInput::Jlards`'s.
+    Jlards {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        complexity: Option<u8>,
+    },
 }
 
 /// R6370000: a body's `format`, the All Random format pick: `"all"` (also absent or `null`, so an older
@@ -1070,6 +1078,41 @@ fn no_format(body: &Value, mode: &str) -> Result<(), ApiError> {
             "\"format\" is All Random's; {mode} plays the decks you bring"
         ))),
     }
+}
+
+fn has_complexity(body: &Value) -> bool {
+    body.get("complexity").is_some_and(|value| !value.is_null())
+}
+
+fn no_complexity() -> ApiError {
+    bad_request("\"complexity\" is Jlore Jlards' alone")
+}
+
+/// R10807001: a body's `complexity`, Jlore Jlards' level: `None` for the whole mode, whether the body says 4 or
+/// nothing, as an older client does. Any value but a level is a 400.
+pub fn complexity_of(body: &Value) -> Result<Option<u8>, ApiError> {
+    if !has_complexity(body) {
+        return Ok(None);
+    }
+    let level = body["complexity"]
+        .as_u64()
+        .and_then(|level| u8::try_from(level).ok())
+        .and_then(find_rules)
+        .ok_or_else(|| {
+            bad_request(format!(
+                "\"complexity\" must be a whole number from 1 to {JLARDS_COMPLEXITY_DEFAULT}"
+            ))
+        })?;
+    Ok((level.complexity != JLARDS_COMPLEXITY_DEFAULT).then_some(level.complexity))
+}
+
+/// R10807001: a `complexity` on a body that plays another mode is a 400. While the mode is closed it is not read,
+/// so no answer names the mode (R10375003).
+pub fn refuse_complexity(app: &App, body: &Value) -> Result<(), ApiError> {
+    if crate::jlards::is_open(app) && has_complexity(body) {
+        return Err(no_complexity());
+    }
+    Ok(())
 }
 
 /// R6370000: the format a resolved pick deals in, `None` for every shipped set (`all`, R380).
@@ -1111,7 +1154,7 @@ pub fn lean_of(body: &Value) -> Result<Option<LeanPick>, ApiError> {
 /// R257: `{ mode: "bo1", deckId } | { mode: "bo3", trioId } | { mode: "random", leanSet?, format? }`. Only
 /// the fields the mode needs are read; a malformed one is a 400, and so is a body with no `mode` (R257's
 /// legacy `deckIndex` form too). R6370000: a `format` on Best of 1 or Conquest is a 400 too. R10375003:
-/// `{ mode: "jlards" }` while Jlore Jlards is open, else a mode the server does not know.
+/// `{ mode: "jlards", complexity? }` (R10807001) while Jlore Jlards is open, else a mode the server does not know.
 pub fn read_mode_choice(app: &App, body: &Value) -> Result<ModeChoiceInput, ApiError> {
     mode_choice_of(body, crate::jlards::is_open(app))
 }
@@ -1120,7 +1163,10 @@ pub fn read_mode_choice(app: &App, body: &Value) -> Result<ModeChoiceInput, ApiE
 pub fn mode_choice_of(body: &Value, jlards_open: bool) -> Result<ModeChoiceInput, ApiError> {
     let mode = body.get("mode").and_then(Value::as_str);
     match mode {
-        Some("jlards") if jlards_open => Ok(ModeChoiceInput::Jlards),
+        Some("jlards") if jlards_open => Ok(ModeChoiceInput::Jlards {
+            complexity: complexity_of(body)?,
+        }),
+        _ if jlards_open && has_complexity(body) => Err(no_complexity()),
         Some("random") => Ok(ModeChoiceInput::Random {
             lean: lean_of(body)?,
             format: format_of(body)?,
@@ -1337,7 +1383,7 @@ pub async fn freeze_ticket(
 /// Loads the chosen deck or trio, checks it by R253 and returns the frozen copy the ticket or room keeps,
 /// so editing it while queued cannot change the game (§9.8: "Deck swapped after matchmaking"). An empty
 /// trio slot is not skipped, so a two-deck trio fails L1. All Random freezes only the lean (R258, R1372)
-/// and Jlore Jlards nothing (R10375000).
+/// and Jlore Jlards only its level (R10375000, R10807001).
 pub async fn freeze_choice(
     app: &App,
     profile_id: &str,
@@ -1350,7 +1396,11 @@ pub async fn freeze_choice(
                 format: *format,
             });
         }
-        ModeChoiceInput::Jlards => return Ok(FrozenChoice::Jlards),
+        ModeChoiceInput::Jlards { complexity } => {
+            return Ok(FrozenChoice::Jlards {
+                complexity: *complexity,
+            });
+        }
         ModeChoiceInput::Bo1 { deck_id } => (Some(deck_id), None),
         ModeChoiceInput::Bo3 { trio_id } => (None, Some(trio_id)),
     };

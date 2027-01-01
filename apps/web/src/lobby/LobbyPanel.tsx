@@ -13,10 +13,10 @@ import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { MODE_LABEL } from "../net/liveGame.ts";
 import { navigate, paths } from "../net/navigate.ts";
-import { readPlayFormat } from "../game/playFormat.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { useOnce } from "../routes/useOnce.ts";
-import { cardFormatField, createLobby, getMyLobbies, type LobbySettings, type MyLobby } from "./api.ts";
+import { createLobby, getMyLobbies, type LobbySettings, type MyLobby } from "./api.ts";
+import { duelStart } from "./duelStart.ts";
 import { JoinByCode, type PanelError } from "./shared.tsx";
 import { lobbyTestid } from "./testids.ts";
 import "./lobby.css";
@@ -40,11 +40,6 @@ export type LobbyPanelProps = {
   /** Makes a lobby as the panel opens: what that visitor pressed, once they are in. */
   atOnce?: boolean;
 };
-
-/** R6371000: a new 1v1 lobby's settings; an All random one starts on the device's Format pick. */
-function duelSettings(mode: QueueMode): LobbySettings {
-  return { format: "duel", mode, ...(mode === "random" ? cardFormatField(readPlayFormat()) : {}) };
-}
 
 export function LobbyPanel({ format, mode, boxed = false, onAsk, atOnce = false }: LobbyPanelProps): ReactElement {
   useLocale();
@@ -102,7 +97,7 @@ export function LobbyPanel({ format, mode, boxed = false, onAsk, atOnce = false 
     );
   };
 
-  const first: LobbySettings = format === "duel" ? duelSettings(mode ?? "bo1") : { format, difficulty: "medium" };
+  const first: LobbySettings = format === "duel" ? { format, ...duelStart(mode ?? "bo1") } : { format, difficulty: "medium" };
   useOnce(atOnce, () => {
     create(first);
   });

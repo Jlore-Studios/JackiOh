@@ -1116,6 +1116,11 @@ describe("B32 URL parameters", () => {
     expect(readPracticeParams("")).toEqual({});
   });
 
+  it("R10807001 readPracticeParams keeps a level of Jlore Jlards, and drops any other", () => {
+    expect(readPracticeParams("?complexity=1")).toEqual({ complexity: 1 });
+    for (const bad of ["0", "5", "1.0", "one", ""]) expect(readPracticeParams(`?complexity=${bad}`), bad).toEqual({});
+  });
+
   it("B32 readPracticeParams drops an invalid difficulty, seat or pace", () => {
     expect(readPracticeParams("?difficulty=nightmare&seat=p3&pace=slow")).toEqual({});
     expect(readPracticeParams("?seed=s2&difficulty=Easy&seat=P1")).toEqual({ seed: "s2" });

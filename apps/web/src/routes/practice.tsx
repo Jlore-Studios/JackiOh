@@ -29,7 +29,7 @@ import {
 } from "react";
 
 import { FIXTURE_BANNED_IDS } from "@jackioh/ai";
-import { DIFFICULTIES, type Difficulty } from "@jackioh/engine/config";
+import { DIFFICULTIES, JLARDS_COMPLEXITY_DEFAULT, type Difficulty } from "@jackioh/engine/config";
 import { ECONOMY_LIVE } from "@jackioh/server-config";
 import { FORMAT_ALL, LEAN_NEWEST, formatField, isFormatPick, isLeanPick } from "@jackioh/shared";
 import type { ActionBody, CardDefs, FormatPick, LeanPick, PlayerId, PortraitId, SandboxOp } from "@jackioh/shared";
@@ -81,6 +81,7 @@ import { SandboxPanel } from "../practice/SandboxPanel.tsx";
 import { PracticeLeave, type PracticeLeaveTo } from "../practice/PracticeLeave.tsx";
 import { PracticeResult, outcomeOf } from "../practice/PracticeResult.tsx";
 import ReplayPlayer from "../replay/ReplayPlayer.tsx";
+import { complexityField, complexityOfText } from "../jlards/complexity.ts";
 import { JlardsSetup } from "../jlards/JlardsSetup.tsx";
 import { PracticeSetup, type PracticeSetupChoice } from "../practice/PracticeSetup.tsx";
 import { useSavedDecks } from "../practice/savedDecks.ts";
@@ -120,6 +121,8 @@ type PracticeParams = {
   seat?: PlayerId;
   /** A tutorial lesson's id (`tutorial/lessons.ts`). */
   lesson?: string;
+  /** R10807001: a level of Jlore Jlards, for its page alone. */
+  complexity?: number;
   pace?: "fast";
   /** Issue #1113, e2e only: the seeded fixtures' pool. Dropped in a production build. */
   aipool?: "fixture";
@@ -148,6 +151,9 @@ export function readPracticeParams(search: string): PracticeParams {
 
   const lesson = params.get("lesson");
   if (lesson !== null && lessonById(lesson) !== undefined) out.lesson = lesson;
+
+  const complexity = complexityOfText(params.get("complexity"));
+  if (complexity !== null) out.complexity = complexity;
 
   if (params.get("pace") === "fast") out.pace = "fast";
 
@@ -267,10 +273,11 @@ function autostartConfig(params: PracticeParams, favorite: PortraitId | null): P
   return configFor({ difficulty: params.difficulty, deck }, params, favorite);
 }
 
-/** #10376: `?difficulty=` picks a strength, and with `?seed=` starts that very game with no click. */
+/** #10376: `?difficulty=` picks a strength, and with `?seed=` starts that very game with no click,
+ * at `?complexity=`'s level or the whole mode, whatever this device picked last. */
 function jlardsAutostartConfig(params: PracticeParams, favorite: PortraitId | null): PracticeStartConfig | null {
   if (params.difficulty === undefined || params.seed === undefined) return null;
-  return configFor({ difficulty: params.difficulty, deck: { kind: "jlards" } }, params, favorite);
+  return configFor({ difficulty: params.difficulty, deck: { kind: "jlards", ...complexityField(params.complexity ?? JLARDS_COMPLEXITY_DEFAULT) } }, params, favorite);
 }
 
 // hooks
@@ -699,13 +706,13 @@ function PracticeScreen({
     [params, favorite, dropSavedGame, launch],
   );
 
-  /** #10376: only the strength is remembered, practice's own deck and format left as they were. */
+  /** #10376: only the strength is remembered (the level by its own key, R10807001), practice's own deck and format left as they were. */
   const onStartJlards = useCallback(
-    (difficulty: Difficulty) => {
+    (difficulty: Difficulty, complexity: number) => {
       setStored(PRACTICE_SETUP_KEY, JSON.stringify({ ...readStoredSetup(), difficulty }));
       setInitial((before) => ({ ...before, difficulty }));
       dropSavedGame();
-      launch(configFor({ difficulty, deck: { kind: "jlards" } }, params, favorite));
+      launch(configFor({ difficulty, deck: { kind: "jlards", ...complexityField(complexity) } }, params, favorite));
     },
     [params, favorite, dropSavedGame, launch],
   );
@@ -1061,7 +1068,7 @@ function PracticeScreen({
           {page === "tutorial" ? (
             <TutorialPath onStart={onStartLesson} />
           ) : page === "jlards" ? (
-            <JlardsSetup initial={initial.difficulty} onStart={onStartJlards} dock={startDock} />
+            <JlardsSetup initial={initial.difficulty} complexity={params.complexity} onStart={onStartJlards} dock={startDock} />
           ) : (
             <>
               <PracticeSetup

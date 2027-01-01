@@ -633,6 +633,9 @@ pub struct MatchRow {
     /// every fold plays the same game. Absent on a match of any other mode.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub jlards_edition: Option<u32>,
+    /// R10807001: its complexity level (§19.9), frozen with the edition; absent, the whole mode.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jlards_complexity: Option<u8>,
 }
 
 store_union! {
@@ -805,6 +808,9 @@ pub struct Room {
     /// in other modes.
     #[serde(default, skip_serializing_if = "crate::api::decks::every_set")]
     pub host_format: FormatPick,
+    /// R10807001: a Jlore Jlards host's complexity level, which the room plays; absent, the whole mode.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub host_complexity: Option<u8>,
     pub catalog_version: String,
     pub created_at: i64,
     pub expires_at: i64,
@@ -1856,6 +1862,8 @@ pub struct StartMatchInput {
     /// R6370000: the format both seats were dealt in, as `MatchRow.format`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<Format>,
+    /// R10807001: a Jlore Jlards game's complexity level; `None` for the whole mode, and for any other.
+    pub jlards_complexity: Option<u8>,
     /// R7859002: by engine seat, whether a bot token drives the seat, frozen into the loadouts
     /// (`Loadout.automated`). No queue sets it yet (#7857's part 5); every caller passes `(false, false)`.
     #[serde(default)]

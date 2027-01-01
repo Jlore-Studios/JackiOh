@@ -57,9 +57,11 @@ export function Purse({ view, jlards, side, animating }: PurseProps): ReactEleme
   return (
     <span className="mana jl-purse" data-testid={manaId} data-current={player.mana.current} data-max={player.mana.max} data-animating={animating?.get(manaId)}>
       <ValorTrack side={side} seat={seat} jlards={jlards} animating={animating?.get(jlardsTestid.valor(side))} />
-      <BadgeBubble note={prophetNote} title={prophetNote} className="jl-chip" data-kind="prophet" data-testid={jlardsTestid.prophet(side)}>
-        <small>{t("Prophet")}</small> {formatNumber(seat.prophet)}
-      </BadgeBubble>
+      {seat.prophet === undefined ? null : (
+        <BadgeBubble note={prophetNote} title={prophetNote} className="jl-chip" data-kind="prophet" data-testid={jlardsTestid.prophet(side)}>
+          <small>{t("Prophet")}</small> {formatNumber(seat.prophet)}
+        </BadgeBubble>
+      )}
       <BadgeBubble note={buysNote} title={buysNote} className="jl-chip" data-kind="buys" data-testid={jlardsTestid.buys(side)}>
         <small>{t("Buys")}</small> {formatNumber(seat.buys)}
       </BadgeBubble>

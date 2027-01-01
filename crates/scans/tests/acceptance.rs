@@ -826,6 +826,64 @@ fn jlards_pools_are_listed_in_the_spec() {
     );
 }
 
+/// R10807000: `levels.rs`'s lists of draft cards, each id with its level.
+fn jlards_levels(source: &str) -> BTreeMap<String, u8> {
+    let mut levels = BTreeMap::new();
+    for level in 1..=3 {
+        let (_, list) = source
+            .split_once(&format!("const LEVEL_{level}: &[&str] = &["))
+            .unwrap_or_else(|| panic!("levels.rs lists no LEVEL_{level}"));
+        let (list, _) = list.split_once("];").expect("the list's end");
+        levels.extend(list.split('"').skip(1).step_by(2).map(|id| (id.to_string(), level)));
+    }
+    levels
+}
+
+/// The draft pool's rows of `docs/jlore-jlards.md` JJ18: id, card name, level.
+fn jlards_level_rows(doc: &str) -> Vec<(String, String, String)> {
+    let (_, tables) = doc.split_once("\n## JJ18.").expect("JJ18");
+    let (_, pool) = tables.split_once("\n**Draft pool**\n").expect("JJ18's draft pool");
+    let (pool, _) = pool.split_once("\n**Prophet pool**\n").expect("JJ18's Prophet pool");
+    pool.lines()
+        .filter_map(|line| line.strip_prefix("| `"))
+        .map(|row| {
+            let mut cells = row.split(" | ");
+            let mut next = || cells.next().unwrap_or_default().trim_end_matches('`').to_string();
+            (next(), next(), next())
+        })
+        .collect()
+}
+
+#[test]
+fn jlards_levels_are_listed_in_the_docs() {
+    let root = repo();
+    let read = |path: &str| fs::read_to_string(root.join(path)).unwrap_or_else(|_| panic!("{path}"));
+    let catalog: Value = serde_json::from_str(&read("crates/cards/catalog.json")).expect("catalog.json");
+    let levels = jlards_levels(&read("crates/engine/src/jlards/levels.rs"));
+    let pool = read("crates/engine/src/jlards/pool.rs");
+    let (_, pool) = pool.split_once("DRAFT_POOL: &[&str] = &[").expect("the draft pool");
+    let (pool, _) = pool.split_once("\n];").expect("the pool's end");
+    let mut wanted: Vec<(String, String, String)> = pool
+        .lines()
+        .filter_map(|line| line.trim_start().strip_prefix('"')?.split_once('"'))
+        .map(|(id, _)| {
+            let level = levels.get(id).copied().unwrap_or(4);
+            let name = catalog[id]["name"].as_str().unwrap_or_default();
+            (id.to_string(), name.to_string(), level.to_string())
+        })
+        .collect();
+    let mut listed = jlards_level_rows(&read("docs/jlore-jlards.md"));
+    assert!(wanted.len() > 200, "the pool was not read");
+    wanted.sort();
+    listed.sort();
+    let missing: Vec<_> = wanted.iter().filter(|row| !listed.contains(row)).collect();
+    let extra: Vec<_> = listed.iter().filter(|row| !wanted.contains(row)).collect();
+    assert!(
+        missing.is_empty() && extra.is_empty() && listed.len() == wanted.len(),
+        "docs/jlore-jlards.md JJ18 does not list levels.rs: missing {missing:?}, extra {extra:?}"
+    );
+}
+
 #[test]
 fn the_jlards_pool_scan_reads_both_pools_and_finds_a_misnamed_row() {
     let catalog = serde_json::json!({
@@ -11294,7 +11352,7 @@ const AI_CATCHES: &[(&str, &str, usize, &str, &str)] = &[
     ),
     (
         "jlards_play.rs",
-        "play_jlards_on",
+        "play_jlards_at",
         1,
         "panic_message(",
         "the seat's move is replaced, its message kept in the game's `faults`, which fail the simulation (R10374003)",

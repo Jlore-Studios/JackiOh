@@ -215,6 +215,7 @@ async fn start_live(app: &Arc<App>, match_id: &str, a: &str, b: &str) {
                 win_rates: None,
                 format: None,
                 automated: (false, false),
+                jlards_complexity: None,
             },
         )
         .await
@@ -1548,6 +1549,7 @@ mod r3213000_rematch_frames {
                     win_rates: None,
                     format: None,
                     automated: (false, false),
+                    jlards_complexity: None,
                 },
             )
             .await

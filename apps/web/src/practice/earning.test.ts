@@ -74,6 +74,11 @@ describe("R1303000 which practice games ask for a server seed", () => {
 });
 
 describe("what the result dialog says of a claim", () => {
+  it("R10807001 a seed for Jlore Jlards is asked at the game's level, and the whole mode names none", () => {
+    expect(seedRequestOf(config({ deck: { kind: "jlards", complexity: 1 } }))?.deck).toEqual({ kind: "jlards", complexity: 1 });
+    expect(seedRequestOf(config({ deck: { kind: "jlards" } }))?.deck).toEqual({ kind: "jlards" });
+  });
+
   it("earningText words each answer", () => {
     expect(earningText({ kind: "pending" })).toBe("Checking this game on the server…");
     expect(earningText({ kind: "paid", jlore: 10, xp: 42, jloreCapped: false })).toBe("+10 Jlore, +42 XP");

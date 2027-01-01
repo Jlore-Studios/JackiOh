@@ -25,9 +25,9 @@ export function seedRequestOf(config: PracticeStartConfig): PracticeSeedRequest 
       const preset = presetById(deck.id);
       return preset === undefined ? null : { ...base, deck: { kind: "cards", cards: [...preset.cards] } };
     }
-    // R10376000: paid as a Random deck's game is.
+    // R10376000: paid as a Random deck's game is, at every level (R10807001), which the claim's fold needs.
     case "jlards":
-      return { ...base, deck: { kind: "jlards" } };
+      return { ...base, deck: { kind: "jlards", ...(deck.complexity === undefined ? {} : { complexity: deck.complexity }) } };
     case "saved":
       return { ...base, deck: { kind: "cards", cards: [...deck.cards] } };
   }

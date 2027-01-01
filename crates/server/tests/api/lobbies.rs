@@ -1742,3 +1742,55 @@ async fn r6370000_a_card_format_outside_all_random_is_refused() {
         act(&t.app, &t.host, &code, "settings", json!({ "difficulty": "hard", "cardFormat": "core" })).await;
     assert_eq!(status, 400, "{refused}");
 }
+
+// R10807001 — a Jlore Jlards lobby's level
+
+#[tokio::test]
+async fn r10807001_a_lobbys_level_is_the_hosts_and_takes_ready_off() {
+    let t = three().await;
+    let asked = json!({ "format": "duel", "mode": "jlards", "complexity": 1 });
+    let code = create(&t.app, &t.host, asked.clone()).await;
+    ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
+    let ready_both = async || {
+        for who in [&t.host, &t.guest] {
+            ok_act(&t.app, who, &code, "pick", json!({ "mode": "jlards" })).await;
+            ok_act(&t.app, who, &code, "ready", json!({ "ready": true })).await;
+        }
+    };
+    ready_both().await;
+    let seen = view(&t.app, &t.guest, &code).await;
+    assert_eq!(seen["settings"], asked, "the guest is told the level");
+    assert_eq!(states(&seen), ["ready", "ready"]);
+
+    let (status, body) =
+        act(&t.app, &t.guest, &code, "settings", json!({ "mode": "jlards", "complexity": 2 })).await;
+    assert!(status == 409 && refused_for(&body, "not_host"), "{status} {body}");
+    ok_act(&t.app, &t.host, &code, "settings", json!({ "mode": "jlards", "complexity": 4 })).await;
+    let seen = view(&t.app, &t.guest, &code).await;
+    assert_eq!(seen["settings"], json!({ "format": "duel", "mode": "jlards" }), "the whole mode is left out");
+    assert_eq!(states(&seen), ["chosen", "chosen"], "a guest says yes to the level again");
+
+    ok_act(&t.app, &t.host, &code, "settings", json!({ "mode": "jlards", "complexity": 2 })).await;
+    // A pick's own level says nothing: the lobby's decides.
+    ok_act(&t.app, &t.host, &code, "pick", json!({ "mode": "jlards", "complexity": 3 })).await;
+    ready_both().await;
+    let match_id = start(&t.app, &t.host, &code).await;
+    let row =
+        store!(t.app, t => t.matches_get(&match_id).await.expect("matches.get")).expect("the match row");
+    assert_eq!(row.jlards_complexity, Some(2));
+}
+
+#[tokio::test]
+async fn r10807001_a_level_outside_jlards_is_refused() {
+    let t = three().await;
+    for body in [
+        json!({ "format": "duel", "mode": "bo1", "complexity": 1 }),
+        json!({ "format": "duel", "mode": "random", "complexity": 4 }),
+        json!({ "format": "duel", "mode": "jlards", "complexity": 0 }),
+        json!({ "format": "duel", "mode": "jlards", "complexity": 5 }),
+        json!({ "format": "duel", "mode": "jlards", "complexity": "1" }),
+    ] {
+        let (status, refused) = api(&t.app, "POST", "/api/lobbies", &t.host.token, body.clone()).await;
+        assert_eq!(status, 400, "{body}: {refused}");
+    }
+}

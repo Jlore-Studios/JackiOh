@@ -130,7 +130,7 @@ fn s19_1_a_game_that_brings_a_deck_or_another_edition_is_refused() {
         change(&mut options);
         std::panic::catch_unwind(|| create_game(&options)).is_err()
     };
-    assert!(refused(|options| options.jlards = Some(JlardsSetup { edition: 0 })));
+    assert!(refused(|options| options.jlards = Some(JlardsSetup { edition: 0, ..JlardsSetup::default() })));
     assert!(refused(|options| options.decks.0 = vec!["core-001".to_string()]));
     assert!(!refused(|_| {}));
 }
@@ -811,7 +811,7 @@ fn s19_3_a_card_gives_buys_a_cheaper_purchase_and_one_to_the_hand() {
     assert_eq!(buys_of(s.state(), P1), 3);
     s.stock(JLORE, 2);
     let pile = |s: &Scenario| s.view("p1").jlards.expect("the mode").piles.pop().expect("a pile");
-    assert_eq!((pile(&s).price, pile(&s).radiant_price), (5, 12));
+    assert_eq!((pile(&s).price, pile(&s).radiant_price), (5, Some(12)));
     s.buy(JLORE, false).expect_mana("p1", 4);
     assert_eq!(count_of(&s.hand("p1"), JLORE), 1);
     assert_eq!(pile(&s).price, 7, "the next one costs what it did");
@@ -991,9 +991,13 @@ impl Dice {
 }
 
 pub(super) fn options(seed: &str) -> CreateGameOptions {
+    options_at(seed, JlardsSetup::default().complexity)
+}
+
+pub(super) fn options_at(seed: &str, complexity: u8) -> CreateGameOptions {
     CreateGameOptions {
         seed: seed.to_string(),
-        jlards: Some(JlardsSetup::default()),
+        jlards: Some(JlardsSetup::at(complexity)),
         ..CreateGameOptions::default()
     }
 }
@@ -1019,8 +1023,13 @@ pub(super) fn picked(state: &GameState, seat: PlayerId, dice: &mut Dice) -> Acti
 
 /// The game of `seed` played to its end; panics on a refusal or a game that does not end.
 fn played(seed: usize) -> GameState {
+    played_at(seed, JlardsSetup::default().complexity, &|_| {})
+}
+
+/// `played` at a level, `each` reading every state of the game.
+pub(super) fn played_at(seed: usize, complexity: u8, each: &dyn Fn(&GameState)) -> GameState {
     jackioh_cards::register_all();
-    let setup = options(&format!("jlards-{seed}"));
+    let setup = options_at(&format!("jlards-{seed}"), complexity);
     let mut dice = Dice(seed as u64 + 1);
     let mut state = begin_game(&create_game(&setup)).state;
     let mut log: Vec<Action> = Vec::new();
@@ -1037,6 +1046,7 @@ fn played(seed: usize) -> GameState {
         );
         log.push(action);
         state = done.state;
+        each(&state);
     }
     let folded =
         fold(&ReplayInput { seed: setup.seed.clone(), jlards: setup.jlards, log, ..ReplayInput::default() });

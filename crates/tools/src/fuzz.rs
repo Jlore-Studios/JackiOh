@@ -8487,6 +8487,7 @@ pub(crate) mod tests {
             let stale = CorpusRecord {
                 jlards: Some(JlardsSetup {
                     edition: JLARDS_EDITION + 1,
+                    ..JlardsSetup::default()
                 }),
                 ..sound_jlards(1)
             };

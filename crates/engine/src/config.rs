@@ -2937,6 +2937,8 @@ pub const CHAOS_VAIN_DISENCHANT_WATCH_CAP: i32 = 3;
 
 /// The pools and rules a game was dealt under; a replay of another is refused.
 pub const JLARDS_EDITION: u32 = 1;
+/// §19.9: the whole mode, and what a game that names no level is.
+pub const JLARDS_COMPLEXITY_DEFAULT: u8 = 4;
 pub const JLARDS_GOAL: i32 = 100;
 /// A hero's starting Health in the mode, in place of `HERO_HEALTH` (R10379000).
 pub const JLARDS_HERO_HEALTH: i32 = 50;
@@ -2951,9 +2953,14 @@ pub const JLARDS_HAND: i32 = 5;
 pub const JLARDS_BUYS_PER_TURN: i32 = 1;
 pub const JLARDS_COPPER_DEF_ID: &str = "jlorejlards-001";
 pub const JLARDS_ACOLYTE_DEF_ID: &str = "jlorejlards-008";
-/// The starting deck.
+/// Cult Recruiter, which starts in the Acolytes' place at a level without Prophet (R10807000).
+pub const JLARDS_RECRUITER_DEF_ID: &str = "jlorejlards-030";
+/// The starting deck: Coppers, and copies of its level's `LevelRules.starter`.
 pub const JLARDS_STARTING_COPPERS: usize = 7;
-pub const JLARDS_STARTING_ACOLYTES: usize = 3;
+pub const JLARDS_STARTING_OTHERS: usize = 3;
+/// Prophesized Jlore, a draft card at a level without Prophet piles, and its price there in mana (R10807000).
+pub const JLARDS_DRAFT_MYTHIC_DEF_ID: &str = "jlorejlards-039";
+pub const JLARDS_DRAFT_MYTHIC_PRICE: i32 = 10;
 /// A Radiant copy costs this many times the price, and at least `JLARDS_RADIANT_PRICE_STEP` more.
 pub const JLARDS_RADIANT_PRICE_MULTIPLIER: i32 = 2;
 pub const JLARDS_RADIANT_PRICE_STEP: i32 = 3;

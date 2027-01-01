@@ -373,6 +373,7 @@ export function jlardsSide(over: Partial<JlardsSideView> = {}): JlardsSideView {
 /** Jlore Jlards' part of a view (§19.6): a pile of each kind, one of them Locked and one too dear. */
 export function jlardsView(over: Partial<JlardsView> = {}): JlardsView {
   return {
+    complexity: 4,
     piles: [
       jlardsPile("jlorejlards-001", "resource", 0),
       jlardsPile("jlorejlards-004", "resource", 4, { reason: "it costs (4) and you have 2 mana", radiantReason: "it costs (8) and you have 2 mana" }),

@@ -1020,6 +1020,29 @@ fn golden_check_file_replays_the_jlards_fixture_identically() {
     assert!(!game["end"]["reason"].is_null(), "the Jlards record does not end");
 }
 
+/// R10807001: a record written before the levels names none, and folds as the whole mode to the hash it had.
+#[test]
+fn r10807001_an_old_record_folds_as_level_4() {
+    let old = fs::read_to_string(JLARDS_FIXTURE).unwrap();
+    assert!(
+        !old.contains("complexity"),
+        "the fixture is from before the levels"
+    );
+    let mut game: Value = serde_json::from_str(old.trim()).unwrap();
+    let dir = scratch("golden", "jlards-level");
+    let file = dir.join("jlards.json");
+    let mut folds = |complexity: u8| {
+        game["args"]["jlards"]["complexity"] = complexity.into();
+        fs::write(&file, format!("{game}\n")).unwrap();
+        jackioh(&["golden", "check", "--file", file.to_str().unwrap()])
+            .status
+            .success()
+    };
+    assert!(folds(4), "named, level 4 is the game it was");
+    assert!(!folds(1), "level 1 is another game");
+    let _ = fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn golden_record_jlards_seed_regenerates_the_jlards_fixture_byte_for_byte() {
     let dir = scratch("golden", "jlards-record");

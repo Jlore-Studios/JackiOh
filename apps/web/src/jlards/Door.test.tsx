@@ -18,6 +18,7 @@ import { DEVICE_KEY_PREFIX, QUEUE_ENDED_AFTER_READS, SERIES_POLL_SECONDS } from 
 
 import { consentTestid, guestTestid, shellTestid } from "../auth/testids.ts";
 import { cardNameOf } from "../collection/collection.ts";
+import { resetLocaleForTests, setLocaleForTests, SHOWN_LOCALES, t, type Dictionary } from "../i18n/i18n.ts";
 import { lobbyTestid } from "../lobby/testids.ts";
 import { waitingLines } from "../modes/WaitingLine.tsx";
 import type { MeResponse } from "../net/api.ts";
@@ -34,6 +35,7 @@ import { menuShellTestid } from "../shell/testids.ts";
 import { settle } from "../test/settle.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { SITE_KEY, stubTurnstile } from "../test/turnstile.ts";
+import HowToPlay from "./HowToPlay.tsx";
 import { jlardsTestid } from "./testids.ts";
 
 const { App } = await import("../main.tsx");
@@ -338,5 +340,40 @@ describe("#10378 how to play", () => {
     expect(rewards).toHaveLength(terms.length);
     expect(rewards.every((reward) => reward !== "")).toBe(true);
     for (const prize of JLARDS_GLORY_PRIZES) expect(rewards[1]).toContain(cardNameOf(prize));
+  });
+
+  it("R10807001 explains the level picked, with nothing of what it leaves out, in every language", async () => {
+    const headings = (page: HTMLElement): (string | null)[] => [...page.querySelectorAll("h2")].map((heading) => heading.textContent);
+    for (const locale of SHOWN_LOCALES) {
+      setLocaleForTests(locale, locale === "en" ? {} : ((await import(`../i18n/${locale}.json`)) as { default: Dictionary }).default);
+      render(<HowToPlay />);
+      const page = screen.getByTestId(jlardsTestid.rules);
+      const level = (complexity: number): string => {
+        fireEvent.click(within(page).getByTestId(jlardsTestid.complexityLevel(complexity)));
+        return [...page.querySelectorAll("section section, section > div > section")].map((part) => part.textContent).join("\n");
+      };
+      const sections = [1, 2, 3, 4].map((complexity) => {
+        const words = level(complexity);
+        return { headings: headings(page).length, rewards: within(page).queryAllByRole("definition").length, radiant: words.includes(t("Radiant")) };
+      });
+      expect(sections, locale).toEqual([
+        { headings: 6, rewards: 0, radiant: false },
+        { headings: 6, rewards: 3, radiant: false },
+        { headings: 6, rewards: 3, radiant: true },
+        { headings: 7, rewards: 3, radiant: true },
+      ]);
+      // No sentence of the page is left in English.
+      if (locale !== "en") for (const sentence of ["Each hero starts with", "New here?", "A pile that is empty is gone", "Reach"]) expect(page, locale).not.toHaveTextContent(sentence);
+      cleanup();
+    }
+    resetLocaleForTests();
+  });
+});
+
+describe("R10807001 a new player's way in", () => {
+  it("R10807001 the door points to the first level's setup", async () => {
+    serve(true);
+    open(paths.jlards);
+    expect(await found(jlardsTestid.toFirstLevel)).toHaveAttribute("href", `${paths.jlardsPractice}?complexity=1`);
   });
 });

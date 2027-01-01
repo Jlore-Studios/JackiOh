@@ -24,6 +24,7 @@ the mode is made from are the "JloreJlards" v5.1 document; this page says what w
 - [JJ15. Balance targets](#jj15-balance-targets)
 - [JJ16. The parts](#jj16-the-parts)
 - [JJ17. Out of scope](#jj17-out-of-scope)
+- [JJ18. The complexity levels](#jj18-the-complexity-levels)
 
 ## JJ0. The mode in one page
 
@@ -40,6 +41,8 @@ Two players start with the same ten weak cards and buy better ones from one shop
    plays, attacks, buys and End turn, which run as your turn starts.
 6. Valor cards say "Cast on draw: Gain N Valor". At 25, 50 and 75 Valor you win a **Glory** reward.
 7. **100 Valor wins the game. So does taking the enemy hero to 0 Health.**
+
+That is the whole mode, complexity level 4. A game may be made at level 1, 2 or 3, which leave parts of it out (JJ18).
 
 The deck, the shop and the points are Dominion's shape; the board, the cards and Radiant are JackiOh's.
 
@@ -218,7 +221,8 @@ What the client does with that list (`apps/web/src/jlards/premoves.ts`, one queu
 - a **buy policy**: what a card is worth to this deck now (economy early, Valor and finishers late, answers to the enemy's
   board), weighed against what the same mana does on the board;
 - the practice strengths scale both the search and the buying mistakes, with no handicap, since the mode deals both decks;
-- the bots of the queue and the ladder are the same AI, with the duel bots' pacing.
+- the bots of the queue and the ladder are the same AI, with the duel bots' pacing;
+- at a lower complexity level it knows that level's cards and mechanics alone: Glory and Radiant weigh nothing where there are none.
 
 `cargo jackioh jlards-sim` plays it against itself and prints lengths, win reasons, seat shares and what was bought.
 
@@ -234,6 +238,8 @@ The mode is a fourth queue mode of the duel's pipeline, `jlards`, as All Random 
 - A game counts for XP, Jlore and daily quests as an All Random game does. It counts toward no card statistic and no win rate table.
 - A match keeps two empty decks, two dealt heroes and `matches.jlards_edition`, from which every restart, replay and spectator folds it.
 - A seat may send twenty actions a second, where a duel's may send five, so a queue of premoves is never refused for its speed.
+- A room, a challenge and a 1v1 lobby are at their host's complexity level, which the other player is told first; the queue, the ladder
+  and the bots are at level 4 (R10807001).
 - Daily games and Conquest do not offer the mode.
 
 ## JJ12. The screens
@@ -243,8 +249,8 @@ The mode is a fourth queue mode of the duel's pipeline, `jlards`, as All Random 
   a pile cannot be bought), both players' Valor tracks with the Glory marks, Buys, Prophet, a deck list ("what is in my deck") and
   the enemy's purchases. On a desktop the shop stands beside the board in the log's place, and the log opens over it; on a phone it
   is a sheet over the board, behind a button that shows the mana and Buys. The draw that ends a turn plays in about a second.
-- **A game against the AI** (`/jlards/practice`): its strength, and Start. It is a practice game like a Random deck's (R10376000).
-- **How to play**: one page, with the turn, the shop, Valor, Glory, Invoke and premoves.
+- **A game against the AI** (`/jlards/practice`): its strength, its complexity level, and Start. It is a practice game like a Random deck's (R10376000).
+- **How to play**: one page, with the turn, the shop, Valor, Glory, Invoke and premoves, as the picked complexity level plays them.
 - The Play hub, the command menu, the lobby, a challenge, the leaderboard and the profile name the mode, while the server has it open
   (R10378000). A player's rank and record in it are on the door and the profile: `/stats` is card statistics, which the mode stays out of
   (R10375002). Match history says when a game was won on Valor (R10378001).
@@ -257,10 +263,11 @@ The mode is a fourth queue mode of the duel's pipeline, `jlards`, as All Random 
 ```rust
 // CreateGameOptions, ReplayInput and FoldArgs
 pub jlards: Option<JlardsSetup>,          // Some: this game is Jlore Jlards; `decks` are empty
-pub struct JlardsSetup { pub edition: u32 } // JLARDS_EDITION; a replay of another edition is refused
+pub struct JlardsSetup { pub edition: u32, pub complexity: u8 } // JLARDS_EDITION; a replay of another edition is refused.
+                                          // `complexity` is 1 to 4 (JJ18), and 4, the default, is written nowhere
 
 // GameState.jlards: Option<Jlards>
-pub struct Jlards { pub edition: u32, pub piles: Vec<Pile>, pub sides: PerPlayer<JlardsSide> }
+pub struct Jlards { pub edition: u32, pub complexity: u8, pub piles: Vec<Pile>, pub sides: PerPlayer<JlardsSide> }
 pub struct Pile { pub id: String, pub kind: PileKind, pub def_id: String, pub left: i32, pub price: i32,
                   pub locked_through: Option<i32> }
 pub enum PileKind { Resource, Valor, Draft, Prophet }
@@ -277,10 +284,11 @@ ProphetChanged { player, amount, total }   BuysChanged { player, buys }   GloryR
 PileLocked { pile, through }   LibraryRecycled { player, count }   HandCleared { player, instance_ids }
 
 // PlayerView.jlards: Option<JlardsView>
-pub struct JlardsView { pub piles: Vec<PileView>, pub you: JlardsSideView, pub opponent: JlardsSideView,
+pub struct JlardsView { pub complexity: u8, pub piles: Vec<PileView>, pub you: JlardsSideView, pub opponent: JlardsSideView,
                         pub goal: i32, pub thresholds: Vec<i32>, pub premoves: Option<Vec<ActionBody>> }
 // PileView: the pile, with `price` and `radiant_price` as the viewer pays them now (a discount taken off),
-// and why it cannot be bought now (`reason`, `radiant_reason`), absent when it can
+// and why it cannot be bought now (`reason`, `radiant_reason`), absent when it can;
+// no `radiant_price` at a level without Radiant copies, and no `prophet` on a side at one without Prophet
 // JlardsSideView: valor, prophet, buys, glory, glory_paid, bought, next_buy, and for `you` alone `deck`: every card you own, counted by
 // (def_id, radiant, zone kind)
 
@@ -292,7 +300,7 @@ take_from_pile (copies to the hand that are not bought, R10372001), return_to_li
 // Read helpers: valor_of, prophet_of, buys_of, owned_cards_of, mana_purchase (a Bought event paid in mana, R10372000)
 ```
 
-The files are `pool.rs` (the pools and the copies a pile holds), `deal.rs` (the shop's deal and the starting decks), `shop.rs`
+The files are `pool.rs` (the pools and the copies a pile holds), `levels.rs` (what each complexity level has), `deal.rs` (the shop's deal and the starting decks), `shop.rs`
 (one check for the offer, the refusal and the view), `turn.rs`, `glory.rs`, `reward.rs` and `view.rs`. A card's test starts in the
 mode with `scenario(…).jlards()` (`crates/engine/README.md`, Jlore Jlards).
 
@@ -422,3 +430,307 @@ Each part is one pull request into `main`. The parts that wait for part 1 only m
 More than two players, drafts between games, card statistics for the mode, a collection or cosmetics of its own, achievements, a
 tutorial lesson, translations beyond Simplified Chinese (the batches catch up), and the document's cards the list leaves out: Actions,
 Books, Relics, Food, Eggs, Plague Tokens in the shop, auctions and Heroic Auras.
+
+## JJ18. The complexity levels
+
+Four levels, each holding the one below (#10807, spec §19.9, R10807000). The mechanics of each are §19.9's table; this is every card of the
+mode with the lowest level that plays with it, and why: for level 1, what the card does; for the others, what it needs that the level below
+leaves out. "(on …)" is a card it makes, and "(Radiant)" its Radiant face, which counts from level 3.
+
+The lists are `crates/engine/src/jlards/levels.rs`. A test reads every card's faces, and those of each card it can make, against them
+(`crates/cards/tests/cross/jlards_levels.rs`), and a scan holds these tables to them.
+
+**Starting deck**
+
+| Id | Card | Lowest level | Why |
+| --- | --- | --- | --- |
+| `jlorejlards-001` | Copper | 1 | Seven at every level: Cast on draw, mana |
+| `jlorejlards-030` | Cult Recruiter | 1 | Three at levels 1 to 3: Cry, Buy |
+| `jlorejlards-008` | Novice Acolyte | 4 | Three at level 4: Invoke |
+
+**Resources**
+
+| Id | Card | Lowest level | Why |
+| --- | --- | --- | --- |
+| `jlorejlards-001` | Copper | 1 | Cast on draw, mana |
+| `jlorejlards-002` | Silver | 1 | Cast on draw, mana |
+| `jlorejlards-003` | Gold | 1 | Cast on draw, mana |
+| `jlorejlards-004` | Diamonds | 1 | Cast on draw, mana |
+
+**Valor**
+
+| Id | Card | Lowest level | Why |
+| --- | --- | --- | --- |
+| `jlorejlards-005` | Tix | 1 | Cast on draw, Valor |
+| `jlorejlards-006` | Robux | 1 | Cast on draw, Valor |
+| `jlorejlards-007` | Jlore | 1 | Cast on draw, Valor |
+
+**Draft pool**
+
+| Id | Card | Lowest level | Why |
+| --- | --- | --- | --- |
+| `jlorejlards-014` | Market | 1 | Draw, Buy |
+| `jlorejlards-015` | Big Spenda | 1 | Cry, Draw, Buy |
+| `jlorejlards-016` | Careful Investment | 1 | Draw |
+| `jlorejlards-017` | ISDA Agreement | 1 | Buy, Exile |
+| `jlorejlards-018` | Express Shipping | 1 | plain text |
+| `jlorejlards-019` | Miracle Prep | 1 | plain text |
+| `jlorejlards-020` | Blackout | 1 | Lock draft piles, Draw |
+| `jlorejlards-021` | Simple Refining | 1 | Transform |
+| `jlorejlards-022` | Advanced Refining | 1 | plain text |
+| `jlorejlards-023` | Daylight Salesman | 1 | Cry, Exile |
+| `jlorejlards-024` | Moonlight Salesman | 1 | Cry, Exile |
+| `jlorejlards-025` | Day Trader | 1 | Cry |
+| `jlorejlards-026` | Goldoron | 1 | Cry |
+| `jlorejlards-027` | Virtual Bank Robbery | 1 | Exile |
+| `jlorejlards-028` | Baby Witch | 1 | Cry |
+| `jlorejlards-029` | Mother Witch | 1 | Cry, Transform |
+| `jlorejlards-030` | Cult Recruiter | 1 | Cry, Buy |
+| `jlorejlards-031` | Cult Leader | 1 | Cry |
+| `jlorejlards-032` | Kwzki Cultist | 1 | Cry, Valor |
+| `jlorejlards-033` | Harbinger | 1 | Cry |
+| `jlorejlards-035` | Midnight Raid | 1 | Steal, Valor |
+| `core-005` | Stockpile | 1 | Draw, Heal |
+| `core-008` | Mr. Vanilla | 1 | no text |
+| `core-011` | Tempo Timmy | 1 | Rush, First Strike |
+| `core-012` | Duplicating Felinors | 1 | Cry, Summon |
+| `core-013` | Jlockeed Shredder-10 | 1 | End of turn, damage |
+| `core-015` | Me and Mr Token | 1 | Cry, Summon, Rush |
+| `core-016` | Hit Job | 1 | Destroy |
+| `core-019` | Midrange Menace | 1 | Taunt, End of turn, Heal |
+| `core-020` | Pointmaster | 1 | Rush, First Strike |
+| `core-030` | Archivist | 1 | Cry, Choose one, Draw |
+| `core-032` | Prem Panther | 1 | Rush |
+| `core-037` | Gravedigger | 1 | Start of turn |
+| `core-043` | Big Felinor | 1 | Cry, Destroy |
+| `core-049` | Snom Bunny Mind Control | 1 | Steal |
+| `core-061` | Prejudiced Postdoc | 1 | Cry, Summon, Vanilla |
+| `core-062` | Friend of Felinors | 1 | plain text |
+| `core-068` | Twisted Sorcerer | 1 | Cry, damage |
+| `classic-019` | Lizard's Breath | 1 | damage, Exile |
+| `classic-032` | Felinor Feelings | 1 | Steal |
+| `classic-040` | MC Tech | 1 | Cry |
+| `classicplus-020` | Mushroom Power | 1 | Cry |
+| `classicplus-025` | Soul Shot | 1 | Destroy |
+| `classicplus-056` | Book of Pain | 1 | plain text |
+| `classicplus-057` | Book of Stats | 1 | plain text |
+| `classicplus-059` | All Purpose Apple | 1 | Summon, Rush, Heal, damage |
+| `meditative-094` | Shrinking Felinor | 1 | Death, Summon |
+| `traininggrounds-002` | Personal Trainer | 1 | Cry |
+| `traininggrounds-004` | Boulder Fist Ogre | 1 | Rush |
+| `traininggrounds-006` | Chosen by the Sun | 1 | Divine Shield |
+| `traininggrounds-009` | Ravager | 1 | Rush |
+| `traininggrounds-011` | Thwomp | 1 | damage |
+| `traininggrounds-015` | In a hurry | 1 | Rush |
+| `traininggrounds-017` | Flaming Felinor | 1 | Cry, damage |
+| `traininggrounds-023` | Quadrupling Felinors | 1 | Cry, Summon |
+| `traininggrounds-026` | Path of Exile | 1 | Exile, Draw |
+| `traininggrounds-032` | Selfless Protector | 1 | Death, Divine Shield |
+| `traininggrounds-033` | Guerilla Felinor | 1 | Cry, damage |
+| `traininggrounds-034` | Dino-size | 1 | plain text |
+| `felinorsvshumans-013` | Mr. Small | 1 | no text |
+| `felinorsvshumans-035` | Looksmaxxer | 1 | Cry |
+| `felinorsvshumans-043` | Dragon's Bane | 1 | End of turn, damage |
+| `felinorsvshumans-055` | Adorable Infestation | 1 | Summon |
+| `felinorsvshumans-063` | S-Tier Speciesist | 1 | Cry, Destroy |
+| `felinorsvshumans-067` | Big Game Hunter | 1 | Cry, Destroy |
+| `felinorsvshumans-069` | Cosplayer | 1 | plain text |
+| `felinorsvshumans-077` | Anaphylaxis | 1 | Destroy |
+| `felinorsvshumans-093` | Twin Tyrant | 1 | Cry, damage |
+| `felinorsvshumans-108` | Rush Token Boss | 1 | End of turn, Summon, Rush |
+| `felinorsvshumans-116` | Plagiarized: Spark Plug | 1 | Rush |
+| `felinorsvshumans-120` | Plagiarized: Crash Test Dummy | 1 | Taunt, Death, damage |
+| `felinorsvshumans-134` | Plagiarized: Second Draft | 1 | Discard, Draw |
+| `felinorsvshumans-172` | Plagiarized: Exponent | 1 | Divine Shield, Start of turn |
+| `felinorsvshumans-177` | Plagiarized: Overparameterized | 1 | plain text |
+| `stinkyscapeplusplus-010` | Wax Rager | 1 | Death, Summon |
+| `vainglorious-203` | Snom Bunny Water | 1 | damage |
+| `vainglorious-204` | Fireball | 1 | damage |
+| `vainglorious-206` | Crackle | 1 | damage |
+| `vaingloriousplus-013` | Soul Mirror | 1 | Summon |
+| `jlorejlards-034` | Tilted Towers | 2 | Reborn |
+| `jlorejlards-036` | Ambush Bid | 2 | a Trap, Reveals |
+| `jlorejlards-037` | Clipped Wings | 2 | a Trap, Reveals |
+| `core-006` | Mana Well | 2 | a Field Spell, Tradable |
+| `core-009` | Moths to the Flame | 2 | Pierce |
+| `core-014` | Jlockeed's Weapons | 2 | a Field Spell, Aura |
+| `core-018` | Bread and Butter | 2 | a Field Trap, Reveals, Float |
+| `core-022` | Carnivorous Cube | 2 | Tribute |
+| `core-036` | Magic Jammed | 2 | the backrow, Lock a zone |
+| `core-041` | Sheepish | 2 | a Trap, Reveals, Tribute (on Lava Golem) |
+| `core-050` | K-Pop Fanatic | 2 | Allure |
+| `core-058` | Rush Token Farm | 2 | a Field Spell |
+| `core-060` | Bear Honeypot | 2 | a Trap, Reveals |
+| `core-069` | Call to Arms | 2 | Recruit |
+| `core-080` | Zao Gao | 2 | Deft |
+| `core-086` | "Miss" Mrow | 2 | Can't attack |
+| `core-092` | Felinor Fiender | 2 | Stack |
+| `classic-005` | Tesla | 2 | a Field Trap, Animated, Lifesteal |
+| `classic-006` | Cloaked Toe Cracker | 2 | Cloaked, Aura, Trap |
+| `classic-010` | Exile | 2 | a Trap, Reveals, Counter |
+| `classic-013` | Boots on the Ground | 2 | Charge |
+| `classic-016` | Book of Flame | 2 | Trample |
+| `classic-017` | Counterspell | 2 | a Trap, Reveals, Counter |
+| `classic-020` | The Power to Punish | 2 | a Field Spell, Durability, Activate |
+| `classic-031` | Cookie Guild | 2 | Recruit |
+| `classic-045` | Nature Titan | 2 | Tribute |
+| `classic-051` | Back Breaker | 2 | Stack, the backrow |
+| `classic-073` | Nurse Cleaver | 2 | Cleave, Lifesteal |
+| `classic-081` | The Power to Thrive | 2 | a Field Spell, Durability, Activate |
+| `classic-082` | Sheeople | 2 | Tribute |
+| `classic-083` | Flame Lance | 2 | Trample |
+| `classicplus-006` | Wrong-House Attacker | 2 | Poisonous, Lifesteal |
+| `classicplus-010` | New Wraps | 2 | Reborn |
+| `classicplus-028` | Nuestro hogar, nuestras tumbas | 2 | Reborn |
+| `classicplus-046` | Felinor Flagbearer | 2 | Aura |
+| `classicplus-064` | Mulch Muncher | 2 | Trample |
+| `meditative-001` | Disruptive Disruptor | 2 | a Field Spell, Aura, Activate |
+| `meditative-002` | Rampaging Rhino | 2 | Windfury |
+| `meditative-013` | Gatling Pea | 2 | Armor |
+| `meditative-024` | Polymorph | 2 | Tribute (on Sheep Token) |
+| `meditative-056` | House Party | 2 | Brittle, Reborn, Can't attack (on Right-house defender) |
+| `meditative-061` | Joon Juicer | 2 | Buff |
+| `meditative-064` | Traitorous Blood | 2 | a Trap, Reveals, Redirect |
+| `meditative-066` | Fiery Waraxe | 2 | a Field Spell, Animated |
+| `meditative-092` | Unan | 2 | Armor, Aura |
+| `meditative-093` | Growing Felinor | 2 | Can't Defend |
+| `meditativeplus-008` | Arch Mage | 2 | Spell Damage |
+| `stinkyscape-001` | Freeze Ray | 2 | Freeze |
+| `stinkyscape-002` | Absolute Zero | 2 | Freeze |
+| `stinkyscape-003` | Meteor | 2 | Lock a zone |
+| `stinkyscape-029` | Drone Core III | 2 | Deft (on Drone Interceptor), Flying (on Drone Interceptor), Ranged (on Drone Interceptor) |
+| `stinkyscape-031` | Drone Core V | 2 | Deft (on Drone Corvette), Flying (on Drone Corvette), Ranged (on Drone Corvette) |
+| `stinkyscape-072` | Paragon mk1 | 2 | Charge, Flying, Ranged |
+| `stinkyscape-073` | Paragon mk2 | 2 | Charge, Flying, Ranged |
+| `stinkyscape-091` | The Propagation's Wasp | 2 | Flying |
+| `stinkyscape-135` | Sacked | 2 | a Trap, Reveals, Can't Defend (on Sack) |
+| `stinkyscape-158` | Stratos Swarm | 2 | Flying (on Stratos), Ranged (on Stratos) |
+| `stinkyscape-168` | Drone Hanger | 2 | a Field Spell, Activate, Deft (on Drone Interceptor) |
+| `traininggrounds-003` | Group leader | 2 | Aura |
+| `traininggrounds-010` | Fan of Knives | 2 | Pierce |
+| `traininggrounds-012` | Fortify | 2 | Armor |
+| `traininggrounds-013` | Explosive Trap | 2 | a Trap, Reveals |
+| `traininggrounds-014` | Explosive Runes | 2 | a Trap, Trample, Reveals |
+| `traininggrounds-016` | Celestial Caller | 2 | Armor |
+| `traininggrounds-018` | Knife Juggler | 2 | Pierce |
+| `traininggrounds-019` | Extra Rations | 2 | a Field Spell, Brittle |
+| `traininggrounds-021` | Flame Tongue Totem | 2 | Aura |
+| `traininggrounds-035` | Corpse Recycler | 2 | a Field Spell |
+| `stinkyscapeplus-021` | Jlockeed Shredder-12 | 2 | Tribute |
+| `stinkyscapeplus-025` | Snom Bunny | 2 | Can't Defend |
+| `stinkyscapeplus-027` | Gargantuar | 2 | Freeze, Can't Defend (on Imp), Charge (on Imp) |
+| `stinkyscapeplus-040` | Mender | 2 | a Field Spell |
+| `stinkyscapeplus-114` | Reign | 2 | Tribute, Windfury, Ranged |
+| `stinkyscapeplus-119` | Eclipse | 2 | Tribute, Flying, Ranged |
+| `stinkyscapeplus-123` | Oct | 2 | Tribute, Can't attack, Can't Defend |
+| `stinkyscapeplus-125` | Omura | 2 | Tribute, Ranged, Armor |
+| `felinorsvshumans-001` | NGMI Joe | 2 | Nerf |
+| `felinorsvshumans-006` | Overpaid Intern | 2 | Tradable, the backrow |
+| `felinorsvshumans-014` | Direwolf | 2 | Frenzy |
+| `felinorsvshumans-053` | Jay Sharpshooter | 2 | Activate, Pierce |
+| `felinorsvshumans-056` | Pressure Plate | 2 | a Trap, Reveals |
+| `felinorsvshumans-058` | Call of the Shaped Felinors | 2 | Aura (on Square Felinor), Charge (on Narrow Felinor) |
+| `felinorsvshumans-075` | Illinois Jones | 2 | Field Spell |
+| `felinorsvshumans-124` | Plagiarized: False Positive | 2 | a Trap, Reveals, Cancel |
+| `felinorsvshumans-129` | Plagiarized: Overflow Error | 2 | a Trap, Reveals |
+| `felinorsvshumans-133` | Plagiarized: Redundant Copy | 2 | a Trap, Reveals |
+| `felinorsvshumans-136` | Plagiarized: Swarm Shield | 2 | a Trap, Reveals |
+| `felinorsvshumans-137` | Plagiarized: Compute Cluster | 2 | a Field Spell |
+| `felinorsvshumans-138` | Plagiarized: Burning Ambition | 2 | a Field Spell, Pierce |
+| `felinorsvshumans-148` | Plagiarized: Honeypot Protocol | 2 | a Trap, Reveals, Redirect |
+| `felinorsvshumans-149` | Plagiarized: Inevitable | 2 | a Field Spell |
+| `felinorsvshumans-162` | Plagiarized: Revenant Process | 2 | Reborn |
+| `felinorsvshumans-178` | Plagiarized: Phantom Army | 2 | Brittle (on Phantom) |
+| `felinorsvshumans-195` | Plagiarized: Phoenix Protocol | 2 | Reborn |
+| `felinorsvshumans-197` | Plagiarized: The Long Game | 2 | Dormant |
+| `stinkyscapeplusplus-043` | CN C35 Fighter | 2 | a Field Spell, Evasive, Animated |
+| `vainglorious-017` | Krul | 2 | Windfury, Frenzy |
+| `vainglorious-020` | Book of Eulogies | 2 | a Field Spell, Aura |
+| `vainglorious-024` | Breaking Point | 2 | a Field Spell, Aura, Frenzy |
+| `vainglorious-025` | Tornado Trigger | 2 | a Field Spell, Activate, Aura |
+| `vainglorious-032` | Halcyon Potion | 2 | Armor |
+| `vainglorious-033` | Glaive | 2 | Crit, Cleave |
+| `vainglorious-034` | Taka | 2 | Frenzy, Poisonous, Evasive |
+| `vainglorious-040` | Alpha | 2 | Activate, Tribute, Dormant |
+| `vainglorious-068` | Angry Alex | 2 | Crit |
+| `vainglorious-084` | SAW | 2 | Windfury, Ranged, Activate |
+| `vaingloriousplus-018` | Jufufu | 2 | Deft, positions |
+| `vaingloriousplus-020` | Counter Spell+ | 2 | a Trap, Reveals, Counter |
+| `core-026` | Glowy Jelly Bean | 3 | Radiant |
+| `core-028` | Knockoff Temu Glowy Jelly Bean | 3 | Radiant |
+| `core-066` | The Rock | 3 | Indestructible |
+| `core-081` | Radiant Saintess | 3 | Radiant |
+| `meditative-074` | Montaña Giant | 3 | Radiant |
+| `traininggrounds-027` | Hopeful Jelly Bean | 3 | Radiant |
+| `traininggrounds-031` | Level Up! | 3 | Radiant |
+| `jlorejlards-008` | Novice Acolyte | 4 | Invoke |
+| `jlorejlards-009` | Perish Priest | 4 | Invoke |
+| `jlorejlards-010` | Prophet Injection | 4 | Invoke |
+| `jlorejlards-011` | Mythmaker | 4 | Invoke |
+| `jlorejlards-012` | Pomegranate | 4 | Invoke |
+| `jlorejlards-038` | Temple Marketplace | 4 | Invoke |
+| `core-007` | Jewelosco Scarab | 4 | a card picked at random from the whole game |
+| `core-054` | Straaza | 4 | a card picked at random from the whole game |
+| `core-056` | Jilliax | 4 | Embiggened, Equip |
+| `core-067` | Zoomerbin Oomen | 4 | a card picked at random from the whole game |
+| `classicplus-001` | Doom Shroom | 4 | Crater |
+| `classicplus-002` | Groom Shroom | 4 | a card picked at random from the whole game |
+| `classicplus-012` | The Mother Pancake | 4 | a card picked at random from the whole game |
+| `classicplus-038` | Solarius | 4 | a card picked at random from the whole game (on Solarius Prime) |
+| `classicplus-067` | Pear | 4 | a card picked at random from the whole game |
+| `classicplus-068` | Organic Produce | 4 | a card picked at random from the whole game |
+| `classicplus-078` | Claude's Datacenter | 4 | a card picked at random from the whole game |
+| `meditative-010` | Double Counting | 4 | a card picked at random from the whole game |
+| `meditative-016` | Trenful Trickster | 4 | a card picked at random from the whole game |
+| `meditative-047` | 饕餮 | 4 | Alt-Attack, Fuse |
+| `meditative-058` | Permanent Underclassman | 4 | a card picked at random from the whole game |
+| `stinkyscape-085` | Prototype-X1 | 4 | a card picked at random from the whole game, Equip |
+| `traininggrounds-036` | Training Dummy | 4 | a card picked at random from the whole game |
+| `traininggrounds-038` | Tutorial Master | 4 | a card picked at random from the whole game |
+| `stinkyscapeplus-004` | Profe Yates | 4 | a card picked at random from the whole game |
+| `stinkyscapeplus-064` | Surge Wall | 4 | Embiggened, GIGA |
+| `stinkyscapeplus-065` | Thorium Wall | 4 | Embiggened, GIGA |
+| `stinkyscapeplus-073` | Ripple | 4 | Flexible |
+| `stinkyscapeplus-128` | Additive Reconstructor | 4 | a card picked at random from the whole game, Crater (on Toxopid), Toxic (on Toxopid) |
+| `stinkyscapeplus-130` | Exponential Reconstructor | 4 | a card picked at random from the whole game |
+| `felinorsvshumans-061` | Devolve | 4 | a card picked at random from the whole game |
+| `felinorsvshumans-062` | Tubbs | 4 | Crater |
+| `felinorsvshumans-065` | Felinor Forager | 4 | a card picked at random from the whole game |
+| `felinorsvshumans-066` | Fuzzyfruit | 4 | a card picked at random from the whole game |
+| `felinorsvshumans-071` | Felinor Reanimator | 4 | a card picked at random from the whole game |
+| `felinorsvshumans-080` | Support Chinook | 4 | a card picked at random from the whole game |
+| `felinorsvshumans-089` | GIGA Felinor | 4 | GIGA |
+| `felinorsvshumans-193` | Plagiarized: Matrioshka Brain | 4 | GIGA |
+| `vainglorious-013` | Ishtar | 4 | Flexible (on Living Blade) |
+| `vainglorious-022` | Sorrow Blade | 4 | Equip |
+| `vainglorious-023` | Bonesaw | 4 | Equip |
+| `vainglorious-074` | Unstable Potion | 4 | Toxic |
+| `vainglorious-094` | Phinn | 4 | Immune to Spells |
+| `vainglorious-130` | 3v3 ARAM | 4 | a card picked at random from the whole game, Unlucky |
+| `vainglorious-132` | Turret | 4 | Flexible |
+| `vaingloriousplus-001` | Ozo | 4 | Flexible, Dash |
+| `vaingloriousplus-008` | Brim Stoner | 4 | Two-Man, Flexible (on Smoke) |
+
+**Prophet pool**
+
+| Id | Card | Lowest level | Why |
+| --- | --- | --- | --- |
+| `jlorejlards-040` | The Unconcerned Lion | 4 | sold for Prophet, which Invoke gives |
+| `core-097` | Zephrys | 4 | sold for Prophet, which Invoke gives |
+| `core-053` | Reno | 4 | sold for Prophet, which Invoke gives |
+| `stinkyscape-088` | Siva 2 | 4 | sold for Prophet, which Invoke gives |
+| `meditative-063` | Skull of J'Nari | 4 | sold for Prophet, which Invoke gives |
+| `felinorsvshumans-078` | Human Harbinger | 4 | sold for Prophet, which Invoke gives |
+| `felinorsvshumans-070` | Felinor Commander | 4 | sold for Prophet, which Invoke gives |
+| `classicplus-019` | League of Losers | 4 | sold for Prophet, which Invoke gives |
+| `vainglorious-004` | Mobile Losers | 4 | sold for Prophet, which Invoke gives |
+| `stinkyscape-070` | Z'Zoth | 4 | sold for Prophet, which Invoke gives |
+| `stinkyscape-071` | A'Zoth | 4 | sold for Prophet, which Invoke gives |
+| `stinkyscape-037` | Kwzka | 4 | sold for Prophet, which Invoke gives |
+| `classic-080` | BOOM! Big Max | 4 | sold for Prophet, which Invoke gives |
+| `meditative-007` | Introspection | 4 | sold for Prophet, which Invoke gives |
+| `felinorsvshumans-192` | Plagiarized: Loopback, Who Returns | 4 | sold for Prophet, which Invoke gives |
+| `stinkyscapeplus-131` | Tetrative Reconstructor | 4 | sold for Prophet, which Invoke gives |
+| `felinorsvshumans-194` | Plagiarized: Model Collapse | 4 | sold for Prophet, which Invoke gives |
+| `stinkyscape-074` | Paragon-X | 4 | sold for Prophet, which Invoke gives |
+| `jlorejlards-039` | Prophesized Jlore | 1 | Cast on draw, Valor. A draft pile at 10 mana below level 4, the only Mythic there; a Prophet pile at 4 |

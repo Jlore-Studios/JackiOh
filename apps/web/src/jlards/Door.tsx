@@ -24,6 +24,7 @@ import { ArrowIcon } from "../routes/ArrowIcon.tsx";
 import { BackLink, followInApp } from "../routes/nav.tsx";
 import { useOnce } from "../routes/useOnce.ts";
 import { usePolled } from "../together/session.ts";
+import { FIRST_COMPLEXITY } from "./complexity.ts";
 import { jlardsTestid } from "./testids.ts";
 import "../auth/tavern.css";
 import "../routes/lobby.css";
@@ -31,6 +32,8 @@ import "../routes/play-hub.css";
 import "../battlegrounds/door.css";
 import "./door.css";
 
+/** R10807001: the setup with the first level picked. */
+const FIRST_LEVEL = `${paths.jlardsPractice}?complexity=${String(FIRST_COMPLEXITY)}`;
 const LEADERBOARD = ladderPath(paths.leaderboard, "jlards");
 
 function Panel({ title, testid, children }: { title: string; testid: string; children: ReactNode }): ReactElement {
@@ -155,6 +158,9 @@ function AgainstTheAi(): ReactElement {
       <p>{t("Pick easy, medium or hard. It doesn't change your rank.")}</p>
       <a className="button-secondary" href={paths.jlardsPractice} data-testid={jlardsTestid.toPractice} onClick={followInApp(paths.jlardsPractice)}>
         {t("Play the AI")}
+      </a>
+      <a href={FIRST_LEVEL} data-testid={jlardsTestid.toFirstLevel} onClick={followInApp(FIRST_LEVEL)}>
+        {t("New here? Start at level {level}.", { level: formatNumber(FIRST_COMPLEXITY) })}
       </a>
     </Panel>
   );

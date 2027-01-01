@@ -30,8 +30,11 @@ export type PracticeDeckChoice =
   | { kind: "preset"; id: string }
   /** `index` is the 1-based deck number the setup's `saved:<n>` value names. */
   | { kind: "saved"; index: number; cards: string[]; portrait?: string | null; cosmetics?: DeckCosmetics }
-  /** R10376000: none: the game is Jlore Jlards, which deals both decks and its shop from the seed. */
-  | { kind: "jlards" };
+  /**
+   * R10376000: none: the game is Jlore Jlards, which deals both decks and its shop from the seed, at its complexity
+   * level (R10807001); absent is the whole mode.
+   */
+  | { kind: "jlards"; complexity?: number };
 
 /** R924000: R1373's `leanNewest` read as "newest". */
 export function randomDeckLean(choice: PracticeDeckChoice & { kind: "random" }): LeanPick | null {

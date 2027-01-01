@@ -141,7 +141,17 @@ pub enum PracticeDeck {
         format: FormatPick,
     },
     /// R10376000: none: the game is Jlore Jlards (§19), which deals its own.
-    Jlards,
+    Jlards {
+        /// R10807001: its complexity level; absent, the whole mode.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        complexity: Option<u8>,
+    },
+}
+
+impl PracticeDeck {
+    pub fn is_jlards(&self) -> bool {
+        matches!(self, PracticeDeck::Jlards { .. })
+    }
 }
 
 /// A practice game's setup as its seed was issued: what a claim's log is folded from, with the seed.

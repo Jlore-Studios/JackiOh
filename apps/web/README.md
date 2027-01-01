@@ -1793,7 +1793,10 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
   leaderboard's `?ladder=jlards`. It queues as Battlegrounds' door does and leaves the wait to the shell. `HowToPlay.tsx` types no
   number: each is a `JLARDS_*` constant of `@jackioh/engine/config`.
 - `/jlards/practice` is `routes/practice.tsx` with `page="jlards"`: the same worker, save, replays and claim, started by
-  `JlardsSetup.tsx` with the deck choice `{ kind: "jlards" }` (R10376000). `?difficulty=` and `?seed=` start one at once.
+  `JlardsSetup.tsx` with the deck choice `{ kind: "jlards" }` (R10376000). `?difficulty=` and `?seed=` start one at once; `?complexity=` picks its level.
+- A game's complexity level (R10807001): `complexity.ts` has the levels' words, the last one picked and what a request says of it, and
+  `ComplexityPicker.tsx` the picker (setup, challenge, lobby, rules page) and the line that tells a level somebody else picked. What a level
+  has is the engine's `JLARDS_LEVELS`; in a game the board reads the view alone, which has no `radiantPrice` or `prophet` where there is none.
 - `/dev/jlards?seed=42&turn=9` is one board: the engine plays both seats to that turn by a fixed script. Dev and e2e builds only.
 - `Shop.tsx` and `ShopPile.tsx` are the shop. Where the board has its sidebar (`SHOP_DOCK_QUERY`) it stands in the log's place and the
   log opens over it; elsewhere it is a sheet its control bar button opens. A pile is one button: it sends the `buy` that `legal`

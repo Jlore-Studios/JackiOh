@@ -6600,5 +6600,15 @@
   "An account keeps your rank, decks and cards.": "Bir hesap rütbeni, destelerini ve kartlarını saklar.",
   "Play right away, no account needed. Make an account to make progress and earn skins.": "Hesap gerekmeden hemen oyna. İlerlemek ve görünüm kazanmak için hesap oluştur.",
   "Make an account": "Hesap oluştur",
-  "Online play didn't load.": "Çevrimiçi oyun yüklenemedi."
+  "Online play didn't load.": "Çevrimiçi oyun yüklenemedi.",
+  "Complexity": "Karmaşıklık",
+  "Complexity: {level}": "Karmaşıklık: {level}",
+  "New here? Start at level {level}.": "Yeni misin? {level}. düzeyden başla.",
+  "Units and Spells, Valor to gain and steal, and every way to build your deck.": "Birimler ve Büyüler, kazanılacak ve çalınacak Yiğitlik ve desteni kurmanın her yolu.",
+  "Adds Traps, Field Spells, Glory rewards and more keywords.": "Tuzakları, Saha Büyülerini, Şan ödüllerini ve daha çok anahtar kelimeyi ekler.",
+  "Adds Radiant copies, and the cards that need them.": "Işıltılı kopyaları ve onlara ihtiyaç duyan kartları ekler.",
+  "Adds Invoke, the Prophet Shop and everything else.": "Yakarış, Kehanet Mağazası ve geri kalan her şeyi ekler.",
+  "Units, Spells and attacks work as in a normal game. In your turn you can also buy from the shop.": "Birimler, Büyüler ve saldırılar normal bir maçtaki gibi işler. Senin turunda mağazadan da kart alabilirsin.",
+  "A pile that is empty is gone.": "Boşalan yığın mağazadan kalkar.",
+  "Choose Radiant {first} or Radiant {second}. It costs (0) this turn.": "Işıltılı {first} veya Işıltılı {second} seç. Bu tur bedeli (0)."
 }

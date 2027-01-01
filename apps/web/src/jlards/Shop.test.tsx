@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { useRef, useState, type ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { ActionBody, PlayerView } from "@jackioh/shared";
+import type { ActionBody, JlardsView, PlayerView } from "@jackioh/shared";
 
 import { fullBoardView, jlardsPile, jlardsView } from "../test/fixtures.ts";
 import { withCatalog } from "../test/board.tsx";
@@ -100,6 +100,29 @@ describe("#10376 the shop's piles", () => {
     expect(pile(TIX)).toHaveAttribute("data-empty", "true");
     fireEvent.click(pile(TIX));
     expect(note()).toHaveTextContent("This pile is empty");
+  });
+});
+
+/** What the engine sends of a game below Radiant: no Prophet pile, no Prophet count and no Radiant price. */
+function basicView(): JlardsView {
+  const whole = jlardsView({ complexity: 1 });
+  const bare = <T extends { prophet?: number }>({ prophet: _, ...rest }: T): Omit<T, "prophet"> => rest;
+  return {
+    ...whole,
+    piles: whole.piles.filter((each) => each.kind !== "prophet").map(({ radiantPrice: _, radiantReason: __, ...rest }) => rest),
+    you: bare(whole.you),
+    opponent: bare(whole.opponent),
+    thresholds: [],
+  };
+}
+
+describe("R10807001 the shop of a level without Radiant and Prophet", () => {
+  it("R10807001 has no Radiant switch and no Prophet group, and still sells", () => {
+    const { onAction } = shown({ jlards: basicView() });
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.getAllByRole("group").map((group) => group.getAttribute("aria-label"))).toEqual(["Resources", "Valor", "Draft"]);
+    fireEvent.click(pile(TIX));
+    expect(onAction.mock.calls).toEqual([[LEGAL[2]]]);
   });
 });
 

@@ -168,7 +168,7 @@ fn frozen_mode(frozen: &FrozenChoice) -> QueueMode {
         FrozenChoice::Bo1 { .. } => QueueMode::Bo1,
         FrozenChoice::Bo3 { .. } => QueueMode::Bo3,
         FrozenChoice::Random { .. } => QueueMode::Random,
-        FrozenChoice::Jlards => QueueMode::Jlards,
+        FrozenChoice::Jlards { .. } => QueueMode::Jlards,
     }
 }
 
@@ -226,6 +226,8 @@ pub(crate) struct HostSide {
     pub lean: Option<LeanPick>,
     /// R6370000: the host's format pick, which the game plays whatever the joiner's asks.
     pub format: FormatPick,
+    /// R10807001: the host's Jlore Jlards level, likewise; `None` for the whole mode.
+    pub complexity: Option<u8>,
 }
 
 impl HostSide {
@@ -238,6 +240,7 @@ impl HostSide {
             deck_slots: room.host_deck_slots.clone(),
             lean: room.host_lean,
             format: room.host_format,
+            complexity: room.host_complexity,
         }
     }
 
@@ -250,11 +253,15 @@ impl HostSide {
             deck_slots: deck.and_then(|deck| deck.slots.clone()),
             lean,
             format,
+            complexity: None,
         };
         match choice {
             FrozenChoice::Bo1 { deck } => Some(side(QueueMode::Bo1, Some(deck), None, FormatPick::All)),
             FrozenChoice::Random { lean, format } => Some(side(QueueMode::Random, None, *lean, *format)),
-            FrozenChoice::Jlards => Some(side(QueueMode::Jlards, None, None, FormatPick::All)),
+            FrozenChoice::Jlards { complexity } => Some(HostSide {
+                complexity: *complexity,
+                ..side(QueueMode::Jlards, None, None, FormatPick::All)
+            }),
             FrozenChoice::Bo3 { .. } => None,
         }
     }
@@ -395,6 +402,10 @@ fn room_row(app: &App, code: &str, host_id: &str, frozen: &FrozenChoice, now: i6
             FrozenChoice::Random { format, .. } => *format,
             _ => FormatPick::All,
         },
+        host_complexity: match frozen {
+            FrozenChoice::Jlards { complexity } => *complexity,
+            _ => None,
+        },
         catalog_version: app.catalog.version.clone(),
         created_at: now,
         expires_at,
@@ -407,9 +418,12 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     let room = open_room(app, &req, ROOM_CODE_TTL_SECONDS * 1000).await?;
     Ok(json_response(
         200,
-        with_format(
-            json!({ "code": room.code, "expiresAt": room.expires_at, "mode": room.mode }),
-            room.format,
+        with_complexity(
+            with_format(
+                json!({ "code": room.code, "expiresAt": room.expires_at, "mode": room.mode }),
+                room.format,
+            ),
+            room.complexity,
         ),
     ))
 }
@@ -423,12 +437,22 @@ pub(crate) fn with_format(mut answer: Value, format: FormatPick) -> Value {
     answer
 }
 
+/// R10807001: `answer` naming a Jlore Jlards room's level, left out for the whole mode as it is stored.
+pub(crate) fn with_complexity(mut answer: Value, complexity: Option<u8>) -> Value {
+    if let Some(complexity) = complexity {
+        answer["complexity"] = json!(complexity);
+    }
+    answer
+}
+
 pub struct OpenedRoom {
     pub code: String,
     pub expires_at: i64,
     pub mode: QueueMode,
     /// R6370000: the host's format pick, which the room plays.
     pub format: FormatPick,
+    /// R10807001: a Jlore Jlards room's level; `None` for the whole mode.
+    pub complexity: Option<u8>,
 }
 
 /// Opens a room for `ttl_ms` unjoined; a challenge's lapses with it (B48, B49).
@@ -474,13 +498,13 @@ pub async fn open_room(app: &App, req: &Req, ttl_ms: i64) -> Result<OpenedRoom, 
         let created = tx.rooms_create(&room).await?;
         tx.commit().await?;
         Ok(if created {
-            Some((code, room.host_format))
+            Some((code, room.host_format, room.host_complexity))
         } else {
             None
         })
     })
     .await?;
-    let Some((code, format)) = minted else {
+    let Some((code, format, complexity)) = minted else {
         tracing::error!(event = "room.code.exhausted", attempts = ROOM_CODE_MINT_ATTEMPTS);
         return Err(ApiError::new(
             ApiErrorCode::Unavailable,
@@ -499,6 +523,7 @@ pub async fn open_room(app: &App, req: &Req, ttl_ms: i64) -> Result<OpenedRoom, 
         expires_at,
         mode,
         format,
+        complexity,
     })
 }
 
@@ -560,15 +585,18 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     .map_err(|error| ApiError::internal(format!("the join stopped: {error}")))??;
     Ok(json_response(
         200,
-        with_format(
-            json!({
-                "matchId": started.match_id,
-                "seriesId": started.series_id,
-                "code": room.code,
-                "seat": if started.host_is_p1 { "p2" } else { "p1" },
-                "mode": room.mode,
-            }),
-            started.format.map_or(FormatPick::All, FormatPick::Format),
+        with_complexity(
+            with_format(
+                json!({
+                    "matchId": started.match_id,
+                    "seriesId": started.series_id,
+                    "code": room.code,
+                    "seat": if started.host_is_p1 { "p2" } else { "p1" },
+                    "mode": room.mode,
+                }),
+                started.format.map_or(FormatPick::All, FormatPick::Format),
+            ),
+            room.host_complexity,
         ),
     ))
 }
@@ -821,6 +849,7 @@ pub(crate) async fn claim_and_start(
                     challenger_token.is_some() && host_is_p1,
                     challenger_token.is_some() && !host_is_p1,
                 ),
+                jlards_complexity: host.complexity,
             },
         )
         .await
@@ -961,9 +990,12 @@ pub async fn mine(app: &Arc<App>, req: Req) -> ApiResult {
                 .any(|challenge| challenge.room_code == room.code)
         })
         .map(|room| {
-            with_format(
-                json!({ "code": room.code, "expiresAt": room.expires_at, "mode": room.mode }),
-                room.host_format,
+            with_complexity(
+                with_format(
+                    json!({ "code": room.code, "expiresAt": room.expires_at, "mode": room.mode }),
+                    room.host_format,
+                ),
+                room.host_complexity,
             )
         })
         .collect();

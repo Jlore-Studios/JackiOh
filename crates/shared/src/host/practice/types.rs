@@ -8,6 +8,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use jackioh_engine::config::JLARDS_COMPLEXITY_DEFAULT;
 use jackioh_engine::jlards::JlardsSetup;
 use jackioh_engine::{
     Action, ActionBody, CombatForecast, DeckMark, Difficulty, Format, FormatPick, GameResult, GameState,
@@ -61,7 +62,12 @@ pub enum PracticeDeckChoice {
         cosmetics: Option<Value>,
     },
     /// R10376000: none: the game is Jlore Jlards (§19), which deals both decks and its shop from the seed.
-    Jlards,
+    Jlards {
+        /// §19.9, R10807001: its complexity level; absent, the whole mode.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        complexity: Option<u8>,
+    },
 }
 
 /// SPEC §9.10, R291: a lesson's fixed decks, read by the host from the web's lesson (`tutorial/lessons.ts`).
@@ -203,7 +209,17 @@ impl PracticeConfig {
 
     /// R10376000: a game of Jlore Jlards (§19): no handicap, no last board brought or left.
     pub fn is_jlards(&self) -> bool {
-        self.deck == PracticeDeckChoice::Jlards && !self.is_lesson() && !self.is_mode_fight()
+        self.jlards_complexity().is_some()
+    }
+
+    /// Its complexity level (§19.9); `None` for any other game.
+    pub fn jlards_complexity(&self) -> Option<u8> {
+        match self.deck {
+            PracticeDeckChoice::Jlards { complexity } if !self.is_lesson() && !self.is_mode_fight() => {
+                Some(complexity.unwrap_or(JLARDS_COMPLEXITY_DEFAULT))
+            }
+            _ => None,
+        }
     }
 
     pub fn is_earning(&self) -> bool {

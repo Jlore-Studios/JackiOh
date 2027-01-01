@@ -3,7 +3,7 @@
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use jackioh_engine::config::Difficulty;
+use jackioh_engine::config::{Difficulty, JLARDS_COMPLEXITY_DEFAULT};
 use jackioh_engine::jlards::{BoughtCard, JlardsSetup, Pile, buys_of, owned_cards_of, valor_of};
 use jackioh_engine::{
     Action, ActionBody, CreateGameOptions, GameEvent, GameResult, GameState, PerPlayer, PlayerId, Rng,
@@ -209,9 +209,19 @@ pub fn play_jlards_on(
     piles: Option<&[Pile]>,
     policies: &PerPlayer<JlardsPolicy>,
 ) -> JlardsRecord {
+    play_jlards_at(seed, JLARDS_COMPLEXITY_DEFAULT, piles, policies)
+}
+
+/// `play_jlards_on` at a complexity level (§19.9), whose own shop `seed` deals when `piles` is `None`.
+pub fn play_jlards_at(
+    seed: &str,
+    complexity: u8,
+    piles: Option<&[Pile]>,
+    policies: &PerPlayer<JlardsPolicy>,
+) -> JlardsRecord {
     let mut created = create_game(&CreateGameOptions {
         seed: seed.to_string(),
-        jlards: Some(JlardsSetup::default()),
+        jlards: Some(JlardsSetup::at(complexity)),
         ..CreateGameOptions::default()
     });
     if let (Some(piles), Some(jlards)) = (piles, created.jlards.as_mut()) {

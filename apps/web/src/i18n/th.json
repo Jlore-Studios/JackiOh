@@ -6604,5 +6604,15 @@
   "An account keeps your rank, decks and cards.": "บัญชีจะเก็บแรงค์ เด็ค และการ์ดของคุณไว้",
   "Play right away, no account needed. Make an account to make progress and earn skins.": "เล่นได้ทันทีโดยไม่ต้องมีบัญชี สร้างบัญชีเพื่อเก็บความคืบหน้าและรับของแต่ง",
   "Make an account": "สร้างบัญชี",
-  "Online play didn't load.": "โหลดการเล่นออนไลน์ไม่ได้"
+  "Online play didn't load.": "โหลดการเล่นออนไลน์ไม่ได้",
+  "Complexity": "ความซับซ้อน",
+  "Complexity: {level}": "ความซับซ้อน: {level}",
+  "New here? Start at level {level}.": "เพิ่งเริ่มเล่นใช่ไหม เริ่มที่เลเวล {level} เลย",
+  "Units and Spells, Valor to gain and steal, and every way to build your deck.": "ยูนิตและเวทมนตร์ ความกล้าให้รับและแย่งชิง และทุกวิธีในการสร้างเด็คของคุณ",
+  "Adds Traps, Field Spells, Glory rewards and more keywords.": "เพิ่มกับดัก เวทมนตร์สนาม รางวัลเกียรติยศ และคีย์เวิร์ดอีกมากมาย",
+  "Adds Radiant copies, and the cards that need them.": "เพิ่มการ์ดแบบเรืองรอง และการ์ดที่ต้องใช้มัน",
+  "Adds Invoke, the Prophet Shop and everything else.": "เพิ่มวิงวอน ร้านค้าพยากรณ์ และทุกอย่างที่เหลือ",
+  "Units, Spells and attacks work as in a normal game. In your turn you can also buy from the shop.": "ยูนิต เวทมนตร์ และการโจมตีทำงานเหมือนเกมปกติ ในเทิร์นของคุณ คุณซื้อการ์ดจากร้านค้าได้ด้วย",
+  "A pile that is empty is gone.": "กองที่หมดแล้วจะไม่กลับมาอีก",
+  "Choose Radiant {first} or Radiant {second}. It costs (0) this turn.": "เลือก{first}เรืองรองหรือ{second}เรืองรอง ค่าร่ายของใบนั้นเป็น (0) ในเทิร์นนี้"
 }

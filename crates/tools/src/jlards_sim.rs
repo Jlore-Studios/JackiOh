@@ -30,9 +30,9 @@ use std::time::Instant;
 use anyhow::bail;
 use jackioh_ai::{
     AI_GATE_BUDGET, AI_SKILL_MAX, DecisionReason, JlardsDecisionRow, JlardsPolicy, JlardsRecord,
-    JlardsTurnRow, play_jlards, play_jlards_on,
+    JlardsTurnRow, play_jlards_at, play_jlards_on,
 };
-use jackioh_engine::config::TURN_CAP_PLAYER_TURNS;
+use jackioh_engine::config::{JLARDS_COMPLEXITY_DEFAULT, TURN_CAP_PLAYER_TURNS};
 use jackioh_engine::jlards::{BoughtCard, JlardsSetup, Pile, PileKind};
 use jackioh_engine::{
     Action, ActionBody, CreateGameOptions, GameOverReason, GameResult, PLAYER_IDS, PerPlayer, PlayerId,
@@ -87,6 +87,10 @@ pub struct Args {
     /// the `--from` run: the forced screen for a change confined to one card's shop behavior.
     #[arg(long, value_name = "IDS", value_delimiter = ',', conflicts_with_all = ["from", "join"])]
     cards: Vec<String>,
+    /// §19.9: the complexity level the games are played at. `--cards` reads the shops of the whole mode.
+    #[arg(long, default_value_t = JLARDS_COMPLEXITY_DEFAULT, conflicts_with = "cards",
+        value_parser = clap::value_parser!(u8).range(1..=i64::from(JLARDS_COMPLEXITY_DEFAULT)))]
+    complexity: u8,
     /// How many games are played at once: every core's worth when left out.
     #[arg(long)]
     threads: Option<usize>,
@@ -397,7 +401,7 @@ fn play_planned(args: &Args, game: &PlannedGame) -> JlardsRecord {
         PlayerId::P1 => PerPlayer::new(*args.a, *args.b),
         PlayerId::P2 => PerPlayer::new(*args.b, *args.a),
     };
-    play_jlards(&game.seed, &policies)
+    play_jlards_at(&game.seed, args.complexity, None, &policies)
 }
 
 /// `work` on `--threads` threads.
@@ -460,6 +464,15 @@ pub(crate) fn check_perf_record(record: &JlardsRecord, seed: &str, index: u32) -
     }
 }
 
+/// Nothing at the whole mode, so that its commands read as they did before there were levels.
+fn level_flag(args: &Args) -> String {
+    if args.complexity == JLARDS_COMPLEXITY_DEFAULT {
+        String::new()
+    } else {
+        format!(" --complexity {}", args.complexity)
+    }
+}
+
 /// The flags that play game `game` of this run again.
 fn again_flags(args: &Args, game: usize) -> String {
     let join = if args.join == DEFAULT_JOIN {
@@ -467,7 +480,11 @@ fn again_flags(args: &Args, game: usize) -> String {
     } else {
         format!(" --join {}", args.join)
     };
-    format!("--seed {} --from {game} --games 1{join}", args.seed)
+    format!(
+        "--seed {} --from {game} --games 1{join}{}",
+        args.seed,
+        level_flag(args)
+    )
 }
 
 fn card_rows(records: &[(usize, JlardsRecord)]) -> Vec<CardRow> {
@@ -816,10 +833,11 @@ fn save_header(args: &Args) -> anyhow::Result<SaveHeader> {
         v: FORK_SAVE_VERSION,
         screen: "jlards".to_string(),
         set: format!(
-            "jlards|join={}|from={}|cards={}",
+            "jlards|join={}|from={}|cards={}{}",
             args.join,
             args.from,
-            args.cards.join(",")
+            args.cards.join(","),
+            level_flag(args)
         ),
         seed: args.seed.clone(),
         games: i32::try_from(args.games)?,
@@ -1116,6 +1134,7 @@ pub fn run(args: Args) -> anyhow::Result<()> {
 mod tests {
     use super::*;
     use crate::paired_save::TestSaves;
+    use jackioh_ai::play_jlards;
     use jackioh_engine::GameResult;
     use jackioh_engine::jlards::BoughtCard;
     use std::sync::Mutex;
@@ -1128,6 +1147,7 @@ mod tests {
             seed: "jlards-sim-test".to_string(),
             from: 0,
             cards: Vec::new(),
+            complexity: JLARDS_COMPLEXITY_DEFAULT,
             join: DEFAULT_JOIN.to_string(),
             threads: None,
             json: false,
@@ -1374,6 +1394,35 @@ mod tests {
             json.get("gameRows"),
             again_json.get("gameRows"),
             "repeat runs agree"
+        );
+    }
+
+    #[test]
+    fn r10807000_a_level_is_in_the_replay_and_the_save_of_its_games() {
+        let mut level = args(1);
+        let whole = save_header(&level).expect("a header").set;
+        level.complexity = 1;
+        assert_eq!(
+            again_flags(&level, 3),
+            "--seed jlards-sim-test --from 3 --games 1 --complexity 1"
+        );
+        assert_ne!(save_header(&level).expect("a header").set, whole);
+        let played = play_all(&level, &planned(&level));
+        let sold: Vec<&str> = played[0]
+            .1
+            .piles
+            .iter()
+            .map(|pile| pile.def_id.as_str())
+            .collect();
+        let pool = jackioh_engine::jlards::levels::draft_pool(1);
+        let draft = played[0]
+            .1
+            .piles
+            .iter()
+            .filter(|pile| pile.kind == PileKind::Draft);
+        assert!(
+            draft.into_iter().all(|pile| pool.contains(&pile.def_id.as_str())),
+            "a level 1 game sells {sold:?}"
         );
     }
 

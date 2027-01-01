@@ -495,3 +495,80 @@ async fn r10375004_a_seat_may_send_twenty_actions_a_second() {
     assert_eq!(refused.len(), 1, "{refused:?}");
     assert_eq!(refused[0]["code"], "rate_limited");
 }
+
+// ---- Its complexity levels (R10807001) ----
+
+/// The seats' views, the replay and the rematch of a room's game are all at the level its host picked, whatever the
+/// guest's join says.
+#[tokio::test(start_paused = true)]
+async fn r10807001_a_room_plays_its_hosts_level_and_a_rematch_keeps_it() {
+    let app = app("on").await;
+    let (a, b) = two(&app).await;
+    let (status, room) = post(&app, &a, "/api/rooms", json!({ "mode": "jlards", "complexity": 1 })).await;
+    assert_eq!(status, 200, "{room}");
+    let code = room["code"].as_str().expect("a room").to_string();
+    let told = get(&app, &b, &format!("/api/lobbies/{code}")).await;
+    assert_eq!((&told["kind"], &told["complexity"]), (&json!("room"), &json!(1)), "said before the join");
+    let (status, joined) =
+        post(&app, &b, &format!("/api/rooms/{code}/join"), json!({ "mode": "jlards", "complexity": 3 }))
+            .await;
+    assert_eq!(status, 200, "{joined}");
+    let match_id = joined["matchId"].as_str().expect("a match").to_string();
+    assert_eq!(assert_of_the_mode(&app, &match_id, false).await.jlards_complexity, Some(1));
+
+    play_out(&app, &match_id, &[P1, P2]).await;
+    let page = get(&app, &a, &format!("/api/replays/{match_id}?from=0")).await.to_string();
+    assert!(
+        page.contains("\"complexity\":1") && !page.contains("radiantPrice"),
+        "the replay's shop is level 1's"
+    );
+
+    let path = format!("/api/matches/{match_id}/rematch");
+    assert_eq!(post(&app, &a, &path, json!({ "stakes": 1 })).await.0, 200);
+    let (status, made) = post(&app, &b, &path, json!({ "stakes": 1 })).await;
+    let again = made["matchId"].as_str().unwrap_or_else(|| panic!("{status}: {made}"));
+    assert_eq!(row_of(&app, again).await.jlards_complexity, Some(1));
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10807001_a_challenge_is_at_its_challengers_level() {
+    let app = app("on").await;
+    let (a, b) = two(&app).await;
+    befriend(&app, &a, &b).await;
+    let asked = json!({ "friendId": b.id, "mode": "jlards", "complexity": 2 });
+    let (status, made) = post(&app, &a, "/api/challenges", asked).await;
+    assert!((200..300).contains(&status), "{made}");
+    let code = q!(app, rooms_open_by_host(&a.id, now_ms())).first().expect("its room").code.clone();
+    assert_eq!(get(&app, &b, &format!("/api/lobbies/{code}")).await["complexity"], json!(2));
+}
+
+/// The queue, its ladder and its bots play the whole mode.
+#[tokio::test(start_paused = true)]
+async fn r10807001_the_queue_takes_level_4_alone() {
+    let app = app("on").await;
+    let (a, _) = two(&app).await;
+    for complexity in [1, 2, 3] {
+        let (status, body) =
+            post(&app, &a, "/api/queue", json!({ "mode": "jlards", "complexity": complexity })).await;
+        assert_eq!(status, 400, "{complexity}: {body}");
+    }
+    let (status, body) = post(&app, &a, "/api/queue", json!({ "mode": "jlards", "complexity": 4 })).await;
+    assert_eq!((status, &body["status"]), (200, &json!("open")), "{body}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10807001_a_bad_level_is_refused() {
+    let app = app("on").await;
+    let (a, b) = two(&app).await;
+    befriend(&app, &a, &b).await;
+    for bad in [json!(0), json!(5), json!(-1), json!(1.5), json!("1"), json!([1])] {
+        for (path, body) in [
+            ("/api/rooms", json!({ "mode": "jlards", "complexity": bad })),
+            ("/api/challenges", json!({ "friendId": b.id, "mode": "jlards", "complexity": bad })),
+        ] {
+            assert_eq!(post(&app, &a, path, body.clone()).await.0, 400, "{path} {body}");
+        }
+    }
+    let (status, body) = post(&app, &a, "/api/rooms", json!({ "mode": "random", "complexity": 1 })).await;
+    assert_eq!(status, 400, "no other mode has levels: {body}");
+}

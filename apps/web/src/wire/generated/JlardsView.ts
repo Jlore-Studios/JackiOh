@@ -6,13 +6,17 @@ import type { PileView } from "./PileView";
 /**
  * §19.6: Jlore Jlards as the viewer sees it, all public but `you.deck` and `premoves`.
  */
-export type JlardsView = { piles: Array<PileView>, you: JlardsSideView, opponent: JlardsSideView, 
+export type JlardsView = { 
+/**
+ * §19.9: the game's level. What a level leaves out is absent below, so nothing else need read it.
+ */
+complexity: number, piles: Array<PileView>, you: JlardsSideView, opponent: JlardsSideView, 
 /**
  * The Valor that wins.
  */
 goal: number, 
 /**
- * The Valor each Glory reward is owed at, lowest first.
+ * The Valor each Glory reward is owed at, lowest first; empty at a level without Glory.
  */
 thresholds: Array<number>, 
 /**

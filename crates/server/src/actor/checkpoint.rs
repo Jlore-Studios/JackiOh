@@ -17,6 +17,7 @@
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+use jackioh_engine::config::JLARDS_COMPLEXITY_DEFAULT;
 use jackioh_engine::{FoldError, PerPlayer, fnv1a32_utf16};
 
 use crate::actor::engine::{self, EngineState, FoldResult, Pinned};
@@ -131,12 +132,22 @@ pub fn verify_other_rules(
     Ok(body)
 }
 
-/// R10375001: the row's `jlards_edition` against the edition inside the body's game state, whole
-/// `Option<u32>` to `Option<u32>`. `None` on both sides passes; `Some` against `None`, either way
+/// R10375001, R10807001: the row's Jlore Jlards edition and level against those inside the body's game state,
+/// whole `Option` to `Option`. `None` on both sides passes; `Some` against `None`, either way
 /// round, is refused.
 fn check_edition(body: &CheckpointBody, match_row: &MatchRow) -> Result<(), Refusal> {
-    let edition = body.state.jlards.as_ref().map(|jlards| jlards.edition);
-    if edition == match_row.jlards_edition {
+    let held = body
+        .state
+        .jlards
+        .as_ref()
+        .map(|jlards| (jlards.edition, jlards.complexity));
+    let frozen = match_row.jlards_edition.map(|edition| {
+        (
+            edition,
+            match_row.jlards_complexity.unwrap_or(JLARDS_COMPLEXITY_DEFAULT),
+        )
+    });
+    if held == frozen {
         Ok(())
     } else {
         Err(Refusal::Edition)

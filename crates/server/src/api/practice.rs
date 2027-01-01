@@ -119,7 +119,7 @@ pub async fn post_seed(app: &Arc<App>, req: Req) -> ApiResult {
         ));
     }
     // R10376000: only where the mode is open (R10375003).
-    if request.deck == PracticeDeck::Jlards {
+    if request.deck.is_jlards() {
         jlards::ensure_may_start(app, QueueMode::Jlards)?;
     }
     let Ok(pinned) = Pinned::of(&request.catalog) else {
@@ -158,7 +158,7 @@ pub async fn post_seed(app: &Arc<App>, req: Req) -> ApiResult {
         ));
     }
     // R10376000: Jlore Jlards brings none.
-    let last_board = if setup.deck == PracticeDeck::Jlards {
+    let last_board = if setup.deck.is_jlards() {
         Vec::new()
     } else {
         tx.last_boards_get(&profile.id, LastBoardKind::Practice)
@@ -423,7 +423,7 @@ async fn settle(
 ) -> Result<Settlement, ApiError> {
     let (seed, profile_id) = (held.seed.clone(), held.profile_id.clone());
     // R10376000: a game of Jlore Jlards leaves the account's last board as it was.
-    let leaves_board = held.setup.deck != PracticeDeck::Jlards;
+    let leaves_board = !held.setup.deck.is_jlards();
     let verified = match check(app, held, claim.result, claim.log).await? {
         Ok(verified) => verified,
         Err(reason) => {

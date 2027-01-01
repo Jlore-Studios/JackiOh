@@ -6605,5 +6605,15 @@
   "An account keeps your rank, decks and cards.": "Tài khoản sẽ lưu hạng, bộ bài và thẻ bài của bạn.",
   "Play right away, no account needed. Make an account to make progress and earn skins.": "Chơi ngay, không cần tài khoản. Tạo tài khoản để có tiến trình và nhận món trang trí.",
   "Make an account": "Tạo tài khoản",
-  "Online play didn't load.": "Không tải được phần chơi trực tuyến."
+  "Online play didn't load.": "Không tải được phần chơi trực tuyến.",
+  "Complexity": "Độ phức tạp",
+  "Complexity: {level}": "Độ phức tạp: {level}",
+  "New here? Start at level {level}.": "Bạn mới chơi? Hãy bắt đầu ở cấp {level}.",
+  "Units and Spells, Valor to gain and steal, and every way to build your deck.": "Đơn Vị và Phép, Dũng Khí để nhận và cướp, cùng mọi cách xây dựng bộ bài.",
+  "Adds Traps, Field Spells, Glory rewards and more keywords.": "Thêm Bẫy, Phép Môi Trường, phần thưởng Vinh Quang và nhiều từ khóa hơn.",
+  "Adds Radiant copies, and the cards that need them.": "Thêm các bản Rạng Rỡ và những lá cần đến chúng.",
+  "Adds Invoke, the Prophet Shop and everything else.": "Thêm Khẩn Cầu, Cửa Hàng Tiên Tri và mọi thứ còn lại.",
+  "Units, Spells and attacks work as in a normal game. In your turn you can also buy from the shop.": "Đơn Vị, Phép và đòn tấn công hoạt động như trong trận thường. Trong lượt của mình, bạn còn có thể mua ở cửa hàng.",
+  "A pile that is empty is gone.": "Chồng nào hết bài thì không còn nữa.",
+  "Choose Radiant {first} or Radiant {second}. It costs (0) this turn.": "Chọn {first} Rạng Rỡ hoặc {second} Rạng Rỡ. Nó tốn (0) trong lượt này."
 }
