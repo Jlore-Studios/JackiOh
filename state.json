@@ -22946,9 +22946,11 @@
     "10774": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T13:40:58Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T14:18:04Z",
         "family": "muse",
@@ -22958,6 +22960,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Jlards entries' warm respects Save-Data, as every other prefetch does\"} -->\n- The Jlards warm now honors Save-Data, matching every other prefetch in the client.\n- What changed:\n- - [jlardsChunks.ts](/home/runner/work/_temp/work/item-10770/apps/web/src/jlards/jlardsChunks.ts) \u2014 `prefetchJlardsChunks` returns early while `savingData()` is true, with the `prefetched` check first so a saver-mode call never poisons a later warm. This copies the sibling warms (`cardDetailChunk`, \u2026\n- - [jlardsChunks.test.ts](/home/runner/work/_temp/work/item-10770/apps/web/src/jlards/jlardsChunks.test.ts) \u2014 new tests covering the three acceptance legs: saver off warms all six chunks exactly once; saver on starts none, and `purseChunk.load()` still loads on open; a saver-on call followed by save\u2026\n- Decisions: I gated inside the prefetch function rather than at the call site, kept entry opens lazy through `routeChunk.load()`, and made no spec change since R2116000 already states the rule. The doc comment cites `(#4299)` like the sibling chunks rather than adding an R-id citation. No departures\u2026\n- How I verified it:\n- - `pnpm --dir apps/web test src/jlards/jlardsChunks.test.ts` \u2014 3 passed.\n- - `pnpm exec eslint` on both files \u2014 clean.\n- - Web typecheck \u2014 clean (it needs `NODE_OPTIONS=--max-old-space-size=8192` here because the default 2GB Node heap OOMs in this container; that's environmental, unrelated to the change).\n- - `cargo jackioh spec check` \u2014 ok, 4915 rulings and 10981 proofs.\n- - `git status` shows only the two intended files.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10770 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10770/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10770,
       "kind": "review",
       "live": "reviewing",
