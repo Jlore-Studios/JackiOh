@@ -79535,7 +79535,6 @@
   },
   "usage_spool": {
     "readings": [
-      "2027-01-01T21:31:34Z,claude-8,ping,before,53202517867,28,2027-01-01T23:30:00Z,,,allowed,85,,",
       "2027-01-01T21:31:34Z,claude-8,ping,before,53202517867,28,2027-01-01T23:30:00Z,,,allowed,85,,"
     ],
     "runs": []
