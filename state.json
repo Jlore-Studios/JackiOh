@@ -72303,41 +72303,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-6"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-24T19:09:41Z",
-        "every": 5,
-        "findings": 0,
-        "head": "6603e9b44a4cda70db4da913b63e4cf334fb1b10",
-        "issue": 9118,
-        "merged_at": "2026-12-24T19:02:21Z",
-        "n": 1505,
-        "pr": 9142,
-        "queued_at": "2026-12-24T19:02:21Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51649361381",
-        "sha": "30e111e0d795d50c4f8913343e103db0d5ee1a29",
-        "started_at": "2026-12-24T19:04:19Z",
-        "status": "done",
-        "title": "Patch: Astrophage gains only the stats it really steals, so an Immutable or Indestructible Unit gives it nothing",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-7",
           "tier": "strong"
         },
@@ -75823,7 +75788,9 @@
           "provider": "muse-1"
         },
         "difficulty": "medium",
+        "done_at": "2027-01-01T19:30:12Z",
         "every": 5,
+        "findings": 0,
         "head": "e1e85efce256020216ea824c8c8fe439e29209ca",
         "issue": 10800,
         "merged_at": "2027-01-01T19:18:34Z",
@@ -75836,12 +75803,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:6c75ff38-1798831343",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53187323853",
         "sha": "0929bf23310bbd0dd7a75d7697fa19f5295fac86",
         "started_at": "2027-01-01T19:23:13Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a bot-pool refresh that keeps failing raises an alert",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 2006
