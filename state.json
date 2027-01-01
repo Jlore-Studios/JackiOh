@@ -24759,10 +24759,13 @@
           10803
         ],
         "ends": "2027-01-01T20:38:13Z",
+        "lifted": true,
+        "lifted_at": "2027-01-01T20:38:31Z",
         "paths": [
           "apps/web/src/game/Prompt.tsx"
         ],
-        "since": "2027-01-01T18:38:13Z"
+        "since": "2027-01-01T18:38:13Z",
+        "why": "it waited 120 minutes behind #10803, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
