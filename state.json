@@ -22933,6 +22933,13 @@
     "10688": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T00:25:08Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line applies: one web route plus its test, not engine rules, AI, cross-crate design, a migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
