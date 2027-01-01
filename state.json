@@ -46942,9 +46942,9 @@
     "what": "build #10759 on muse-3"
   },
   "last_sweep": {
-    "at": "2027-01-01T11:39:06Z",
+    "at": "2027-01-01T11:45:49Z",
     "notes": [
-      "#10749: approved and green, so its strikes are cleared"
+      "#10759: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -47662,7 +47662,7 @@
     "53130265160": "2027-01-01T11:11:55Z",
     "53133881929": "2027-01-01T11:45:43Z"
   },
-  "loop_tick": "2027-01-01T11:39:06Z",
+  "loop_tick": "2027-01-01T11:45:49Z",
   "machine_disk": {
     "issue": null,
     "reading": {
