@@ -23259,15 +23259,6 @@
       "failures": 0,
       "feedback_since": "2027-01-01T15:30:46Z",
       "forced": false,
-      "handoff": {
-        "at": "2027-01-01T15:53:35Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "",
-        "provider": "muse-4",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Jlards game spec plays a fixed game in the browser\"} -->\n- ## What CI asked\n- The `rust (scans)` job failed on `readme_e2e_readme_names_every_spec`: `e2e/README.md`'s spec list didn't cite the new `73-jlards-game.cy.ts`. I reproduced it locally before touching anything and got the exact same failure.\n- ## What I did\n- The new spec was missing from the sentence on line 3 of [e2e/README.md](/home/runner/work/_temp/work/item-10784/e2e/README.md), which must name every spec in `e2e/cypress/e2e/`. I added one phrase there \u2014 \"and a Jlards game, ``73-jlards-game``\" \u2014 following the surrounding style. Citing the full ste\u2026\n- ## How I tested it\n- - `cargo test -p jackioh-scans`: all 217 pass, including the previously failing readme check.\n- - `pnpm --dir e2e typecheck` passes (46 fixtures OK). It first failed on missing WASM bindings, so I built them with `sh scripts/build-wasm.sh` and re-ran \u2014 the errors were unrelated to this change.\n- - `pnpm --dir apps/web test src/net/e2e-smoke-selection.test.ts`: 64/64 pass, so the spec-map row still holds.\n- - `cargo jackioh spec check`: ok (4930 rulings, 11008 proofs).\n- The tree holds only the README fix on top of the branch's existing spec plus map row, and the WASM build left no tracked files behind.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10784 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10784/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
-      },
       "interruptions": 0,
       "issue": 10776,
       "kind": "review",
