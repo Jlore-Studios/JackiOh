@@ -25224,6 +25224,7 @@
     "10819": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2027-01-01T20:22:22Z",
         "difficulty": "medium",
