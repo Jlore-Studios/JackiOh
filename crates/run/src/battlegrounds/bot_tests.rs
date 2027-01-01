@@ -665,6 +665,73 @@ fn a_bot_sells_a_field_spell_it_replaces() {
     }
 }
 
+/// Seat 0 in a close fight with `set` on its backrow, `held` in hand, and `shown` for sale with the gold.
+fn backrow_shop(seed: &str, set: &[&str], held: &[&str], shown: &str) -> (Lobby, u32) {
+    let mut lobby = bare(seed, BG_TIER_MAX, 0);
+    lobby.field_strong(0);
+    lobby.seat_mut(1).tier = BG_TIER_MAX;
+    // Its power takes no gold.
+    lobby.seat_mut(0).hero = Some("bg-hero-big-d-fender".into());
+    for id in held {
+        lobby.give(0, id);
+    }
+    let gold = lobby.content.backrow[shown].price;
+    let offered = lobby.with(|table| {
+        for (slot, id) in set.iter().enumerate() {
+            let card = table.take(0, id);
+            table.seat_mut(0).backrow[slot] = Some(card);
+        }
+        let card = table.take(0, shown);
+        let offered = card.uid;
+        let own = table.seat_mut(0);
+        (own.shop.backrow, own.gold) = (Some(card), gold);
+        offered
+    });
+    (lobby, offered)
+}
+
+/// A held Trap whose twin is set keeps no slot from a card that can be set.
+#[test]
+fn a_bot_buys_a_field_spell_past_a_trap_it_cannot_set() {
+    let (trap, aura) = ("bg-plagiarized-false-positive", "bg-suppressive-aura");
+    let set = [trap, aura, aura, aura];
+    let (mut lobby, offered) = backrow_shop("past-a-trap", &set, &[trap], "bg-double-counting");
+    let done = plays(&mut lobby, BEST);
+    let slot = BgAction::Play {
+        uid: offered,
+        lane: Some(5),
+        target: None,
+    };
+    assert_eq!(done[..2], [BgAction::Buy { uid: offered }, slot], "{done:?}");
+    let hand: Vec<&str> = lobby.seat(0).hand.iter().map(|card| card.id.as_str()).collect();
+    assert_eq!(hand, [trap]);
+}
+
+/// A Trap never doubles, free slot or not.
+#[test]
+fn a_bot_never_buys_a_second_copy_of_a_set_trap() {
+    let (trap, aura) = ("bg-plagiarized-false-positive", "bg-suppressive-aura");
+    let cases: [(&str, &[&str], bool); 3] = [(trap, &[], false), (trap, &[trap], false), (aura, &[], true)];
+    for (first, held, wanted) in cases {
+        let (mut lobby, offered) = backrow_shop("second-trap", &[first, aura, aura, aura], held, trap);
+        let done = plays(&mut lobby, BEST);
+        let bought = done.contains(&BgAction::Buy { uid: offered });
+        assert_eq!(bought, wanted, "beside {first}, holding {held:?}: {done:?}");
+    }
+}
+
+/// With no slot free and a backrow card waiting, no Field Spell is sold for a better one.
+#[test]
+fn a_bot_with_no_slot_keeps_its_field_spells_while_a_card_waits() {
+    let (trap, aura) = ("bg-plagiarized-false-positive", "bg-suppressive-aura");
+    let set = [trap, aura, aura, aura, aura];
+    let (mut lobby, offered) = backrow_shop("card-waits", &set, &[trap], "bg-double-counting");
+    let before = lobby.seat(0).backrow.clone();
+    let done = plays(&mut lobby, BEST);
+    assert!(!done.contains(&BgAction::Buy { uid: offered }), "{done:?}");
+    assert_eq!(lobby.seat(0).backrow, before, "{done:?}");
+}
+
 /// R9966001: by round 12 the 2/2 that removes what it hits is worth more than a body several times its size.
 #[test]
 fn r9966001_a_trick_is_worth_more_as_the_enemies_grow() {
