@@ -11048,6 +11048,16 @@ pub(crate) mod tests {
                 Ok(_) => panic!("the reproduce line replays the fault"),
             };
             assert!(replay.starts_with("changed-bg-1: round 3, "), "{replay}");
+            // #10683: `scripts/failures.py` files the lobby by this line and its command.
+            let caught = failures_py_pattern("BG_LOBBY")
+                .captures(&replay)
+                .unwrap_or_else(|| panic!("BG_LOBBY rejects the fault: {replay}"));
+            assert_eq!((&caught[1], &caught[2]), ("1", &replay["changed-bg-1: ".len()..]));
+            assert!(
+                reproduce
+                    .starts_with("cargo jackioh battlegrounds sim --games 1 --from 1 --seed changed-bg "),
+                "{reproduce}"
+            );
         }
 
         fn synthetic_forcing(count: usize, per_seed: usize) -> Forcing {
