@@ -24483,6 +24483,13 @@
     "10811": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T18:27:11Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line applies: one client label, its test and the unused entry in 11 language files, about 13 files, with no engine, AI, cross-crate design or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
