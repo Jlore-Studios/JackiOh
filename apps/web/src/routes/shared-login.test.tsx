@@ -12,8 +12,10 @@ import { signOut } from "../auth/signOut.ts";
 import { twoStepTestid } from "../auth/TwoStepSettings.tsx";
 import { linkedTestid } from "../auth/LinkedAccounts.tsx";
 import { activateTestid, loginTestid, sharedLoginTestid } from "../auth/testids.ts";
+import JlorePill, { jlorePillTestid } from "../economy/JlorePill.tsx";
 import type { MeResponse } from "../net/api.ts";
 import { FLOW_STORAGE_KEY, SET_SESSION_HEADER } from "../net/amplifyAuth.ts";
+import { announceAccountChange, useAccount } from "../net/gate.ts";
 import { jloreLogin, jlorePage } from "../net/jlore.ts";
 import { loginPath, paths } from "../net/navigate.ts";
 import { clearSession, readSession, writeSession } from "../net/session.ts";
@@ -163,6 +165,38 @@ describe("signing in", () => {
     await show(paths.login);
     expect(window.location.pathname).toBe(paths.landing);
     expect(went).toEqual([]);
+  });
+
+  it("R10222008 a tab open while the login signed its player out everywhere can sign in again, and shows no coins", async () => {
+    // Amplify still has the session, and the server takes it until the login's word comes in.
+    answers["/get-session"] = { body: { user: { id: "user-1", email: STAND_IN, name: "Max", emailVerified: true } } };
+    answers["/api/auth/me"] = { body: { ...ME, profile: { id: "p1", status: "active" } } };
+    answers["/api/wallet"] = { body: { jlore: 100 } };
+    writeSession({ accessToken: TOKEN, refreshToken: TOKEN });
+    function Menu(): ReactElement {
+      const account = useAccount();
+      return (
+        <p data-testid="menu" data-account={account.kind}>
+          <JlorePill />
+        </p>
+      );
+    }
+    await show(paths.landing, <Menu />);
+    await screen.findByTestId(jlorePillTestid);
+
+    answers["/api/auth/me"] = { status: 401 };
+    act(announceAccountChange);
+    await waitFor(() => {
+      expect(screen.getByTestId("menu").dataset["account"]).toBe("anonymous");
+    });
+    expect(screen.queryByTestId(jlorePillTestid)).toBeNull();
+    expect(asked.map(({ path }) => path)).toContain("/sign-out");
+    cleanup();
+
+    await show(paths.login);
+    await waitFor(() => {
+      expect(went).toEqual([AWAY]);
+    });
   });
 
   it("R10222001 comes back signed in, with the stand-in address read as none", async () => {
