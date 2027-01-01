@@ -21269,16 +21269,12 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "muse",
-        "built_by": "muse-1",
-        "rejections": [
-          "claude"
-        ],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
         "reviews": [],
-        "sha": "955ddffaa67686be05bf395ca6688184351af348",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "996580792307acdab3c71efc227a9240123b1580",
+        "tiers": {}
       }
     },
     "10736": {
