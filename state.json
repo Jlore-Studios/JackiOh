@@ -23966,7 +23966,8 @@
     "10800": {
       "owner": "muse-1",
       "owner_since": "2027-01-01T17:01:59Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10801": {
       "owner": "muse-1",
@@ -74515,13 +74516,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T19:11:35Z",
-        "number": 7081,
-        "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T17:15:52Z",
         "number": 7056,
         "title": "Patch: concurrent queue-population polls share one count",
@@ -75911,6 +75905,13 @@
         "at": "2027-01-01T17:00:58Z",
         "number": 10799,
         "title": "Patch: one warm helper behind the lazy chunks' intent prefetches",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-01T17:02:13Z",
+        "number": 10800,
+        "title": "Patch: a bot-pool refresh that keeps failing raises an alert",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
