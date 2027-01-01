@@ -24849,7 +24849,7 @@
       "started_at": "2027-01-01T20:09:50Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 2,
       "votes": {
         "approvals": [],
         "builder": "muse",
