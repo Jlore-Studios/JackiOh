@@ -22033,7 +22033,7 @@
       "started_at": "2027-01-01T13:20:56Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 2,
       "votes": {
         "approvals": [],
         "builder": "claude",
