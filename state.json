@@ -18850,14 +18850,14 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9973,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
-      "queued_at": "2027-01-01T05:15:35Z",
+      "queued_at": "2027-01-01T07:16:36Z",
       "requeued": {
         "6655eec13fd0c441f3f8302db989c84016c56c24": "0ce71b48b069d09dff9a51d6a7280c71bbb5a00c"
       },
@@ -18866,10 +18866,17 @@
       "round_tier": "strong",
       "run_id": "53093549393",
       "runs_on": "ubuntu-latest",
-      "source": "",
+      "source": "conflict",
       "started_at": "2027-01-01T05:18:22Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-7",
+        "since": "2027-01-01T07:16:36Z",
+        "until": "2027-01-01T07:46:36Z",
+        "why": "it conflicts with `main` now"
+      },
       "verdict_rounds": 3,
       "votes": {
         "approvals": [
@@ -18890,17 +18897,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          10681
-        ],
-        "ends": "2027-01-01T07:37:40Z",
-        "from_run": "53093549393",
-        "head": "fc169a272bb6290f0c471a27c7d5b7a78028a044",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2027-01-01T05:37:40Z"
       }
     },
     "10681": {
@@ -45517,8 +45513,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-7",
-      "owner_since": "2027-01-01T03:58:45Z",
-      "owner_why": "its final audit of `6655eec13fd0` asked for changes, and the auditor fixes its own findings",
+      "owner_since": "2027-01-01T07:16:36Z",
+      "owner_why": "its turn came (it conflicts with `main` now), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-31T19:32:30Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
