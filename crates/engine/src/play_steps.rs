@@ -966,7 +966,7 @@ fn pay_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         // R3546003, R9762001: a GIGA or wide Unit's other zones (R210).
         let size = crate::giga::entry_size(sink.state, &card, zone.row);
         if run.replacement.is_none()
-            && size != crate::giga::Size::One
+            && size.is_multi_zone()
             && let Some(span) = size.slots(zone)
         {
             let rest: Vec<ZoneSlot> = span.into_iter().filter(|slot| *slot != zone).collect();

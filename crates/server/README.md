@@ -153,7 +153,7 @@ placeholders (`app::load_server_env`).
 | `COPY_KEEP_ACCOUNTS` | with `COPY_SUPABASE_DATA` | the accounts that copy keeps, comma-separated profile ids; every other player is left behind as if deleted (R9324008). Secret, as `DEV_PROFILE_IDS` is |
 | `CODE_PEPPER` | yes | ≥ 32 characters; keys the HMAC over IP addresses and a kept request's body |
 | `ENGINE_SECRET_KEY` | yes, unless `E2E=1` | 32 random bytes in base64 (`openssl rand -base64 32`): the AES-256-GCM key every game's seed and checkpoint is sealed under in the database (`seal.rs`, #5717, R5717000), so the database, its link and its backups hold no live game's hidden state. `migrate` (so `release`) also refuses while a stored value names a key it does not hold. A Worker secret, different per Worker, with an offline copy: lost, no game in progress resumes and no replay opens (`docs/deploy-cloudflare.md` section 4) |
-| `ENGINE_SECRET_KEYS_OLD` | no | comma-separated, each like `ENGINE_SECRET_KEY`: keys a rotation still opens with (R5717001). The next `migrate` re-seals every value under `ENGINE_SECRET_KEY`, after which a key may leave this list |
+| `ENGINE_SECRET_KEYS_OLD` | no | comma-separated, each like `ENGINE_SECRET_KEY`: keys a rotation still opens with (R5717001). The next `migrate` re-seals every value under `ENGINE_SECRET_KEY`, after which a key may leave this list, unless `kept_bans` still has rows made with it (R10222009, `docs/incident-runbook.md`) |
 | `CATALOG_VERSION` | no | the server always serves the version compiled into the binary (`cargo jackioh catalog-version`); a different value only logs a warning, so a stale host value never stops a deploy (R105, R388, #488) |
 | `SUPABASE_JWKS_URL` | no | defaults to `${SUPABASE_URL}/auth/v1/.well-known/jwks.json` |
 | `SUPABASE_JWT_SECRET` | no | ≥ 32 characters; the HS256 secret the project signs sign-in tokens with, preferred over the key set's public keys because HMAC holds if every elliptic curve and RSA is broken (#5714, #5724). Whoever holds it can sign in as anyone: a Worker secret only |
@@ -697,7 +697,7 @@ mode is closed nothing here runs but the sweep, which empties the queue.
 - A join of this queue and one of the card queue take the account's one lock (`Tx::queue_lock_account`) and look at the
   other queue's tickets before they write their own, so two at once leave one ticket (R9257000).
 - `queue::sweep` runs for each enqueue and each matchmaker beat (R9257000), shared and waited for as the card queue's is
-  (`api::queue::SweptQueue`, R9573000), a failed one logged as `battlegrounds.queue_failed`: it drops the tickets of people who may not play, starts
+  (`api::queue::SweptQueue`, R9573000), a failed one logged as `battlegrounds.queue_failed` and a run of failed beats raising `battlegrounds.queue.failing`: it drops the tickets of people who may not play, starts
   each full lobby of people, then fills with ladder bots, while `LADDER_BOTS` is on, one for each ticket past its fallback time. A
   start takes its tickets in the transaction that makes the game, so two sweeps start a ticket once; one that fails is
   `battlegrounds.start_failed` and leaves them for the next sweep. At `BG_LIVE_GAMES_MAX` live games (R9258005) the pass stops,
@@ -1211,7 +1211,7 @@ has failed on at least `LOOP_FAILING_ALERT_PASSES` passes in a row over at least
 (both must hold, so the 3 s matchmaker alerts after five minutes and the hourly purge on its third failed
 pass), with the failure's text in the line's `message` (the issue shows only the event name, the email every
 field); `ALERT_WINDOW_MS` then holds the event to one notice an hour. The steps are `matchmaker`,
-`matches.reaper`, `matches.open_reaper`, `seats.reconcile`, `series.sweeper`, `duos.sweeper`, `battlegrounds.sweeper`, `challenges.sweeper`, `daily.sweeper`, `admin.daily` and the retention
+`matches.reaper`, `matches.open_reaper`, `seats.reconcile`, `series.sweeper`, `duos.sweeper`, `battlegrounds.sweeper`, `battlegrounds.queue` (the ranked Battlegrounds queue, on the matchmaker's beat), `challenges.sweeper`, `daily.sweeper`, `admin.daily` and the retention
 purge's sixteen, `game_records.fold`, `game_records.refile`, `stats.roll_up`, `retention.purge`, `shares.purge`, `tickets.purge`, `bots.purge`, `chat.purge`, `duos.logs.purge`, `puzzles.logs.purge`, `battlegrounds.purge`, `device_accounts.purge`,
 `idempotency.sweep`, `lobbies.sweep`, `practice.sweep` and `practice.prune`. Each step's text in `alerts::meaning` names its job and what
 players notice while it fails (for the matchmaker, that nobody who queues gets a game), and says that the
@@ -1998,6 +1998,9 @@ id; `battlegrounds_published_stats`, a row a patch, what the public route shows 
 
 Migration 0141 (R9983016, #9983) retires every generated puzzle made before generator version 9 as 0138 did those before
 version 8, so the pool fills again with ones that do not repeat the same few cards.
+
+Migration 0152 gives a kept ban the `profile_id` of its player while they have an account, and a trigger that forgets it
+when a person unbans them (R10222009).
 
 Migration 0150 adds `kept_bans`: fingerprints of the Jlore ID and the address of a banned player who deleted their
 account, by which the ban finds them again for `BAN_KEPT_DAYS` (R10222009, `db::kept_bans`, logged as

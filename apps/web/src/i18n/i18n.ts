@@ -72,7 +72,7 @@ export const LOCALES = {
   ja: { name: "日本語", short: "日本語", load: fromData("ja"), day: { year: "numeric", month: "long", day: "numeric" }, matches: ["ja"] },
   ko: { name: "한국어", short: "한국어", load: fromData("ko"), day: { dateStyle: "medium" }, matches: ["ko"] },
   th: { name: "ไทย", short: "ไทย", load: fromData("th"), day: { dateStyle: "medium" }, matches: ["th"] },
-  vi: { name: "Tiếng Việt", short: "VI", load: fromData("vi"), day: { dateStyle: "medium" }, matches: ["vi"], hidden: true },
+  vi: { name: "Tiếng Việt", short: "VI", load: fromData("vi"), day: { dateStyle: "medium" }, matches: ["vi"] },
   tr: { name: "Türkçe", short: "TR", load: fromData("tr"), day: { dateStyle: "medium" }, matches: ["tr"] },
   fr: { name: "Français", short: "FR", load: fromData("fr"), day: { dateStyle: "medium" }, matches: ["fr"] },
 } as const satisfies Record<Locale, LocaleSpec>;

@@ -58,7 +58,7 @@
 # compiled once per run, not once per job that uses it.
 #
 # Not run per pull request (README §7): e2e on Electron (dropped), the AI gates, coverage, the
-# 13,200-seed fuzz runs and the Duos wave (the merge queue plays their first seeds, `rust (fuzz
+# 13,200-seed fuzz runs, the Duos and the Jlards waves (the merge queue plays their first seeds, `rust (fuzz
 # slice k/K)`),
 # every e2e spec beyond the smoke list, the component specs, the web's audio, fx and asset tests,
 # the Rust tests marked `#[ignore = "daily: <why>"]` and the rest of each web sweep

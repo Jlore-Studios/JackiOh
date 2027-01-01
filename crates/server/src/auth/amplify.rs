@@ -266,7 +266,7 @@ fn unread(error: crate::db::store::StoreError) -> AuthError {
 }
 
 /// Nobody could be asked, which signs nobody out (R9324000).
-pub(super) fn unavailable() -> AuthError {
+pub(crate) fn unavailable() -> AuthError {
     AuthError::Unavailable(SESSION_CHECK_UNAVAILABLE_MESSAGE.to_string())
 }
 
@@ -516,11 +516,11 @@ impl AmplifyAuth {
                 {
                     return self.jlore_account(login, account, began).await;
                 }
-                // R10222008: read before `seen` files the address, which mail would then go to.
+                // R10222008: read before `seen` files the address, which mail would then go to, or makes a player.
                 Some(_)
-                    if self
+                    if !self
                         .accounts
-                        .is_from_login(&account.auth_id)
+                        .is_from_before(&account.auth_id)
                         .await
                         .map_err(unread)? =>
                 {
@@ -573,15 +573,7 @@ impl AmplifyAuth {
             let silent = |_| unavailable();
             let person = login.person(jlore_id).await.map_err(silent)?;
             if person.standing == Standing::Active {
-                let mut address = None;
-                if held.as_ref().is_none_or(|held| !held.has_address) {
-                    address = login.address(jlore_id).await.map_err(silent)?;
-                }
-                if address.is_some() {
-                    self.accounts.has_address(jlore_id).await.map_err(unread)?;
-                }
-                // Before `heard`, after which nobody asks again.
-                self.recall_ban(jlore_id, address.as_deref()).await?;
+                self.look_for_ban(login, jlore_id).await?;
             }
             if person.standing == Standing::Deleted {
                 return Err(AuthError::Invalid);
@@ -665,22 +657,51 @@ impl AmplifyAuth {
         Ok(())
     }
 
-    pub(super) async fn settle_ban(&self, user_id: &str, banned: bool) -> Result<(), AuthError> {
+    /// R10222009: of somebody the login lets in, and before that is written down (`heard`), after which nobody
+    /// looks again.
+    pub(crate) async fn look_for_ban(&self, login: &Login, jlore_id: &str) -> Result<(), AuthError> {
+        let held = self.accounts.linked(jlore_id).await.map_err(unread)?;
+        let address = match held {
+            Some(Linked {
+                standing: Standing::Active,
+                ..
+            }) => return Ok(()),
+            Some(Linked {
+                has_address: true, ..
+            }) => None,
+            _ => login.address(jlore_id).await.map_err(|_| unavailable())?,
+        };
+        self.recall_ban(jlore_id, address.as_deref()).await?;
+        if address.is_some() {
+            self.accounts.has_address(jlore_id).await.map_err(unread)?;
+        }
+        Ok(())
+    }
+
+    /// A login that does not answer stops nobody from leaving (R10222004).
+    pub(super) async fn keep_ban(&self, user_id: &str) -> Result<(), AuthError> {
         let Some(login) = &self.login else {
             return Ok(());
         };
         let Some(jlore_id) = self.jlore_id_of(user_id).await? else {
             return Ok(());
         };
-        if !banned {
-            let marks = self.ban_marks(&jlore_id, None);
-            return self.accounts.drop_ban(&marks).await.map_err(unread);
-        }
-        // A login that does not answer stops nobody from leaving (R10222004).
         let address = login.address(&jlore_id).await.ok().flatten();
-        let marks = self.ban_marks(&jlore_id, address.as_deref());
+        self.keep_ban_of(user_id, &jlore_id, address.as_deref()).await
+    }
+
+    pub(crate) async fn keep_ban_of(
+        &self,
+        user_id: &str,
+        jlore_id: &str,
+        address: Option<&str>,
+    ) -> Result<(), AuthError> {
+        let marks = self.ban_marks(jlore_id, address);
         let until = self.now() + BAN_KEPT_DAYS * MS_PER_DAY;
-        self.accounts.keep_ban(&marks, until).await.map_err(unread)
+        self.accounts
+            .keep_ban(user_id, &marks, until)
+            .await
+            .map_err(unread)
     }
 
     pub(super) async fn look_for_address(&self, user_id: &str) -> Result<bool, AuthError> {

@@ -204,6 +204,9 @@ pub struct Profile {
     /// §9.5: every ending clears it.
     pub in_match_id: Option<String>,
     pub created_at: i64,
+    /// Whether they were ever let in: a ban can come before that (R10222009).
+    #[serde(default)]
+    pub activated: bool,
     /// R10039001: the profile picture and frame picked, as registry ids; none until one is.
     #[serde(default)]
     pub picture: Option<String>,
