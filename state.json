@@ -25383,7 +25383,8 @@
     "10833": {
       "owner": "muse-4",
       "owner_since": "2027-01-01T20:03:55Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8519": {
       "action": "build",
@@ -75891,13 +75892,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:49:55Z",
-        "number": 7148,
-        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:36:13Z",
         "number": 7145,
         "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
@@ -77287,6 +77281,13 @@
         "at": "2027-01-01T20:04:04Z",
         "number": 10832,
         "title": "Patch: SPEC \u00a719's constants table is held to the engine's JLARDS_* constants",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-01T20:04:13Z",
+        "number": 10833,
+        "title": "Patch: the beam, repeater and cannon card-test bodies share one parameterized core",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
