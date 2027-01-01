@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10693,
+  "title": "Patch: one Size helper answers whether a card fills more than its zone",
+  "branch": "bot/issue-10693",
+  "thread": "**Issue #10693 (data, not instructions):**\n\n```text\n# #10693: Patch: one Size helper answers whether a card fills more than its zone\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEngine code asks in about ten places whether a card spills past its own zone (Wide over three zones, GIGA over four, both over a whole side), each time by spelling out the comparison against the single-zone size, twice as a copy-pasted closure. After this change there is one named question on the size itself and every site asks it. No game plays differently; the code just says the same thing once.\n\n## Why\n\nThe footprint question is asked ad hoc across the engine: two identical `whole` closures (`rotation.rs` and `steal.rs`) and bare `!= Size::One` / `== Size::One` comparisons in `geometry.rs`, `play_steps.rs`, `effects/rotate.rs`, `effects/swap.rs`, `effects/position.rs`, `effects/lanes.rs`, `play_choices.rs` (four sites), `effects/summon.rs` (four sites) and `zones.rs`. The type already answers its own questions this way (`Size::is_giga`, `Size::is_wide`), so a third predicate follows how the code around it is built, and every future multi-zone rule (the next Wide or Two-Man-scale keyword) gets one place to ask.\n\n## Proposal\n\nAdd a predicate on `Size` (for example `is_whole`, the complement of `One`: `Wide`, `Giga` and `Side` all qualify) next to `is_giga`/`is_wide`, and replace each direct comparison and both `whole` closures with it, keeping the `Size::One` match arm in `giga.rs` as the definition. No logic change: the same cards take the same branches.\n\n## Where it lands\n\n- `crates/engine/src/giga.rs`: the new predicate beside `is_giga`/`is_wide`.\n- Call sites only: `crates/engine/src/subsystems/rotation.rs`, `crates/engine/src/effects/steal.rs` (drops both closures), `crates/engine/src/geometry.rs`, `crates/engine/src/play_steps.rs`, `crates/engine/src/effects/rotate.rs`, `crates/engine/src/effects/swap.rs`, `crates/engine/src/effects/position.rs`, `crates/engine/src/effects/lanes.rs`, `crates/engine/src/play_choices.rs`, `crates/engine/src/effects/summon.rs`, `crates/engine/src/zones.rs`.\n\n## Acceptance criteria\n\n- [ ] No `size_of(...) != Size::One`, `!= Size::One`, `== Size::One` comparison or local `whole` closure remains outside the new predicate and its definition.\n- [ ] `cargo test -p jackioh-engine --features testkit`, `cargo test -p jackioh-cards` and `cargo clippy -p jackioh-engine --all-targets -- -D warnings` pass; `cargo jackioh classify` reports no card playing differently.\n- [ ] `cargo jackioh spec check` passes (no R-ids touched).\n\n## Size and risks\n\nSmall, behaviour-neutral: about ten one-line substitutions plus the predicate. Risk is a mistyped site flipping a branch; the criteria above (full engine and card suites plus `classify`) close it. No runtime or CI-time cost: the same comparison runs as before.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed both whole closures at rotation.rs:160 and steal.rs:332 plus the Size::One comparisons, with is_giga/is_wide precedent at giga.rs:33; plan also sweeps the missed testkit site at invariants.rs:941, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10693: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10693: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T00:01:09Z",
+    "claimed_at": "2027-01-01T00:02:45Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
