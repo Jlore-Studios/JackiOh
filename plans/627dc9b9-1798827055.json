@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 10811,
+  "title": "Patch: the Battlegrounds pick dialogs close by View the board, as every other dialog does",
+  "branch": "bot/issue-10811",
+  "thread": "**Issue #10811 (data, not instructions):**\n\n```text\n# #10811: Patch: the Battlegrounds pick dialogs close by View the board, as every other dialog does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nTwo Battlegrounds popups say something different for the same action. When an augment or a find opens over the shop, its close button reads \u201cSee the board\u201d. Everywhere else the same close reads \u201cView the board\u201d: the 1v1 prompt fold, the result screens, the Duos board and the puzzle result. After the change both Battlegrounds picks read \u201cView the board\u201d, so one action has one name.\n## Why\n`apps/web/src/battlegrounds/PickDialog.tsx:35` sets `closeLabel={t(\"See the board\")}`, while `apps/web/src/game/Prompt.tsx:263`, `apps/web/src/game/Result.tsx:223`, `apps/web/src/duos/DuosBoard.tsx:338` and `apps/web/src/puzzles/PuzzleResult.tsx:98` all read `t(\"View the board\")`. Both Battlegrounds picks draw through that one shell (`apps/web/src/battlegrounds/AugmentPick.tsx:23` and `apps/web/src/battlegrounds/FindPick.tsx:38` render `PickDialog`), so the single string covers every case left, and `apps/web/src/battlegrounds/screens.test.tsx:1052` pins the old words. SPEC \u00a718 is the Battlegrounds screens and SPEC \u00a710.10 is the client rendering; neither orders the two wordings apart, and the UI brief asks for one way to show one thing.\n## Proposal\nChange the one `closeLabel` in `PickDialog` to `t(\"View the board\")` and update the one expectation in `screens.test.tsx`. No other screen changes: the 1v1, Duos, result and puzzle wordings already match.\n## Where it lands\n- `apps/web/src/battlegrounds/PickDialog.tsx`\n- `apps/web/src/battlegrounds/screens.test.tsx`\n- SPEC \u00a718, SPEC \u00a710.10\n## Acceptance criteria\n- [ ] Opening an augment pick and a find pick each shows a close named \u201cView the board\u201d.\n- [ ] `screens.test.tsx` holds the new words; no test holds \u201cSee the board\u201d.\n- [ ] `pnpm --dir apps/web test src/battlegrounds/screens.test.tsx` passes.\n## Size and risks\nSmall: one string plus its test. It touches no speed already won and no animation or layer budget.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed PickDialog.tsx:35 reads \u201cSee the board\u201d while Prompt, Result, DuosBoard and PuzzleResult read \u201cView the board\u201d, both picks sharing that shell; one string plus its test, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10811: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10811: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2027-01-01T18:01:16Z",
+    "claimed_at": "2027-01-01T18:11:38Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#10750 is held for `claude-8` until 12:30 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 75%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10807 skipped: it waits for #10380 to close first"
+  ]
+}
