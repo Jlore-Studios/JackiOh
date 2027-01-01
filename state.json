@@ -23900,6 +23900,13 @@
     "10798": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T18:18:31Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "no hard line holds: a no-behavior-change refactor of eight files, all in crates/cards, with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
