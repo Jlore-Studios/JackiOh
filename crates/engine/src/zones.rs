@@ -1054,7 +1054,7 @@ fn place_with(
     let pair = match entry {
         Entry::ByKeyword => two_man_side(state, instance, slot).filter(|_| from_off_field),
         Entry::OnTop => None,
-        Entry::Beside(side) => Some(side).filter(|_| pairs_at(state, slot)),
+        Entry::Beside(side) => pairs_at(state, slot).then_some(side),
     };
     // R4665000: a lying card keeps lying as its pile moves; R10742011: one that pairs lies beside its Unit.
     let lies = slot.row == Row::Units
