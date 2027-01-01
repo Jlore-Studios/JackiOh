@@ -32,7 +32,7 @@ export function PickDialog({
       description={description}
       onClose={onClose}
       closeTestid={closeTestid}
-      closeLabel={t("See the board")}
+      closeLabel={t("View the board")}
       actions={[]}
       testid={testid}
       className="bg-dialog"
