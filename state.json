@@ -18969,20 +18969,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-3",
-        "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "53077093441",
-            "tier": "strong"
-          }
+        "rejections": [
+          "claude"
         ],
+        "reviews": [],
         "sha": "6655eec13fd0c441f3f8302db989c84016c56c24",
         "tiers": {
           "claude": "strong"
