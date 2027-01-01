@@ -303,8 +303,8 @@ The Vainglorious set's tokens ([[§8.16]], "VG #N" Vainglorious card N) were in 
 | Bot Mobile Loser | 4.5 | 1 | Unit, CN | 1/1, Ranged; End of turn: Add 1 to your Jade Counter (printed Legendary) | 2/2, Ranged; End of turn: Add 2 to your Jade Counter | VG #4 and VG #167 |
 | Living Blade | 13.1 | 1 | Unit | 1/1, Flexible, Ranged, Pierce (printed Epic) | 2/2, Flexible, Ranged, Pierce, Reborn | VG #13 (Radiant ones on its Radiant face) |
 | Fallen Star | 18.1 | 1 | Field Spell | Flexible (printed Legendary) | Flexible | VG #18 (Radiant ones on its Radiant face) |
-| Harmony Note | 54.1 | 1 | Spell | Heal all allies 2 and give them +2 Armor. Improved by Spell Damage (printed Legendary) | Echo 2; Heal all allies 2 and give them +2 Armor. Improved by Spell Damage | VG #54 (Radiant ones on its Radiant face) |
-| Discord Note | 54.2 | 1 | Spell | Deal 2 damage to all enemies (printed Legendary) | Echo 2; Deal 2 damage to all enemies | VG #54 (Radiant ones on its Radiant face) |
+| Harmony Note | 54.1 | 2 | Spell | Heal all allies 2 and give them +2 Armor. Improved by Spell Damage (printed Legendary) | Echo 2; Heal all allies 2 and give them +2 Armor. Improved by Spell Damage | VG #54 (Radiant ones on its Radiant face) |
+| Discord Note | 54.2 | 2 | Spell | Deal 2 damage to all enemies (printed Legendary) | Echo 2; Deal 2 damage to all enemies | VG #54 (Radiant ones on its Radiant face) |
 | Second Jolt | 62.1 | X | Spell | Costs its Unit's cost. Deal damage equal to its Unit's Attack and heal your hero by its Unit's Health (printed Epic) | Costs its Unit's cost. Deal twice its Unit's Attack in damage and heal your hero by twice its Unit's Health | VG #62 (Radiant ones on its Radiant face) |
 | Blastcrystal Potion | 78.1 | 1 | Spell, Other-Origins | Overload (1); Destroy a Unit (printed Epic) | Cleave; Overload (1); Destroy a Unit | VG #78 (Radiant ones on its Radiant face) |
 | Volcanic Potion | 78.2 | 0 | Spell, Other-Origins | Pierce; Deal 2 damage to all Units (printed Epic) | Pierce; Deal 4 damage to all Units | VG #78 (Radiant ones on its Radiant face) |
@@ -338,8 +338,8 @@ The Vainglorious set's tokens ([[§8.16]], "VG #N" Vainglorious card N) were in 
 | Vain Golem | 192.1 | 5 | Unit, Golem | 8/8, Rush, Frenzy; After this attacks, its Death summons a Minion more and it gains Lucky +1; Death: Summon 3 random Minions (Stabby Minion, Shooty Minion, Big Minion or Minion Captain) (printed Legendary) | 16/16, Rush, Frenzy; After this attacks, its Death summons a Minion more and it gains Lucky +1; Death: Summon 3 random Radiant Minions (Stabby Minion, Shooty Minion, Big Minion or Minion Captain) | VG #192 |
 | Glory Golem | 192.2 | 5 | Unit, Golem | 8/8, Rush, Windfury; Whenever this attacks, summon a random Item (printed Legendary) | 16/16, Rush, Windfury; Whenever this attacks, summon a random Radiant Item | VG #192 |
 | The First Winter | 215.1 | 0 | Spell | Transform your hand into Permafrost (printed Legendary) | Transform your hand into Radiant Permafrost | VG #215 |
-| The Second Winter | 215.2 | 2 | Spell | Cast Coldsnap. Summon 2 Hrimthurrs for your opponent (printed Legendary) | Cast Coldsnap. Summon 1 Hrimthurr for your opponent | VG #215 |
-| The Third Winter | 215.3 | 4 | Spell | End the turn (printed Legendary) | End the turn, and Freeze all enemy Units | VG #215 |
+| The Second Winter | 215.2 | 0 | Spell | Cast Coldsnap. Summon 1 Hrimthurr for your opponent (printed Legendary) | Cast Coldsnap. Summon 1 Hrimthurr for your opponent and set its stats to 2/2 | VG #215 |
+| The Third Winter | 215.3 | 0 | Spell | End the turn (printed Legendary) | End the turn, and Freeze all enemy Units | VG #215 |
 | Coldsnap | 215.4 | 2 | Spell | Freeze your Units for a turn; give your permanents Brittle 2 (printed Legendary) | Freeze your Units for a turn; give your permanents Brittle 1 | VG #215.2 and VG #215.7 |
 | Permafrost | 215.5 | 10 | Spell | End of turn: This costs (1) less; Freeze a Unit forever (printed Legendary) | End of turn: This costs (2) less; Freeze a Unit forever | VG #215.1 and VG #215.7 |
 | Hrimthurr | 215.6 | 2 | Unit | 8/8, Can't be Frozen; Aura: Has Armor +2 for each Frozen Unit; End of turn: Freeze a random Unit (printed Legendary) | 16/16, Can't be Frozen; Aura: Has Armor +4 for each Frozen Unit; End of turn: Freeze a random enemy Unit | VG #215.2 and VG #215.7 |

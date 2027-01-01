@@ -1,7 +1,7 @@
 //! SPEC §8.16 VG #54 Viola (R5865100, R5865020, R5865314, R5865400, R5865403, R5865454, R5865455, R5865456,
 //! R9131002; §6.3, R453, R5237001, R767000).
-//! Heroic; Mighty's premium discards the deck (the hand before #9131, `script_before_9131`). Cry: 3 random
-//! Notes (Radiant: one of each, base and Radiant, at (0)); before #9686 it first made her Immune until her
+//! Heroic; Mighty's premium discards the deck (the hand before #9131, `script_before_9131`). Cry: one of
+//! each Note (Radiant: Radiant ones, at (0); R10742004), before #10742 3 at random (`script_before_10742`); before #9686 it first made her Immune until her
 //! controller's next turn, a self-only cap of 0 (`script_before_9686`). Options, kept as her text: Melodious
 //! Tune's Spell Damage counts Spells resolved; Harmony and Discord cast a base Note once a turn; Power Ballad
 //! spends the last 3 Notes tracked on the song their Harmony count picks.
@@ -30,6 +30,8 @@ const OPTIONS: [&str; 4] = [MELODIOUS, HARMONY, DISCORD, BALLAD];
 const BALLAD_NOTES: i32 = 3;
 /// A Radiant Note's Echo 2: three resolutions (#54.1, #54.2), read when the Note is no longer found.
 const RADIANT_NOTE_RESOLUTIONS: i32 = 3;
+/// R767000: the base Cry's Notes before #10742, where its definition has no `notes`.
+const NOTES_BEFORE_10742: i32 = 3;
 const IMMUNE_TURNS: i32 = 1;
 const TUNE_STEP: i32 = 1;
 /// R5865454: the per-hit cap of an Immune Unit.
@@ -81,7 +83,17 @@ fn add_note(def_id: &str, radiant: bool, cost: Option<i32>) -> Effect {
     add_to_hand(json_as(args))
 }
 
-fn cry(ctx: &mut EffectContext<'_>, radiant: bool, immune: bool) -> Vec<Effect> {
+/// R10742004: one of each Note, Radiant ones at `setCost` on the Radiant face.
+fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
+    let cost = radiant.then(|| param_or(&*ctx, "setCost", 0));
+    let mut effects: Vec<Effect> =
+        [HARMONY_NOTE, DISCORD_NOTE].into_iter().map(|note| add_note(note, radiant, cost)).collect();
+    effects.extend(heroic_option_effects(ctx, &OPTIONS, |_| Vec::new()));
+    effects
+}
+
+/// R767000: before #10742, `notes` at random, the Radiant face four.
+fn cry_before_10742(ctx: &mut EffectContext<'_>, radiant: bool, immune: bool) -> Vec<Effect> {
     let mut effects = Vec::new();
     if immune {
         let until = turns_started_of(ctx.state, ctx.controller) + IMMUNE_TURNS;
@@ -95,7 +107,7 @@ fn cry(ctx: &mut EffectContext<'_>, radiant: bool, immune: bool) -> Vec<Effect> 
             effects.push(add_note(def_id, radiant_note, Some(cost)));
         }
     } else {
-        for _ in 0..param(ctx, "notes") {
+        for _ in 0..param_or(&*ctx, "notes", NOTES_BEFORE_10742) {
             let note = ctx.rng.pick(&[HARMONY_NOTE, DISCORD_NOTE]).copied().unwrap_or(HARMONY_NOTE);
             effects.push(add_note(note, false, None));
         }
@@ -284,7 +296,9 @@ fn ballad_activate() -> ActivationDecl {
     }
 }
 
-fn face(radiant: bool, premium: &str, immune: bool) -> Script {
+type Cry = fn(&mut EffectContext<'_>, bool) -> Vec<Effect>;
+
+fn face(radiant: bool, premium: &str, immune: bool, cry: Cry) -> Script {
     Script {
         modes: vec![heroic_modes(&OPTIONS)],
         static_flags: Some(json_as(json!({ "mighty": { premium: true } }))),
@@ -296,29 +310,42 @@ fn face(radiant: bool, premium: &str, immune: bool) -> Script {
             note_activate(DISCORD, "Cast a Discord Note", DISCORD, DISCORD_NOTE),
             ballad_activate(),
         ],
-        cry: Some(hook(move |ctx| cry(ctx, radiant, immune))),
+        cry: Some(hook(move |ctx| cry(ctx, radiant))),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false, DISCARD_DECK, false),
-        radiant: face(true, DISCARD_DECK, false),
+        base: face(false, DISCARD_DECK, false, cry),
+        radiant: face(true, DISCARD_DECK, false, cry),
     }
+}
+
+/// R767000: 3 Notes at random, or four on the Radiant face.
+pub fn script_before_10742() -> CardScripts {
+    let cry: Cry = |ctx, radiant| cry_before_10742(ctx, radiant, false);
+    CardScripts {
+        base: face(false, DISCARD_DECK, false, cry),
+        radiant: face(true, DISCARD_DECK, false, cry),
+    }
+}
+
+fn immune_cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
+    cry_before_10742(ctx, radiant, true)
 }
 
 pub fn script_before_9686() -> CardScripts {
     CardScripts {
-        base: face(false, DISCARD_DECK, true),
-        radiant: face(true, DISCARD_DECK, true),
+        base: face(false, DISCARD_DECK, true, immune_cry),
+        radiant: face(true, DISCARD_DECK, true, immune_cry),
     }
 }
 
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
-        base: face(false, DISCARD_HAND, true),
-        radiant: face(true, DISCARD_HAND, true),
+        base: face(false, DISCARD_HAND, true, immune_cry),
+        radiant: face(true, DISCARD_HAND, true, immune_cry),
     }
 }
 
@@ -371,11 +398,11 @@ mod tests {
         s.hand(P1).into_iter().filter(|card| card.def_id == def_id).map(|card| card.id).collect()
     }
 
-    fn hits_taken(radiant: bool) -> (i32, i32) {
+    fn hits_taken(radiant: bool, notes: usize) -> (i32, i32) {
         let mut s = board(radiant, vec![], json!([{ "def": BRUISER, "lane": 1 }]));
         s.play(ID, json!({ "modes": [HARMONY], "zone": 1 }));
         let me = viola(&s);
-        assert_eq!(notes_in_hand(&s).len(), if radiant { 4 } else { 3 }, "its Notes");
+        assert_eq!(notes_in_hand(&s).len(), notes, "its Notes");
         s.end_turn();
         let bruiser = s.unit_at(P2, 1);
         s.attack(&bruiser, &me);
@@ -397,21 +424,39 @@ mod tests {
         let bruiser = s.unit_at(P2, 1);
         s.attack(&bruiser, &me);
         assert_eq!(s.card(&me).damage, 5);
-        assert_eq!(hits_taken(true), (5, 5));
+        assert_eq!(hits_taken(true, 2), (5, 5));
     }
 
     /// R5865454, R767000: before #9686 a hit landed 0 on her until p1's next turn started.
     #[test]
     fn r5865454_an_older_game_has_her_immune_until_her_controllers_next_turn() {
         crate::under_kept(ID, script_before_9686(), || {
-            for radiant in [false, true] {
-                assert_eq!(hits_taken(radiant), (0, 5), "radiant {radiant}");
+            for (radiant, notes) in [(false, 3), (true, 4)] {
+                assert_eq!(hits_taken(radiant, notes), (0, 5), "radiant {radiant}");
             }
         });
     }
 
+    /// R10742004: base Notes at (2); Radiant, Radiant ones at (0).
     #[test]
-    fn radiant_adds_four_free_notes() {
+    fn r10742004_her_cry_adds_one_of_each_note() {
+        for (radiant, cost) in [(false, 2), (true, 0)] {
+            let mut s = board(radiant, vec![], json!([]));
+            s.play(ID, json!({ "modes": [HARMONY] }));
+            let notes: Vec<(String, bool, i32)> = notes_in_hand(&s)
+                .iter()
+                .map(|card| (card.def_id.clone(), card.radiant, effective_cost(s.state(), card, Default::default())))
+                .collect();
+            assert_eq!(
+                notes,
+                [(HARMONY_NOTE.to_string(), radiant, cost), (DISCORD_NOTE.to_string(), radiant, cost)]
+            );
+        }
+    }
+
+    #[test]
+    fn r767000_before_10742_radiant_added_four_free_notes() {
+        crate::under_kept(ID, script_before_10742(), || {
         let mut s = board(true, vec![], json!([]));
         s.play(ID, json!({ "modes": [HARMONY] }));
         let notes = notes_in_hand(&s);
@@ -431,6 +476,7 @@ mod tests {
             s.play(note.id.as_str(), json!({}));
         }
         assert_eq!(s.state().players[P1].mana.current, mana, "they cost (0)");
+        });
     }
 
     /// R453: once a turn; the Note is tracked.
@@ -519,6 +565,7 @@ mod tests {
         let me = viola(&s);
         assert!(!abilities(&s, &me).iter().any(|ability| ability == BALLAD), "no song before 3 Notes");
         for id in &ids {
+            s.state_mut().players[P1].mana.current = 10;
             s.play(id.as_str(), json!({}));
         }
         assert_eq!(tracked_plays_of(&viola(&s)).len(), 3);
@@ -611,7 +658,8 @@ mod tests {
 
     /// The base Cry's Notes (B-18): each is a Harmony or a Discord Note, half and half over many seeds.
     #[test]
-    fn the_base_cry_splits_its_notes_evenly_over_seeds() {
+    fn r767000_before_10742_the_base_cry_split_its_notes_evenly_over_seeds() {
+        crate::under_kept(ID, script_before_10742(), || {
         const SEEDS: usize = 200;
         let mut harmonies = 0;
         let mut total = 0;
@@ -631,6 +679,7 @@ mod tests {
         // 600 fair draws: the mean 300, a standard deviation about 12; 60 off is five of them.
         let half = total / 2;
         assert!(harmonies.abs_diff(half) <= 60, "{harmonies} Harmony Notes of {total}");
+        });
     }
 
     /// Core #79 Twinspell: its Activate gives the next Spell Echo 1, a one-shot grant (R30, R3044000).
@@ -675,10 +724,10 @@ mod tests {
 
     /// Mighty with two cards in hand and six in the deck; how many of the deck reach the graveyard, how many of
     /// the two are kept.
-    fn mighty(radiant: bool) -> (Scenario, usize, usize) {
+    fn mighty(radiant: bool, notes: usize) -> (Scenario, usize, usize) {
         let mut s = board(radiant, vec![json!(FILLER), json!(FILLER)], json!([]));
         s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY] }));
-        assert_eq!(notes_in_hand(&s).len(), if radiant { 4 } else { 3 }, "the Cry's Notes, added after");
+        assert_eq!(notes_in_hand(&s).len(), notes, "the Cry's Notes, added after");
         let me = viola(&s);
         let listed = abilities(&s, &me);
         assert!(listed.iter().any(|ability| ability == HARMONY));
@@ -692,7 +741,7 @@ mod tests {
     #[test]
     fn r9131002_mighty_discards_the_deck_and_keeps_the_hand_then_runs_every_option() {
         for radiant in [false, true] {
-            let (s, discarded, kept) = mighty(radiant);
+            let (s, discarded, kept) = mighty(radiant, 2);
             assert_eq!((discarded, kept), (6, 2));
             assert!(s.pile(P1, "library").is_empty());
             assert!(s.pile(P1, "exile").is_empty(), "discarded, not exiled");
@@ -713,7 +762,7 @@ mod tests {
     fn r767000_the_kept_scripts_mighty_discards_the_hand() {
         crate::under_kept(ID, script_before_9131(), || {
             for radiant in [false, true] {
-                let (s, discarded, kept) = mighty(radiant);
+                let (s, discarded, kept) = mighty(radiant, if radiant { 4 } else { 3 });
                 assert_eq!((discarded, kept), (2, 0));
                 assert_eq!(s.pile(P1, "library").len(), 6);
             }

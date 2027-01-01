@@ -376,7 +376,8 @@ mod r7998004_an_own_disenchant_watch_is_priced {
     /// simulation spends: three Legendaries in hand, the Button cast and then a Disenchant.
     #[test]
     fn r7998004_hard_casts_the_button_when_its_disenchants_buy_at_the_marketplace() {
-        let seed = "r7998004-button-market";
+        // A seed whose Marketplace sells this turn something the Credits can play.
+        let seed = "r7998004-button-market-1";
         for (radiant, mana) in [(false, 2), (true, 1)] {
             let s = scene(
                 seed,

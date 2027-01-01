@@ -130,7 +130,7 @@ fn r7986003_easy_plays_a_radiant_arch_astrologist_on_an_open_board() {
     let seed = "ai-vg-arch-astrologist";
     let state = board(
         seed,
-        json!({ "hand": [{ "def": ARCH_ASTROLOGIST, "radiant": true }, "stand-in (2) 2/2"], "mana": 2 }),
+        json!({ "hand": [{ "def": ARCH_ASTROLOGIST, "radiant": true }, "stand-in (2) 2/2"], "mana": 3 }),
         json!({ "hand": [VANILLA] }),
     );
     let astrologist = id_in_hand(&state, ARCH_ASTROLOGIST);
