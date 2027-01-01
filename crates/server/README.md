@@ -1221,7 +1221,7 @@ has failed on at least `LOOP_FAILING_ALERT_PASSES` passes in a row over at least
 (both must hold, so the 3 s matchmaker alerts after five minutes and the hourly purge on its third failed
 pass), with the failure's text in the line's `message` (the issue shows only the event name, the email every
 field); `ALERT_WINDOW_MS` then holds the event to one notice an hour. The steps are `matchmaker`,
-`matches.reaper`, `matches.open_reaper`, `seats.reconcile`, `series.sweeper`, `duos.sweeper`, `battlegrounds.sweeper`, `battlegrounds.queue` (both Battlegrounds queues, on the matchmaker's beat), `challenges.sweeper`, `daily.sweeper`, `admin.daily` and the retention
+`matches.reaper`, `matches.open_reaper`, `seats.reconcile`, `series.sweeper`, `duos.sweeper`, `battlegrounds.sweeper`, `battlegrounds.queue` (both Battlegrounds queues, on the matchmaker's beat), `challenges.sweeper`, `daily.sweeper`, `admin.daily`, `bots.pool` and the retention
 purge's sixteen, `game_records.fold`, `game_records.refile`, `stats.roll_up`, `retention.purge`, `shares.purge`, `tickets.purge`, `bots.purge`, `chat.purge`, `duos.logs.purge`, `puzzles.logs.purge`, `battlegrounds.purge`, `device_accounts.purge`,
 `idempotency.sweep`, `lobbies.sweep`, `practice.sweep` and `practice.prune`. Each step's text in `alerts::meaning` names its job and what
 players notice while it fails (for the matchmaker, that nobody who queues gets a game), and says that the
