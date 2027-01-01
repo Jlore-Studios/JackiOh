@@ -23845,6 +23845,13 @@
     "10797": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T18:03:42Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "no hard line holds: a one-file, behavior-preserving refactor in crates/cards/src/war_doctrine.rs, touching no engine rules, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
