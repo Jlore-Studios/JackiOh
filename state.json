@@ -21403,6 +21403,7 @@
           }
         ],
         "head": "996580792307acdab3c71efc227a9240123b1580",
+        "interruptions": 0,
         "kind": "revise",
         "model": "opus",
         "provider": "claude-8",
