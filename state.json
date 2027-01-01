@@ -23118,6 +23118,13 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "10694": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-31T23:50:08Z",
+      "issue": 10688,
+      "kind": "revise"
+    },
     "8286": {
       "action": "build",
       "died": 1,
