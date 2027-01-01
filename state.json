@@ -19503,6 +19503,15 @@
       "failures": 0,
       "feedback_since": "2027-01-01T01:13:54Z",
       "forced": false,
+      "handoff": {
+        "at": "2027-01-01T01:54:43Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\n- DONE. Revision (ci) of PR #10694: nothing changed, ci_local passed.\n- CI run 53066493916 failed in `web (unit 3/6)` at actions/checkout (curl 28, network) before any test ran; `web` failed only because of it.\n- Local: shard 3/6 green (163 files, 3596 passed, 95 skipped), src/battlegrounds 585 passed, eslint and typecheck clean, tree clean.\n\n## Log\n- read journal summary + diff; built wasm; ran checks above.\n",
+        "provider": "claude-8",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; git log --oneline -5; git status; git diff 1c41a06910356b27e72542a7a86bd5f93a12250b...HEAD\"}\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\n- Revision (ci) of PR #10694. CI run 53066493916 failed in `web (unit 3/6)` at actions/checkout (curl 28, network), before any test ran.\\n- Next: r\u2026\n- Grep: {\"pattern\": \"web_unit_shards|--shard|web \\\\(unit\", \"path\": \".github\", \"output_mode\": \"content\", \"-A\": 3}\n- Bash: {\"command\": \"cat bot/web-gate.mjs | head -80; nproc; free -g\"}\n- Bash: {\"command\": \"sed -n 1505,1553p .github/workflows/ci.yml; grep -n -A4 'web' scripts/ci-shards.toml | head -30\"}\n- Bash: {\"command\": \"ls apps/web/src/wasm/pkg 2>/dev/null; echo \\\"- $(date -u +%H:%M) build wasm, run CI's web unit shard 3/6 + route test\\\" >> .bot-notes.md\\n(sh scripts/build-wasm.sh > /tmp/wasm-10694.log \u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web --project edge --shard=3/6 \\\\\\n --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' \\\\\\n --exclude '**\u2026\n- said: Shard 3/6 passed on this head: 163 files, 3596 tests passed, 95 skipped. The other shards were cancelled before finishing, so I'm also running the branch's own tests, eslint and the web typecheck.\n- Bash: {\"command\": \"echo \\\"- shard 3/6 green (163 files, 3596 passed). now: battlegrounds tests, eslint, typecheck\\\" >> .bot-notes.md\\npnpm exec vitest run --project web apps/web/src/battlegrounds > /tmp/bg\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\n- DONE. Revision (ci) of PR #10694: nothing changed, ci_local passed.\\n- CI run 53066493916 failed in `web (unit 3/6)` at actions/checkout (curl 28\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds tab says Your turn while the shop waits on you\", \"ci_local\": \"passed\"} --> I changed nothing: the failing check passes locally on this head. **Why CI was red** (run 53066493916, a merge queue build): - `web (unit 3/6)` failed in `actio\u2026"
+      },
       "interruptions": 0,
       "issue": 10688,
       "kind": "revise",
