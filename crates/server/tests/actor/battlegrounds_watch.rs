@@ -7,11 +7,13 @@ use tokio::time::Instant;
 
 use jackioh_run::battlegrounds::{BgAction, BgFightView, BgPhase, bg_view};
 use jackioh_run::config::BG_SEATS_MAX;
-use jackioh_server::actor::guard::FLOOD_WINDOW_MS;
-use jackioh_server::actor::ws_server::{CLOSE_NORMAL, WATCH_PATH, WS_CLOSE};
+use jackioh_server::actor::guard::{CLOSE_POLICY_VIOLATED, FLOOD_WINDOW_MS};
+use jackioh_server::actor::ws_server::{CLOSE_GOING_AWAY, CLOSE_NORMAL, WATCH_PATH, WS_CLOSE};
 use jackioh_server::battlegrounds::content;
 use jackioh_server::battlegrounds::registry::registry;
-use jackioh_server::config::{SEAT_TAKEN_CLOSE_CODE, SPECTATE_DELAY_MS, SPECTATORS_PER_MATCH};
+use jackioh_server::config::{
+    MALFORMED_FRAMES_PER_WINDOW, SEAT_TAKEN_CLOSE_CODE, SPECTATE_DELAY_MS, SPECTATORS_PER_MATCH,
+};
 
 use super::battlegrounds::{
     Lobby, PERSON_PACE, act, answer_to, assert_told_as_shown, dressed_lobby, first_dies, held_shop, in_phase,
@@ -283,4 +285,77 @@ async fn r9939001_nothing_a_watcher_sends_reaches_the_game() {
     watcher.send_json(hello).await;
     settle().await;
     assert_eq!(watcher.of_type_since(from, "watch").len(), 1, "{}", who.name);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9939001_a_watcher_who_joins_before_the_delay_is_shown_nothing_until_it_is_due() {
+    let h = lobby(1).await;
+    let (_, watcher) = fan(&h, 9, 0).await;
+    let hello = json!({ "type": "hello", "matchId": h.id, "friendId": h.people[0].id });
+    for early in [turn("previous"), hello] {
+        watcher.send_json(early).await;
+        settle().await;
+    }
+    assert!(watcher.frames().is_empty(), "{:?}", watcher.frames());
+    caught_up(&h).await;
+    assert_eq!(watcher.frames()[0]["type"], "loadouts");
+    assert_eq!(seat_shown(&watcher), 0, "a turn asked for before there was a view is dropped");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9939001_a_second_socket_for_another_friend_starts_on_that_friends_side() {
+    let h = lobby(2).await;
+    let (who, first) = fan(&h, 9, 0).await;
+    befriend(&h.app, &who, &h.people[1]).await;
+    caught_up(&h).await;
+    first.send_json(turn("previous")).await;
+    settle().await;
+    assert_eq!(seat_shown(&first), BG_SEATS_MAX - 1);
+    let second = watch(&h, &who, &h.people[1]).await;
+    assert_eq!(first.wait_closed(PROMPTLY).await, Some(SEAT_TAKEN_CLOSE_CODE));
+    assert_eq!(seat_shown(&second), 1);
+    assert_eq!(h.actor().watcher_count(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9939001_an_unfriend_while_the_end_is_owed_closes_the_watch_without_it() {
+    let h = lobby(1).await;
+    let player = h.seat(0).await;
+    let (who, watcher) = fan(&h, 9, 0).await;
+    caught_up(&h).await;
+    assert_eq!(answer_to(&player, act("leave", BgAction::Concede)).await["type"], "ack");
+    h.wait_until(over).await;
+    let gone = format!("/api/friends/{}", who.id);
+    api_expect(204, &h.app, "DELETE", &gone, &h.people[0].token, Value::Null).await;
+    assert_let_go(&watcher).await;
+    let last = watcher.of_type("watch").pop().expect("a watched view");
+    assert_ne!(last["view"]["phase"], json!(BgPhase::Over));
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9939001_a_watch_comes_back_to_the_friends_side_after_a_restart() {
+    let h = lobby(2).await;
+    let (who, before) = fan(&h, 9, 0).await;
+    caught_up(&h).await;
+    before.send_json(turn("previous")).await;
+    settle().await;
+    registry(&h.app).stop_all().await;
+    assert_eq!(before.wait_closed(PROMPTLY).await, Some(CLOSE_GOING_AWAY));
+    let back = watch(&h, &who, &h.people[0]).await;
+    caught_up(&h).await;
+    assert_eq!(seat_shown(&back), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r2609000_a_watcher_past_the_malformed_budget_is_closed_unanswered() {
+    let h = lobby(1).await;
+    let (_, watcher) = fan(&h, 9, 0).await;
+    for _ in 0..=MALFORMED_FRAMES_PER_WINDOW {
+        assert!(watcher.close_code().is_none());
+        watcher.send_json(json!({ "type": "emote", "emote": "heart" })).await;
+        settle().await;
+    }
+    assert_eq!(watcher.wait_closed(PROMPTLY).await, Some(CLOSE_POLICY_VIOLATED));
+    assert!(watcher.of_type("error").is_empty());
+    assert_eq!(h.actor().watcher_count(), 0);
 }

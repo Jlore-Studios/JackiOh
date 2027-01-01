@@ -81,7 +81,9 @@ helper quoting the id counts too — then each that names the id of a
 importing a `support/` helper that names it, lightest first by `WEIGHTS`, while their weights
 total at most `SMOKE_EXTRA_BUDGET_S` (120 s) a shard. A spec that does not fit in what is left is
 skipped and the next one tried (#9461); the skipped are printed as left to the daily run; 46 and 47
-never join. A pull request that adds an e2e spec, or code-changes one, also plays that spec
+never join. Any changed Jlards card also plays `73-jlards-game.cy.ts`, which quotes Copper alone (#10820):
+that spec ranks with those naming a card, and like an edited one it stays daily-only when heavier than
+one shard's budget. A pull request that adds an e2e spec, or code-changes one, also plays that spec
 (#5562): `changed-cards --json` carries the file names as `specs` (its text gains a `changed specs:`
 line), and `--smoke` plays them ahead of the card-reached ones, under the same budget. An edit that
 only touches comments, or one under `support/`, adds nothing;
@@ -98,8 +100,9 @@ path one file. A spec's list holds at least the folders of the `apps/web/src` fi
 `support/` files it imports (theirs followed), and may name more by hand; a new spec, or a new import,
 fails `apps/web/src/net/e2e-smoke-selection.test.ts` until its list says so. `--smoke` adds the e2e
 specs the map lists for a changed path under the same budget, in this order: edits and fixture decks,
-then the specs that name a changed card, then the mapped ones, then those that only deal it (#9461); a
-spec both named and mapped counts as named. `--component-changed` prints the component
+then the specs that name a changed card (`73-jlards-game.cy.ts` for a Jlards card among them), then the
+mapped ones, then those that only deal it (#9461); a spec both named and mapped counts as named.
+`--component-changed` prints the component
 specs `ci.yml`'s `e2e component (changed)` plays within `COMPONENT_CHANGED_BUDGET_S` (180 s): those the
 change edits, then those the map lists that name a changed `apps/web/src` file (its path, the path's end
 or its file name, in an import or a comment), then the other listed ones (#9226). Each group goes

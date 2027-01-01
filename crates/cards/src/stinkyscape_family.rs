@@ -24,29 +24,88 @@ pub(crate) const POINTMASTER: &str =
     "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
 pub(crate) const BODY: &str = "core-019";
 
-pub(crate) fn beam_at(target: &str) -> Value {
-    json!({ "ability": "beam", "targets": pick::id(target) })
+fn aim_at(ability: &str, target: &str) -> Value {
+    json!({ "ability": ability, "targets": pick::id(target) })
 }
 
-/// Refused (#2521).
-pub(crate) fn beam_at_hero() -> Value {
-    json!({ "ability": "beam", "targets": [{ "pick": "hero", "player": "p2" }] })
+fn aim_at_hero(ability: &str) -> Value {
+    json!({ "ability": ability, "targets": [{ "pick": "hero", "player": "p2" }] })
 }
 
-pub(crate) fn beam_on(id: &str, seed: &str, radiant: bool, p1: Value, p2: Value) -> Scenario {
+/// `id` on p1's field, over `p1`/`p2`.
+fn armed(id: &str, seed: &str, radiant: bool, p1: Value, p2: Value) -> Scenario {
     let mut p1 = p1;
     p1["field"] = json!([{ "def": id, "radiant": radiant }]);
     weapon_board(seed, p1, p2)
 }
 
-pub(crate) fn beam_offered(s: &Scenario, id: &str) -> Vec<Value> {
-    let beam = s.card(id).id.clone();
+/// The targets of each Activate of `id` offered to p1.
+fn offered(s: &Scenario, id: &str) -> Vec<Value> {
+    let weapon = s.card(id).id.clone();
     legal_actions(s.state(), PlayerId::P1)
         .iter()
         .map(js)
-        .filter(|action| action["type"] == "activate" && action["instanceId"] == beam.as_str())
+        .filter(|action| action["type"] == "activate" && action["instanceId"] == weapon.as_str())
         .map(|action| action["targets"].clone())
         .collect()
+}
+
+/// "an enemy Unit": the hero is never offered, and aiming at it is refused, leaving it untouched.
+fn never_hero(
+    id: &str,
+    seed: &str,
+    radiant: bool,
+    offered: fn(&Scenario, &str) -> Vec<Value>,
+    at_hero: Value,
+) {
+    let mut s = armed(id, seed, radiant, json!({}), json!({ "field": [VANILLA] }));
+    let unit = s.unit_at(PlayerId::P2, 1).id;
+    assert_eq!(offered(&s, id), vec![pick::id(&unit)], "radiant {radiant}");
+    s.expect_refused(|s| s.activate(id, at_hero));
+    s.expect_health(PlayerId::P2, HERO_HEALTH);
+}
+
+/// R1086, R1852001: an equipped host takes the Activate and is no starship piece.
+fn equip_takes_activate(id: &str, seed: &str, damage: i32, ability: &str) {
+    let mut s = weapon_board(
+        &format!("{seed}-equip"),
+        json!({ "hand": [id], "field": [VANILLA] }),
+        json!({ "field": [VANILLA] }),
+    );
+    let host = s.unit_at(PlayerId::P1, 1).id;
+    let target = s.unit_at(PlayerId::P2, 1).id;
+    crate::give_equip(&mut s, id);
+    s.play(id, json!({ "zone": 1, "equip": true }));
+    let fused = s.card(host.as_str()).clone();
+    assert!(!unit_has(s.state(), &fused, KeywordKind::StarshipPiece));
+    s.activate(host.as_str(), aim_at(ability, &target));
+    assert_eq!(hits(s.last_events()), vec![(target, damage)]);
+}
+
+/// An upgraded `damage` is what the shot at a `target_def` deals.
+fn param_reads(id: &str, seed: &str, ability: &str, target_def: &str) {
+    let mut s = armed(id, seed, false, json!({}), json!({ "field": [target_def] }));
+    let amount = upgrade_number(&mut s, id, "damage");
+    let target = s.unit_at(PlayerId::P2, 1).id;
+    s.activate(id, aim_at(ability, &target));
+    assert_eq!(hits(s.last_events()), vec![(target, amount)]);
+}
+
+pub(crate) fn beam_at(target: &str) -> Value {
+    aim_at("beam", target)
+}
+
+/// Refused (#2521).
+pub(crate) fn beam_at_hero() -> Value {
+    aim_at_hero("beam")
+}
+
+pub(crate) fn beam_on(id: &str, seed: &str, radiant: bool, p1: Value, p2: Value) -> Scenario {
+    armed(id, seed, radiant, p1, p2)
+}
+
+pub(crate) fn beam_offered(s: &Scenario, id: &str) -> Vec<Value> {
+    offered(s, id)
 }
 
 /// The middle Menace's Armor on every Beam's Cleave wall.
@@ -97,13 +156,8 @@ pub(crate) fn beam_kept_pierces(id: &str, seed: &str, radiant: bool, amount: i32
     });
 }
 
-/// "an enemy Unit": the hero is never offered, and aiming at it is refused, leaving it untouched.
 pub(crate) fn beam_never_hero(id: &str, seed: &str, radiant: bool) {
-    let mut s = beam_on(id, seed, radiant, json!({}), json!({ "field": [VANILLA] }));
-    let unit = s.unit_at(PlayerId::P2, 1).id;
-    assert_eq!(beam_offered(&s, id), vec![pick::id(&unit)], "radiant {radiant}");
-    s.expect_refused(|s| s.activate(id, beam_at_hero()));
-    s.expect_health(PlayerId::P2, HERO_HEALTH);
+    never_hero(id, seed, radiant, beam_offered, beam_at_hero());
 }
 
 /// "an enemy Unit": one of yours is refused.
@@ -154,29 +208,12 @@ pub(crate) fn beam_bounce_clears(id: &str, seed: &str, damage: i32) {
     assert_eq!(hits(s.last_events()), vec![(target, damage)]);
 }
 
-/// R1086, R1852001: an equipped host takes the Activate and is no starship piece.
 pub(crate) fn beam_equip_takes_activate(id: &str, seed: &str, damage: i32) {
-    let mut s = weapon_board(
-        &format!("{seed}-equip"),
-        json!({ "hand": [id], "field": [VANILLA] }),
-        json!({ "field": [VANILLA] }),
-    );
-    let host = s.unit_at(PlayerId::P1, 1).id;
-    let target = s.unit_at(PlayerId::P2, 1).id;
-    crate::give_equip(&mut s, id);
-    s.play(id, json!({ "zone": 1, "equip": true }));
-    let fused = s.card(host.as_str()).clone();
-    assert!(!unit_has(s.state(), &fused, KeywordKind::StarshipPiece));
-    s.activate(host.as_str(), beam_at(&target));
-    assert_eq!(hits(s.last_events()), vec![(target, damage)]);
+    equip_takes_activate(id, seed, damage, "beam");
 }
 
 pub(crate) fn beam_param_reads(id: &str, seed: &str) {
-    let mut s = beam_on(id, seed, false, json!({}), json!({ "field": [VANILLA] }));
-    let amount = upgrade_number(&mut s, id, "damage");
-    let target = s.unit_at(PlayerId::P2, 1).id;
-    s.activate(id, beam_at(&target));
-    assert_eq!(hits(s.last_events()), vec![(target, amount)]);
+    param_reads(id, seed, "beam", VANILLA);
 }
 
 /// R767000: the script kept for v0.5.11 and before may aim at the enemy hero, its hit halved,
@@ -192,25 +229,19 @@ pub(crate) fn beam_kept_halves_hero(id: &str, seed: &str, damage: i32, kept: fn(
 }
 
 pub(crate) fn rep_at(target: &str) -> Value {
-    json!({ "ability": "repeater", "targets": pick::id(target) })
+    aim_at("repeater", target)
 }
 
 pub(crate) fn rep_at_hero() -> Value {
-    json!({ "ability": "repeater", "targets": [{ "pick": "hero", "player": "p2" }] })
+    aim_at_hero("repeater")
 }
 
 pub(crate) fn rep_on(id: &str, seed: &str, radiant: bool, p2: Value) -> Scenario {
-    weapon_board(seed, json!({ "field": [{ "def": id, "radiant": radiant }] }), p2)
+    armed(id, seed, radiant, json!({}), p2)
 }
 
 pub(crate) fn rep_offered(s: &Scenario, id: &str) -> Vec<Value> {
-    let repeater = s.card(id).id.clone();
-    legal_actions(s.state(), PlayerId::P1)
-        .iter()
-        .map(js)
-        .filter(|action| action["type"] == "activate" && action["instanceId"] == repeater.as_str())
-        .map(|action| action["targets"].clone())
-        .collect()
+    offered(s, id)
 }
 
 pub(crate) fn rep_pierces(id: &str, seed: &str, radiant: bool, amount: i32) {
@@ -225,11 +256,7 @@ pub(crate) fn rep_pierces(id: &str, seed: &str, radiant: bool, amount: i32) {
 }
 
 pub(crate) fn rep_never_hero(id: &str, seed: &str, radiant: bool) {
-    let mut s = rep_on(id, seed, radiant, json!({ "field": [VANILLA] }));
-    let unit = s.unit_at(PlayerId::P2, 1).id;
-    assert_eq!(rep_offered(&s, id), vec![pick::id(&unit)], "radiant {radiant}");
-    s.expect_refused(|s| s.activate(id, rep_at_hero()));
-    s.expect_health(PlayerId::P2, HERO_HEALTH);
+    never_hero(id, seed, radiant, rep_offered, rep_at_hero());
 }
 
 /// R1857003: `uses` uses a turn, one per Vanilla in lanes 1 to `uses`; the next is refused; the turn
@@ -255,27 +282,11 @@ pub(crate) fn rep_uses_a_turn(id: &str, seed: &str, radiant: bool, uses: i32, am
 }
 
 pub(crate) fn rep_equip_takes_activate(id: &str, seed: &str, damage: i32) {
-    let mut s = weapon_board(
-        &format!("{seed}-equip"),
-        json!({ "hand": [id], "field": [VANILLA] }),
-        json!({ "field": [VANILLA] }),
-    );
-    let host = s.unit_at(PlayerId::P1, 1).id;
-    let target = s.unit_at(PlayerId::P2, 1).id;
-    crate::give_equip(&mut s, id);
-    s.play(id, json!({ "zone": 1, "equip": true }));
-    let fused = s.card(host.as_str()).clone();
-    assert!(!unit_has(s.state(), &fused, KeywordKind::StarshipPiece));
-    s.activate(host.as_str(), rep_at(&target));
-    assert_eq!(hits(s.last_events()), vec![(target, damage)]);
+    equip_takes_activate(id, seed, damage, "repeater");
 }
 
 pub(crate) fn rep_param_reads(id: &str, seed: &str) {
-    let mut s = rep_on(id, seed, false, json!({ "field": [VANILLA] }));
-    let amount = upgrade_number(&mut s, id, "damage");
-    let target = s.unit_at(PlayerId::P2, 1).id;
-    s.activate(id, rep_at(&target));
-    assert_eq!(hits(s.last_events()), vec![(target, amount)]);
+    param_reads(id, seed, "repeater", VANILLA);
 }
 
 /// R767000: the kept script of v0.5.11 and before may aim at the enemy hero, its hit halved, rounded
@@ -300,25 +311,19 @@ pub(crate) fn rep_kept_halves_hero(
 }
 
 pub(crate) fn can_at(target: &str) -> Value {
-    json!({ "ability": "cannon", "targets": pick::id(target) })
+    aim_at("cannon", target)
 }
 
 pub(crate) fn can_at_hero() -> Value {
-    json!({ "ability": "cannon", "targets": [{ "pick": "hero", "player": "p2" }] })
+    aim_at_hero("cannon")
 }
 
 pub(crate) fn can_on(id: &str, seed: &str, radiant: bool, p2: Value) -> Scenario {
-    weapon_board(seed, json!({ "field": [{ "def": id, "radiant": radiant }] }), p2)
+    armed(id, seed, radiant, json!({}), p2)
 }
 
 pub(crate) fn can_offered(s: &Scenario, id: &str) -> Vec<Value> {
-    let cannon = s.card(id).id.clone();
-    legal_actions(s.state(), PlayerId::P1)
-        .iter()
-        .map(js)
-        .filter(|action| action["type"] == "activate" && action["instanceId"] == cannon.as_str())
-        .map(|action| action["targets"].clone())
-        .collect()
+    offered(s, id)
 }
 
 pub(crate) const CANNON_ARMOR: i32 = 3;
@@ -339,11 +344,7 @@ pub(crate) fn can_hits(id: &str, seed: &str, radiant: bool, amount: i32) {
 }
 
 pub(crate) fn can_never_hero(id: &str, seed: &str, radiant: bool) {
-    let mut s = can_on(id, seed, radiant, json!({ "field": [VANILLA] }));
-    let unit = s.unit_at(PlayerId::P2, 1).id;
-    assert_eq!(can_offered(&s, id), vec![pick::id(&unit)], "radiant {radiant}");
-    s.expect_refused(|s| s.activate(id, can_at_hero()));
-    s.expect_health(PlayerId::P2, HERO_HEALTH);
+    never_hero(id, seed, radiant, can_offered, can_at_hero());
 }
 
 pub(crate) fn can_once_a_turn(id: &str, seed: &str, damage: i32) {
@@ -357,27 +358,11 @@ pub(crate) fn can_once_a_turn(id: &str, seed: &str, damage: i32) {
 }
 
 pub(crate) fn can_equip_takes_activate(id: &str, seed: &str, damage: i32) {
-    let mut s = weapon_board(
-        &format!("{seed}-equip"),
-        json!({ "hand": [id], "field": [VANILLA] }),
-        json!({ "field": [VANILLA] }),
-    );
-    let host = s.unit_at(PlayerId::P1, 1).id;
-    let target = s.unit_at(PlayerId::P2, 1).id;
-    crate::give_equip(&mut s, id);
-    s.play(id, json!({ "zone": 1, "equip": true }));
-    let fused = s.card(host.as_str()).clone();
-    assert!(!unit_has(s.state(), &fused, KeywordKind::StarshipPiece));
-    s.activate(host.as_str(), can_at(&target));
-    assert_eq!(hits(s.last_events()), vec![(target, damage)]);
+    equip_takes_activate(id, seed, damage, "cannon");
 }
 
 pub(crate) fn can_param_reads(id: &str, seed: &str) {
-    let mut s = can_on(id, seed, false, json!({ "field": [MENACE] }));
-    let amount = upgrade_number(&mut s, id, "damage");
-    let target = s.unit_at(PlayerId::P2, 1).id;
-    s.activate(id, can_at(&target));
-    assert_eq!(hits(s.last_events()), vec![(target, amount)]);
+    param_reads(id, seed, "cannon", MENACE);
 }
 
 pub(crate) fn can_kept_halves_hero(id: &str, seed: &str, damage: i32, kept: fn() -> CardScripts) {

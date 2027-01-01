@@ -2165,7 +2165,10 @@ describe("the engine prompt's countdown", () => {
       expect(sequence).toHaveAttribute("aria-label", "Time left");
       expect(sequence.querySelector(".prompt-clock__label")?.textContent).toBe("Time left");
       expect(sequence).toHaveAttribute("data-seconds", String(KY_COMPETITION_SECONDS));
+      expect(sequence.tagName).toBe("P");
       const text = sequence.textContent;
+      const value = sequence.querySelector(".prompt-clock__value")?.textContent;
+      expect(`Time left ${value ?? ""}`).toBe(text);
       cleanup();
       render(
         <Prompt
@@ -2180,6 +2183,9 @@ describe("the engine prompt's countdown", () => {
       expect(deadline).toHaveAttribute("aria-label", "Time left");
       expect(deadline.querySelector(".prompt-clock__label")?.textContent).toBe("Time left");
       expect(deadline.textContent).toBe(text);
+      expect(deadline.tagName).toBe("P");
+      expect(deadline.querySelector(".prompt-clock__value")?.textContent).toBe(value);
+      expect(deadline).not.toHaveAttribute("data-seconds");
     } finally {
       closeSequence();
     }

@@ -19,6 +19,7 @@ use jackioh_engine::wire::{
 };
 use jackioh_engine::{Action, DECK_SIZE, FormatPick, GameRecord, LastBoardEntry, PlayerId};
 use jackioh_server::api::stats::snapshot_filing;
+use jackioh_server::bot_api::arena_store::{ArenaMatchRow, ArenaSeat};
 use jackioh_server::config::PersonaName;
 use jackioh_server::config::{
     DECK_VERSION_DEBOUNCE_MS, DECK_VERSIONS_KEPT, JLORIOUS_SIZE, PRACTICE_SEEDS_OPEN_MAX, STARTER_CARDS,
@@ -46,6 +47,7 @@ use jackioh_server::ranked::ladder::{
 };
 use jackioh_server::ranked::season::ResetChange;
 use jackioh_server::username::{normalize_username, username_key};
+use jackioh_shared::bot_arena::ArenaKind;
 use jackioh_shared::series::forfeit_series;
 
 /// `call!(h, method(args))` is `call!(h, method(args))`.
@@ -4756,6 +4758,67 @@ mod game_records {
         assert_eq!(q!(harness, game_records_unfiled(0, before)), vec![too_old, first, second]);
     }
 
+    /// R10638000: the unranked games with a record, of a day, by pair and by player; and a match marked as left out,
+    /// which the refile never lists.
+    async fn r10638000_both_stores_count_mark_and_skip_alike(harness: &StoreHarness) {
+        let [a, b] = active_profiles(harness).await;
+        let [c, _] = active_profiles(harness).await;
+        let (from_at, until) = (harness.now() - 10_000, harness.now() - 1_000);
+        let counted = async |match_id: &str, players: (&str, &str)| {
+            let found = q!(harness, game_records_counted(match_id, players, from_at, until));
+            (found.pair, found.first, found.second)
+        };
+        let mut ids = Vec::new();
+        for (players, ended_at) in [
+            ((&a.id, &b.id), from_at),
+            ((&b.id, &a.id), until - 1),
+            ((&a.id, &c.id), from_at + 1),
+            ((&a.id, &b.id), from_at - 1),
+            ((&a.id, &b.id), until),
+        ] {
+            let match_id = ended_match(harness, (players.0, players.1), ended_at, true, true, true).await;
+            q!(harness, game_records_insert(&game_record(&match_id, json!({}))));
+            ids.push(match_id);
+        }
+        let ranked = id();
+        let mut row = match_row(&ranked, &a.id, &b.id, harness, harness.now());
+        row.ranked = Some(true);
+        q!(harness, matches_create(&row));
+        q!(harness, matches_finish(&ranked, from_at + 2));
+        q!(harness, game_records_insert(&game_record(&ranked, json!({}))));
+        let arena = id();
+        let arena_row = ArenaMatchRow {
+            match_id: arena.clone(),
+            kind: ArenaKind::Arena,
+            seats: (
+                Some(ArenaSeat { token_id: id(), owner_id: a.id.clone() }),
+                Some(ArenaSeat { token_id: id(), owner_id: b.id.clone() }),
+            ),
+            house_bot_id: None,
+            created_at: from_at,
+            finished_at: None,
+        };
+        let players = (a.id.clone(), b.id.clone());
+        q!(harness, bot_arena_matches_insert(&arena_row, &players, "test"));
+        q!(harness, matches_create(&match_row(&arena, &a.id, &b.id, harness, harness.now())));
+        q!(harness, matches_finish(&arena, from_at + 2));
+        q!(harness, game_records_insert(&game_record(&arena, json!({}))));
+        let left_out = ended_match(harness, (&a.id, &b.id), from_at + 3, true, true, true).await;
+
+        assert_eq!(counted(&left_out, (&a.id, &b.id)).await, (2, 3, 2));
+        assert_eq!(counted(&left_out, (&b.id, &a.id)).await, (2, 2, 3));
+        assert_eq!(counted(&ids[0], (&a.id, &b.id)).await, (1, 2, 1), "not the match itself");
+        assert_eq!(counted(&left_out, ("", &c.id)).await, (0, 0, 1), "a deleted account");
+
+        assert_eq!(q!(harness, game_records_unfiled(from_at, until)), vec![left_out.clone()]);
+        assert!(!q!(harness, game_records_left_out(&left_out)));
+        for reason in ["pair", "network"] {
+            q!(harness, game_records_leave_out(&left_out, reason));
+        }
+        assert!(q!(harness, game_records_left_out(&left_out)));
+        assert_eq!(q!(harness, game_records_unfiled(from_at, until)), Vec::<String>::new());
+    }
+
     /// R10375001: the edition a match of the mode froze reads back, and with it R10375002: the match is no
     /// one's to file for the card statistics, nor a sample of what people wear.
     async fn r10375001_r10375002_a_jlore_jlards_match_keeps_its_edition_and_no_statistic_lists_it(
@@ -5963,6 +6026,7 @@ mod game_records {
         r1044000_folds_the_records_written_before_the_totals_once_a_batch_at_a_time,
         r1044001_the_purge_empties_a_folded_records_detail_past_its_cutoff_and_keeps_its_id,
         r1596000_lists_the_finished_matches_whose_record_was_never_filed,
+        r10638000_both_stores_count_mark_and_skip_alike,
         r10375001_r10375002_a_jlore_jlards_match_keeps_its_edition_and_no_statistic_lists_it,
         r1715000_sets_an_unreadable_record_aside_and_folds_every_record_behind_it,
         r1976000_folds_a_batch_once_with_no_record_and_leaves_out_the_ids_the_table_holds,
@@ -10140,7 +10204,7 @@ mod battlegrounds {
     use super::*;
     use jackioh_run::battlegrounds::BgPace;
     use jackioh_server::battlegrounds::lobby_store::{BgLobby, BgLobbySeat, BgLobbyWrite};
-    use jackioh_server::battlegrounds::ranked_store::{BgBoardCursor, BgBoardRule, BgRatingRow, BgTicketRow};
+    use jackioh_server::battlegrounds::ranked_store::{BgBoardRow, BgBoardRule, BgRatingRow, BgTicketRow};
     use std::collections::BTreeMap;
 
     use jackioh_server::battlegrounds::store::{BgGameRow, BgSave, BgSeatRow, BgStanding};
@@ -10645,24 +10709,47 @@ mod battlegrounds {
 
         let strict = BgBoardRule { min_games: 5, strict: true };
         let loose = BgBoardRule { min_games: 5, strict: false };
-        let edge = |row: &BgRatingRow| BgBoardCursor {
-            rating: row.glicko.rating,
-            profile_id: row.profile_id.clone(),
+        // The database is shared: only these accounts' rows, and whoever is above them, are this case's.
+        let mine = |read: &[BgBoardRow]| -> Vec<(String, bool)> {
+            read.iter()
+                .filter(|one| ids.contains(&one.profile_id))
+                .map(|one| (one.profile_id.clone(), one.listed))
+                .collect()
         };
-        let page = q!(harness, battlegrounds_board(strict, None, 2));
-        assert_eq!(page.iter().map(|one| one.row.clone()).collect::<Vec<_>>(), rows[..2]);
+        // The hand-set one is rated highest; the two tied go by id, the hair below after them.
+        let ordered = [3, 0, 1, 2].map(|at| rows[at].profile_id.clone());
+        let marked = |unlisted: &[usize]| -> Vec<(String, bool)> {
+            [3, 0, 1, 2]
+                .into_iter()
+                .zip(ordered.clone())
+                .map(|(at, id)| (id, !unlisted.contains(&at)))
+                .collect()
+        };
+        let read = q!(harness, battlegrounds_board_read(strict));
+        assert_eq!(mine(&read), marked(&[3]), "a strict server lists no hand-set rating");
+        assert_eq!(mine(&q!(harness, battlegrounds_board_read(loose))), marked(&[]));
+        let order = |a: &BgBoardRow, b: &BgBoardRow| {
+            a.rating > b.rating || (a.rating == b.rating && a.profile_id < b.profile_id)
+        };
+        assert!(read.is_sorted_by(order), "best first, ties by id");
+        let first = must(read.iter().find(|one| one.profile_id == ids[0]), "the first");
         let name = must(people.iter().find(|who| who.id == ids[0]), "the first").username();
-        assert_eq!(page[0].username, name);
-        for (at, row) in rows[..3].iter().enumerate() {
-            assert_eq!(q!(harness, battlegrounds_board_ahead(strict, &edge(row))), at as i64);
-            assert_eq!(q!(harness, battlegrounds_board_ahead(loose, &edge(row))), at as i64 + 1);
-            let next = q!(harness, battlegrounds_board(strict, Some(&edge(row)), 1));
-            let expected = rows[..3].get(at + 1);
-            assert_eq!(next.first().map(|one| &one.row).filter(|row| row.glicko.rating > 80_000.0), expected);
-        }
+        let want = BgBoardRow {
+            profile_id: ids[0].clone(),
+            username: name,
+            rating: top,
+            games: 5,
+            top_places: 2,
+            listed: true,
+        };
+        assert_eq!(first, &want);
         let more = BgBoardRule { min_games: 6, strict: false };
-        let listed = q!(harness, battlegrounds_board(more, None, 1));
-        assert!(listed.iter().all(|one| !ids.contains(&one.row.profile_id)), "too few games");
+        let few = q!(harness, battlegrounds_board_read(more));
+        assert_eq!(mine(&few), marked(&[0, 1, 2, 3]), "too few games");
+        q!(harness, profiles_set_status(&ids[1], status("banned")));
+        let banned = q!(harness, battlegrounds_board_read(loose));
+        assert_eq!(mine(&banned), marked(&[1]), "a banned account is read and not listed");
+        q!(harness, profiles_set_status(&ids[1], status("active")));
         assert!(q!(harness, profiles_remove(&ids[0])));
         assert_eq!(q!(harness, battlegrounds_ratings_of(&ids)), rows[1..], "it goes with the account");
     }

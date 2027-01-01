@@ -183,7 +183,7 @@ export const COMPONENT_TITLES: readonly { tag: string; where: string; forwards?:
   { tag: "GameBanner", where: "the banner's printed h2 title" },
   { tag: "Group", where: "the audio settings group's printed h3 heading (aria-labelledby)" },
   { tag: "LeaveQuestion", where: "the Rush's leave question's h2 heading (passed to ConfirmLeaveMatch's printed title)" },
-  { tag: "Panel", where: "the Battlegrounds door's printed panel heading" },
+  { tag: "DoorPanel", where: "the printed h2 heading of a panel on a mode's door (Battlegrounds, Jlore Jlards)" },
   { tag: "Part", where: "the printed h2 heading of a part of How to play Battlegrounds" },
   { tag: "PassiveList", where: "the dungeon run panel's printed h3 heading" },
   { tag: "PickDialog", where: "the Battlegrounds picks' dialog h2 heading (passed to Dialog's printed title)" },

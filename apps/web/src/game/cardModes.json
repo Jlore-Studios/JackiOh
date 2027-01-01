@@ -350,7 +350,15 @@
         "university",
         "piece"
       ]
-    ]
+    ],
+    "kept": {
+      "base": [
+        [
+          "piece",
+          "universities"
+        ]
+      ]
+    }
   },
   "stinkyscape-112": {
     "base": [
@@ -379,6 +387,24 @@
         "All in on red"
       ]
     ]
+  },
+  "stinkyscape-116": {
+    "kept": {
+      "base": [
+        [
+          "5 Credits",
+          "10 Credits",
+          "15 Credits"
+        ]
+      ],
+      "radiant": [
+        [
+          "5 Credits",
+          "10 Credits",
+          "15 Credits"
+        ]
+      ]
+    }
   },
   "stinkyscape-121": {
     "base": [
@@ -426,6 +452,24 @@
       ]
     ]
   },
+  "stinkyscapeplus-004": {
+    "kept": {
+      "base": [
+        [
+          "overwhelm",
+          "wolfsMaw",
+          "ironMandate"
+        ]
+      ],
+      "radiant": [
+        [
+          "overwhelm",
+          "wolfsMaw",
+          "ironMandate"
+        ]
+      ]
+    }
+  },
   "stinkyscapeplus-007": {
     "base": [
       [
@@ -446,7 +490,15 @@
         "α",
         "β"
       ]
-    ]
+    ],
+    "kept": {
+      "base": [
+        [
+          "α",
+          "β"
+        ]
+      ]
+    }
   },
   "stinkyscapeplusplus-019": {
     "base": [
@@ -627,7 +679,17 @@
         "Mimicked Bloodreaver",
         "Mimicked Deathstalker"
       ]
-    ]
+    ],
+    "kept": {
+      "radiant": [
+        [
+          "Mimicked Frost Lich",
+          "Mimicked Shadowreaper",
+          "Mimicked The Hollow",
+          "Mimicked Bloodreaver"
+        ]
+      ]
+    }
   },
   "vainglorious-096-1": {
     "base": [
@@ -757,7 +819,35 @@
         "Rupture Cascade",
         "Halcyon Missiles"
       ]
-    ]
+    ],
+    "kept": {
+      "base": [
+        [
+          "None",
+          "40%",
+          "80%",
+          "All"
+        ],
+        [
+          "None",
+          "50%",
+          "All"
+        ]
+      ],
+      "radiant": [
+        [
+          "None",
+          "40%",
+          "80%",
+          "All"
+        ],
+        [
+          "None",
+          "50%",
+          "All"
+        ]
+      ]
+    }
   },
   "vainglorious-215-7": {
     "base": [
