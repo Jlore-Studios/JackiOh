@@ -28,8 +28,9 @@ use jackioh_run::battlegrounds::{
 use jackioh_run::config::{BG_ACTIONS_MAX, BG_BOT_NOISE, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_RIVAL_RESULTS};
 use rayon::prelude::*;
 
-/// Driver steps of one lobby at most: past it the lobby stops, still folded, never a fault.
-const STEPS_MAX: usize = 1_500;
+/// Driver steps of one lobby at most: past it a lobby still short of over faults.
+/// Sized with headroom: 200 measured lobbies peak at 1,400 steps.
+const STEPS_MAX: usize = 3_000;
 /// Legal bot steps of each hundred driver steps, about.
 const LEGAL_SHARE: i32 = 80;
 /// What `forge` may name that no lobby holds.
@@ -255,6 +256,13 @@ fn play_steps(
                 refusals.push((step, owed, refusal));
             }
         }
+    }
+    if state.phase != BgPhase::Over {
+        return Err(fault(format!(
+            "no end after {STEPS_MAX} driver steps, {} applied, in round {}",
+            steps.len() - refusals.len(),
+            state.round
+        )));
     }
     let file = BgFile {
         setup,
@@ -1085,6 +1093,28 @@ mod tests {
                 bg_step(state, content, entry)
             },
             "A planted refusal.",
+        );
+    }
+
+    #[test]
+    fn fuzz_a_lobby_past_its_step_bound_fails_with_its_reproduce_line() {
+        let stuck: Stepper = |state, _, _| Ok(state.clone());
+        let (held, faults) = wave("bound", 0, 1, stuck);
+        assert_eq!((held.len(), faults.len()), (0, 1), "{faults:?}");
+        assert!(faults[0].starts_with("bound-0: "), "{}", faults[0]);
+        for want in [
+            &format!("no end after {STEPS_MAX}"),
+            "applied, in round",
+            &reproduce_line("bound", 0),
+        ] {
+            assert!(faults[0].contains(want), "{}: {want}", faults[0]);
+        }
+        let (seed, from) = reproduced(&faults[0]);
+        assert_eq!((seed.as_str(), from), ("bound", 0));
+        assert_eq!(
+            wave(&seed, from, 1, stuck).1,
+            faults,
+            "the line replays the fault"
         );
     }
 
