@@ -74000,20 +74000,14 @@
         "why": "approved by itself: no one voted on it"
       },
       {
-        "at": "2027-01-01T06:47:24Z",
+        "at": "2027-01-01T07:23:34Z",
         "number": 10745,
         "title": "Patch: measure the Jlards premove listing behind the live view, and narrow it if it matters",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
+        "verdict": "came to nothing",
+        "why": "its builder found that nothing needed changing"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-14T06:41:51Z",
-        "number": 7179,
-        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
@@ -75207,6 +75201,12 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2027-01-01T07:23:34Z",
+        "number": 10745,
+        "title": "Patch: measure the Jlards premove listing behind the live view, and narrow it if it matters",
+        "why": "its builder found that nothing needed changing"
       }
     ],
     "idle_since": "2027-01-01T06:41:15Z",
