@@ -47,7 +47,7 @@ const ME: &str = "/api/auth/me";
 /// The bots' ids are apart from the accounts'.
 const FIRST_BOT: u32 = 1_000;
 
-async fn app_with(env: &[(&str, &str)]) -> Arc<App> {
+pub(super) async fn app_with(env: &[(&str, &str)]) -> Arc<App> {
     let env = env.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect();
     test_app_with(TestAppOptions { env, skip_fixtures: true, e2e: false, ..TestAppOptions::default() }).await
 }
@@ -56,7 +56,7 @@ async fn open_app() -> Arc<App> {
     app_with(&[("BATTLEGROUNDS", "on"), ("LADDER_BOTS", "on")]).await
 }
 
-async fn people(app: &Arc<App>, count: u32) -> Vec<Account> {
+pub(super) async fn people(app: &Arc<App>, count: u32) -> Vec<Account> {
     people_from(app, 1, count).await
 }
 
@@ -82,7 +82,7 @@ async fn bot(app: &App, n: u32, strength: usize) -> String {
     id
 }
 
-async fn bots(app: &App, count: u32) -> Vec<String> {
+pub(super) async fn bots(app: &App, count: u32) -> Vec<String> {
     let mut ids = Vec::new();
     for n in 1..=count {
         ids.push(bot(app, n, usize::try_from(n).expect("a count") % 5).await);
@@ -90,7 +90,7 @@ async fn bots(app: &App, count: u32) -> Vec<String> {
     ids
 }
 
-async fn rate(app: &App, id: &str, rating: f64, games: i32) {
+pub(super) async fn rate(app: &App, id: &str, rating: f64, games: i32) {
     let row = BgRatingRow {
         glicko: jackioh_shared::ranked::glicko2::Glicko { rating, ..START_GLICKO },
         games,
@@ -114,16 +114,17 @@ async fn ticket(app: &App, id: &str, rating: f64, waited_ms: i64) -> BgTicketRow
         profile_id: id.to_string(),
         rating,
         enqueued_at: now_ms() - waited_ms,
+        ranked: true,
     };
     assert!(q!(app, battlegrounds_ticket_insert(&row)));
     row
 }
 
-async fn waiting(app: &App) -> Vec<String> {
+pub(super) async fn waiting(app: &App) -> Vec<String> {
     q!(app, battlegrounds_tickets()).into_iter().map(|ticket| ticket.profile_id).collect()
 }
 
-async fn games(app: &App) -> Vec<BgGameRow> {
+pub(super) async fn games(app: &App) -> Vec<BgGameRow> {
     fake_lock(app).await.tables.battlegrounds.games.clone()
 }
 
@@ -136,7 +137,7 @@ async fn me(app: &Arc<App>, who: &Account) -> Value {
     call(app, "GET", ME, Some(&who.token), Value::Null).await.2
 }
 
-const PAST_FALLBACK: i64 = (BOT_FALLBACK_MAX_SECONDS + 1) * 1_000;
+pub(super) const PAST_FALLBACK: i64 = (BOT_FALLBACK_MAX_SECONDS + 1) * 1_000;
 
 #[tokio::test(start_paused = true)]
 async fn r9257000_eight_people_start_one_lobby() {
