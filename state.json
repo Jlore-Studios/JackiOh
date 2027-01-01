@@ -23712,6 +23712,13 @@
     "10794": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T17:19:16Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: analysis-only cached regex reads of Rust word lists, not engine rules, AI search, cross-crate design, a migration, or 40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
