@@ -63,7 +63,7 @@ begin
   update app.settings set value = to_jsonb('r481-v2'::text) where key = 'catalog_version';
   update app.settings set value = to_jsonb('r481-other'::text) where key = 'catalog_version';
   update app.settings set value = to_jsonb('r481-v2'::text) where key = 'catalog_version';
-  update app.settings set value = to_jsonb(true) where key = 'redemption_enabled';
+  update app.settings set value = to_jsonb(true) where key = 'new_accounts_enabled';
   select count(*) into n from public.collection_grants;
   if n <> before_grants then
     raise exception 'FAIL (R1310001): % collection grants after the stamps, expected the % before them', n, before_grants;

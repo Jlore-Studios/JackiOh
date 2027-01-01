@@ -131,7 +131,6 @@ describe("the account screen", () => {
         token={TOKEN}
         me={{
           profile: { id: "p1", status: "pending" },
-          needsInviteCode: true,
           emailVerified: true,
           currentMatchId: null,
           email: "player1@example.com",
@@ -141,17 +140,17 @@ describe("the account screen", () => {
     const screenRoot = screen.getByTestId("account-screen");
     expect(screenRoot).toHaveClass("tavern");
     const status = screen.getByTestId("account-status");
-    expect(status.textContent).toBe("Waiting for an invite code");
+    expect(status.textContent).toBe("Not active yet");
     expect(status.tagName).not.toBe("CODE");
     expect(status).toHaveAttribute("data-status", "pending");
-    expect(screen.getByTestId("account-redeem")).toHaveClass("button-primary");
+    expect(screen.getByTestId("account-finish")).toHaveClass("button-primary");
     // Sign-out revokes the session too, and the screen says so.
     expect(screenRoot.textContent).toMatch(/revoke/);
     expect(screenRoot.textContent).not.toMatch(/clears this device.s token/);
   });
 
   it("says each status in a player's words", () => {
-    expect(statusWords("pending")).toBe("Waiting for an invite code");
+    expect(statusWords("pending")).toBe("Not active yet");
     expect(statusWords("active")).toBe("Active");
     expect(statusWords("banned")).toBe("Banned");
   });
@@ -335,7 +334,6 @@ describe("the account screen", () => {
           token={TOKEN}
           me={{
             profile: { id: "p1", status: "active" },
-            needsInviteCode: false,
             emailVerified: true,
             currentMatchId: null,
             email: "player1@example.com",
@@ -529,7 +527,6 @@ describe("R1435 the username on the account page", () => {
   function activeMe(username: OwnUsername): MeResponse {
     return {
       profile: { id: "p1", status: "active" },
-      needsInviteCode: false,
       emailVerified: true,
       currentMatchId: null,
       email: "player1@example.com",
@@ -630,7 +627,6 @@ describe("R1435 the username on the account page", () => {
         token={TOKEN}
         me={{
           profile: { id: "p1", status: "pending" },
-          needsInviteCode: true,
           emailVerified: true,
           currentMatchId: null,
           email: "player1@example.com",
@@ -653,7 +649,6 @@ describe("R1300000 the account secret ID, and no Dev tools here", () => {
   function me(isDev?: boolean): MeResponse {
     return {
       profile: { id: ID, status: "active" },
-      needsInviteCode: false,
       emailVerified: true,
       currentMatchId: null,
       email: "dev@example.com",
@@ -830,7 +825,6 @@ describe("deleting the account", () => {
         token={TOKEN}
         me={{
           profile: { id: "p1", status: "pending" },
-          needsInviteCode: true,
           emailVerified: true,
           currentMatchId: null,
           email: "player1@example.com",
@@ -857,7 +851,6 @@ describe("R1580000 the account screen keeps account things", () => {
   function me(over: { isDev?: boolean; status?: MeResponse["profile"]["status"] } = {}): MeResponse {
     return {
       profile: { id: "p1", status: over.status ?? "active" },
-      needsInviteCode: false,
       emailVerified: true,
       currentMatchId: null,
       email: "player1@example.com",

@@ -28,6 +28,8 @@ use crate::auth::amplify::{AmplifyAuth, AmplifyAuthInput, Backend};
 use crate::auth::{Auth, E2eAuth, SupabaseAuth, SupabaseAuthInput};
 use crate::aws::Signer;
 use crate::db;
+use crate::device_accounts::DeviceAccounts;
+use crate::device_accounts::turnstile::Checker;
 use crate::env::{self, Env};
 use crate::loops;
 
@@ -55,8 +57,6 @@ pub struct App {
     pub code_guesses: api::guesses::CodeGuesses,
     /// The shipped catalog, version and deployed commit; `Arc` so test apps share one parsed copy (#8780).
     pub catalog: Arc<api::catalog::Catalog>,
-    /// The operator's redemption pause, mirrored (§9.4, R4131000).
-    pub redemption_pause: Mutex<api::codes::PauseState>,
     /// R768: the opened replays and the replay routes' own allowance.
     pub replays: api::replays::Replays,
     /// R978000's per-patch card statistics and R1583000's play rates.
@@ -117,7 +117,7 @@ pub struct App {
     /// §17.8, R8356004: the puzzles' flag, permits, limiters and remembered serves.
     pub puzzles: crate::puzzles::PuzzleState,
     /// R10417000: making device accounts.
-    pub device_accounts: crate::device_accounts::DeviceAccounts,
+    pub device_accounts: DeviceAccounts,
     pub upgrade_scope: u64,
 }
 
@@ -237,7 +237,7 @@ macro_rules! h {
 }
 
 /// Every route, in `api::http::dispatch`'s order, which tests assert. §9.4's levels: `None` is open,
-/// `User` a verified token and any profile status (the code screen), `Active` also `status = 'active'`.
+/// `User` a verified token and any profile status (the sign-up screen), `Active` also `status = 'active'`.
 pub static ROUTES: &[Route] = &[
     (
         "POST",
@@ -528,6 +528,18 @@ pub static ROUTES: &[Route] = &[
     ),
     (
         "GET",
+        "/api/account/activation",
+        AuthLevel::User,
+        h!(api::activation::get_activation),
+    ),
+    (
+        "POST",
+        "/api/account/activate",
+        AuthLevel::User,
+        h!(api::activation::post_activate),
+    ),
+    (
+        "GET",
         "/api/catalog",
         AuthLevel::None,
         h!(api::catalog::get_catalog),
@@ -538,17 +550,12 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::None,
         h!(api::catalog::get_catalog_version),
     ),
+    // R10423004: what a page left open from before asks; the site Worker answers 404 for a path not listed.
     (
         "POST",
         "/api/codes/redeem",
-        AuthLevel::User,
-        h!(api::codes::redeem),
-    ),
-    (
-        "GET",
-        "/api/codes/status",
-        AuthLevel::User,
-        h!(api::codes::get_status),
+        AuthLevel::None,
+        h!(api::activation::post_old_redeem),
     ),
     (
         "GET",
@@ -1871,7 +1878,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
                 is_banned: Arc::new(move |card_id: &str| bans.is_banned(card_id)),
             },
             now: Arc::new(now_ms),
-            redemption: None,
+            new_accounts: None,
         });
         (store, Auth::E2e(E2eAuth::new()))
     } else {
@@ -1924,6 +1931,12 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
     let news = crate::economy::news::shipped().map_err(|error| anyhow!("news.json: {error}"))?;
     let daily = crate::daily::DailyState::from_env(&env);
     let puzzles_open = crate::config::PUZZLES_OPEN || env.e2e;
+    let checker = if env.e2e {
+        let keyed = env.turnstile_site_key.is_some() && env.turnstile_secret_key.is_some();
+        Checker::fixture(keyed.then_some(crate::config::TURNSTILE_VERIFY_URL))
+    } else {
+        Checker::cloudflare(crate::config::TURNSTILE_VERIFY_URL)
+    };
     let app = Arc::new(App {
         env,
         db,
@@ -1938,7 +1951,6 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         sign_in_limiter: api::sign_in_limits::SignInLimits::default(),
         code_guesses: api::guesses::CodeGuesses::default(),
         catalog,
-        redemption_pause: Mutex::new(api::codes::create_pause_state()),
         replays: api::replays::Replays::default(),
         card_stats: api::stats::KeptReports::default(),
         queue_presence: api::queue::QueuePresence::new(),
@@ -1977,10 +1989,10 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
             crate::config::MS_PER_HOUR,
         ),
         puzzles: crate::puzzles::PuzzleState::new(puzzles_open, jackioh_run::puzzle::generate),
-        device_accounts: crate::device_accounts::DeviceAccounts::new(crate::config::TURNSTILE_VERIFY_URL),
+        device_accounts: DeviceAccounts::new(checker),
         upgrade_scope: mint_upgrade_scope(),
     });
-    crate::device_accounts::log_if_closed(&app);
+    crate::device_accounts::turnstile::log_if_closed(&app);
 
     if app.env.e2e {
         // Loud (`alert` level): fixture accounts take three hard-coded bearer tokens; never mistake

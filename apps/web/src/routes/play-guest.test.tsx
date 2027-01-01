@@ -118,7 +118,7 @@ describe("R10420004 a client learns whether guest play is on", () => {
     await waitFor(() => {
       expect(server.to("GET", "/api/device-accounts")).toHaveLength(1);
     });
-    expect(online).toHaveTextContent("Online play is invite-only for now");
+    expect(online).toHaveTextContent("Sign in or create an account to play online.");
     expect(screen.queryByTestId(playTestid.playNow)).toBeNull();
     expect(screen.queryByTestId(playGroupTestid("online"))).toBeNull();
     expect(screen.queryByTestId(playTestid.casual)).toBeNull();

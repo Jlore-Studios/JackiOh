@@ -10,7 +10,7 @@
 //
 // ONE GATE PER SCREEN: each route's gate is keyed by its path, or React would reuse one instance, and the account it read, across in-app moves.
 // It opens at once on the page's last answer only for an active account that owes nothing, and reads behind it (R2630000).
-// Its answer is handed to `/invite`, `/decks` and `/play`, which read the account no second time (R3207003).
+// Its answer is handed to `/activate`, `/decks` and `/play`, which read the account no second time (R3207003).
 //
 // ONE SOCKET PER SESSION (R194): the match screen is keyed by the token's provider session, so the gate's renewal keeps its socket
 // (the new token waits for the next reconnect; `sessionKeyOf`).
@@ -140,7 +140,7 @@ const LobbyScreen = routeChunks.lobby.Screen;
 const ReplaysRoute = routeChunks.replays.Screen;
 const LoginRoute = routeChunks.login.Screen;
 const ResetPasswordRoute = routeChunks.resetPassword.Screen;
-const InviteRoute = routeChunks.invite.Screen;
+const ActivateRoute = routeChunks.activate.Screen;
 const DecksRoute = routeChunks.decks.Screen;
 const PlayRoute = routeChunks.play.Screen;
 const MatchRoute = routeChunks.match.Screen;
@@ -365,10 +365,18 @@ function EngineGate({ children }: { children: ReactNode }): ReactElement {
 }
 
 
+/** An old address: replaced at once, so Back does not return to it. */
+function Moved({ to }: { to: string }): ReactElement {
+  useEffect(() => {
+    navigate(to, { replace: true });
+  }, [to]);
+  return <Loading what="Loading…" slow skeleton="panel" />;
+}
+
 export type ReadyAccount = { token: string; me: MeResponse };
 
 export type GatedProps = {
-  /** `/invite`, the one screen a pending account may see, opens to both statuses; all else is `active`-only. */
+  /** `/activate`, the one screen a pending account may see, opens to both statuses; all else is `active`-only. */
   allowPending?: boolean;
   /** R757001: `/account` opens whether or not the account owes the consent screen, so a player who will not agree can still delete their account or sign out. */
   consentExempt?: boolean;
@@ -389,14 +397,14 @@ export function redirectFor(account: Account, allowPending: boolean): string | n
     return account.reason === "expired" ? loginPath({ reason: "expired" }) : paths.login;
   }
   if (account.kind === "ready" && account.me.profile.status === "pending" && !allowPending) {
-    return paths.invite;
+    return paths.activate;
   }
   return null;
 }
 
 /**
  * R1435: the profiles this page has let past the username prompt: one a gated screen was shown to while active, and one that answered it here.
- * Page-wide, since each route mounts a gate whose state would forget it. A pending account's `/invite` screen does not count.
+ * Page-wide, since each route mounts a gate whose state would forget it. A pending account's `/activate` screen does not count.
  */
 const usernamePromptPassed = new Set<string>();
 
@@ -469,7 +477,7 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
   if (account.kind === "error") return <GateError account={account} />;
 
   const status = account.me.profile.status;
-  if (status === "pending" && !allowPending) return <Loading what="Redeem an invite code first." />;
+  if (status === "pending" && !allowPending) return <Loading what="Finish signing up first." />;
   if (status === "banned") {
     // Not in SPEC, and no R-row: §9.4 names a screen for two of its three statuses. This is a terminal
     // message, not a decision: the server already refuses a banned account at every door (R145).
@@ -490,8 +498,8 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
   const profileId = account.me.profile.id;
   const playing =
     account.me.currentMatchId !== null || (account.me.currentSeriesId ?? null) !== null || battlegroundsGameOf(account.me) !== null;
-  // R757000, R757001: an account owing the age check or agreement to the terms meets the consent screen first, a pending one before the code
-  // screen, whose redemption the server refuses until it is answered.
+  // R757000, R757001: an account owing the age check or agreement to the terms meets the consent screen first, a pending one before
+  // `/activate`, which the server refuses until it is answered.
   const consentOwed = account.me.ageCheckOwed === true || account.me.termsOwed === true;
   if (
     consentOwed &&
@@ -599,9 +607,11 @@ export function App(): ReactElement {
     if (path === paths.login) return <LoginRoute />;
     if (path === paths.resetPassword) return <ResetPasswordRoute />;
     // `key={path}` on every gate: see ONE GATE PER SCREEN above.
-    if (path === paths.invite) {
-      return <Gated key={path} allowPending>{(account) => <InviteRoute account={account} />}</Gated>;
+    if (path === paths.activate) {
+      return <Gated key={path} allowPending>{(account) => <ActivateRoute account={account} />}</Gated>;
     }
+    // R10423004: the code screen's old address.
+    if (path === paths.invite) return <Moved key={path} to={paths.activate} />;
     if (path === paths.decks) {
       return (
         <Gated key={path} engine>
@@ -639,7 +649,7 @@ export function App(): ReactElement {
       );
     }
     // `allowPending`: a pending account still has an email, a status and a way to sign out; being unable to sign out of the screen that tells you to
-    // redeem a code is the trap this route exists to remove.
+    // finish signing up is the trap this route exists to remove.
     if (path === paths.account) {
       return (
         <Gated key={path} allowPending consentExempt engine>

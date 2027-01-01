@@ -1340,7 +1340,7 @@ mod tests {
         held(&seats, &["away", "someone"], game("m2"));
         held(&seats, &["a", "b"], game("m3"));
 
-        // One who redeems a code in a game gives the place back and is held out by nothing.
+        // One activated in a game gives the place back and is held out by nothing.
         seats.forget_visitor("last");
         held(&seats, &["next"], game("m4"));
         seats.end_game("last", "m1");

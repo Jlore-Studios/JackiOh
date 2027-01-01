@@ -293,7 +293,7 @@ boards' "Joining …" panels, and, each for its reason:
   among the tiers, whose height spec 46 measures), the stats' "No … yet" sub-lines, the trio editor's slot
   "No cards yet." and the chat's "No messages yet" row.
 - An option's text: "No other decks yet" and "No friends to invite yet".
-- A card face's "No pieces yet", and the accessibility statement's and the invite page's sentences, which are
+- A card face's "No pieces yet", and the accessibility statement's and the activation page's sentences, which are
   prose of the page and not a panel's empty.
 
 A wait shows only once it outlasts a moment (R2108000): `SKELETON_DELAY_MS` (300 ms) passes before

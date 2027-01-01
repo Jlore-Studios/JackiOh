@@ -7,7 +7,9 @@ use std::task::Poll;
 
 use jackioh_server::battlegrounds::ranked_store::BgTicketRow;
 use jackioh_server::config::{STARTER_CARDS, USERNAME_DEFAULT_BASE};
-use jackioh_server::db::store::{Db, MatchActionRow, Tx, UsernameClaim, UsernameClaimOutcome};
+use jackioh_server::db::store::{
+    AccountActivation, ActivateInput, Db, MatchActionRow, Tx, UsernameClaim, UsernameClaimOutcome,
+};
 use jackioh_server::username::username_key;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -47,7 +49,7 @@ const TRUNCATE: &str = "truncate
   public.collection_grants, public.collection,
   public.battlegrounds_lobbies, public.battlegrounds_games, public.battlegrounds_ratings,
   public.battlegrounds_tickets, public.battlegrounds_card_totals, public.battlegrounds_published_stats,
-  public.code_attempts, public.invite_codes, public.profiles, auth.users
+  public.account_activations, public.profiles, auth.users
   restart identity cascade";
 
 fn database_url() -> Option<String> {
@@ -112,7 +114,7 @@ async fn join_all<F: Future>(futures: Vec<F>) -> Vec<F::Output> {
     outputs.into_iter().map(|output| output.expect("every future finished")).collect()
 }
 
-/// Records each `public.code_attempts` row's `current_user` and `auth.uid()`.
+/// Records each `public.account_activations` row's `current_user` and `auth.uid()`.
 const PROBE_SETUP: &str = "
 create schema if not exists probe;
 create table if not exists probe.session_log (
@@ -124,15 +126,15 @@ begin
   values (current_user, current_setting('role', true), auth.uid(), new.ip_hash);
   return new;
 end $$;
-drop trigger if exists code_attempts_session_probe on public.code_attempts;
-create trigger code_attempts_session_probe after insert on public.code_attempts
+drop trigger if exists activations_session_probe on public.account_activations;
+create trigger activations_session_probe after insert on public.account_activations
   for each row execute function probe.record_session();
 grant usage on schema probe to service_role;
 grant insert on probe.session_log to service_role;
 ";
 
 const PROBE_TEARDOWN: &str = "
-drop trigger if exists code_attempts_session_probe on public.code_attempts;
+drop trigger if exists activations_session_probe on public.account_activations;
 drop schema if exists probe cascade;
 ";
 
@@ -237,19 +239,23 @@ impl Ctx {
     }
 }
 
-fn attempt(profile_id: Option<&str>, ip_hash: &str, result: &str, reason: &str, at: i64) -> Value {
-    json!({ "profileId": profile_id, "ipHash": ip_hash, "result": result, "reason": reason, "at": at })
+fn activation(profile_id: Option<&str>, ip_hash: &str) -> AccountActivation {
+    AccountActivation { profile_id: profile_id.map(str::to_owned), ip_hash: ip_hash.to_owned(), at: now_ms() }
 }
 
-async fn log_attempt(db: &Db, attempt: Value) {
-    let profile = attempt["profileId"].as_str().map(str::to_string);
-    once!(db, profile.as_deref(), |tx| tx.codes_log_attempt(&de(attempt.clone()))).expect("codes.logAttempt");
+async fn log_activation(db: &Db, row: AccountActivation) {
+    once!(db, row.profile_id.as_deref(), |tx| tx.activations_append(&row)).expect("activations.append");
 }
 
-/// `Store.redeem`: one of `app.redeem_invite_code`'s seven strings.
-async fn redeem(db: &Db, profile_id: &str, code_hash: Option<&str>, ip_hash: &str) -> Value {
-    let input = json!({ "profileId": profile_id, "codeHash": code_hash, "ipHash": ip_hash });
-    js(&once!(db, Some(profile_id), |tx| tx.redeem(&de(input.clone()))).expect("redeem"))
+/// `Store.activate`: one of `app.activate_account`'s strings.
+async fn activate(db: &Db, profile_id: &str, ip_hash: &str, per_hour: i32) -> Value {
+    let input = ActivateInput {
+        profile_id: profile_id.to_owned(),
+        ip_hash: ip_hash.to_owned(),
+        per_hour,
+        per_day: per_hour + 1,
+    };
+    js(&once!(db, Some(profile_id), |tx| tx.activate(&input)).expect("activate"))
 }
 
 async fn profile(db: &Db, profile_id: &str) -> Value {
@@ -257,10 +263,6 @@ async fn profile(db: &Db, profile_id: &str) -> Value {
         once!(db, Some(profile_id), |tx| tx.profiles_get_by_id(profile_id)).expect("profiles.getById"),
         "the profile",
     ))
-}
-
-async fn code_by_hash(db: &Db, code_hash: &str) -> Value {
-    js(&must(once!(db, None, |tx| tx.codes_find_by_hash(code_hash)).expect("codes.findByHash"), "the code"))
 }
 
 fn clocks(now: i64) -> Value {
@@ -299,7 +301,7 @@ mod the_acting_role {
     async fn runs_its_statements_as_service_role_with_auth_uid_set_to_the_profile_in_hand() {
         let Some(ctx) = setup().await else { return };
         let user_id = ctx.sign_up().await;
-        log_attempt(&ctx.db, attempt(Some(user_id.as_str()), "ip-1", "rejected", "missing", now_ms())).await;
+        log_activation(&ctx.db, activation(Some(user_id.as_str()), "ip-1")).await;
 
         let rows = ctx.probe_rows().await;
         assert_eq!(rows.len(), 1);
@@ -316,10 +318,9 @@ mod the_acting_role {
     async fn does_not_leak_the_role_or_the_claim_into_the_next_transaction_on_the_same_connection() {
         let Some(ctx) = setup().await else { return };
         let user_id = ctx.sign_up().await;
-        let at = now_ms();
-        log_attempt(&ctx.db, attempt(Some(user_id.as_str()), "ip-1", "ok", "redeemed", at)).await;
+        log_activation(&ctx.db, activation(Some(user_id.as_str()), "ip-1")).await;
         // Pool size 1: SET LOCAL undone at commit so next transaction starts fresh.
-        log_attempt(&ctx.db, attempt(None, "ip-2", "rejected", "missing", at)).await;
+        log_activation(&ctx.db, activation(None, "ip-2")).await;
 
         let rows = ctx.probe_rows().await;
         assert_eq!(rows.len(), 2);
@@ -333,15 +334,11 @@ mod the_acting_role {
     async fn stamps_each_statements_own_subject_inside_one_transaction() {
         let Some(ctx) = setup().await else { return };
         let (a, b) = (ctx.sign_up().await, ctx.sign_up().await);
-        let at = now_ms();
         {
             let mut tx = ctx.db.begin(None).await.expect("store.tx");
-            tx.codes_log_attempt(&de(attempt(Some(a.as_str()), "ip", "rejected", "x", at)))
-                .await
-                .expect("logAttempt a");
-            tx.codes_log_attempt(&de(attempt(Some(b.as_str()), "ip", "rejected", "x", at)))
-                .await
-                .expect("logAttempt b");
+            for profile in [&a, &b] {
+                tx.activations_append(&activation(Some(profile.as_str()), "ip")).await.expect("append");
+            }
             tx.commit().await.expect("commit");
         }
         let rows = ctx.probe_rows().await;
@@ -358,7 +355,6 @@ mod the_acting_role {
     async fn stamps_a_methods_subject_only_when_it_changes_and_again_when_it_changes_back() {
         let Some(ctx) = setup().await else { return };
         let (a, b) = (ctx.sign_up().await, ctx.sign_up().await);
-        let at = now_ms();
         {
             let mut tx = ctx.db.begin(Some(a.as_str())).await.expect("store.tx");
             for (profile, ip) in [
@@ -368,9 +364,7 @@ mod the_acting_role {
                 (Some(a.as_str()), "ip-a3"),
                 (None, "ip-none"),
             ] {
-                tx.codes_log_attempt(&de(attempt(profile, ip, "rejected", "x", at)))
-                    .await
-                    .expect("logAttempt");
+                tx.activations_append(&activation(profile, ip)).await.expect("append");
             }
             tx.commit().await.expect("commit");
         }
@@ -484,120 +478,25 @@ mod triggers_the_application_never_sees {
     }
 }
 
-// SPEC §9.4's redemption, one database transaction
+// SPEC §9.4's activation, one database transaction; its every answer is in `contract.rs`
 
-mod app_redeem_invite_code {
+mod app_activate_account {
     use super::*;
 
-    async fn mint(db: &Db, max_uses: i64, expires_at: Option<i64>, revoked: bool) -> Value {
-        let code = json!({
-            "id": uuid(),
-            "codeHash": format!("hash-{}", uuid()),
-            "maxUses": max_uses,
-            "uses": 0,
-            "revoked": revoked,
-            "expiresAt": expires_at,
-            "createdAt": now_ms(),
-        });
-        once!(db, None, |tx| tx.codes_insert(&de(code.clone()))).expect("codes.insert");
-        code
-    }
-
-    fn hash_of(code: &Value) -> String {
-        code["codeHash"].as_str().expect("a code hash").to_string()
-    }
-
     #[tokio::test]
-    async fn flips_pending_to_active_and_consumes_one_use_in_one_call() {
+    async fn r10423000_flips_pending_to_active_and_grants_the_starter_cards_in_one_call() {
         let Some(ctx) = setup().await else { return };
         let user_id = ctx.sign_up().await;
-        let code = mint(&ctx.db, 1, None, false).await;
-
-        assert_eq!(redeem(&ctx.db, &user_id, Some(hash_of(&code).as_str()), "ip").await, "ok");
-
+        assert_eq!(activate(&ctx.db, &user_id, "ip", 1).await, "ok");
         assert_eq!(profile(&ctx.db, &user_id).await["status"], "active");
-        assert_eq!(code_by_hash(&ctx.db, &hash_of(&code)).await["uses"].as_i64(), Some(1));
-        // §9.4 step 4, and R111's trigger: both ledgers written, the starter cards (R1310000).
+        // R111's trigger: both ledgers written, the starter cards (R1310000).
         let owned =
             once!(ctx.db, Some(user_id.as_str()), |tx| tx.collection_get(&user_id)).expect("collection.get");
         assert_eq!(owned.len(), starter_count());
-        ctx.finish().await;
-    }
 
-    #[tokio::test]
-    async fn gives_missing_expired_revoked_and_exhausted_codes_the_same_answer() {
-        let Some(ctx) = setup().await else { return };
-        let expired = mint(&ctx.db, 1, Some(now_ms() - 60_000), false).await;
-        let revoked = mint(&ctx.db, 1, None, true).await;
-        let exhausted = mint(&ctx.db, 1, None, false).await;
-        let exhausted_id = exhausted["id"].as_str().expect("an id").to_string();
-        once!(ctx.db, None, |tx| tx.codes_claim(&exhausted_id, now_ms())).expect("codes.claim");
-
-        for code_hash in
-            ["no-such-hash".to_string(), hash_of(&expired), hash_of(&revoked), hash_of(&exhausted)]
-        {
-            let user_id = ctx.sign_up().await;
-            assert_eq!(
-                redeem(&ctx.db, &user_id, Some(code_hash.as_str()), "ip").await,
-                "invalid_code",
-                "{code_hash}"
-            );
-            assert_eq!(profile(&ctx.db, &user_id).await["status"], "pending");
-        }
-        ctx.finish().await;
-    }
-
-    #[tokio::test]
-    async fn refuses_an_account_that_is_not_pending_and_one_with_an_unverified_email() {
-        let Some(ctx) = setup().await else { return };
-        let code = mint(&ctx.db, 5, None, false).await;
-
-        let active = ctx.active_profile().await;
-        assert_eq!(redeem(&ctx.db, &active, Some(hash_of(&code).as_str()), "ip").await, "not_pending");
-
-        let unverified = ctx.sign_up().await;
-        sqlx::query(jackioh_server::db::kind::query_text(
-            "update auth.users set email_confirmed_at = null where id = $1",
-        ))
-        .bind(uid(&unverified))
-        .execute(&ctx.admin)
-        .await
-        .expect("unverify the email");
-        assert_eq!(
-            redeem(&ctx.db, &unverified, Some(hash_of(&code).as_str()), "ip").await,
-            "email_unverified"
-        );
-        ctx.finish().await;
-    }
-
-    /// §9.4 step 2.
-    #[tokio::test]
-    async fn rate_limits_a_profile_past_5_attempts_in_the_hour() {
-        let Some(ctx) = setup().await else { return };
-        let user_id = ctx.sign_up().await;
-        let code = mint(&ctx.db, 99, None, false).await;
-        for _ in 0..6 {
-            log_attempt(&ctx.db, attempt(Some(user_id.as_str()), "ip", "rejected", "missing", now_ms()))
-                .await;
-        }
-        assert_eq!(
-            redeem(&ctx.db, &user_id, Some(hash_of(&code).as_str()), "ip").await,
-            "rate_limited_profile"
-        );
-        ctx.finish().await;
-    }
-
-    /// §9.4 step 4.
-    #[tokio::test]
-    async fn logs_the_attempt_either_way() {
-        let Some(ctx) = setup().await else { return };
-        let user_id = ctx.sign_up().await;
-        redeem(&ctx.db, &user_id, Some("no-such-hash"), "ip-1").await;
-        let since = now_ms() - 60_000;
-        let by_profile = once!(ctx.db, Some(user_id.as_str()), |tx| tx
-            .codes_count_attempts_by_profile(&user_id, since))
-        .expect("codes.countAttemptsByProfile");
-        assert_eq!(by_profile, 1);
+        assert_eq!(activate(&ctx.db, &user_id, "ip", 1).await, "not_pending");
+        let next = ctx.sign_up().await;
+        assert_eq!(activate(&ctx.db, &next, "ip", 1).await, "rate_limited_ip");
         ctx.finish().await;
     }
 }
@@ -1065,10 +964,6 @@ mod concurrency {
         once!(db, None, |tx| tx.tickets_claim_pair(a, b, &match_id, now_ms())).expect("tickets.claimPair")
     }
 
-    async fn claim_code(db: &Db, code_id: &str) -> bool {
-        once!(db, None, |tx| tx.codes_claim(code_id, now_ms())).expect("codes.claim")
-    }
-
     async fn top_up(db: &Db, profile_id: &str, now: i64) -> usize {
         once!(db, Some(profile_id), |tx| top_up_quests(&mut tx, profile_id, now))
             .expect("quests.topUp")
@@ -1484,26 +1379,6 @@ mod concurrency {
 
         assert!(claim_pair(&racing, &lower, &higher, uuid()).await, "both tickets are still open");
         racing_pool.close().await;
-        ctx.finish().await;
-    }
-
-    #[tokio::test]
-    async fn lets_only_one_of_two_simultaneous_redemptions_consume_the_last_use() {
-        let Some(ctx) = setup().await else { return };
-        let code = json!({
-            "id": uuid(), "codeHash": format!("hash-{}", uuid()), "maxUses": 1, "uses": 0, "revoked": false,
-            "expiresAt": null, "createdAt": now_ms(),
-        });
-        once!(ctx.db, None, |tx| tx.codes_insert(&de(code.clone()))).expect("codes.insert");
-        let code_id = code["id"].as_str().unwrap_or_default().to_string();
-
-        let racing_pool = ctx.racing(2).await;
-        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
-        let claims = join_all(vec![claim_code(&racing, &code_id), claim_code(&racing, &code_id)]).await;
-        racing_pool.close().await;
-        assert_eq!(claims.iter().filter(|claimed| **claimed).count(), 1);
-        let hash = code["codeHash"].as_str().unwrap_or_default().to_string();
-        assert_eq!(code_by_hash(&ctx.db, &hash).await["uses"].as_i64(), Some(1));
         ctx.finish().await;
     }
 

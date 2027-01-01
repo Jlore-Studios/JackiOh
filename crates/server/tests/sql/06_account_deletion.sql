@@ -20,7 +20,7 @@ declare
   v_row  record;
 begin
   -- A player with everything a real account collects: activated (so the launch grant wrote the
-  -- append-only ledger), a code attempt, a code it minted, a deck and a trio, tutorial progress, settings,
+  -- append-only ledger), its activation on record, an old code it minted, a deck and a trio, tutorial progress, settings,
   -- a queue ticket, an open room nobody joined, and a finished match with its log, its result
   -- and a finished series against profile 2.
   insert into auth.users (id, email, email_confirmed_at) values (gone, 'gone@example.test', now());
@@ -30,7 +30,7 @@ begin
     raise exception 'FAIL (0012): activation granted no cards, so the ledger cascade is not tested';
   end if;
 
-  insert into public.code_attempts (profile_id, ip_hash, succeeded) values (gone, 'ip-0012', false);
+  insert into public.account_activations (profile_id, ip_hash) values (gone, 'ip-0012');
   insert into public.invite_codes (code_hash, created_by) values ('hash-0012', gone);
   insert into public.decks (id, profile_id, name, cards, catalog_version)
   values (deck, gone, 'Mine', '[]', 'core-1');
@@ -75,7 +75,7 @@ begin
        + (select count(*) from public.age_checks where profile_id = gone)
        + (select count(*) from public.terms_acceptances where profile_id = gone)
        + (select count(*) from public.tickets where profile_id = gone)
-       + (select count(*) from public.code_attempts where profile_id = gone)
+       + (select count(*) from public.account_activations where profile_id = gone)
        + (select count(*) from public.invite_codes where created_by = gone)
        + (select count(*) from public.matches where gone in (p1_profile_id, p2_profile_id))
        + (select count(*) from public.match_actions where player_id = gone)
@@ -115,9 +115,9 @@ begin
     raise exception 'FAIL (0012): the finished series did not keep profile 2 with an empty p1';
   end if;
 
-  -- The attempt keeps what the per-IP limit counts; the code stays usable.
-  if not exists (select 1 from public.code_attempts where ip_hash = 'ip-0012' and profile_id is null) then
-    raise exception 'FAIL (0012): the code attempt was deleted instead of losing its profile';
+  -- The activation keeps what the limit on an address counts.
+  if not exists (select 1 from public.account_activations where ip_hash = 'ip-0012' and profile_id is null) then
+    raise exception 'FAIL (0012): the activation was deleted instead of losing its profile';
   end if;
   if not exists (select 1 from public.invite_codes where code_hash = 'hash-0012' and created_by is null) then
     raise exception 'FAIL (0012): the minted code was deleted instead of losing its creator';

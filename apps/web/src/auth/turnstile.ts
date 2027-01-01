@@ -1,6 +1,7 @@
-// Cloudflare Turnstile, the check a visitor passes before they play as a guest (R10420001). Only that screen uses
-// it, through `Turnstile.tsx`, and only once it draws the widget: the script is added on first use, never by
-// `index.html`. The page learns nothing but a token, which our server checks with Cloudflare.
+// Cloudflare Turnstile, the check a visitor passes before they play as a guest (R10420001) and a new account before it
+// becomes active (R10423000). Only those two screens use it, through `Turnstile.tsx`, and only once it draws the widget:
+// the script is added on first use, never by `index.html`. The page learns nothing but a token, which our server checks
+// with Cloudflare.
 
 /** Explicit rendering: the script draws nothing until it is asked. */
 export const TURNSTILE_SCRIPT_URL = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";

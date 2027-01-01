@@ -14,7 +14,6 @@ const PHONE_MAX_WIDTH_PX = 600;
 
 const ME = {
   profile: { id: "p1", status: "active" },
-  needsInviteCode: false,
   emailVerified: true,
   currentMatchId: null,
   email: "player1@example.com",

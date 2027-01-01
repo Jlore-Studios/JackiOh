@@ -13,11 +13,11 @@ use jackioh_server::api::retention::{
 };
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{
-    CODE_ATTEMPT_RETENTION_DAYS, DEVICE_ACCOUNT_UNUSED_DAYS, GAME_RECORD_RAW_RETENTION_DAYS,
+    ACTIVATION_RETENTION_DAYS, DEVICE_ACCOUNT_UNUSED_DAYS, GAME_RECORD_RAW_RETENTION_DAYS,
     IDEMPOTENCY_KEY_TTL_HOURS, MATCH_ACTION_RETENTION_DAYS, MS_PER_SECOND, PLAY_TELEMETRY_RETENTION_DAYS,
     PUZZLE_LOG_RETENTION_DAYS, QUEUE_TICKET_CANCELLED_KEEP_SECONDS,
 };
-use jackioh_server::db::store::{CodeAttempt, MatchActionRow, MatchRow, MatchSignalRow, ReplayShare};
+use jackioh_server::db::store::{AccountActivation, MatchActionRow, MatchRow, MatchSignalRow, ReplayShare};
 use jackioh_server::device_accounts::store::DeviceAccount;
 use jackioh_server::economy::idempotency::sweep_expired;
 use jackioh_server::economy::store::IdempotencyRow;
@@ -111,12 +111,10 @@ fn game_record(id: &str) -> GameRecord {
     }))
 }
 
-async fn log_attempt(app: &App, ip_hash: &str, at: i64) {
-    let attempt: CodeAttempt = from(
-        json!({ "profileId": null, "ipHash": ip_hash, "result": "rejected", "reason": "missing", "at": at }),
-    );
+async fn log_activation(app: &App, ip_hash: &str, at: i64) {
+    let row = AccountActivation { profile_id: None, ip_hash: ip_hash.to_string(), at };
     let mut t = app.db.begin(None).await.expect("begin");
-    t.codes_log_attempt(&attempt).await.expect("codes.logAttempt");
+    t.activations_append(&row).await.expect("activations.append");
     t.commit().await.expect("commit");
 }
 
@@ -159,12 +157,12 @@ mod the_retention_purge {
         // and one a millisecond older is purged.
         let app = test_app().await;
         let now = now_ms();
-        let code_attempts_before = now - CODE_ATTEMPT_RETENTION_DAYS * DAY_MS;
+        let activations_before = now - ACTIVATION_RETENTION_DAYS * DAY_MS;
         let match_actions_ended_before = now - MATCH_ACTION_RETENTION_DAYS * DAY_MS;
         let play_telemetry_ended_before = now - PLAY_TELEMETRY_RETENTION_DAYS * DAY_MS;
 
-        log_attempt(&app, "at-cutoff", code_attempts_before).await;
-        log_attempt(&app, "past-cutoff", code_attempts_before - 1).await;
+        log_activation(&app, "at-cutoff", activations_before).await;
+        log_activation(&app, "past-cutoff", activations_before - 1).await;
         {
             let mut data = fake_lock(&app).await;
             data.tables.matches.push(finished_match("m-at-cutoff", Some(match_actions_ended_before)));
@@ -194,11 +192,12 @@ mod the_retention_purge {
         let purged = purge_expired(&app).await.expect("purgeExpired");
         assert_eq!(
             to_json(&purged),
-            json!({ "codeAttempts": 1, "matchActions": 1, "playTelemetry": 1, "gameRecords": 1 })
+            json!({ "activations": 1, "matchActions": 1, "playTelemetry": 1, "gameRecords": 1 })
         );
         let data = fake_lock(&app).await;
-        let attempts: Vec<String> = data.tables.attempts.iter().map(|row| row.ip_hash.clone()).collect();
-        assert_eq!(attempts, vec!["at-cutoff".to_string()]);
+        let activations: Vec<String> =
+            data.tables.activations.iter().map(|row| row.ip_hash.clone()).collect();
+        assert_eq!(activations, vec!["at-cutoff".to_string()]);
         let actions: Vec<String> = data.tables.match_actions.iter().map(|row| row.match_id.clone()).collect();
         assert_eq!(actions, vec!["m-at-cutoff".to_string()]);
         let signals: Vec<String> = data.tables.match_signals.iter().map(|row| row.match_id.clone()).collect();
@@ -209,14 +208,14 @@ mod the_retention_purge {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn deletes_old_attempts_and_the_logs_of_long_finished_matches_and_keeps_the_rest() {
+    async fn deletes_old_activations_and_the_logs_of_long_finished_matches_and_keeps_the_rest() {
         let app = test_app().await;
         let now = now_ms();
         let at = |days: i64| now - days * DAY_MS;
-        let code_days = CODE_ATTEMPT_RETENTION_DAYS;
+        let activation_days = ACTIVATION_RETENTION_DAYS;
         let match_days = MATCH_ACTION_RETENTION_DAYS;
-        for (ip_hash, days) in [("old", code_days + 1), ("recent", code_days - 1)] {
-            log_attempt(&app, ip_hash, at(days)).await;
+        for (ip_hash, days) in [("old", activation_days + 1), ("recent", activation_days - 1)] {
+            log_activation(&app, ip_hash, at(days)).await;
         }
         {
             let mut data = fake_lock(&app).await;
@@ -231,11 +230,12 @@ mod the_retention_purge {
         let purged = purge_expired(&app).await.expect("purgeExpired");
         assert_eq!(
             to_json(&purged),
-            json!({ "codeAttempts": 1, "matchActions": 1, "playTelemetry": 0, "gameRecords": 0 })
+            json!({ "activations": 1, "matchActions": 1, "playTelemetry": 0, "gameRecords": 0 })
         );
         let data = fake_lock(&app).await;
-        let attempts: Vec<String> = data.tables.attempts.iter().map(|row| row.ip_hash.clone()).collect();
-        assert_eq!(attempts, vec!["recent".to_string()]);
+        let activations: Vec<String> =
+            data.tables.activations.iter().map(|row| row.ip_hash.clone()).collect();
+        assert_eq!(activations, vec!["recent".to_string()]);
         let actions: Vec<String> = data.tables.match_actions.iter().map(|row| row.match_id.clone()).collect();
         assert_eq!(actions, vec!["m-recent".to_string(), "m-live".to_string()]);
     }

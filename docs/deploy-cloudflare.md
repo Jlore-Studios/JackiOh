@@ -207,7 +207,7 @@ staging -> Run workflow moves it now (to its `sha`, or main's newest green commi
 | --- | --- | --- |
 | Cloudflare | the Workers Paid plan (Containers need it) | both Workers |
 | Cloudflare | each Worker's secrets: `SUPABASE_SECRET_KEY`, `DATABASE_URL`, `CODE_PEPPER`, `SUPABASE_JWT_SECRET` (#5724), `ENGINE_SECRET_KEY` (#5717), and optionally `ENGINE_SECRET_KEYS_OLD`, `DATABASE_POOL_MAX` (#9580, section 5), `CREATE_ISSUES_TOKEN`, `DEV_PROFILE_IDS`, `ALERT_RESEND_API_KEY`, `ALERT_EMAILS` (`apps/edge/README.md`, Settings) | the servers |
-| Cloudflare | before `GUEST_PLAY` goes `on` for a site: a Turnstile widget for its hostname (Turnstile -> Add widget), its site key in that site's `TURNSTILE_SITE_KEY` in `wrangler.jsonc` and its secret as the Worker secret `TURNSTILE_SECRET_KEY` (`wrangler secret put`). Without them the server runs and makes no device account | device accounts (R10417002, #10417) |
+| Cloudflare | a Turnstile widget for each site's hostname (Turnstile -> Add widget), its site key in that site's `TURNSTILE_SITE_KEY` in `wrangler.jsonc` and its secret as the Worker secret `TURNSTILE_SECRET_KEY` (`wrangler secret put`). Without them the server runs, logs which is missing, and no account becomes active | new accounts (R10423001, #10423), and device accounts once `GUEST_PLAY` is `on` (R10417002, #10417) |
 | Resend | a sending-only API key for jackioh.com, the Worker secret `ALERT_RESEND_API_KEY`, beside the sign-in mail's (section 8) | the server's alert emails (`crates/server/README.md`, Alerts) |
 | Resend | another sending-only key for jackioh.com, the Worker secret `PLAYER_RESEND_API_KEY`; unset, no player is emailed. The free plan's 100 a day are shared with the alerts and the sign-in mail, so the server sends at most `DAILY_PLAYER_EMAILS_PER_DAY` (50) of these a UTC day, half the plan, and push still goes past it (#3843) | the daily games' "your move" emails (`crates/server/README.md`, Daily games; #3727) |
 | Cloudflare | the Worker secrets `VAPID_PRIVATE_KEY` and `VAPID_PUBLIC_KEY`, one pair per Worker, generated once: `openssl ecparam -name prime256v1 -genkey -noout -out vapid.pem`, then the raw private scalar (`openssl ec -in vapid.pem -outform DER \| tail -c +8 \| head -c 32 \| basenc --base64url \| tr -d '=\n'`) and the raw public point (`openssl ec -in vapid.pem -pubout -outform DER \| tail -c 65 \| basenc --base64url \| tr -d '=\n'`); unset, no push is sent. A new pair orphans every device's subscription, each player turning push on again | the daily games' Web Push (`crates/server/README.md`, Daily games; #3727) |
@@ -218,7 +218,7 @@ staging -> Run workflow moves it now (to its `sha`, or main's newest green commi
 | GitHub secret | `CLOUDFLARE_BILLING_TOKEN`: a custom token with the account's Billing: Read alone | `cf-spend.yml` |
 | GitHub secret | `CLOUDFLARE_ANALYTICS_TOKEN`: a custom token with the account's Account Analytics: Read, and Containers: Read so the alert can name each site | `cf-spend.yml` |
 | GitHub secret | `BOT_GITHUB_TOKEN` (already set) | moving `_production` |
-| GitHub secret | `CODE_PEPPER`: both Workers' pepper, the one copy that can be read back (a Worker's secret cannot) | a person setting it on a new Worker, or `mint-code` |
+| GitHub secret | `CODE_PEPPER`: both Workers' pepper, the one copy that can be read back (a Worker's secret cannot) | a person setting it on a new Worker |
 | Cloudflare Zero Trust | who Access lets into staging: the policy `JackiOh staging: the team` (`infra/cloudflare.json` records the policy, not the addresses) | Access |
 
 Everything else is in the repo: the Workers, their settings that are not secrets (`vars`), the
@@ -257,7 +257,7 @@ pnpm exec wrangler secret put ENGINE_SECRET_KEY --config ../../wrangler.jsonc --
 key (Project Settings -> API Keys), and its **session pooler** URI (Connect -> Session pooler), which
 works over IPv4. The direct host is IPv6-only, and a container's outbound IPv6 is not something to
 depend on. `CODE_PEPPER` is the repository secret of that name (section 3), the same on both Workers,
-since every invite code's hash depends on it. `SUPABASE_JWT_SECRET` is the Worker's own project's HS256 JWT secret (Project Settings -> JWT Keys), which that project signs sign-in tokens with: HMAC holds if every elliptic curve and RSA is broken, and a published public key does not (#5714, #5724). Whoever holds it can sign in as anyone, so it goes nowhere but the Worker.
+since every address's hash depends on it. `SUPABASE_JWT_SECRET` is the Worker's own project's HS256 JWT secret (Project Settings -> JWT Keys), which that project signs sign-in tokens with: HMAC holds if every elliptic curve and RSA is broken, and a published public key does not (#5714, #5724). Whoever holds it can sign in as anyone, so it goes nowhere but the Worker.
 
 `ENGINE_SECRET_KEY` is the AES-256 key every game's seed and checkpoint is sealed under in the database
 (#5717, R5717000): 32 random bytes in base64, `openssl rand -base64 32`, a different one per Worker. Keep
@@ -572,7 +572,7 @@ from staging; Actions -> cutover, step `stats-logins`, gives each a password of 
 their addresses sealed to a key a person holds, who opens them into `PRODUCTION_STATS_IMPORT_DATABASE_URL`
 and `STATS_DATABASE_URL` (done on 2026-11-03).
 
-**Email.** Both projects send their sign-in mail (confirmations, password resets, invites) through
+**Email.** Both projects send their sign-in mail (confirmations, password resets) through
 Resend, from `JackiOh <no-reply@jackioh.com>`, at most 30 an hour each: Supabase's own mailer reaches
 only the project's team, two an hour. Resend's records in the jackioh.com zone, and a DMARC policy
 that only reports, are `infra/cloudflare.json`'s. Actions -> cutover, step `email` (the repository

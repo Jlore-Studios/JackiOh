@@ -16,7 +16,6 @@ import {
 } from "../net/navigate.ts";
 import { jloreLogin } from "../net/jlore.ts";
 import type { DecksRouteProps } from "./decks.tsx";
-import type { InviteRouteProps } from "./invite.tsx";
 import { loadSoundTables } from "../audio/soundTablesLoader.ts";
 import { loadSceneData } from "../cards/art/sceneLoader.ts";
 import { loadCosmeticOffers } from "../cards/versions.ts";
@@ -53,9 +52,9 @@ export const routeChunks = {
   // R10222005: a site has its own sign-in, or the Jlore Studios login's.
   login: routeChunk(() => (jloreLogin() === null ? import("./login.tsx") : import("./shared-login.tsx"))),
   resetPassword: routeChunk(() => import("./reset-password.tsx")),
-  // The defaulted props infer no `P`, so it is named (its `account` is optional).
-  invite: routeChunk<InviteRouteProps>(() => import("./invite.tsx")),
-  // Same: `account` and `portraitsGated` are optional.
+  // R10423000: the step that makes a new account active.
+  activate: routeChunk(() => import("./activate.tsx")),
+  // The defaulted props infer no `P`, so it is named (`account` and `portraitsGated` are optional).
   decks: routeChunk<DecksRouteProps>(() => import("./decks.tsx")),
   play: routeChunk(() => import("./play.tsx")),
   match: routeChunk(() => import("./match.tsx")),

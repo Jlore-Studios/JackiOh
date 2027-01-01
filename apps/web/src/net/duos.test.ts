@@ -50,7 +50,7 @@ describe("B33 B34 co-op rooms", () => {
   });
 
   it("B33 a pending account's join is refused (rooms are AuthLevel::Active)", async () => {
-    const error = await refused(() => joinDuosRoom("HJK234", { random: true }), refusal(403, "account_pending", "Redeem an invite code first."));
+    const error = await refused(() => joinDuosRoom("HJK234", { random: true }), refusal(403, "account_pending", "finish signing up to activate this account"));
     expect(error.status).toBe(403);
     expect(error.code).toBe("account_pending");
   });

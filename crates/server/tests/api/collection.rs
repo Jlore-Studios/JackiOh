@@ -472,7 +472,7 @@ mod the_routes_section_9_4_no_client_path_writes_the_collection {
     }
 
     #[tokio::test]
-    async fn a_pending_account_gets_403_section_9_4_no_collection_before_an_invite_code_is_redeemed() {
+    async fn a_pending_account_gets_403_section_9_4_no_collection_before_it_is_active() {
         let local = fresh_server().await;
         let _ = fake(&local.app)
             .lock()
