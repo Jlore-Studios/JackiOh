@@ -1476,6 +1476,55 @@ describe("#9671 Japanese cards", () => {
       bad: "断末魔の数",
       good: "破壊されたユニットの数",
     },
+    {
+      what: "the cards you played last turn are those of your own last turn",
+      english: /\byou played last turn\b/,
+      wrong: /前のターンに自分/,
+      bad: "前のターンに自分がプレイしたカード1枚につき",
+      good: "前の自分のターンに自分がプレイしたカード1枚につき",
+    },
+    {
+      what: "a signed change of stats is a change, not the new total",
+      english: /^(?:\{target\} got \{attack\}\/\{health\}|Your Units have \{amount\} Attack)$/,
+      wrong: /になった|攻撃力は/,
+      bad: "{target}は{attack}/{health}になった",
+      good: "{target}は{attack}/{health}を受けた",
+    },
+    {
+      what: "a roll for how many Units are reached counts Units",
+      english: /^Reach \{count\}$/,
+      wrong: /^(?!.*ユニット\{count\}体)/,
+      bad: "{count}になる",
+      good: "ユニット{count}体に及ぶ",
+    },
+    {
+      what: "Mind Games' number is the cost of its Fortify Mind, not of a Buff",
+      english: /^number: fortify cost$/,
+      wrong: /^強化/,
+      bad: "強化コスト",
+      good: "精神の強化のコスト",
+    },
+    {
+      what: "a number of cards is not called by a keyword's bare name",
+      english: /^number: (?:stacks|nerf|flashback)$/,
+      wrong: /^(?:重ね置き|弱体化|フラッシュバック)$/,
+      bad: "重ね置き",
+      good: "加える枚数",
+    },
+    {
+      what: "Joule's Armor is against near lanes, not in melee",
+      english: /^number: near armor$/,
+      wrong: /近接/,
+      bad: "近接時の装甲",
+      good: "近くのレーンに対する装甲",
+    },
+    {
+      what: "a low hero's damage is not called buffed",
+      english: /^number: empowered$/,
+      wrong: /強化/,
+      bad: "強化後",
+      good: "低体力時のダメージ",
+    },
   ];
   it.each(misreadings)("#9671 in Japanese, $what", ({ english, wrong, bad, good }) => {
     expect([wrong.test(bad), wrong.test(good)]).toEqual([true, false]);
