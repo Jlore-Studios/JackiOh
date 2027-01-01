@@ -22598,6 +22598,13 @@
     "10770": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T14:19:45Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "none of the five hard lines holds: a two-file web-client saver gate, not engine/AI/cross-crate/migration/big"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
