@@ -21460,24 +21460,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-2",
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "53094841870",
-            "tier": "medium"
-          }
-        ],
-        "sha": "5924a6c49af13bb263ff5fb6a300fc2176269b88",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "d58e51d874030d8fd92a6ead82996cdb0f3d0b24",
+        "tiers": {}
       }
     },
     "10737": {
