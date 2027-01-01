@@ -22,7 +22,8 @@ import type { Tried } from "./useAttempt.ts";
 
 export type BgPlayed = { log: readonly BgAction[]; clientMs: number };
 
-type Sent = Tried<BgPlayed, BgAttemptAnswer>["sent"];
+type BgTried = Tried<BgPlayed, BgAttemptAnswer>;
+type Sent = BgTried["sent"];
 
 export type BgPuzzleBoardProps = {
   puzzle: BgPuzzleShown;
@@ -31,8 +32,8 @@ export type BgPuzzleBoardProps = {
   /** Names the screen for a screen reader. */
   heading: string;
   onPlayed: (played: BgPlayed) => void;
-  /** Where this puzzle's last try stands with the server; null before one. */
-  sent: Sent | null;
+  /** This puzzle's last try and where it stands with the server; null before one. */
+  tried: BgTried | null;
   onLeave: () => void;
   /** Drawn once the try's fight has been seen, or when no answer came. */
   result: (ways: { reset: () => void; view: () => void }) => ReactNode;
@@ -118,13 +119,15 @@ function PlaybackBar({ playback, onStep, onDone }: { playback: Playback; onStep:
   );
 }
 
-function Table({ puzzle, heading, onPlayed, sent: given, onLeave, result, solution = null, onSolutionDone, matchStatus }: BgPuzzleBoardProps): ReactElement {
+function Table({ puzzle, heading, onPlayed, tried, onLeave, result, solution = null, onSolutionDone, matchStatus }: BgPuzzleBoardProps): ReactElement {
   useLocale();
   useMarkBoardShown();
   const [store] = useState(() => createBgPuzzleStore(puzzle.puzzle));
   // The same puzzle dealt again comes with the answer it had before.
-  const [before] = useState(given);
-  const sent = given === before ? null : given;
+  const [before] = useState(tried?.sent);
+  const sent = tried === null || tried.sent === before ? null : tried.sent;
+  // The board may have been played on since: the fight shown is of the moves the verdict is about.
+  const judged = tried?.played.log;
   const [startedAt] = useState(() => Date.now());
   const table = useSyncExternalStore(store.subscribe, store.table, store.table);
   const { enemy, next, log, playback, fight } = table;
@@ -134,16 +137,16 @@ function Table({ puzzle, heading, onPlayed, sent: given, onLeave, result, soluti
   const [put, setPut] = useState<{ sent: Sent; as: "folded" | "done" } | null>(null);
 
   useEffect(() => {
-    if (sent === null) return;
+    if (sent === null || judged === undefined) return;
     if (sent.kind === "sending") store.hold();
     else if (sent.kind === "failed") store.release();
     else {
-      store.fightOut(sent.answer.verdict.watch.seed, () => {
+      store.fightOut(judged, sent.answer.verdict.watch.seed, () => {
         store.release();
         setWatched(sent);
       });
     }
-  }, [sent, store]);
+  }, [sent, judged, store]);
   useEffect(() => {
     if (solution !== null) store.play(solution);
   }, [solution, store]);

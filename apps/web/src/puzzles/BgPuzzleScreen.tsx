@@ -38,7 +38,8 @@ export function BgPuzzleScreen({ puzzle, round, who, mode, ratedMode, heading, o
     );
   };
   const here = asked !== null && asked.puzzleId === puzzleId ? asked : null;
-  const sent = tried !== null && tried.puzzleId === puzzleId ? tried.sent : null;
+  const triedHere = tried !== null && tried.puzzleId === puzzleId ? tried : null;
+  const sent = triedHere?.sent ?? null;
   const answer = sent?.kind === "answered" ? sent.answer : null;
   const mine = answer?.rating?.after ?? ownRating;
   const { goal } = puzzle.puzzle;
@@ -47,7 +48,7 @@ export function BgPuzzleScreen({ puzzle, round, who, mode, ratedMode, heading, o
       puzzle={puzzle}
       round={round}
       heading={heading}
-      sent={sent}
+      tried={triedHere}
       onPlayed={(played) => {
         setAsked((current) => (current?.kind === "failed" ? null : current));
         send(puzzleId, played);

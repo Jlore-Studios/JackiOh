@@ -28,8 +28,8 @@ export type BgPuzzleStore = Omit<BgStore, "table"> & {
   /** Takes no move until `release`: an answer is with the server. */
   hold: () => void;
   release: () => void;
-  /** Plays the fight of `seed` for the moves made, then calls `seen`. */
-  fightOut: (seed: string, seen: () => void) => void;
+  /** Plays the fight of `seed` for `log`, the moves that were judged, then goes back to the table as it was and calls `seen`. */
+  fightOut: (log: readonly BgAction[], seed: string, seen: () => void) => void;
   play: (line: readonly BgAction[]) => void;
   step: () => void;
 };
@@ -114,8 +114,8 @@ export function createBgPuzzleStore(puzzle: BgPuzzle): BgPuzzleStore {
     release() {
       held = false;
     },
-    fightOut(seed, then) {
-      const answer = battlegrounds({ puzzleFight: { puzzle, log: [...table.log], seed } });
+    fightOut(log, seed, then) {
+      const answer = battlegrounds({ puzzleFight: { puzzle, log: [...log], seed } });
       const fought = answer.answer === "state" ? fightOf(answer.state) : null;
       if (fought === null) {
         then();
@@ -128,7 +128,7 @@ export function createBgPuzzleStore(puzzle: BgPuzzle): BgPuzzleStore {
       if (table.fight === null) return;
       const then = seen;
       seen = null;
-      rewind(table.log);
+      rewind(table.log, table.playback);
       then?.();
     },
     play(line) {

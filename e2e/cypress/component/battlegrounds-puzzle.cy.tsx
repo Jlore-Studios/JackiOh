@@ -96,7 +96,7 @@ describe("R9974000 a Battlegrounds puzzle's table", () => {
           puzzle={{ id: "puzzle", tier: "medium", rating: 1240, puzzle: crowded() }}
           heading="Battlegrounds: Medium puzzle"
           onPlayed={() => undefined}
-          sent={null}
+          tried={null}
           onLeave={() => undefined}
           result={() => null}
         />,

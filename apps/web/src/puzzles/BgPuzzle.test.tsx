@@ -293,6 +293,76 @@ describe("R9974000 a Battlegrounds puzzle", () => {
     expect(keys[1]).toBe(keys[0]);
   });
 
+  it("R9974000 a try sent again after the board was played on shows the fight of the moves sent, and keeps the board", async () => {
+    const { puzzle } = puzzleOf(0);
+    // What the empty line's fight looks like when its first send is answered.
+    await open(puzzle);
+    press(puzzlesTestid.submit);
+    fireEvent.click(await screen.findByTestId(bgTestid.skip));
+    const emptyLine = screen.getByTestId(bgTestid.battle).textContent;
+    cleanup();
+
+    let down = true;
+    const server = await open(puzzle, {
+      [`POST ${BASE}/attempts`]: (call) => (down ? refusal(500, "internal", "down") : { status: 200, body: judged(puzzle, call) }),
+    });
+    press(puzzlesTestid.submit);
+    await screen.findByTestId(puzzlesTestid.result);
+    press(puzzlesTestid.resultView);
+    buy(3);
+    press(bgTestid.refresh);
+    buy(4);
+    press(bgTestid.card(6));
+    press(bgTestid.zone("units", 3));
+    fireEvent.click(await screen.findByTestId(bgTestid.findCard(7)));
+    press(bgTestid.card(7));
+    press(bgTestid.zone("units", 4));
+    down = false;
+    press(puzzlesTestid.openResult);
+    press(puzzlesTestid.resultResend);
+    fireEvent.click(await screen.findByTestId(bgTestid.skip));
+    expect(screen.getByTestId(bgTestid.battle).textContent).toBe(emptyLine);
+    fireEvent.click(await screen.findByTestId(bgTestid.next));
+    const result = await screen.findByTestId(puzzlesTestid.result);
+    expect(result).toHaveAttribute("data-solved", "false");
+    expect(result).toHaveTextContent("0 of 100 fights met the goal.");
+    expect(server.to("POST", `${BASE}/attempts`).map(({ body }) => (body as { log: BgAction[] }).log)).toEqual([[], []]);
+
+    press(puzzlesTestid.resultView);
+    expect(screen.getByTestId(bgTestid.zone("units", 4)).querySelectorAll(".bg-card"), "the board keeps what was played on it").toHaveLength(1);
+    expect(screen.getByTestId(puzzlesTestid.undo)).toBeEnabled();
+  });
+
+  it("R9974000 a solution that comes in while another try is out is still there after that try's fight", async () => {
+    const { puzzle, log } = puzzleOf(0);
+    let solution: (reply: Reply) => void = () => undefined;
+    let verdict: (() => void) | null = null;
+    let tries = 0;
+    await open(puzzle, {
+      [`GET ${BASE}/${ID}/solution`]: () => new Promise<Reply>((resolve) => (solution = resolve)),
+      [`POST ${BASE}/attempts`]: (call) => {
+        const reply: Reply = { status: 200, body: judged(puzzle, call) };
+        tries += 1;
+        return tries === 1 ? reply : new Promise<Reply>((resolve) => (verdict = () => resolve(reply)));
+      },
+    });
+    await submitAndSkip();
+    press(puzzlesTestid.solution);
+    press(puzzlesTestid.resultView);
+    press(puzzlesTestid.submit);
+    await waitFor(() => {
+      expect(verdict).not.toBeNull();
+    });
+    solution({ status: 200, body: { puzzleId: ID, log, told: [], why: "" } });
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.solutionStep));
+    (verdict as (() => void) | null)?.();
+    fireEvent.click(await screen.findByTestId(bgTestid.skip));
+    fireEvent.click(await screen.findByTestId(bgTestid.next));
+    expect(await screen.findByTestId(puzzlesTestid.solution)).toHaveTextContent(`The solution: move 1 of ${String(log.length)}`);
+    press(puzzlesTestid.solutionDone);
+    expect(screen.getByTestId(puzzlesTestid.submit)).toBeEnabled();
+  });
+
   it("R9974000 a puzzle whose rules have changed says so and offers the next", async () => {
     await open(puzzleOf(1).puzzle, { [`POST ${BASE}/attempts`]: () => refusal(409, "conflict", "The rules have changed.") });
     press(puzzlesTestid.submit);
