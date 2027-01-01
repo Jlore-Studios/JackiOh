@@ -60,5 +60,8 @@
 {"day":"2026-12-30","site":"account","usage_dollars":3.97},
 {"day":"2026-12-30","site":"production","awake_hours":1},
 {"day":"2026-12-30","site":"staging","awake_hours":2.5},
-{"day":"2026-12-31","site":"account","usage_dollars":4.14}
+{"day":"2026-12-31","site":"account","usage_dollars":4.14},
+{"day":"2026-12-31","site":"production","awake_hours":1.7},
+{"day":"2026-12-31","site":"staging","awake_hours":2},
+{"day":"2027-01-01","site":"account","usage_dollars":4.31}
 ]
