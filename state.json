@@ -22565,6 +22565,8 @@
       "taken_asks": []
     },
     "10755": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2027-01-01T07:17:50Z",
@@ -22578,8 +22580,11 @@
         "trail": "lel.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; B=$(grep -o '/home[^)]*' /tmp/build.log | grep target/debug | sort -u); i=0; for b in $B; do case $b in *jackioh_shared*) d=crates/shared;; *)\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; D=/home/runner/work/_temp/work/.logins/claude-6/claude/projects/-home-runner-work--temp-work-item-10637/b2bb6201-cd41-4cbc-aede-320a2401c1a1/t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; for f in /tmp/t_*.log; do echo \\\"== $f\\\"; grep -c \\\"\\\\.\\\\.\\\\. ok\\\" $f; grep -E \\\"^test result|^exit|\\\\.\\\\.\\\\. FAILED\\\" $f | head -30; done; ta\u2026\n- said: The WASM build is done. Six server tests failed, all of them mine, so I'll rerun just those alongside the web tests and the typecheck.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; tail -n 3 /tmp/t_server-*.log | cut -c1-200; pkill -f deps/server-b61 ; B=$(grep -o '/home[^)]*' /tmp/build.log | grep \\\"/server-\\\"); \\n(cd cr\u2026\n- said: The i18n failures are 5s timeouts under load, which I'll recheck alone. Now the seven failures that matter.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; grep -A4 \\\"^thread\\\" /tmp/six.log | cut -c1-500 | tail -n 22; sed -n 165,420p crates/server/tests/api/guest_lobbies.rs; sed -n 255,330p crates\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; sed -n 865,905p crates/server/tests/api/puzzles_rush.rs; sed -n 3360,3440p crates/server/tests/actor/duos.rs; sed -n 185,232p apps/web/src/rou\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; grep -n \\\"guest_lobbies.rs:264\\\" -A3 /tmp/six.log | tail -c 2500; sed -n 790,812p crates/server/tests/api/puzzles_rush.rs; grep -n \\\"fn frozen\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; grep -n \\\"fn parse_mode_switch\\\" -A25 crates/server/src/env.rs; sed -n 1,40p crates/server/tests/api/casual.rs | grep -n use; grep -n \\\"async \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; grep -rn \\\"JLARDS\\\\|e2e = false\\\\|env.jlards\\\" crates/server/tests --include=*.rs | head; cat apps/web/src/net/jlards.ts; python3 - <<'E'\\ndef\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; sed -n 48,70p crates/server/tests/support/deps.rs; grep -n \\\"fn app_on\\\" -B2 -A6 crates/server/tests/api/casual.rs; grep -n \\\"fn solver\\\\|toki\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; python3 - <<'E'\\nimport re\\ndef sub(f,*prs):\\n s=open(f).read()\\n for a,b in prs:\\n assert s.count(a)==1,(f,s.count(a),a)\\n s=s.replace(a,b)\\n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; python3 - <<'E'\\ndef sub(f,*prs):\\n s=open(f).read()\\n for a,b in prs:\\n assert s.count(a)==1,(f,s.count(a),a)\\n s=s.replace(a,b)\\n open(f,'w'\u2026\n- said: Typecheck found two mistakes in tests, which I'll fix now. Only a few slow server tests were cut off last time, so I'm rerunning the whole server suite in two halves in the background.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; B=$(ls /home/runner/work/JackiOh/JackiOh/target/debug/build/jackioh-server/b61efa66ec45a7fd/out/server-b61efa66ec45a7fd)\\n(cd crates/server; C\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; sed -i '72s/ deviceAccount: true,//' apps/web/src/jlards/Door.test.tsx; sed -i 's|NotFound={() => <p>no such page</p>} />);|NotFound={() => <p\u2026\n- said: Typecheck and ESLint are clean. While the tools build finishes, I'll check the e2e specs that touch guest play for anything I changed.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; grep -n \\\"it(\\\\|needs\\\\|Needs\\\\|option\\\\|coop\\\\|jlards\\\\|data-testid\\\\|have.text\\\\|contain\\\" e2e/cypress/e2e/71-guest-play.cy.ts | cut -c1-200\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; (cd apps/web; timeout 500 pnpm exec vitest run src/jlards src/lobby src/duos src/puzzles src/routes/playModes.test.ts src/routes/play-guest.te\u2026\n- said: `spec check` wants two `proven_in` lines corrected. The 13 Battlegrounds failures are in files I didn't touch, so I'm checking the cause before I call it load.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; sed -i '/tests\\\\/api\\\\/casual.rs/d' spec/rulings/R10637002.md; sed -i '/tests\\\\/store\\\\/contract.rs/d' spec/rulings/R10637004.md; sed 's/\\\\x1b\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; (cd apps/web; timeout 300 pnpm exec vitest run src/battlegrounds/BattlegroundsWatch.test.tsx src/battlegrounds/bartender/Bartender.test.tsx sr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; (sh crates/server/tests/db/run.sh > /tmp/db.log 2>&1; echo \\\"exit $?\\\" >> /tmp/db.log) &\\n(cargo test -p jackioh-scans > /tmp/scans.log 2>&1; \u2026\n- said: The guest Rush query holds on Postgres 16, and all 217 scans pass. Last round: the Amplify database finishing, plus the web tests I touched after my last edits.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; (cd apps/web; timeout 400 pnpm exec vitest run src/jlards src/lobby src/duos src/puzzles src/routes src/auth src/net src/battlegrounds/Door.te\u2026\n- said: Both databases are green. That web run hit my own 400s limit because it was competing with them for the machine, so I'm running it again on its own.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637/apps/web; timeout 560 pnpm exec vitest run src/jlards src/lobby src/duos src/puzzles src/routes src/auth src/net src/battlegrounds/Door.test.ts\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10637; echo \\\"- All checks green (server 3112, pg both kinds, web 5485, scans, clippy, spec, comments). Only the final report is left.\\\" >> .bot-note\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the other unranked modes with no account: Jlards, co-op, 2v2 lobbies and Puzzle Rush\"} --> While `GUEST_PLAY` is on, a visitor can now play the remaining unranked modes. With it off, everything behaves as before. ## What changed - **Jlore Jlards (R10637\u2026"
       },
       "issue": 10637,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T10:03:59Z",
         "from_run": "53105874105",
         "gates": [
           {
@@ -22700,7 +22705,14 @@
         "source": "build",
         "until": "2027-01-01T10:32:28Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2027-01-01T10:02:28Z",
+      "run_id": "pending:458ce223-1798797798",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T10:03:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46729,9 +46741,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T09:59:10Z",
+    "at": "2027-01-01T10:03:59Z",
     "url": "",
-    "what": "build #10380 on claude-3"
+    "what": "review #10755 on claude-6"
   },
   "last_sweep": {
     "at": "2027-01-01T09:55:11Z",
