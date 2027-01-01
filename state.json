@@ -66547,42 +66547,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-24T00:47:59Z",
-        "every": 5,
-        "findings": 0,
-        "head": "21d9760a9038eed3b4e6c512286442ff7d8c4e83",
-        "issue": 8975,
-        "last_why": "interrupted: `claude-1` stops before it starts: 5-hour usage is 47%, at or over its 40% cap outside its hours; it resets at 2026-12-24T01:30:00Z",
-        "merged_at": "2026-12-24T00:14:34Z",
-        "n": 1465,
-        "pr": 8999,
-        "queued_at": "2026-12-24T00:14:34Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51475284376",
-        "sha": "73bdad7cbe330323ccda066a91a1b9fd00394c7b",
-        "started_at": "2026-12-24T00:41:02Z",
-        "status": "done",
-        "title": "Patch: Flame Tongue Totem, Felinor Feelings, Jungle Loser, Manifestor and Certified Throwcon count a GIGA in both its lanes",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-1",
           "tier": "strong"
         },
@@ -70066,7 +70030,9 @@
           "provider": "claude-3"
         },
         "difficulty": "medium",
+        "done_at": "2027-01-01T00:36:20Z",
         "every": 5,
+        "findings": 0,
         "head": "01494a3e7c9d46505d86c0475e19eb42369556d5",
         "issue": 10683,
         "merged_at": "2027-01-01T00:23:49Z",
@@ -70079,12 +70045,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:bd60f3bd-1798763526",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53062777813",
         "sha": "264660217eae5912b3ec5345154d862e6902e9ed",
         "started_at": "2027-01-01T00:32:29Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the failure triage files the changed-Battlegrounds rotation's lobbies",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1966
