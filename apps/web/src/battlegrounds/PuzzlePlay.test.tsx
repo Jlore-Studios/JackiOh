@@ -55,8 +55,11 @@ async function open(answer: BgPuzzle): Promise<StubServer> {
   const server = serve(answer);
   signIn();
   at(`${paths.battlegroundsPuzzles}?tier=easy`);
-  render(<App />);
+  const { rerender } = render(<App />);
   await screen.findByTestId(bgTestid.puzzleGoal, undefined, SLOW);
+  // The screen listens to the puzzle's store from a passive effect, a task after it paints. React runs those before
+  // it renders again, so the first tap is always heard.
+  rerender(<App />);
   return server;
 }
 
