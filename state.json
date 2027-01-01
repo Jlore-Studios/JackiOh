@@ -76473,24 +76473,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10850": {
-        "at": "2027-01-01T22:54:07Z",
-        "why": "It aligns toast/stack.ts:17 and toast.css:184 from portrait-only upTo(phone) to the shared PHONE_SHEET_QUERY in breakpoints.ts:37 already read by the board bar, craft sheet, coach dock and pack detail, so a short landscape phone shows two toasts."
-      },
-      "10851": {
-        "at": "2027-01-01T22:54:13Z",
-        "why": "PuzzlePlay.tsx:69-73 renders bare Back/Next for fight steps while the spectator stepper and the stats pager use Previous/Next, so the rename keeps testids and behavior and fixes the Back-means-leave confusion."
-      },
-      "10852": {
-        "at": "2027-01-01T22:54:18Z",
-        "why": "The same face-or-back ternary sits in BgCard.tsx:105, BgCard.tsx:150 and WatchedShop.tsx:55 while ShopScreen.tsx:36 already reuses HeldCard, so one shared face-picker removes the triplication with no visual change."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-31T22:40:30Z",
-      "2026-12-31T22:40:30Z",
-      "2026-12-31T22:41:09Z",
       "2026-12-31T23:02:30Z",
       "2026-12-31T23:02:30Z",
       "2026-12-31T23:02:30Z",
@@ -76540,7 +76524,10 @@
       "2027-01-01T20:04:01Z",
       "2027-01-01T20:04:01Z",
       "2027-01-01T20:21:29Z",
-      "2027-01-01T21:53:36Z"
+      "2027-01-01T21:53:36Z",
+      "2027-01-01T22:54:20Z",
+      "2027-01-01T22:54:20Z",
+      "2027-01-01T22:54:20Z"
     ],
     "decided": [
       {
