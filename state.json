@@ -70787,6 +70787,10 @@
       "10708": {
         "at": "2027-01-01T02:12:36Z",
         "why": "Confirmed assert_in_none/mine use several transactions (lobby.rs:323-370,446-463) and the code admits the lost race refuses with in_lobby (lobby.rs:351-355), a spurious retry players hit."
+      },
+      "10709": {
+        "at": "2027-01-01T02:12:41Z",
+        "why": "Confirmed the watch hello asks two statements (watch.rs:447-459) while presence answers it in one exists-subquery read (store.rs:470-483), so keep the swap small with per-hello counts measured."
       }
     },
     "auto_approved": [
