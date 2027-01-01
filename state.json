@@ -19985,7 +19985,7 @@
       "verdict_rounds": 1
     },
     "10701": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "cleared": {
         "approver": {
@@ -20007,24 +20007,17 @@
       "interruptions": 0,
       "issue": 10421,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2027-01-01T04:24:54Z",
-      "run_id": "53068248161",
+      "run_id": "pending:32351fc7-1798777485",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2027-01-01T01:19:27Z",
+      "started_at": "2027-01-01T04:25:23Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2027-01-01T04:24:54Z",
-        "until": "2027-01-01T04:54:54Z",
-        "why": "it conflicts with `main` now"
-      },
       "votes": {
         "approvals": [
           "claude"
@@ -45281,9 +45274,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T04:12:11Z",
+    "at": "2027-01-01T04:25:23Z",
     "url": "",
-    "what": "review #10728 on muse-3"
+    "what": "revise #10701 on claude-4"
   },
   "last_sweep": {
     "at": "2027-01-01T04:18:59Z",
