@@ -26373,7 +26373,16 @@
       "failures": 0,
       "feedback_since": "2027-01-01T22:56:08Z",
       "issue": 10850,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "2e736035241237f6b6f4499d9c9c0daf29521c63",
+        "tiers": {}
+      }
     },
     "8519": {
       "action": "build",
