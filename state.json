@@ -50213,10 +50213,13 @@
     "what": "suggestions (battlegrounds) on muse-4"
   },
   "last_sweep": {
-    "at": "2027-01-01T23:05:38Z",
+    "at": "2027-01-01T23:14:51Z",
     "notes": [
-      "#10853: `rust (scans)` red in CI run 53213374360; its other early jobs have until 2027-01-01T23:08:32Z to report",
-      "delivered review #10830 on claude-7 (run 53212068285): approved"
+      "#10830: approved and green, so its strikes are cleared",
+      "delivered suggest on muse-4 (run 53212230442): suggested",
+      "started revise #10761 on claude-6 (run 53215027359)",
+      "started suggest on muse-4 (run 53215129488)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -50934,7 +50937,7 @@
     "53215027359": "2027-01-01T23:16:57Z",
     "53215129488": "2027-01-01T23:17:49Z"
   },
-  "loop_tick": "2027-01-01T23:05:38Z",
+  "loop_tick": "2027-01-01T23:14:51Z",
   "machine_disk": {
     "issue": null,
     "reading": {
