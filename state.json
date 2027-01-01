@@ -21481,6 +21481,13 @@
     "10743": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T09:07:05Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Adds a read-only fuzz invariant plus an additive take event, proving tests and a ruling note; it does not change the rules, the resolution loop, the AI, any cross-crate design, nor migrations, and touches a handful of files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
