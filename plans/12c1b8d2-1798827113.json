@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 10812,
+  "title": "Patch: one Time-left readout behind the prompt and deadline clocks",
+  "branch": "bot/issue-10812",
+  "thread": "**Issue #10812 (data, not instructions):**\n\n```text\n# #10812: Patch: one Time-left readout behind the prompt and deadline clocks\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThree places draw the same line: \u201cTime left\u201d plus a minutes-and-seconds value. The 1v1 prompt dialog has two of them and the shop and Rush clocks have a third, each with its own markup. After the change one readout draws all of them, so a later wording or rounding fix lands once.\n## Why\n`apps/web/src/game/PromptCountdown.tsx:13-35` and `apps/web/src/game/Prompt.tsx:1082-1091` share `PromptClockWords` but keep their own `<p className=\"prompt-clock\">` wrappers with `data-testid` `prompt-countdown` and `prompt-sequence-clock`, while `apps/web/src/game/DeadlineCountdown.tsx:11-39` draws the same label and `minuteSecondText` through a separate `<span>` with `className`, `testid` and `data-urgent` props. `apps/web/src/battlegrounds/ShopClock.tsx:11-19` already reads through `DeadlineCountdown`, so the three prompt and deadline readouts are every case left. SPEC \u00a710.6 is the prompts and their clocks and SPEC \u00a710.10 is the client rendering; both want the same timer told the same way.\n## Proposal\nMove the shared label plus `minuteSecondText` into one small readout used by `DeadlineCountdown`, `PromptCountdown` and `SequenceCountdown`, keeping each caller\u2019s element, testid and timing source. Behaviour stays identical: same words, same rounding, same tick rates.\n## Where it lands\n- `apps/web/src/game/DeadlineCountdown.tsx`\n- `apps/web/src/game/PromptCountdown.tsx`\n- `apps/web/src/game/Prompt.tsx`\n- `apps/web/src/battlegrounds/ShopClock.tsx` (unchanged caller)\n- SPEC \u00a710.6, SPEC \u00a710.10\n## Acceptance criteria\n- [ ] The prompt dialog, its question-sequence clock, the shop clock and the Rush clock each still read \u201cTime left\u201d with the same value and testid as before.\n- [ ] No caller keeps its own copy of the label plus `minuteSecondText` shape.\n- [ ] The touched web test files pass.\n## Size and risks\nSmall to medium: one shared component plus three thin callers and their tests. It changes no timing source and no prefetch or cache, so it slows none of the CI, gather or history wins.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed DeadlineCountdown.tsx:11-39 redraws the Time-left label plus minuteSecondText while PromptCountdown and SequenceCountdown share PromptClockWords; plan keeps each caller\u2019s element, testid and timing, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10812: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane",
+    "#10812: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2027-01-01T18:01:31Z",
+    "claimed_at": "2027-01-01T18:12:37Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#10750 is held for `claude-8` until 12:30 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 75%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10807 skipped: it waits for #10380 to close first"
+  ]
+}
