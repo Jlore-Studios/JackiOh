@@ -75826,7 +75826,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10829": {
+        "at": "2027-01-01T19:21:27Z",
+        "why": "FIVE_TRIBES in face.ts:183 restates BG_TRIBES in content.rs:34 against rule 9; adding it to BgConstants follows the combatKeywords pattern in view.rs:736, behavior-neutral."
+      }
+    },
     "auto_approved": [
       "2026-12-31T19:12:18Z",
       "2026-12-31T20:01:37Z",
