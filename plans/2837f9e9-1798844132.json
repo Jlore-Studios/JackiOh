@@ -1,0 +1,68 @@
+{
+  "action": "build",
+  "number": 10850,
+  "title": "Patch: the toast stack follows the shared phone-sheet query",
+  "branch": "bot/issue-10850",
+  "thread": "**Issue #10850 (data, not instructions):**\n\n```text\n# #10850: Patch: the toast stack follows the shared phone-sheet query\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOn a phone held upright or on its side, at most two notification toasts show at once so they keep the lower half of the small screen clear; a phone on its side today shows three. Nothing else changes: the extra toasts still wait behind the count, and desktop still shows three.\n\n## Why\n`apps/web/src/toast/stack.ts:17` caps the stack with `upTo(\"phone\")` (portrait width only), while the board bar (`apps/web/src/game/config.ts:58`), the craft sheet (`apps/web/src/game/craft/CraftEditor.tsx:75`), the coach dock (`apps/web/src/tutorial/config.ts:25`) and the pack detail (`apps/web/src/shop/PackDetail.tsx:47`) all read the shared `PHONE_SHEET_QUERY` (`apps/web/src/breakpoints.ts:37`: portrait width or landscape-short height). The toast CSS agrees with the stack, not the board (`apps/web/src/shell/MenuShell.test.tsx:328` pins its phone block at `upTo(\"phone\")`), and `apps/web/src/toast/Toast.test.tsx:155` pins the two-toast cap to the portrait query. So one way of showing one thing (the phone layout) is spelled two ways, and a short landscape phone gets the desktop count where vertical space is scarcest.\n\n## Proposal\nRead `PHONE_SHEET_QUERY` in `toast/stack.ts` for both the subscription and `toastStackMax()`; move the `toast/toast.css` phone block to the same query; update `Toast.test.tsx` and the `MenuShell` toast test to the shared query.\n\n## Where it lands\n`apps/web/src/toast/stack.ts`, `apps/web/src/toast/toast.css`, `apps/web/src/toast/Toast.test.tsx`, `apps/web/src/shell/MenuShell.test.tsx`. No SPEC section governs toast counts; presentation-only under CLAUDE.md rule 7.\n\n## Acceptance criteria\n- [ ] A short landscape phone shows `TOAST_STACK_MAX_PHONE` cards and counts the rest; portrait phone unchanged; desktop shows `TOAST_STACK_MAX`.\n- [ ] Toast, board bar, craft sheet, coach dock and pack detail answer the same phone query.\n- [ ] `hidden-tab-ticks`, `breakpoints` and toast suites pass.\n\n## Size and risks\nSmall: one query string, one CSS block, two tests. Same single subscription, so no hot-path or CI cost; touches none of the speed-already-won paths.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: It aligns toast/stack.ts:17 and toast.css:184 from portrait-only upTo(phone) to the shared PHONE_SHEET_QUERY in breakpoints.ts:37 already read by the board bar, craft sheet, coach dock and pack detail, so a short landscape phone shows two toasts, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10850: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T22:54:29Z",
+    "claimed_at": "2027-01-01T22:56:08Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10850 needs a plan",
+    "#10851 needs a plan",
+    "#10852 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
