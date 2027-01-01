@@ -1,7 +1,7 @@
 //! How a typed or pasted code is read (SPEC §11 R191, extending R104).
 //!
-//! The client's code field and the server's redemption read codes only here, so they never disagree. A code's
-//! shape (`INVITE_CODE_FORMAT`, `ROOM_CODE_FORMAT` in `crates/server/src/config.rs`, CLAUDE.md rule 9) comes
+//! The client's code fields and the server read codes only here, so they never disagree. A code's
+//! shape (`ROOM_CODE_FORMAT`, `TOTP_CODE_FORMAT` in `crates/server/src/config.rs`, CLAUDE.md rule 9) comes
 //! in as a `CodeFormat`.
 //!
 //! The reading:
@@ -2301,8 +2301,8 @@ mod tests {
     const CODE_ALPHABET: &str = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
     /// `CODE_INPUT_MAX_LENGTH` (crates/server/src/config.rs).
     const CODE_INPUT_MAX_LENGTH: usize = 64;
-    /// `INVITE_CODE_FORMAT` (crates/server/src/config.rs).
-    const INVITE_CODE_FORMAT: CodeFormat = CodeFormat {
+    /// Sixteen characters in four groups, the shape the shared table is written in; no code of the game has it.
+    const FORMAT: CodeFormat = CodeFormat {
         alphabet: CODE_ALPHABET,
         length: 16,
         group_size: 4,
@@ -2317,8 +2317,6 @@ mod tests {
         separator: "-",
         max_input_length: CODE_INPUT_MAX_LENGTH,
     };
-
-    const FORMAT: CodeFormat = INVITE_CODE_FORMAT;
 
     /// The table's base code, inside R104's alphabet.
     const BASE: &str = "ABCDEFGHJKMNPQRS";

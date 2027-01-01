@@ -32,7 +32,7 @@ const BOARD_SHEETS = SHEETS.filter(
  */
 const UNTOKENED_SURFACES: Record<string, number> = {
   "audio/audio.css": 1,
-  "auth/code-field.css": 12,
+  "auth/code-field.css": 9,
   "auth/consent.css": 1,
   "auth/tavern.css": 14,
   "cards/art/art.css": 3,

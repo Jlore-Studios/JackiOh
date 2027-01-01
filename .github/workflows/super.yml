@@ -4,8 +4,8 @@
 # request; this keeps the rest from rotting.
 #
 #   fuzz            `jackioh fuzz`, plain and with the rotating handicap, over the seeds today's pool
-#                   needs (`fuzz --daily`, R6079000), and the Duos co-op wave's (`fuzz --duos`), in
-#                   shards (V7, V9, #936 B25)
+#                   needs (`fuzz --daily`, R6079000), and the Duos co-op and the Jlore Jlards waves'
+#                   (`fuzz --duos`, `fuzz --jlards`), in shards (V7, V9, #936 B25, #10624)
 #   ai gates        `jackioh gate --full` in shards, held together by `gate merge` (V10)
 #   (no golden job: `jackioh golden check` folds the hotseat fixture, which every pull request's
 #   `engine golden` test group (in `rust (test cards, ai)`, #6040) already folds with the 240 golden games, and production's promotion
@@ -321,10 +321,10 @@ jobs:
   # The seeds today's pool needs (R6079000), each shard's share plain and then with the handicap
   # (fuzz-handicap.test.ts's rotation), as `--from` and `--seeds` ranges: a seed is its own game
   # whatever run it sits in, so the shards together play one wave of that size and its handicapped
-  # twin. Then the shard's share of the Duos co-op wave (`fuzz --duos`), which no pull request plays
-  # beyond the tools crate's three seeds. The binary under test says which seeds are this shard's
-  # (`fuzz --daily`, crates/tools/src/fuzz.rs "The daily run's size"): the size grows with the pool
-  # and no number here goes stale. The one limit left is this job's minutes: the plan fails, naming the
+  # twin. Then the shard's share of the Duos co-op wave (`fuzz --duos`) and of the Jlore Jlards wave
+  # (`fuzz --jlards`, #10624), of which the merge queue plays only the first seeds. The binary under
+  # test says which seeds are this shard's (`fuzz --daily`, crates/tools/src/fuzz.rs "The daily run's
+  # size"): the size grows with the pool and no number here goes stale. The one limit left is this job's minutes: the plan fails, naming the
   # count of shards that fits, when a shard would pass them, and the count is
   # scripts/super-limits.toml's.
   fuzz:
@@ -376,6 +376,16 @@ jobs:
           echo "Duos seeds $FROM..$(( FROM + SEEDS - 1 ))"
           mkdir -p "$RUNNER_TEMP/failures"
           target/release/jackioh fuzz --duos --from "$FROM" --seeds "$SEEDS" | tee -a "$RUNNER_TEMP/failures/fuzz-duos.log"
+      - name: this shard's Jlards seeds
+        if: ${{ !cancelled() && steps.plan.outcome == 'success' }}
+        env:
+          FROM: ${{ steps.plan.outputs.jlards_from }}
+          SEEDS: ${{ steps.plan.outputs.jlards_seeds }}
+        run: |
+          set -o pipefail
+          echo "Jlards seeds $FROM..$(( FROM + SEEDS - 1 ))"
+          mkdir -p "$RUNNER_TEMP/failures"
+          target/release/jackioh fuzz --jlards --from "$FROM" --seeds "$SEEDS" | tee -a "$RUNNER_TEMP/failures/fuzz-jlards.log"
       # Each failing seed with its wave and finding, for the run's report (#6010).
       - if: failure() || cancelled()
         uses: ./.github/actions/failures
@@ -1080,7 +1090,7 @@ jobs:
               "" \
               "$(tested "$findings")" \
               "" \
-              "Night bot: these are real failures and yours (\`priority:high\`), though production does not wait on them. Root-cause each failed job from its log and fix it in a pull request on \`$DEFAULT_BRANCH\`: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is \`cargo jackioh fuzz --from <seed> --seeds 1\`, with \`--handicap\` for the handicapped wave and \`--duos\` for the Duos wave; a daily test is \`cargo test -p <crate> <name> -- --ignored\`), and say in the pull request which job here the fix makes pass and how you checked it." \
+              "Night bot: these are real failures and yours (\`priority:high\`), though production does not wait on them. Root-cause each failed job from its log and fix it in a pull request on \`$DEFAULT_BRANCH\`: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is \`cargo jackioh fuzz --from <seed> --seeds 1\`, with \`--handicap\` for the handicapped wave, \`--duos\` for the Duos wave and \`--jlards\` for the Jlards wave; a daily test is \`cargo test -p <crate> <name> -- --ignored\`), and say in the pull request which job here the fix makes pass and how you checked it." \
               "" \
               "---" \
               "_Posted by \`.github/workflows/super.yml\`._")
@@ -1241,9 +1251,9 @@ jobs:
           if [ "$fold" = daily ]; then
             owner="Night bot: #$PR promotes \`${SHA:0:12}\`, a commit of \`$STAGING_BRANCH\`, and its run is red while this issue, \`$STAGING_BRANCH\`'s red run, is open, so it is reported here and not in an issue of its own: one red \`$STAGING_BRANCH\`, one issue, one fix. Fix these jobs too, in the pull request on \`$DEFAULT_BRANCH\` that closes this, building on it if one is open. When it closes this, \`$STAGING_BRANCH\` takes main's first green commit after the close and the super run starts on it at once; a run there that passes every gating job lets a person promote it to production. Root-cause each failed job from its log: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. You cannot change \`.github/\`: make the part of the fix that lives elsewhere, and give a person the exact lines for the rest."
           elif [ "$candidate" = true ]; then
-            owner="Night bot: production waits on this run, so it is yours and it comes first (\`priority:high\`, and you take it before every other queued item). #$PR promotes \`${SHA:0:12}\`, a commit of \`$STAGING_BRANCH\` (and so of \`$DEFAULT_BRANCH\`), so the fix lands on \`$DEFAULT_BRANCH\` like any other. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is \`cargo jackioh fuzz --from <seed> --seeds 1\`, with \`--handicap\` for the handicapped wave and \`--duos\` for the Duos wave; a daily test is \`cargo test -p <crate> <name> -- --ignored\`). Say in the pull request which job here the fix makes pass and how you checked it. You cannot change \`.github/\`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them. Once the fix is on \`$DEFAULT_BRANCH\`, promote-staging.yml brings it to \`$STAGING_BRANCH\` within six hours, which starts the gating run there, and a person can promote it once that passes; a \`/promote\` on the production issue tests staging's newer commit too."
+            owner="Night bot: production waits on this run, so it is yours and it comes first (\`priority:high\`, and you take it before every other queued item). #$PR promotes \`${SHA:0:12}\`, a commit of \`$STAGING_BRANCH\` (and so of \`$DEFAULT_BRANCH\`), so the fix lands on \`$DEFAULT_BRANCH\` like any other. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is \`cargo jackioh fuzz --from <seed> --seeds 1\`, with \`--handicap\` for the handicapped wave, \`--duos\` for the Duos wave and \`--jlards\` for the Jlards wave; a daily test is \`cargo test -p <crate> <name> -- --ignored\`). Say in the pull request which job here the fix makes pass and how you checked it. You cannot change \`.github/\`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them. Once the fix is on \`$DEFAULT_BRANCH\`, promote-staging.yml brings it to \`$STAGING_BRANCH\` within six hours, which starts the gating run there, and a person can promote it once that passes; a \`/promote\` on the production issue tests staging's newer commit too."
           else
-            owner="Night bot: this run is on \`$REF\`, so it is yours, and it comes first (\`priority:high\`, and you take it before every other queued item): production takes only a commit of \`$STAGING_BRANCH\` whose run passed every gating job, so it waits on this fix, and \`$STAGING_BRANCH\` holds still until this issue closes (scripts/promote-staging.sh, the freeze). Fix every failed job here, in the one pull request on \`$DEFAULT_BRANCH\` that closes this: when it closes, \`$STAGING_BRANCH\` takes main's first green commit after the close and the super run starts on it at once, and a run still red opens a new issue. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it instead of fixing the same test twice. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is \`cargo jackioh fuzz --from <seed> --seeds 1\`, with \`--handicap\` for the handicapped wave and \`--duos\` for the Duos wave; a daily test is \`cargo test -p <crate> <name> -- --ignored\`). A pull request's CI runs only the e2e smoke specs and leaves the tests marked \`#[ignore = \"daily: …\"]\` out, so say in the pull request which job here the fix makes pass and how you checked it. You cannot change \`.github/\`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them."
+            owner="Night bot: this run is on \`$REF\`, so it is yours, and it comes first (\`priority:high\`, and you take it before every other queued item): production takes only a commit of \`$STAGING_BRANCH\` whose run passed every gating job, so it waits on this fix, and \`$STAGING_BRANCH\` holds still until this issue closes (scripts/promote-staging.sh, the freeze). Fix every failed job here, in the one pull request on \`$DEFAULT_BRANCH\` that closes this: when it closes, \`$STAGING_BRANCH\` takes main's first green commit after the close and the super run starts on it at once, and a run still red opens a new issue. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it instead of fixing the same test twice. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is \`cargo jackioh fuzz --from <seed> --seeds 1\`, with \`--handicap\` for the handicapped wave, \`--duos\` for the Duos wave and \`--jlards\` for the Jlards wave; a daily test is \`cargo test -p <crate> <name> -- --ignored\`). A pull request's CI runs only the e2e smoke specs and leaves the tests marked \`#[ignore = \"daily: …\"]\` out, so say in the pull request which job here the fix makes pass and how you checked it. You cannot change \`.github/\`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them."
             if [ "$fold" = candidate ]; then
               owner="This issue was a promotion's red run (\"$CANDIDATE_TITLE\") and now stands for \`$REF\`'s too, retitled so the freeze waits on its fix: one red \`$STAGING_BRANCH\`, one issue, one fix. If a pull request for it is open, build on that one. $owner"
             fi

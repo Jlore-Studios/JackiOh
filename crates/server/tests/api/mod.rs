@@ -1,6 +1,7 @@
 //! Server API integration test suite (SURFACE §1).
 
 pub mod account;
+pub mod activation;
 pub mod admin;
 pub mod admin_daily;
 pub mod amplify_auth;
@@ -24,7 +25,6 @@ pub mod chat;
 pub mod client_address;
 pub mod client_errors;
 pub mod code_input_parity;
-pub mod codes;
 pub mod collection;
 pub mod consent;
 pub mod cors;
@@ -72,7 +72,6 @@ pub mod queue;
 pub mod ranked;
 pub mod rate_limit;
 pub mod recent;
-pub mod redeem_feedback;
 pub mod rematch;
 pub mod removed_routes;
 pub mod replays;

@@ -5,7 +5,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { inviteTestid, landingFanCardTestid, landingTestid, loginTestid, resetTestid, shellTestid } from "../auth/testids.ts";
+import { activateTestid, landingFanCardTestid, landingTestid, loginTestid, resetTestid, shellTestid } from "../auth/testids.ts";
 import { dailyTestid } from "../daily/testids.ts";
 import { testid } from "../game/contract.ts";
 import { WORKSHOP } from "../game/deckbuilder/testids.ts";
@@ -98,15 +98,14 @@ function serveAs(status: "pending" | "active"): void {
         return Promise.resolve(
           jsonResponse(200, {
             profile: { id: "profile-1", status },
-            needsInviteCode: status === "pending",
             emailVerified: true,
             currentMatchId: null,
             email: "player@example.test",
           }),
         );
       }
-      if (url.endsWith("/api/codes/status")) {
-        return Promise.resolve(jsonResponse(200, { redemptionEnabled: true, retryAfterMs: 0 }));
+      if (url.endsWith("/api/account/activation")) {
+        return Promise.resolve(jsonResponse(200, { siteKey: null, paused: false }));
       }
       if (url.endsWith("/api/catalog")) {
         return Promise.resolve(jsonResponse(200, { version: "v1", defs: {} }));
@@ -253,14 +252,14 @@ describe("#778 the screens that never call the engine", () => {
     });
   });
 
-  it("#778 /invite shows a pending account the code screen while the module is still loading", async () => {
+  it("#778 /activate shows a pending account the activation screen while the module is still loading", async () => {
     signIn();
     serveAs("pending");
-    at("/invite");
+    at("/activate");
     render(<App />);
 
-    expect(await screen.findByTestId(inviteTestid.input, undefined, SLOW)).toBeTruthy();
-    expect(window.location.pathname).toBe("/invite");
+    expect(await screen.findByTestId(activateTestid.accountEmail, undefined, SLOW)).toBeTruthy();
+    expect(window.location.pathname).toBe("/activate");
     expect(screen.queryByTestId(shellTestid.engineLoading)).toBeNull();
   });
 
