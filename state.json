@@ -22291,7 +22291,7 @@
       }
     },
     "10757": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -22335,16 +22335,16 @@
           "where": "crates/tools/src/duos_gate.rs:1440"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2027-01-01T14:43:54Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "53152911026",
+      "run_id": "pending:c5be6d1e-1798814737",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2027-01-01T14:37:21Z",
+      "started_at": "2027-01-01T14:46:12Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -47334,9 +47334,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T14:42:10Z",
+    "at": "2027-01-01T14:46:12Z",
     "url": "",
-    "what": "review #10767 on claude-7"
+    "what": "revise #10757 on claude-4"
   },
   "last_sweep": {
     "at": "2027-01-01T14:31:14Z",
