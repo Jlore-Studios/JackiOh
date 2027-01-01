@@ -1259,11 +1259,18 @@ describe("#10602 Russian", () => {
   const russian = JSON.parse(readFileSync(join(HERE, "ru.json"), "utf8")) as Dictionary;
   const shared = JSON.parse(
     readFileSync(join(HERE, "..", "..", "..", "..", "crates", "cards", "languages", "ru.json"), "utf8"),
-  ) as { sentences: Record<string, string>; cards: Record<string, { name: string }> };
+  ) as { sentences: Record<string, string>; cards: Record<string, { name: string; base?: string; radiant?: string }> };
   const written = (entry: Entry): string[] => (typeof entry === "string" ? [entry] : Object.values(entry));
   const lines = (dictionary: Dictionary): Array<[string, string]> =>
     Object.entries(dictionary).flatMap(([key, entry]) => written(entry).map((text): [string, string] => [key, text]));
-  const ALL: Array<[string, string]> = [...lines(russian), ...lines(shared.sentences)];
+  /** Each line of each card's faces, its English beside it. One dropped because its English changed is left out (R9599000). */
+  const CARD_LINES: Array<[string, string]> = Object.entries(shared.cards).flatMap(([id, said]) =>
+    (["base", "radiant"] as const).flatMap((face) => {
+      const own = said[face]?.split("\n");
+      return own === undefined ? [] : (CATALOG[id]?.[face].text ?? "").split("\n").map((english, at): [string, string] => [english, own[at] ?? ""]);
+    }),
+  );
+  const ALL: Array<[string, string]> = [...lines(russian), ...lines(shared.sentences), ...CARD_LINES];
 
   it("#10602 Russian counts 1, 2, 5, 21 and 1.5 in their own forms", () => {
     const { minuteSecondText: _clock, friendsOnlineWord: _none, ...others } = countWords;
@@ -1494,6 +1501,40 @@ describe("#10602 Russian", () => {
     "mk", "mode", "name", "null", "portrait", "push", "random", "scopes", "stakes", "trioId", "true",
     "username", "vs", "xxFreshJack",
   ]);
+
+  it("#10603 a Russian card keeps every number its English writes", () => {
+    const lost = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([english, own]) => (writtenNumbers(english).sort().join() === writtenNumbers(own).sort().join() ? [] : [english]));
+    expect(lost([["Deal 3 damage. Draw 2.", "Нанесите 2 ед. урона. Возьмите 2 карты."]])).toHaveLength(1);
+    expect(CARD_LINES.length).toBeGreaterThan(5000);
+    expect(lost(CARD_LINES)).toEqual([]);
+  });
+
+  it("#10603 a Russian card says random where its English does, and nowhere else", () => {
+    const stray = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([english, own]) => (/\brandom(?:ly)?\b/iu.test(english) === /случайн/iu.test(own) ? [] : [english]));
+    expect(stray([["Destroy a random Unit.", "Уничтожьте бойца."]])).toHaveLength(1);
+    expect(stray([["Destroy a Unit.", "Уничтожьте случайного бойца."]])).toHaveLength(1);
+    expect(stray(CARD_LINES)).toEqual([]);
+  });
+
+  it("#10603 a Russian card writes no noun after a filled-in number", () => {
+    // "{draw} карт" is wrong at 1 and at 2: the noun goes first, or the number takes "ед.".
+    const noun = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([, own]) => (/\{\w+\} (?!(?:из|ед\.|на|в|во|за|и|или|к|до|с|от|для|по|у)(?![а-яё]))[а-яё]/u.test(own) ? [own] : []));
+    expect(noun([["Draw {draw}.", "Возьмите {draw} карт."]])).toHaveLength(1);
+    expect(noun([["Draw {draw}.", "Возьмите карт: {draw}."]])).toEqual([]);
+    expect(noun(CARD_LINES)).toEqual([]);
+  });
+
+  it("#10603 a Russian card gives orders in the вы imperative", () => {
+    // The infinitive is a button's, and the third person is for what the card itself does.
+    const order = /(?:^|[.:;] )(?:Призва|Нанести|Добавить|Взять|Сбросить|Уничтожить|Изгнать|Украсть|Дать|Замешать|Раскопать|Превратить|Призывает|Добавляет|Замешивает)/iu;
+    const wrong = (pairs: Array<[string, string]>): string[] => pairs.flatMap(([, own]) => (order.test(own) ? [own] : []));
+    expect(wrong([["", "Боевой клич: призвать бойца."], ["", "Добавляет в руку карту."]])).toHaveLength(2);
+    expect(wrong([["", "Боевой клич: призовите бойца."]])).toEqual([]);
+    expect(wrong(CARD_LINES)).toEqual([]);
+  });
 
   it("#10602 Russian leaves no English word inside a Russian line by accident", () => {
     const stray = (pairs: Array<[string, string]>): string[] =>

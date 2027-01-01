@@ -56,9 +56,13 @@ impl<'a> RefStyle<'a> {
 /// The last Latin letter before the scripts that write no space between words, less the Vietnamese block.
 const LATIN_END: char = '\u{024F}';
 const VIETNAMESE: std::ops::RangeInclusive<char> = '\u{1E00}'..='\u{1EFF}';
+const CYRILLIC: std::ops::RangeInclusive<char> = '\u{0400}'..='\u{052F}';
 
-pub(super) fn is_latin(c: Option<&char>) -> bool {
-    c.is_some_and(|c| c.is_alphanumeric() && (*c <= LATIN_END || VIETNAMESE.contains(c)))
+/// Whether `c` is a letter or digit of a script that writes spaces between its words, so its words have edges.
+pub(super) fn is_spaced(c: Option<&char>) -> bool {
+    c.is_some_and(|c| {
+        c.is_alphanumeric() && (*c <= LATIN_END || VIETNAMESE.contains(c) || CYRILLIC.contains(c))
+    })
 }
 
 fn is_word_char(c: Option<&char>) -> bool {
@@ -139,7 +143,7 @@ fn plural_end(text: &[char], name: &[char], at: usize) -> Option<usize> {
         let plural = PLURALS.iter().map(|ending| ending.chars()).find(|ending| {
             let stop = after + ending.clone().count();
             let tail = text.get(after..stop);
-            tail.is_some_and(|tail| tail.iter().copied().eq(ending.clone())) && !is_latin(text.get(stop))
+            tail.is_some_and(|tail| tail.iter().copied().eq(ending.clone())) && !is_spaced(text.get(stop))
         });
         let same = match plural {
             Some(_) => written
@@ -153,14 +157,14 @@ fn plural_end(text: &[char], name: &[char], at: usize) -> Option<usize> {
         }
         end = after + plural.map_or(0, Iterator::count);
     }
-    (!name.is_empty() && !is_latin(text.get(end))).then_some(end)
+    (!name.is_empty() && !is_spaced(text.get(end))).then_some(end)
 }
 
 fn occurrences(text: &[char], name: &[char], suffixed: bool) -> Vec<(usize, usize)> {
     let mut found = Vec::new();
     if suffixed {
         for at in 0..text.len() {
-            if !(at > 0 && is_latin(text.get(at - 1)))
+            if !(at > 0 && is_spaced(text.get(at - 1)))
                 && let Some(end) = plural_end(text, name, at)
                 && !inside_rules_phrase(text, at, end)
             {
@@ -172,7 +176,7 @@ fn occurrences(text: &[char], name: &[char], suffixed: bool) -> Vec<(usize, usiz
     while let Some(at) = find_from(text, name, from) {
         let mut end = at + name.len();
         let whole = if suffixed {
-            !(at > 0 && is_latin(text.get(at - 1)) && is_latin(name.first()))
+            !(at > 0 && is_spaced(text.get(at - 1)) && is_spaced(name.first()))
         } else {
             if text.get(end) == Some(&PLURAL) {
                 end += 1;
@@ -400,6 +404,26 @@ mod tests {
         assert_eq!(named("카드", "이카드를 뽑는다"), Some((1, false)));
         assert_eq!(named("Kedi", "éKedi"), None);
         assert_eq!(named("Kedi", "Al Kedi brila"), Some((3, true)));
+    }
+
+    #[test]
+    fn r9596000_a_cyrillic_name_is_not_found_inside_a_word() {
+        let named = |text: &str| {
+            let mut def = jackioh_cards::CATALOG["core-001"].clone();
+            def.name = "Голем".to_string();
+            let style = RefStyle {
+                before: "",
+                after: " Сияния",
+                suffixed: true,
+            };
+            let text: Vec<char> = text.chars().collect();
+            let found = find_refs(&text, &[def], style);
+            found.first().map(|found| (found.start, found.radiant))
+        };
+        assert_eq!(named("МегаГолем"), None);
+        assert_eq!(named("Возьмите Голема"), Some((9, false)), "an ending");
+        assert_eq!(named("карту «Голем Сияния»"), Some((7, true)));
+        assert_eq!(named("карту «Голем» Сияния"), Some((7, false)), "the quotes close after both");
     }
 
     /// R9602000: each word of a name may take its plural in another language, and the Radiant word after it too.

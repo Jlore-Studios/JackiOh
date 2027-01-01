@@ -41,6 +41,7 @@ import indonesian from "../../../apps/web/src/i18n/id.json";
 import traditional from "../../../apps/web/src/i18n/zh-TW.json";
 import japanese from "../../../apps/web/src/i18n/ja.json";
 import korean from "../../../apps/web/src/i18n/ko.json";
+import russian from "../../../apps/web/src/i18n/ru.json";
 import vietnamese from "../../../apps/web/src/i18n/vi.json";
 import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
 import frenchCards from "../../../crates/cards/languages/fr.json";
@@ -48,6 +49,7 @@ import indonesianCards from "../../../crates/cards/languages/id.json";
 import traditionalCards from "../../../crates/cards/languages/zh-TW.json";
 import japaneseCards from "../../../crates/cards/languages/ja.json";
 import koreanCards from "../../../crates/cards/languages/ko.json";
+import russianCards from "../../../crates/cards/languages/ru.json";
 import vietnameseCards from "../../../crates/cards/languages/vi.json";
 import { heightFor } from "../../support/artPages.tsx";
 import { evidenceShot, SHOTS } from "../../support/evidence.ts";
@@ -769,9 +771,10 @@ const FINISHED = [
   { tag: "ja", called: "Japanese", words: japanese, table: japaneseCards },
   { tag: "ko", called: "Korean", words: korean, table: koreanCards },
   { tag: "vi", called: "Vietnamese", words: vietnamese, table: vietnameseCards },
+  { tag: "ru", called: "Russian", words: russian, table: russianCards },
 ] as const;
 
-// #9606, #9608, #9610, #9614, #9671: the finished languages' own words, for a person to look at. Only a run asked for its pictures plays these.
+// #9606, #9608, #9610, #9614, #9671, #10603: the finished languages' own words, for a person to look at. Only a run asked for its pictures plays these.
 for (const { tag, called, words, table } of SHOTS ? FINISHED : []) {
   describe(`R9596000 the screens in ${called}`, () => {
     before(() => {

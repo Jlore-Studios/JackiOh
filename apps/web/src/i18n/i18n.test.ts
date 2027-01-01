@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { createElement } from "react";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import ts from "typescript";
 
 import { CATALOG } from "@jackioh/cards";
@@ -2128,9 +2128,14 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ja", "ko", "th", "vi", "tr", "fr"]);
-    expect(HIDDEN).toEqual(["ru"]);
-    for (const tag of HIDDEN) {
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ja", "ko", "th", "vi", "tr", "fr", "ru"]);
+    expect(HIDDEN).toEqual([]);
+    // Every language is on, so two stand in for the next unfinished one: each is taken off the list, then put back.
+    const shown = SHOWN_LOCALES as Locale[];
+    const all = [...shown];
+    onTestFinished(() => void shown.splice(0, shown.length, ...all));
+    for (const tag of ["ja", "ru"] as const) {
+      shown.splice(0, shown.length, ...all.filter((other) => other !== tag));
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
       expect(bestLocale([tag]), tag).toBe("en");
@@ -2225,6 +2230,25 @@ describe("R9596000 a language that is not finished", () => {
     expect(getLocale()).toBe("en");
     await expect(setLocale("ja")).resolves.toBe("ja");
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["設定", "ja"]);
+  });
+
+  it("R9596000 a Russian browser opens in Russian, and a reader of another picks it", async () => {
+    for (const tag of ["ru", "ru-RU"]) {
+      resetLocaleForTests();
+      vi.spyOn(window.navigator, "languages", "get").mockReturnValue([tag, "en"]);
+      await initLocale();
+      expect(getLocale(), tag).toBe("ru");
+      expect(document.documentElement.lang, tag).toBe("ru");
+      expect([t("Settings"), t("{count} cards", { count: 1 }), t("{count} cards", { count: 2 }), t("{count} cards", { count: 5 })], tag).toEqual(["Настройки", "1 карта", "2 карты", "5 карт"]);
+      expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+    }
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("ru")).resolves.toBe("ru");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Настройки", "ru"]);
   });
 
   it("R9596000 a Traditional Chinese browser opens in Traditional, and a reader of another picks it", async () => {
