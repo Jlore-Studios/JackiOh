@@ -1008,6 +1008,20 @@ fn jlards_taken_anchor(state: &GameState) -> IndexMap<String, i32> {
     anchor
 }
 
+/// I36 (§19.3, R10743000): adds a step's takes to the shadow. A Glitch's reset (R676) deals the shop again once
+/// the step has settled, so it empties the shadow instead, the step's own takes included.
+fn join_pile_takes(taken: &mut IndexMap<String, i32>, events: &[GameEvent], reset: bool) {
+    if reset {
+        taken.clear();
+        return;
+    }
+    for event in events {
+        if let GameEvent::PileTaken { pile, copies, .. } = event {
+            *taken.entry(pile.clone()).or_insert(0) += *copies;
+        }
+    }
+}
+
 /// I36 (§19.3, R10743000): each pile whose `left` disagrees with its dealt copies minus its bought and
 /// taken copies, or which holds fewer than none, naming the pile. Bought copies come from the mode's
 /// whole purchase record; taken copies are `taken`, the shadow of `pileTaken` since the monitor's start
@@ -3874,9 +3888,11 @@ fn information_violations_against(
         if let Some(GameEvent::StarshipFused { def_id, .. }) = source {
             drop_fused_piece(&mut shown, def_id);
         }
-        // §19.6: the pile a purchase was from, and so its card.
-        if let (Some(GameEvent::Bought { .. } | GameEvent::PileLocked { .. }), Some(object)) =
-            (source, shown.as_object_mut())
+        // §19.6: the pile a purchase or a take (R10743000) was from, and so its card.
+        if let (
+            Some(GameEvent::Bought { .. } | GameEvent::PileLocked { .. } | GameEvent::PileTaken { .. }),
+            Some(object),
+        ) = (source, shown.as_object_mut())
         {
             object.remove("pile");
             object.remove("defId");
@@ -5305,11 +5321,7 @@ pub fn listed_findings(
                         .unwrap_or_default();
                     // I36 (§19.3, R10743000): the branch's takes join what the branch point implies.
                     let mut taken = jlards_taken_anchor(&probed);
-                    for event in &result.events {
-                        if let GameEvent::PileTaken { pile, copies, .. } = event {
-                            *taken.entry(pile.clone()).or_insert(0) += *copies;
-                        }
-                    }
+                    join_pile_takes(&mut taken, &result.events, result.state.resets != probed.resets);
                     let branch = branch_state_findings(&result.events, &result.state)
                         .into_iter()
                         .chain(jlards_pile_findings(&result.state, &taken))
@@ -8476,11 +8488,7 @@ impl InvariantMonitor {
         }
 
         // I36 (§19.3, R10743000): the step's takes join the shadow before the piles are held whole.
-        for event in events {
-            if let GameEvent::PileTaken { pile, copies, .. } = event {
-                *self.jlards_taken.entry(pile.clone()).or_insert(0) += *copies;
-            }
-        }
+        join_pile_takes(&mut self.jlards_taken, events, reset);
         found.extend(jlards_pile_findings(state, &self.jlards_taken));
         found.extend(branch_state_findings(events, state));
         found.extend(self.discard_cast_step(events, state));

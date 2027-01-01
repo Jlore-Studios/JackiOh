@@ -859,23 +859,51 @@ fn pile_findings(monitor: &mut InvariantMonitor, s: &Scenario) -> Vec<String> {
         .collect()
 }
 
+/// The I36 findings of the I14 branches off `s`.
+fn branch_pile_findings(monitor: &InvariantMonitor, s: &Scenario) -> Vec<String> {
+    monitor
+        .listed_findings(s.state(), reduce)
+        .into_iter()
+        .map(|finding| finding.message)
+        .filter(|message| message.contains(": I36 "))
+        .collect()
+}
+
 #[test]
 fn r10743000_scripted_buy_and_take_hold_the_piles() {
     let mut s = take_setup(SILVER, 2);
     let mut monitor = create_invariant_monitor(s.state());
     s.play("jlards-take-verb", Value::Null);
     assert_eq!(s.count("pileTaken"), 1, "the take is recorded");
+    assert_eq!(count_of(&s.pile("p1", "hand"), SILVER), 2, "the copies are in hand");
+    assert_eq!(monitor.hidden(s.state()), Vec::<String>::new(), "the take names only its public pile (I6)");
     assert_eq!(pile_findings(&mut monitor, &s), Vec::<String>::new(), "the take holds the piles");
     s.buy(COPPER, false);
     assert_eq!(pile_findings(&mut monitor, &s), Vec::<String>::new(), "the buy holds the piles");
     assert!(!legal_actions(s.state(), P1).is_empty(), "there are branches to probe");
-    let branches: Vec<String> = monitor
-        .listed_findings(s.state(), reduce)
-        .into_iter()
-        .map(|finding| finding.message)
-        .filter(|message| message.contains(": I36 "))
-        .collect();
-    assert_eq!(branches, Vec::<String>::new(), "I14 branches hold the piles");
+    assert_eq!(branch_pile_findings(&monitor, &s), Vec::<String>::new(), "I14 branches hold the piles");
+}
+
+#[test]
+fn r10743000_a_reset_deals_the_piles_again_and_its_takes_are_forgotten() {
+    let mut s = take_setup(SILVER, 2);
+    let mut monitor = create_invariant_monitor(s.state());
+    let left_of =
+        |s: &Scenario| piles(s.state()).iter().find(|pile| pile.id == SILVER).expect("a silver pile").left;
+    let dealt = left_of(&s);
+    s.play("jlards-take-verb", Value::Null);
+    assert_eq!(pile_findings(&mut monitor, &s), Vec::<String>::new());
+    assert_eq!(left_of(&s), dealt - 2);
+    // R676: a Glitch's reset goes once the next action settles, in each I14 branch and on the played path.
+    // A scenario's opening record is a card game's, so it borrows a real game's of the mode.
+    s.state_mut().opening = create_game(&options("i36-reset")).opening;
+    s.state_mut().reset_owed = Some(true);
+    assert!(!legal_actions(s.state(), P1).is_empty(), "there are branches to probe");
+    assert_eq!(branch_pile_findings(&monitor, &s), Vec::<String>::new(), "a branch that resets is whole");
+    s.buy(COPPER, false);
+    assert_eq!(s.state().resets, Some(1), "the match was reset");
+    assert_eq!(left_of(&s), dealt, "the shop was dealt again");
+    assert_eq!(pile_findings(&mut monitor, &s), Vec::<String>::new(), "the reset shop is whole");
 }
 
 #[test]
