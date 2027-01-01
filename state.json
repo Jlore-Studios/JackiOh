@@ -21739,7 +21739,8 @@
     "10740": {
       "owner": "muse-2",
       "owner_since": "2027-01-01T06:12:39Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8519": {
       "action": "build",
@@ -72223,13 +72224,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -73619,6 +73613,13 @@
         "at": "2027-01-01T06:12:54Z",
         "number": 10739,
         "title": "Patch: the Battlegrounds fuzz holds a rival's shown results to their last games, not just their count",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-01T06:13:03Z",
+        "number": 10740,
+        "title": "Patch: one pick-dialog shell behind the Battlegrounds augment and find picks",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
