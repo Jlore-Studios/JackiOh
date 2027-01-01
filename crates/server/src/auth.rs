@@ -1558,11 +1558,11 @@ impl Auth {
         }
     }
 
-    /// Before an account is deleted (R10222009): a player banned here is known again by their Jlore ID or their
-    /// address, and one who is not is forgotten.
-    pub async fn settle_ban(&self, user_id: &str, banned: bool) -> Result<(), AuthError> {
+    /// Before a banned player's account is deleted (R10222009): they are known again by their Jlore ID or their
+    /// address.
+    pub async fn keep_ban(&self, user_id: &str) -> Result<(), AuthError> {
         match self {
-            Auth::Amplify(auth) => auth.settle_ban(user_id, banned).await,
+            Auth::Amplify(auth) => auth.keep_ban(user_id).await,
             Auth::Supabase(_) | Auth::E2e(_) => Ok(()),
         }
     }

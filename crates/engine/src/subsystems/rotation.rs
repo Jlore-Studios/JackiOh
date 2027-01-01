@@ -157,10 +157,12 @@ pub fn rotate_rings(sink: &mut EngineSink<'_>, args: &RotationArgs) -> RotationR
     let mut result = RotationResult::default();
 
     // R3546003, R5865946: plain tops land first, so a GIGA or a wide Unit fits around them.
-    let whole = |card: &CardInstance| crate::giga::size_of(card) != crate::giga::Size::One;
-    let (plain, giga): (Vec<&RingEntry>, Vec<&RingEntry>) = entries
-        .iter()
-        .partition(|entry| !entry.cards.first().is_some_and(whole));
+    let (plain, giga): (Vec<&RingEntry>, Vec<&RingEntry>) = entries.iter().partition(|entry| {
+        !entry
+            .cards
+            .first()
+            .is_some_and(|top| crate::giga::size_of(top).is_multi_zone())
+    });
     for entry in plain.into_iter().chain(giga) {
         let crosses = entry.to.player != entry.from.player;
 
@@ -184,7 +186,10 @@ pub fn rotate_rings(sink: &mut EngineSink<'_>, args: &RotationArgs) -> RotationR
         }
         // R3546003, R5865946: a GIGA or a wide Unit rotates whole or bounces, before `place_contents` panics.
         let room = |slot: ZoneSlot| can_accept(sink.state, &slot) && crate::zones::is_empty(sink.state, slot);
-        if let Some(top) = entry.cards.first().filter(|top| whole(top))
+        if let Some(top) = entry
+            .cards
+            .first()
+            .filter(|top| crate::giga::size_of(top).is_multi_zone())
             && !crate::giga::size_of(top).fits(entry.to, room)
         {
             for card in &entry.cards {

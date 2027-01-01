@@ -90,7 +90,7 @@ fn top_pile(
     let (this, base) = (ctx.live_self().cloned()?, base?);
     let (from, to) = (slot_of(ctx.state, &this)?, slot_of(ctx.state, &base)?);
     let fixed = |card: &CardInstance| {
-        crate::giga::size_of(card) != crate::giga::Size::One
+        crate::giga::size_of(card).is_multi_zone()
             || crate::zones::is_carried(ctx.state, card)
             || crate::slumber::is_slumbering(card)
     };

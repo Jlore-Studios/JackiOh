@@ -307,7 +307,7 @@ A puzzle is one shop turn from a written position, and a goal its fight has to m
 
 - **The answer is kept beside the puzzle**, never in it, so a client that is sent the puzzle is not sent the answer.
 
-**The server** (issue #9973) serves, judges and rates them by the ways of [[§17.8]] to [[§17.10]], in `crates/server/src/battlegrounds/puzzles/` and migration 0152's three server-only tables. No table of the card game's puzzles is read or written.
+**The server** (issue #9973) serves, judges and rates them by the ways of [[§17.8]] to [[§17.10]], in `crates/server/src/battlegrounds/puzzles/` and migration 0153's three server-only tables. No table of the card game's puzzles is read or written.
 
 - **Who and where** ([[R9973003]]). Only while both `PUZZLES_OPEN` and `BATTLEGROUNDS` are on; each route is a 404 otherwise. A guest plays unrated and leaves nothing stored, a bot token is refused, and the hourly limits and the judge's permits are shared with the card game's puzzles.
 - **The pool** ([[R9973000]]). The loop that stocks the card game's pool then keeps `PUZZLE_BG_POOL_TIER` puzzles of each tier, more for a tier an account is running out of.

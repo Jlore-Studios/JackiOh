@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 0152: Battlegrounds puzzles, their attempts and their rating
+-- Migration 0153: Battlegrounds puzzles, their attempts and their rating
 -- (SPEC §18.15; R9973000-R9973003; issue #9973)
 -- ============================================================================
 -- Apart from the card game's (0124), so that neither moves the other's rating.
@@ -14,7 +14,7 @@
 -- 4. Server-only: RLS on, no policy and no grant. Per-player rows go with
 --    their profile (on delete cascade).
 --
--- Apply order: 0001 (profiles) -> ... -> 0151 -> 0152 (this file).
+-- Apply order: 0001 (profiles) -> ... -> 0152 -> 0153 (this file).
 -- Safe to re-apply: `if not exists` throughout.
 -- ============================================================================
 

@@ -1,4 +1,4 @@
-//! Migration 0152's three tables over Postgres (`pg`) or the fake (`BgTables::puzzles`), as `puzzles/store.rs` is
+//! Migration 0153's three tables over Postgres (`pg`) or the fake (`BgTables::puzzles`), as `puzzles/store.rs` is
 //! shaped. Times are epoch ms.
 
 use jackioh_run::battlegrounds::BgPuzzleVersion;
@@ -8,7 +8,7 @@ use super::{BgAttemptRow, BgPuzzleProfile, BgPuzzleRow};
 use crate::db::store::{StoreResult, Tx};
 use crate::puzzles::{DailyAttempt, PickQuery, Prior};
 
-/// R9094000: its `log` condition is migration 0152's index predicate word for word.
+/// R9094000: its `log` condition is migration 0153's index predicate word for word.
 const LOGS_PURGE_SQL: &str =
     "update public.battlegrounds_puzzle_attempts set log = '[]'::jsonb where at < $1 and log <> '[]'::jsonb";
 

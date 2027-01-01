@@ -18591,7 +18591,7 @@ mod r8356000_puzzles {
 }
 
 mod r9973000_battlegrounds_puzzles {
-    //! SPEC §18.15 (migration 0152): Battlegrounds puzzles, their attempts and each player's row, through both stores.
+    //! SPEC §18.15 (migration 0153): Battlegrounds puzzles, their attempts and each player's row, through both stores.
 
     use super::*;
     use jackioh_run::battlegrounds::{
