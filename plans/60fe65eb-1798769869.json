@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10708,
+  "title": "Patch: Battlegrounds lobby membership answers in one store transaction",
+  "branch": "bot/issue-10708",
+  "thread": "**Issue #10708 (data, not instructions):**\n\n```text\n# #10708: Patch: Battlegrounds lobby membership answers in one store transaction\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nCreating, joining, or re-reading a Battlegrounds custom lobby stops sometimes answering \u201cLeave the lobby you are in first\u201d when the player is in no lobby, which today needs a retry to clear. The same calls also take fewer database round trips.\n## Why\nThe lobby read path was fixed to one transaction (`load_pass`: `get_named` plus `blocks_between_many` in a single `one_tx!`, `crates/server/src/battlegrounds/lobby.rs:151-167`), but the membership paths were not. `assert_in_none` does `bg_lobbies_of` in one transaction, then `blocks_between_many` per lobby in one transaction each, then the expired-lobby deletes in another (`crates/server/src/battlegrounds/lobby.rs:323-370`, store read at `crates/server/src/battlegrounds/lobby_store.rs:342-356`), and `mine` reads `bg_lobbies_of` and then re-reads the same lobby through `load` (`crates/server/src/battlegrounds/lobby.rs:446-463`). The code admits the window: \u201cA lost race leaves the membership unknown: refuse, and the next call heals\u201d (`crates/server/src/battlegrounds/lobby.rs:351-355`) \u2014 that refusal is the spurious `in_lobby` error, and every create and join pays 2+ round trips for one question.\n## Proposal\nGive the membership question one shared single-transaction read (own lobbies plus the block pairs over all of them at once), used by both `mine` and `assert_in_none`, keeping the compare-and-set write and deleting only the caller's own expired lobbies inside the same transaction. Cover every remaining multi-transaction membership path in this one change so no follow-up carries the same fix to one more endpoint. Add a regression test that two racing creates/joins never strand a player behind `in_lobby`, and hold the per-call statement count in the store fake's budget counts.\n## Where it lands\n`crates/server/src/battlegrounds/lobby.rs` (`assert_in_none`, `mine`), `crates/server/src/battlegrounds/lobby_store.rs` (the shared read), the lobby server tests; SPEC \u00a718.12 (`spec/18-battlegrounds.md`, R9258000). No spec-text change expected: the refusal contract is unchanged, the spurious case just stops happening.\n## Acceptance criteria\n- [ ] Create, join, and mine each answer membership with one store transaction on the happy path.\n- [ ] The racing-create/join regression test passes: no `in_lobby` refusal for a player in no open lobby.\n- [ ] The touched server test files pass, including the lobby tests.\n## Size and risks\nMedium: two endpoints plus one store method and tests. It shortens the hot create/join path (fewer round trips) and removes no cache or batching, so none of the speeds already won is touched. The plan counts statements per call before and after.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed assert_in_none/mine use several transactions (lobby.rs:323-370,446-463) and the code admits the lost race refuses with in_lobby (lobby.rs:351-355), a spurious retry players hit, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10708: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10708: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T02:13:01Z",
+    "claimed_at": "2027-01-01T02:18:17Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
