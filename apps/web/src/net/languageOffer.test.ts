@@ -323,7 +323,7 @@ describe("R9600000 the country's offer", () => {
 });
 
 describe("R9600000 when the page asks", () => {
-  it("R9600000 a live screen sends no request, and the next menu asks once", async () => {
+  it("R9600000 a screen other than Home sends no request, and the first move Home asks once", async () => {
     vi.useFakeTimers();
     const server = from("CN");
     at(paths.practice);
@@ -332,12 +332,13 @@ describe("R9600000 when the page asks", () => {
     await act(() => vi.advanceTimersByTimeAsync(5_000));
     expect(server.calls).toEqual([]);
 
-    // Another live screen is no menu either.
-    act(() => {
-      navigate(paths.tower);
-    });
-    await act(() => vi.advanceTimersByTimeAsync(0));
-    expect(server.calls).toEqual([]);
+    for (const other of [paths.tower, paths.collection, paths.privacy]) {
+      act(() => {
+        navigate(other);
+      });
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(server.calls, other).toEqual([]);
+    }
 
     act(() => {
       navigate(paths.landing);
@@ -355,7 +356,7 @@ describe("R9600000 when the page asks", () => {
     expect(server.calls).toHaveLength(1);
   });
 
-  it("R9600000 a menu asks only once the first screen has been drawn and the page is idle", async () => {
+  it("R9600000 Home asks only once the first screen has been drawn and the page is idle", async () => {
     vi.useFakeTimers();
     const server = from("CN");
     await initLocale();

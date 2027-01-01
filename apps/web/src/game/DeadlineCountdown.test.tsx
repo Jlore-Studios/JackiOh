@@ -1,6 +1,10 @@
 // #10613: the Battlegrounds shop and a puzzle Rush show one countdown. The real wrappers are
 // rendered, so what each passes to the shared readout is what is checked.
 
+import { readFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +15,7 @@ import { RUSH_URGENT_MS } from "../puzzles/config.ts";
 import { RushClock } from "../puzzles/RushClock.tsx";
 import { puzzlesTestid } from "../puzzles/testids.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
+import { files } from "../test/sourceFiles.ts";
 import { MS_PER_SECOND } from "./clockConstants.ts";
 
 const NOW = 1_700_000_000_000;
@@ -66,6 +71,14 @@ describe("the deadline countdown", () => {
       expect(rush.getAttribute("data-urgent"), `rush at ${String(left)}`).toBe(rushUrgent);
       cleanup();
     }
+  });
+
+  it("only TimeLeft.tsx draws the Time left label", () => {
+    const src = join(dirname(fileURLToPath(import.meta.url)), "..");
+    const drawing = [...files(src, ".ts", { excludeTests: true }), ...files(src, ".tsx", { excludeTests: true })]
+      .filter((path) => readFileSync(path, "utf8").includes('t("Time left")'))
+      .map((path) => relative(src, path));
+    expect(drawing).toEqual(["game/TimeLeft.tsx"]);
   });
 
   it("both clocks are timers named Time left", () => {
