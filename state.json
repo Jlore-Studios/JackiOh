@@ -23960,6 +23960,13 @@
     "10796": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T18:31:56Z",
+        "difficulty": "hard",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "line 2, the AI: it screens and may change AI_EVAL.unit_doomed in crates/ai/src/config.rs, a weight the AI's decisions read"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
