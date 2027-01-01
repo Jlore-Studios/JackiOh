@@ -24778,6 +24778,7 @@
       "review_notes": "",
       "run_id": "53183367654",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 2005,
       "started_at": "2027-01-01T18:50:37Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -75749,9 +75750,33 @@
         "title": "Patch: the Jlards entries' warm respects Save-Data, as every other prefetch does",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "e1e85efce256020216ea824c8c8fe439e29209ca",
+        "issue": 10800,
+        "merged_at": "2027-01-01T19:18:34Z",
+        "n": 2005,
+        "pr": 10816,
+        "queued_at": "2027-01-01T19:18:34Z",
+        "sha": "0929bf23310bbd0dd7a75d7697fa19f5295fac86",
+        "status": "queued",
+        "title": "Patch: a bot-pool refresh that keeps failing raises an alert",
+        "tries": 0
       }
     ],
-    "count": 2004
+    "count": 2005
   },
   "statistics": {
     "at": "2027-01-01T19:16:33Z"
