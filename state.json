@@ -15356,11 +15356,11 @@
           {
             "family": "claude",
             "provider": "claude-3",
-            "run": "53026981581",
+            "run": "53041219023",
             "tier": "strong"
           }
         ],
-        "sha": "2334c4f0f80a780897407f3024108cee0264c5b2",
+        "sha": "354175ee8f7050aa7b3ef457750974035b4c8711",
         "tiers": {
           "claude": "strong"
         }
