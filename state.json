@@ -68153,41 +68153,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-24T06:15:12Z",
-        "every": 5,
-        "findings": 0,
-        "head": "e170bd804a18d980f3d055269f14ecab287ca995",
-        "issue": 9027,
-        "merged_at": "2026-12-24T06:07:03Z",
-        "n": 1475,
-        "pr": 9043,
-        "queued_at": "2026-12-24T06:07:03Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51524212225",
-        "sha": "1fe3fa2cdd152e5c2aec44c1d1fb6624f64bddaa",
-        "started_at": "2026-12-24T06:10:57Z",
-        "status": "done",
-        "title": "Patch: the browser tests take their record pictures only when asked, and a failing test still takes its own",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-8",
           "tier": "strong"
         },
@@ -71671,7 +71636,10 @@
           "provider": "claude-6"
         },
         "difficulty": "hard",
+        "done_at": "2027-01-01T03:59:23Z",
         "every": 5,
+        "findings": 4,
+        "follow_up": 10726,
         "head": "c5939f6220ef0d52d4ffc6c0bb7e22373b3d803c",
         "issue": 9614,
         "merged_at": "2027-01-01T03:41:23Z",
@@ -71684,12 +71652,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:3afdc3d1-1798775005",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53083929819",
         "sha": "2775969334ca0752f24a26515055556eaaf845bf",
         "started_at": "2027-01-01T03:43:57Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: Vietnamese, every card, and the language goes live",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1976
