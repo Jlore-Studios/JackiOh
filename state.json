@@ -50215,16 +50215,10 @@
     "what": "review #10853 on muse-3"
   },
   "last_sweep": {
-    "at": "2027-01-01T22:50:52Z",
+    "at": "2027-01-01T23:05:38Z",
     "notes": [
-      "delivered suggest on muse-1 (run 53210314060): suggested",
-      "started build #10850 on muse-1 (run 53212636905)",
-      "started build #10851 on claude-4 (run 53212734272)",
-      "started build #10852 on claude-8 (run 53212829464)",
-      "nothing more to start: nothing is queued",
-      "#10852: typed it Task",
-      "#10851: typed it Task",
-      "#10850: typed it Task"
+      "#10853: `rust (scans)` red in CI run 53213374360; its other early jobs have until 2027-01-01T23:08:32Z to report",
+      "delivered review #10830 on claude-7 (run 53212068285): approved"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -50942,7 +50936,7 @@
     "53212829464": "2027-01-01T22:58:05Z",
     "53213555775": "2027-01-01T23:04:20Z"
   },
-  "loop_tick": "2027-01-01T22:50:52Z",
+  "loop_tick": "2027-01-01T23:05:38Z",
   "machine_disk": {
     "issue": null,
     "reading": {
