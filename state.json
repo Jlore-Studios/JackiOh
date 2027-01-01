@@ -22668,6 +22668,13 @@
     "10772": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T14:22:42Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "No hard line holds: a behavior-neutral refactor of one button in apps/web/src/daily/DailyBoard.tsx plus one added test, with no engine, AI, cross-crate or migration work and two files in all"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
