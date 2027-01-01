@@ -24579,6 +24579,8 @@
       "suggestion": true
     },
     "10815": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T16:52:58Z",
@@ -24592,8 +24594,16 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; sed -n 1,95p crates/cards/src/war_doctrine.rs; sed -n 195,215p crates/cards/src/query.rs\"}\n- Bash: {\"command\": \"python3 -I - <<'E'\\np='crates/cards/src/war_doctrine.rs'\\ns=open(p).read()\\nfor a,b in [(\\\"pub(crate) const WAR_DOCTRINES: i32 = 4;\\\\n\\\\n\\\",\\\"\\\"),\\n (\\\"json!(WAR_DOCTRINES);\\\",\\\"json!(cr\u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-10797/48e7639d-f299-489c-9c56-d5a72b1f045a/tasks/byz2yxjw7.output; timeout 590 bash -c \\\"until grep -q '^ M' $f; do sleep 10; done\\\";\u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-10797/48e7639d-f299-489c-9c56-d5a72b1f045a/tasks/byz2yxjw7.output; timeout 590 bash -c \\\"until grep -q '^ M' $f; do sleep 10; done\\\";\u2026\n- Bash: {\"command\": \"cargo jackioh spec check > /tmp/spec10797.log 2>&1; echo spec=$? >> /tmp/spec10797.log; cargo jackioh comments check >> /tmp/spec10797.log 2>&1; echo comments=$? >> /tmp/spec10797.log\", \u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until grep -q \\\"^comments=\\\" /tmp/spec10797.log 2>/dev/null; do sleep 10; done'; tail -15 /tmp/spec10797.log; git status --short\", \"timeout\": 600000}\n- Bash: {\"command\": \"printf '\\\\n## State\\\\nDone (sonnet pass): edit in war_doctrine.rs; c137/c176 tests, clippy -p jackioh-cards, fmt, spec check, comments check all green. Nothing left.\\\\n' >> .bot-notes.md\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the all-doctrines Discover count reads the doctrine pool's length\"} --> S #137 and S #176 now take the all-four Discover count from `crate::query::WAR_DOCTRINES.len()`. The separate `i32` constant `war_doctrine::WAR_DOCTRINES` is gone, and the module he\u2026"
       },
       "issue": 10797,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2027-01-01T18:07:14Z",
+      "run_id": "pending:dc29d2b9-1798826990",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T18:10:40Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -48641,9 +48651,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T18:09:34Z",
+    "at": "2027-01-01T18:10:40Z",
     "url": "",
-    "what": "revise #10737 on claude-3"
+    "what": "review #10815 on muse-3"
   },
   "last_sweep": {
     "at": "2027-01-01T17:49:03Z",
