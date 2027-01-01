@@ -1388,4 +1388,54 @@ describe("#10602 Russian", () => {
     expect(found.filter((key) => !ENGLISH.has(key))).toEqual([]);
     expect([...ENGLISH].filter((key) => !found.includes(key)), "a listed line that reads in Russian now").toEqual([]);
   });
+
+  it("#10602 Russian spells neuter всё with ё, apart from the plural все", () => {
+    // Where "все" can only be "everything" or agree with a neuter singular.
+    const bare = (text: string): boolean =>
+      /(?<!\p{L})все(?=,? (?:что|чему)(?!\p{L})| (?:это|поле|здоровье|время|сразу|сложнее|работает|уже куплено|после|на красное|из этого|случайн\p{L}*|\p{L}+(?:ое|ее))(?!\p{L}))/iu.test(
+        text,
+      );
+    expect(bare("Это все, чему вы научились")).toBe(true);
+    expect(bare("Вернуть все поле")).toBe(true);
+    expect(bare("Все вражеские бойцы и все ее копии")).toBe(false);
+    expect(ALL.filter(([, text]) => bare(text))).toEqual([]);
+  });
+
+  it("#10602 Russian uses one word for one English term", () => {
+    const terms: Array<[RegExp, RegExp]> = [
+      [/\bMighty\b/u, /мощн/iu],
+      [/\bfeatured pack\b/iu, /избранн/iu],
+      [/\bfriend requests?\b/iu, /заяв/iu],
+      [/\bWarhero\b/u, /геро\p{L}+ войны/iu],
+      [/^First Charge$/u, /рывок/iu],
+    ];
+    const other = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([key, text]) => (terms.some(([english, word]) => english.test(key) && !word.test(text)) ? [key] : []));
+    expect(other([["Mighty", "Могучая"]])).toEqual(["Mighty"]);
+    expect(other(ALL)).toEqual([]);
+  });
+
+  /** The Latin words a Russian line may hold: names, brands, codes and a request's field names. */
+  const LATIN: ReadonlySet<string> = new Set([
+    "API", "Authenticator", "Authy", "Big", "Billy", "Bot", "Buff", "Claude", "Cloudflare", "ETHICS", "EX",
+    "Enter", "Felinors", "Fiender", "GIF", "Gary", "Goetzmann", "Google", "Humans", "ID", "JSON", "JackiOh",
+    "JavaScript", "Jazakus", "Jlards", "Jlockeed", "Jlore", "Jlorious", "KY", "Kwzka", "MELCHIOR", "MOUSE",
+    "Max", "Meditative", "Mindustrial", "Mr", "Mrow", "Oomen", "Password", "QR", "Roblox", "Shift",
+    "Shredder", "Silas", "Silly", "Space", "Stinkyscape", "Studios", "Tab", "Tatches", "Tempo", "Timmy",
+    "Tommy", "Vainglorious", "Vanilla", "XXX", "Yates", "Yile", "YileGPT", "Zoomerbin", "bo", "com", "deckId",
+    "deckIds", "example", "exe", "false", "fender", "gameNo", "iPad", "iPhone", "id", "leanNewest", "lease",
+    "mk", "mode", "name", "null", "portrait", "push", "random", "scopes", "stakes", "trioId", "true",
+    "username", "vs", "xxFreshJack",
+  ]);
+
+  it("#10602 Russian leaves no English word inside a Russian line by accident", () => {
+    const stray = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([, text]) =>
+        /\p{Script=Cyrillic}/u.test(text)
+          ? (text.replace(/\{[^{}]*\}/gu, "").match(/[A-Za-z]{2,}/gu) ?? []).filter((word) => !LATIN.has(word))
+          : [],
+      );
+    expect(stray([["", "жетонов Warhero"]])).toEqual(["Warhero"]);
+    expect([...new Set(stray(ALL))]).toEqual([]);
+  });
 });
