@@ -22655,6 +22655,13 @@
     "10759": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T12:59:39Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "stays hard-proof: one server crate, no engine/AI rule, no migration, far under 40 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
