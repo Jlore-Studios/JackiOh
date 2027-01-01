@@ -498,6 +498,10 @@ pub fn meaning(event: &str) -> &'static str {
             "The Battlegrounds sweeper, which drops finished games and resumes live ones no server is playing, is failing, or a game would not resume.",
             "A game a restart interrupted waits for one of its players to come back."
         ),
+        "battlegrounds.queue.failing" => failing_step!(
+            "The Battlegrounds queues' sweep (R9257000, R10421001), which starts ranked and unranked games from waiting tickets, or empties both queues while the mode is closed, is failing.",
+            "Battlegrounds players wait, ranked and unranked, and no game starts from either queue."
+        ),
         "challenges.sweeper.failing" => failing_step!(
             "The challenge sweeper (B49), which deletes lapsed friend challenges, is failing.",
             "Lapsed challenges stay listed instead of expiring."
@@ -906,7 +910,7 @@ mod tests {
         names
     }
 
-    const FAILING_STEPS: [&str; 29] = [
+    const FAILING_STEPS: [&str; 30] = [
         "matchmaker",
         "matches.reaper",
         "seats.reconcile",
@@ -931,6 +935,7 @@ mod tests {
         "series.sweeper",
         "duos.sweeper",
         "battlegrounds.sweeper",
+        "battlegrounds.queue",
         "challenges.sweeper",
         "daily.sweeper",
         "admin.daily",

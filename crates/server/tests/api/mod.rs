@@ -11,6 +11,7 @@ pub mod battlegrounds_lobbies;
 pub mod battlegrounds_puzzles;
 pub mod battlegrounds_ranked;
 pub mod battlegrounds_stats;
+pub mod battlegrounds_unranked;
 pub mod bot_api_v1;
 pub mod bot_arena;
 pub mod bot_conduct;

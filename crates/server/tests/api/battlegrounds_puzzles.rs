@@ -1,4 +1,4 @@
-//! §18.15 (#9973): the routes of Battlegrounds puzzles (`src/battlegrounds/puzzles/`, migration 0153): the pick and
+//! §18.15 (#9973): the routes of Battlegrounds puzzles (`src/battlegrounds/puzzles/`, migration 0154): the pick and
 //! the Daily (R9973000), the version (R9973001), attempts and the solution (R9973002), and who may play (R9973003).
 
 use std::sync::Arc;
