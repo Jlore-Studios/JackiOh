@@ -191,6 +191,16 @@ async fn r10418000_casual_is_open_with_guest_play_and_no_bot_api() {
 }
 
 #[tokio::test]
+async fn r10420004_the_account_read_says_whether_guest_play_is_on() {
+    for (guest_play, bot_api) in [(true, false), (false, true)] {
+        let app = app_on(guest_play, bot_api).await;
+        let ada = account(&app, 1, "Ada").await;
+        let (status, me) = api(&app, "GET", "/api/auth/me", &ada.token, json!({})).await;
+        assert_eq!((status, &me["guestPlay"]), (200, &json!(guest_play)), "{me}");
+    }
+}
+
+#[tokio::test]
 async fn r10418000_a_visitor_is_refused_ranked_conquest_jlards_and_a_saved_deck() {
     let app = casual_app().await;
     let guest = guest(&app, 1).await;
@@ -651,7 +661,8 @@ async fn r10418002_a_casual_game_moves_no_rating_rank_or_season_record_and_pays_
     let visitor = guest_connects(&served, &path, &guest.key).await;
     sees_the_game(&person).await;
     sees_the_game(&visitor).await;
-    // The person gives up, so the guest has won: what a win would pay is what is not there.
+    // The person gives up at once, so the guest has won: what a win would pay is what is not there. Nor is the
+    // person paid, for a game left this early (R10640000).
     concedes(&app, &person).await;
     pass(1_000).await;
 
@@ -662,7 +673,7 @@ async fn r10418002_a_casual_game_moves_no_rating_rank_or_season_record_and_pays_
     let data = fake_lock(&app).await;
     assert!(data.tables.season_ranks.is_empty() && data.tables.rated_games.is_empty());
     let books = format!("{:?}", data.tables.economy);
-    assert!(books.contains(&ada.id), "the person is paid as in any unranked game");
+    assert!(!books.contains(&ada.id), "the person is paid for a game left at once: {books}");
     assert!(!books.contains(&guest.id), "a wallet, track, quest or card of a guest's: {books}");
     drop(data);
     // Free to queue again.

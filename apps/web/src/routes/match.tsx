@@ -42,16 +42,17 @@ import {
   viewDerivedState,
   type SocketFactory,
 } from "../game/net.ts";
-import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { Loading, ShellPanel } from "../main.tsx";
+import { t } from "../i18n/i18n.ts";
 import Username from "../auth/Username.tsx";
 import { AutomatedSeatsLine } from "../bots/AutomatedBadge.tsx";
 import { ReportBot, useReportBot } from "../bots/ReportBot.tsx";
 import { getMatchRanks, type MatchRanksResponse } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
+import { saysWhatAnAccountKeeps } from "../net/casualGame.ts";
 import { isDeviceKey } from "../net/guest.ts";
-import { registerTitleOverride } from "../net/head.ts";
 import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
+import { useYourMoveTitle } from "../net/yourMoveTitle.ts";
 import OpenedReplay from "../replay/OpenedReplay.tsx";
 import { openOnlineMatchReplay } from "../replay/sources.ts";
 import { rankCaption, rankShortWords } from "../rank/rank.ts";
@@ -97,6 +98,8 @@ export const matchTestid = {
   resultFormat: "match-result-format",
   /** R2388000: one seat's rank before → after in a ranked match's result panel (`data-seat`). */
   rankMove: rankMovesTestid.move,
+  /** R10420006 */
+  accountKeeps: "match-account-keeps",
   /** R768000: in a finished match's result panel, its replay from step 0. */
   watchReplay: "match-watch-replay",
   /** R768000: in a finished match's result panel, its last turn's GIF. */
@@ -224,7 +227,6 @@ function useMatchRanks(token: string | null, matchId: string, gameOver: boolean)
 }
 
 export default function MatchRoute({ matchId, token, socketFactory }: MatchRouteProps): ReactElement {
-  const locale = useLocale();
   const match = useMatch({
     matchId,
     token,
@@ -382,16 +384,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
 
   // #1792: the tab says when the game waits on the player, so a match in a background tab can be found.
   const yourMove = held && view !== null && awaitsYou(view);
-  useEffect(() => {
-    const title = (): string => `${t("Your turn")} · ${SITE_NAME}`;
-    if (!yourMove) {
-      document.title = documentTitleFor(paths.match(matchId));
-      return undefined;
-    }
-    document.title = title();
-    // #6765: the shell rewrites the title on a language switch after this effect ran; it reads this one then.
-    return registerTitleOverride(title);
-  }, [yourMove, matchId, locale]);
+  useYourMoveTitle(yourMove, paths.match(matchId));
 
   // R2479000: while the match is live, every way off the board (its Back, the browser's Back, any
   // in-app move but a forced one) asks first and names the disconnect grace (§9.5). A finished,
@@ -608,6 +601,12 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
             report={botReport}
           />
           <MainMenuButton testid="result-back" route={paths.play} onClick={() => navigate(paths.play)} />
+          {/* R10420006: one quiet line, after some of a guest's Casual games. */}
+          {guest && view.result !== null && saysWhatAnAccountKeeps(matchId) ? (
+            <p className="result-overlay__note" data-testid={matchTestid.accountKeeps}>
+              {t("An account keeps your rank, decks and cards.")}
+            </p>
+          ) : null}
           {/* R6371000: the format the game was dealt in, on the result as on the board's rail. */}
           {view.result !== null && match.format !== "all" ? (
             <p className="result-overlay__note">

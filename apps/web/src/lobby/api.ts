@@ -7,7 +7,7 @@ import type { Difficulty } from "@jackioh/engine/config";
 import { formatField, type FormatPick, type LeanPick } from "@jackioh/shared";
 
 import type { ModeChoice, QueueMode } from "../net/api.ts";
-import { playerRequest, sessionRequest } from "../net/gate.ts";
+import { playerRequest } from "../net/gate.ts";
 import type { PlayerRef } from "../net/social.ts";
 
 /**
@@ -91,7 +91,7 @@ export function createLobby(settings: LobbySettings): Promise<{ code: string }> 
 }
 
 export function getMyLobbies(): Promise<{ lobbies: MyLobby[] }> {
-  return sessionRequest<{ lobbies: MyLobby[] }>("/api/lobbies");
+  return playerRequest<{ lobbies: MyLobby[] }>("/api/lobbies");
 }
 
 /** 404 for a lobby closed, full, started or blocked, and for a code nothing holds. */

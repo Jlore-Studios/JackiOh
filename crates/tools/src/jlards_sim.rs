@@ -1,7 +1,7 @@
 //! `cargo jackioh jlards-sim --games N [--a <policy>] [--b <policy>] [--seed S] [--threads T] [--json]`
 //! (#10374): whole games of Jlore Jlards between two policies, and what they say of the mode: how long a game
 //! is, how it is won, what Player 1's seat is worth, how each card of the shop does, and each side's mana, Valor
-//! and board turn by turn. Game `n` is of seed `S:n`, dealt as the mode deals; the policies change seats every
+//! and board turn by turn. Game `n` is of seed `S:n` (`--join` replaces the `:`), dealt as the mode deals; the policies change seats every
 //! other game, so a policy's share is free of the seat's. A run is a function of its flags: `--threads` changes
 //! only how long it takes.
 //!
@@ -29,6 +29,7 @@ use serde::Serialize;
 
 /// The seed a run takes when `--seed` names none.
 const DEFAULT_SEED: &str = "jlards";
+const DEFAULT_JOIN: &str = ":";
 /// The faults a run prints before it only counts them.
 const FAULTS_SHOWN: usize = 10;
 /// The deck sizes each row of the table by deck size covers.
@@ -53,6 +54,9 @@ pub struct Args {
     b: Box<JlardsPolicy>,
     #[arg(long, default_value = DEFAULT_SEED)]
     seed: String,
+    /// What goes between `--seed` and the game number in a game's seed.
+    #[arg(long, default_value = DEFAULT_JOIN, allow_hyphen_values = true)]
+    join: String,
     /// The first game to play, to replay one a fault names.
     #[arg(long, default_value_t = 0)]
     from: usize,
@@ -231,7 +235,10 @@ fn play_all(args: &Args) -> Vec<(usize, JlardsRecord)> {
                 PlayerId::P1 => PerPlayer::new(*args.a, *args.b),
                 PlayerId::P2 => PerPlayer::new(*args.b, *args.a),
             };
-            (game, play_jlards(&format!("{}:{game}", args.seed), &policies))
+            (
+                game,
+                play_jlards(&format!("{}{}{game}", args.seed, args.join), &policies),
+            )
         })
         .collect()
 }
@@ -260,29 +267,39 @@ pub(crate) fn perf_game(seed: &str, index: u32, piles: &[Pile]) -> Result<Jlards
     Ok(record)
 }
 
-/// A record with a fault, a fallback or no result is refused, each on its own, naming the game and its
-/// replay. Split from the play so a test can refuse a record without playing it.
+/// What refuses a record: a fault, a fallback or no result, each on its own.
+pub(crate) fn record_fault(record: &JlardsRecord) -> Option<String> {
+    if let Some(fault) = record.faults.first() {
+        return Some(format!("faulted: {fault}"));
+    }
+    if record.fallbacks > 0 {
+        return Some(format!("fell back {} time(s)", record.fallbacks));
+    }
+    record.result.is_none().then(|| "never finished".to_string())
+}
+
+/// `record_fault`, naming the perf game and its replay. Split from the play so a test can refuse a record
+/// without playing it.
 pub(crate) fn check_perf_record(record: &JlardsRecord, seed: &str, index: u32) -> Result<(), String> {
     let replay = format!(
         "jlards-sim --seed {seed} --from {index} --games 1, while the live pools still deal its pinned piles"
     );
-    if let Some(fault) = record.faults.first() {
-        return Err(format!(
-            "jlards game {index} ({seed}:{index}) faulted: {fault} (again with {replay})"
-        ));
+    match record_fault(record) {
+        None => Ok(()),
+        Some(fault) => Err(format!(
+            "jlards game {index} ({seed}:{index}) {fault} (again with {replay})"
+        )),
     }
-    if record.fallbacks > 0 {
-        return Err(format!(
-            "jlards game {index} ({seed}:{index}) fell back {} time(s) (again with {replay})",
-            record.fallbacks
-        ));
-    }
-    if record.result.is_none() {
-        return Err(format!(
-            "jlards game {index} ({seed}:{index}) never finished (again with {replay})"
-        ));
-    }
-    Ok(())
+}
+
+/// The flags that play game `game` of this run again.
+fn again_flags(args: &Args, game: usize) -> String {
+    let join = if args.join == DEFAULT_JOIN {
+        String::new()
+    } else {
+        format!(" --join {}", args.join)
+    };
+    format!("--seed {} --from {game} --games 1{join}", args.seed)
 }
 
 fn card_rows(records: &[(usize, JlardsRecord)]) -> Vec<CardRow> {
@@ -588,10 +605,7 @@ pub fn run(args: Args) -> anyhow::Result<()> {
             .map(move |fault| (*game, fault))
     });
     for (game, fault) in faulty.take(FAULTS_SHOWN) {
-        eprintln!(
-            "game {game}: {fault} (again with --seed {} --from {game} --games 1)",
-            args.seed
-        );
+        eprintln!("game {game}: {fault} (again with {})", again_flags(&args, game));
     }
     if report.faults > 0 {
         bail!("{} fault(s)", report.faults);
@@ -610,6 +624,7 @@ mod tests {
             b: Box::new(JlardsPolicy::Random),
             seed: "jlards-sim-test".to_string(),
             from: 0,
+            join: DEFAULT_JOIN.to_string(),
             threads: None,
             json: false,
         }
@@ -665,6 +680,30 @@ mod tests {
                 assert!(error.contains(needed), "{error:?} lacks {needed:?}");
             }
         }
+    }
+
+    #[test]
+    fn a_fuzz_replay_line_plays_the_fuzz_seed() {
+        use clap::Parser;
+        #[derive(Parser)]
+        struct Cli {
+            #[command(flatten)]
+            args: Args,
+        }
+        let line = crate::fuzz::jlards_ai_replay(7);
+        let flags = line
+            .strip_prefix("cargo jackioh jlards-sim ")
+            .expect("a jlards-sim command");
+        let parsed = Cli::try_parse_from(std::iter::once("jlards-sim").chain(flags.split(' ')));
+        let mut replay = parsed.unwrap_or_else(|error| panic!("{line}: {error}")).args;
+        let quick = JlardsPolicy::parse("quick").expect("quick parses");
+        assert_eq!((*replay.a, *replay.b), (quick, quick));
+        assert!(line.ends_with(&again_flags(&replay, 7)), "{line}");
+        (replay.a, replay.b) = (Box::new(JlardsPolicy::Random), Box::new(JlardsPolicy::Random));
+        let records = play_all(&replay);
+        assert_eq!(records.len(), 1);
+        assert_eq!(records[0].1.seed, crate::fuzz::GameSetup::jlards(7).stream(""));
+        assert_eq!(play_all(&args(1))[0].1.seed, "jlards-sim-test:0");
     }
 
     #[test]

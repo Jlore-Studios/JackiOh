@@ -63,6 +63,7 @@ import { outcomeFor, splashFor } from "./attackOutcome.ts";
 import { sameHighlightAt } from "./cardHighlight.ts";
 import { cardLoops } from "./cardLoops.ts";
 import { BadgeBubble } from "./badgeBubble.tsx";
+import { CounterBadge } from "./CounterBadge.tsx";
 import { BoardModeContext } from "./boardMode.ts";
 import { BoundChains, boundOf } from "./BoundChains.tsx";
 import FieldBadges from "./FieldBadges.tsx";
@@ -539,9 +540,9 @@ function Card(props: CardProps): ReactElement {
           )}
           {faceDown.plague === undefined ? null : (
             // R471: the badge a face-up card's Plague Counters wear (board.css `.counter-plague`).
-            <BadgeBubble note={t("Plague Counters")} className="counter counter-plague" data-counter="plague" title={t("Plague Counters")} aria-hidden="true">
+            <CounterBadge counter="plague" note={t("Plague Counters")} aria-hidden="true">
               {formatNumber(faceDown.plague)}
-            </BadgeBubble>
+            </CounterBadge>
           )}
           <CardMarks marks={faceDown.marks ?? []} instanceId={`facedown-${faceDown.at}`} />
         </div>
@@ -684,35 +685,33 @@ function Card(props: CardProps): ReactElement {
       <EventTag host={testId} animating={animatingEvent} />
 
       {counters?.plague !== undefined && (
-        <BadgeBubble note={t("Plague Counters")} className="counter counter-plague" data-counter="plague" title={t("Plague Counters")}>
+        <CounterBadge counter="plague" note={t("Plague Counters")}>
           {formatNumber(counters.plague)}
-        </BadgeBubble>
+        </CounterBadge>
       )}
       {counters?.grade !== undefined && (
         // R372: the grade by the letter the view names it with (E to S); the number is a fallback
         // for a view that names none.
-        <BadgeBubble
+        <CounterBadge
+          counter="grade"
           note={counters.gradeLetter === undefined ? t("Grade Counters") : t("Grade {letter}", { letter: counters.gradeLetter })}
-          className="counter counter-grade"
-          data-counter="grade"
           data-grade={counters.grade}
           data-grade-letter={counters.gradeLetter}
-          title={counters.gradeLetter === undefined ? t("Grade Counters") : t("Grade {letter}", { letter: counters.gradeLetter })}
         >
           {counters.gradeLetter ?? formatNumber(counters.grade)}
-        </BadgeBubble>
+        </CounterBadge>
       )}
       {counters?.burn !== undefined && (
         // R3540000: the Burn the Unit takes once at the end of the turn (R4154000; board.css `.counter-burn`).
-        <BadgeBubble note={t("Burn Counters")} className="counter counter-burn" data-counter="burn" title={t("Burn Counters")}>
+        <CounterBadge counter="burn" note={t("Burn Counters")}>
           {formatNumber(counters.burn)}
-        </BadgeBubble>
+        </CounterBadge>
       )}
       {counters?.toxic !== undefined && (
         // R3540000: and its Toxic (board.css `.counter-toxic`).
-        <BadgeBubble note={t("Toxic Counters")} className="counter counter-toxic" data-counter="toxic" title={t("Toxic Counters")}>
+        <CounterBadge counter="toxic" note={t("Toxic Counters")}>
           {formatNumber(counters.toxic)}
-        </BadgeBubble>
+        </CounterBadge>
       )}
 
       {props.unrevealed === true && (

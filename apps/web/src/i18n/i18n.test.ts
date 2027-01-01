@@ -1231,6 +1231,13 @@ describe("R711000 internationalisation and reader language", () => {
         "O próximo Feitiço ganha Eco +1",
         "Vezes (2)",
       ],
+      th: [
+        "สร้างความเสียหาย 2 หน่วยแก่ศัตรูทั้งหมด ฮีโร่ของคุณได้รับเกราะ 2 แต้ม",
+        "ลมหายใจสุดท้าย: เพิ่มหนังสือแบบสุ่ม 2 เล่มเข้ามือ",
+        "บัฟการ์ดทุกใบในมือและเด็คของคุณสองครั้ง",
+        "เวทมนตร์ใบต่อไปได้รับเสียงสะท้อน +1",
+        "จำนวนครั้ง (2)",
+      ],
       "zh-TW": [
         "對所有敵人造成2點傷害。你的英雄獲得2點護甲",
         "死亡之聲：將2張隨機的書牌置入你的手牌。",
@@ -2114,8 +2121,8 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ko", "vi", "tr", "fr"]);
-    expect(HIDDEN).toEqual(["ja", "th"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ko", "th", "vi", "tr", "fr"]);
+    expect(HIDDEN).toEqual(["ja"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
@@ -2246,6 +2253,22 @@ describe("R9596000 a language that is not finished", () => {
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["설정", "ko"]);
   });
 
+  it("R9596000 a Thai browser opens in Thai, and a reader of another picks it", async () => {
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["th-TH", "en"]);
+    await initLocale();
+    expect(getLocale()).toBe("th");
+    expect(document.documentElement.lang).toBe("th");
+    expect([t("Settings"), t("{count} cards", { count: 3 })]).toEqual(["ตั้งค่า", "การ์ด 3 ใบ"]);
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("th")).resolves.toBe("th");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["ตั้งค่า", "th"]);
+  });
+
   it("R9596000 a Turkish browser opens in Turkish, and a reader of another picks it", async () => {
     vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["tr-TR", "en"]);
     await initLocale();
@@ -2309,7 +2332,7 @@ describe("R9596000 a language that is not finished", () => {
     // card of the same English word apart (language-data.test.ts says why Traditional Chinese does). Its "Copper" is a border
     // and its "Silver" and "Gold" are ranks, where the cards of those names are coins.
     // Turkish writes the Undo button, the "Clockwork" card back and the "Second Wind" statistic in a sentence's small letters.
-    const homonyms = new Set(["es Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "zh-TW Duo", "zh-TW Copper", "zh-TW Silver", "zh-TW Gold", "ko Copper", "ko Silver", "ko Gold", "tr Burn", "tr Undo", "tr Clockwork", "tr Second Wind"]);
+    const homonyms = new Set(["es Burn", "th Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "th Exile", "zh-TW Duo", "zh-TW Copper", "zh-TW Silver", "zh-TW Gold", "ko Copper", "ko Silver", "ko Gold", "tr Burn", "tr Undo", "tr Clockwork", "tr Second Wind"]);
     const folder = join(SRC, "../../../crates/cards/languages");
     const wrong: string[] = [];
     let compared = 0;
@@ -2327,6 +2350,14 @@ describe("R9596000 a language that is not finished", () => {
     }
     expect(compared).toBeGreaterThan(0);
     expect(wrong).toEqual([]);
+  });
+
+  it("#9612 a Thai sentence about a hit says damage, not an attack", () => {
+    // A review found Unan's "A hit that would kill" read as an attack's alone: a Trap's or a Spell's damage counts too.
+    const sentences = Object.entries(JSON.parse(readFileSync(join(SRC, "i18n/th.json"), "utf8")) as Dictionary);
+    const hits = sentences.filter(([key]) => /\b(a|each|every|first) hit\b/i.test(key) && !/attack/i.test(key));
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.filter(([, said]) => JSON.stringify(said).includes("การโจมตี"))).toEqual([]);
   });
 
   it("#9670 a Japanese sentence that names a card says the card's whole name", () => {

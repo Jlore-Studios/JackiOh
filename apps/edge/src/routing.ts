@@ -40,9 +40,11 @@ export function matchesRoute(pattern: string, pathname: string): boolean {
   });
 }
 
-/** R6003000, R6416000: a route takes its method, or `OPTIONS` with `Access-Control-Request-Method`, never `PROBE_PATH`. */
+/** R6003000, R6416000, R5160000: a route takes its method, or `OPTIONS` with `Access-Control-Request-Method`, never `PROBE_PATH` nor a decoded NUL; the probe test reads the pathname decoded once, as the server reads it. */
 export function isRoutedRequest(method: string, pathname: string, preflight: boolean): boolean {
-  if (PROBE_PATH.test(pathname)) return false;
+  const decoded = decodeName(pathname);
+  if (decoded.includes("\u0000")) return false;
+  if (PROBE_PATH.test(decoded)) return false;
   return SERVER_ROUTE_TABLE.some(
     ([routeMethod, pattern]) =>
       (method === routeMethod || (method === "OPTIONS" && preflight)) && matchesRoute(pattern, pathname),

@@ -1,6 +1,6 @@
 # The modes' art
 
-The thirteen scenes of `apps/web/src/modes/art/` (R10049000), one a way to play: the game's own cards, as they look in the
+The fourteen scenes of `apps/web/src/modes/art/` (R10049000), one a way to play: the game's own cards, as they look in the
 client, staged as physical ones around the mode's prop. Nothing in CI runs this folder; run it to change a scene.
 
 1. `node scripts/mode-art/faces.mjs "<card id>|<card name>" …` photographs each card face a scene names (the constants

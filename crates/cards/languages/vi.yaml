@@ -1105,7 +1105,7 @@ sentences:
   "Aura: Your Units have the stance you choose: Immune to Spells, Armor {stanceArmor}, Indestructible or Evasive.\nStart of turn: Choose another.": "Hào Quang: Đơn Vị của bạn có thế trận bạn chọn: Miễn Phép, Giáp {stanceArmor}, Bất Hoại hoặc Né Tránh.\nĐầu lượt: Chọn thế trận khác."
   "Overload ({mana}), then Overload ({nextMana}) the turn after.\nYour next five turns: Coin, {fruits|Fruit|Fruits}, Mana Well, Radiant fusion, CN C35 Fighter.": "Quá Tải ({mana}), rồi Quá Tải ({nextMana}) ở lượt sau đó.\n5 lượt tới: Đồng Xu, {fruits} Trái Cây, Giếng Mana, bản Dung Hợp Rạng Rỡ, Tiêm Kích C35 Trung Quốc."
   "Overload ({mana}), then Overload ({nextMana}) the turn after.\nYour next five turns: Radiant Coin, {fruits|Fruit|Fruits}, Mana Well, fusion and CN C35 Fighter.": "Quá Tải ({mana}), rồi Quá Tải ({nextMana}) lượt sau đó.\n5 lượt tới, đều Rạng Rỡ: Đồng Xu, {fruits} Trái Cây, Giếng Mana, Dung Hợp, Tiêm Kích C35 Trung Quốc."
-  "Tradable, Overload ({overload})\nAdd a Core, Secure, Unsecure or Wild System to your hand, your choice. It costs ({setCost}).": "Có Thể Đổi, Quá Tải ({overload})\nThêm Hệ Thống Lõi, An Toàn, Kém An Toàn hoặc Hoang vào tay, tùy chọn. Chi phí của nó là ({setCost})."
+  "Tradable, Overload ({overload})\nAdd a Core, Secure, Unsecure or Wild System to your hand, your choice. It costs ({setCost}).": "Có Thể Đổi, Quá Tải ({overload})\nThêm Hệ Thống Lõi, An Toàn, Kém An Toàn hoặc Hệ Thống Hoang vào tay, tùy chọn. Chi phí của nó là ({setCost})."
   "First Strike\nCry: If you have a Dormant Starship, launch it, then Discover one of the four Doctrines and cast it.": "Đánh Phủ Đầu\nKhai Trận: Nếu có Phi Thuyền Ngủ Yên, Phóng nó, rồi Khám Phá một trong bốn Học Thuyết và thi triển nó."
   "First Strike\nCry: If you have a Dormant Starship, launch it, then Discover a Radiant one of the four Doctrines and cast it.": "Đánh Phủ Đầu\nKhai Trận: Nếu có Phi Thuyền Ngủ Yên, Phóng nó, rồi Khám Phá một trong bốn Học Thuyết, bản Rạng Rỡ, và thi triển nó."
   "Cry: For the rest of your turn, an AI helps you make the Pareto Optimal plays.\nDeath: Shuffle in a Radiant IN33DH3 Prime.": "Khai Trận: Trong phần còn lại của lượt, một AI giúp bạn chơi Tối Ưu Pareto.\nTrăng Trối: Xáo vào một IN33DH3 Tối Thượng Rạng Rỡ."
@@ -1176,7 +1176,7 @@ sentences:
   "Choose one: a Unit becomes an Animated Field Spell; a Unit doubles each turn; a Unit gains Immune to Spells, Indestructible and Evasive; or {credits} Credits.": "Chọn một: một Đơn Vị thành Phép Môi Trường Sống Dậy; một Đơn Vị nhân đôi mỗi lượt; một Đơn Vị nhận Miễn Phép, Bất Hoại và Né Tránh; hoặc {credits} Tín Dụng."
   "One fixed at random: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "Cố định ngẫu nhiên: Tình Hình Trận Đấu và The Rock; Câu Khóa API, Xúc Xắc Tận Thế, may mắn vô hạn; Fusatron-3000 và Khai Trận; hoặc Đơn Vị mạnh nhất."
   "Choose one: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "Chọn một: Tình Hình Trận Đấu và The Rock; Câu Khóa API, Xúc Xắc Tận Thế và may mắn vô hạn; một Fusatron-3000 và Khai Trận của nó; hoặc những Đơn Vị mạnh nhất."
-  "Choose a Radiant Mimicked Frost Lich, Shadowreaper, The Hollow, Bloodreaver or Deathstalker to add to your hand.": "Chọn Vu Sương, Gặt Bóng, Hư Vô, Huyết Ma hoặc Tử Săn Bắt Chước Rạng Rỡ để thêm vào tay bạn."
+  "Choose a Radiant Mimicked Frost Lich, Shadowreaper, The Hollow, Bloodreaver or Deathstalker to add to your hand.": "Chọn một lá Rạng Rỡ để thêm vào tay bạn: Vu Sương Bắt Chước, Gặt Bóng, Hư Vô, Huyết Ma hoặc Tử Săn."
   "Indestructible\nCry: Destroy {minAttack}+ Attack enemies. Hero +{armor} Armor.\nActivate: {damage} damage, Pierce. Refreshes as you play.": "Bất Hoại\nKhai Trận: Diệt Đơn Vị địch từ {minAttack} Công. Anh Hùng +{armor} Giáp.\nKích Hoạt: {damage} sát thương Xuyên Giáp. Làm mới khi bạn đánh lá."
   "Indestructible\nCry: Refill with your best dead Units, +{buff}/+{buff}. Hero +{armor} Armor.\nActivate: {damage} damage. Lifesteal.": "Bất Hoại\nKhai Trận: Lấp đầy bằng Đơn Vị đã chết mạnh nhất, +{buff}/+{buff}. Anh Hùng +{armor} Giáp.\nKích Hoạt: {damage} sát thương. Hút Máu."
   "Tradable\nEnd the turn: {ban}% you lose, {nothing}% nothing, {immune}% your hero is immune for {turns|turn|turns}.\nEmbiggened (+3): Lucky 3.": "Có Thể Đổi\nKết thúc lượt: {ban}% bạn thua, {nothing}% không có gì, {immune}% Anh Hùng miễn nhiễm {turns} lượt.\nPhóng Đại (+3): May Mắn 3."
@@ -4349,8 +4349,8 @@ cards:
   classicplus-012-5:
     from: "5024ed8d-8263c60d"
     name: "Vỏ Chống Bánh Quế"
-    base: "Khai Trận: Cho Đơn Vị của bạn Khiên Thánh.\nHào Quang: Đơn Vị của bạn có +{aura}/+{aura}."
-    radiant: "Khai Trận: Cho Đơn Vị của bạn Khiên Thánh.\nHào Quang: Đơn Vị của bạn có +{aura}/+{aura}."
+    base: "Khai Trận: Cho các Đơn Vị của bạn Khiên Thánh.\nHào Quang: Đơn Vị của bạn có +{aura}/+{aura}."
+    radiant: "Khai Trận: Cho các Đơn Vị của bạn Khiên Thánh.\nHào Quang: Đơn Vị của bạn có +{aura}/+{aura}."
   classicplus-012-6:
     from: "d6cbe4ae-3f2db922"
     name: "Hoang Mạc Băng Giá"
@@ -8176,8 +8176,8 @@ cards:
   stinkyscapeplus-160:
     from: "2ae2c66a-eb658231"
     name: "Icarus"
-    base: "Hiến Tế 2, Miễn Phép\nKích Hoạt: Triệu hồi một Radi. Phát động Khai Trận của nó.\nKhai Trận: Khám Phá một Vũ Khí Sử Thi. Trang Bị nó vào lá này."
-    radiant: "Hiến Tế 2, Miễn Phép\nKích Hoạt: Triệu hồi một Radi Rạng Rỡ. Phát động Khai Trận của nó.\nKhai Trận: Khám Phá một Vũ Khí Huyền Thoại. Trang Bị nó vào lá này."
+    base: "Hiến Tế 2, Miễn Phép\nKích Hoạt: Triệu hồi một Radi và phát động Khai Trận của nó.\nKhai Trận: Khám Phá một Vũ Khí Sử Thi. Trang Bị nó vào lá này."
+    radiant: "Hiến Tế 2, Miễn Phép\nKích Hoạt: Triệu hồi một Radi Rạng Rỡ và phát động Khai Trận của nó.\nKhai Trận: Khám Phá một Vũ Khí Huyền Thoại. Trang Bị nó vào lá này."
   stinkyscapeplus-161:
     from: "823adf40-13ee217d"
     name: "Kẻ Xâm Lược Vũ Trụ"
@@ -11209,8 +11209,8 @@ cards:
   vainglorious-215-5:
     from: "560641fc-df1b4c05"
     name: "Băng Vĩnh Cửu"
-    base: "Cuối lượt: Chi phí của lá này giảm ({step}).\nĐóng Băng một Đơn Vị mãi mãi."
-    radiant: "Cuối lượt: Chi phí của lá này giảm ({step}).\nĐóng Băng một Đơn Vị mãi mãi."
+    base: "Cuối lượt: Chi phí của lá này giảm ({step}).\nĐóng Băng một Đơn Vị vĩnh viễn."
+    radiant: "Cuối lượt: Chi phí của lá này giảm ({step}).\nĐóng Băng một Đơn Vị vĩnh viễn."
   vainglorious-215-6:
     from: "7e061530-8f8be599"
     name: "Hrimthurr"

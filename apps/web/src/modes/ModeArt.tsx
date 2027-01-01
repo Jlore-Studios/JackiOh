@@ -8,6 +8,7 @@ import assault from "./art/assault.webp";
 import battlegrounds from "./art/battlegrounds.webp";
 import bo1 from "./art/bo1.webp";
 import bo3 from "./art/bo3.webp";
+import casual from "./art/casual.webp";
 import challenge from "./art/challenge.webp";
 import daily from "./art/daily.webp";
 import dungeon from "./art/dungeon.webp";
@@ -20,6 +21,7 @@ import tutorial from "./art/tutorial.webp";
 import "./mode-art.css";
 
 const MODE_ART: Readonly<Record<PlayCardId, string>> = {
+  casual,
   bo1,
   bo3,
   random,

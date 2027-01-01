@@ -35,9 +35,12 @@ export function seatDeckName(deck: string): string {
   return ready === undefined ? deck : t(ready.name);
 }
 
-/** The modes a guest brings a pick to (R10419000); null is a lobby that is no 1v1. */
+/** The modes a guest plays, in Casual and in a lobby (R10418000, R10419000). */
+export const GUEST_MODES: readonly QueueMode[] = ["random", "bo1"];
+
+/** Whether a guest brings a pick to the lobby's mode; null is a lobby that is no 1v1. */
 export function opensToGuests(mode: QueueMode | null): boolean {
-  return mode === "bo1" || mode === "random";
+  return mode !== null && GUEST_MODES.includes(mode);
 }
 
 /** In place of a lobby no guest may enter. A sign-in from here comes back to it (R3730006). */

@@ -456,6 +456,7 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
     return (
       <GuestGate
         ask={guests === "ask"}
+        what={guests === "ask" ? t("The lobby didn't load.") : t("The match didn't load.")}
         onSignIn={() => {
           setNoGuests(true);
         }}
@@ -615,7 +616,18 @@ export function App(): ReactElement {
     if (path === paths.play) {
       // R1578000: the hub is every mode's front door, so a visitor with no account sees it too, its online panel a sign-in. A room link waits through
       // the sign-in (R767), and a stored session, even a stale one, still meets the gate.
-      if (!signedIn && readRoomLink() === null) return <PlayRoute token={null} />;
+      if (!signedIn && readRoomLink() === null) {
+        return (
+          <PlayRoute
+            token={null}
+            asGuest={({ key, children: play, ...gate }) => (
+              <GuestGate key={key} {...gate} what={t("Online play didn't load.")}>
+                {(account) => <EngineGate>{play(account)}</EngineGate>}
+              </GuestGate>
+            )}
+          />
+        );
+      }
       return (
         <Gated key={path} engine>
           {(account) => (
