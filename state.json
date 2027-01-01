@@ -25718,6 +25718,13 @@
     "10832": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T20:34:53Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Rule line 1-5 decide hard; this changes only a spec table plus a text scan (no engine rules, AI, cross-crate design, migration, or ~40 files)."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
