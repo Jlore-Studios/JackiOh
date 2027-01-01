@@ -19076,6 +19076,13 @@
     "10682": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T00:54:30Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard-rule line fires: single-crate tools change (fuzz rotation into the BG fuzz driver), not engine rules, AI, cross-crate design, a migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
