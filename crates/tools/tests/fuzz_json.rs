@@ -1,4 +1,5 @@
-//! `jackioh fuzz --json` on the built binary (#6751): the plain wave plays one seed, the handicap and Duos waves four each.
+//! `jackioh fuzz --json` on the built binary (#6751): the plain and Jlards waves play one seed each,
+//! the handicap and Duos waves four each.
 
 use std::process::{Command, Output};
 
@@ -114,6 +115,11 @@ fn fuzz_json_duos_wave_is_one_object_with_the_queues_fields() {
         );
         assert!(trace["events"].is_array(), "trace without `events`: {failure}");
     }
+}
+
+#[test]
+fn fuzz_json_jlards_wave_is_one_object_with_the_queues_fields() {
+    assert_every_failure_located(&play(&["--jlards"], 1));
 }
 
 #[test]

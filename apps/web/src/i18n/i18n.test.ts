@@ -141,22 +141,43 @@ function untranslated(sentences: readonly { at: string; key: string }[]): string
   return sentences.filter(({ key }) => !Object.hasOwn(zhCN, key)).map(({ at, key }) => `${at}: ${JSON.stringify(key)}`);
 }
 
-/** Each string literal of the object literal a socket client is given as `words`, read from its source with its `file:line`. */
-function socketWordsIn(path: string, text: string): { at: string; name: string; key: string }[] {
+type SocketSentence = { at: string; name: string; key: string };
+
+function parsed(path: string, text: string): ts.SourceFile {
   // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
   // handed the file): the same calls, parsed in less time.
   const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
-  const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-  const out: { at: string; name: string; key: string }[] = [];
+  return ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+}
+
+/** What the file's own top-level `const NAME = …` holds; an import has no line here, so it is not followed. */
+function constantIn(file: ts.SourceFile, name: string): ts.Expression | undefined {
+  return file.statements
+    .flatMap((statement) =>
+      ts.isVariableStatement(statement) && (statement.declarationList.flags & ts.NodeFlags.Const) !== 0 ? [...statement.declarationList.declarations] : [],
+    )
+    .find((declaration) => ts.isIdentifier(declaration.name) && declaration.name.text === name)?.initializer;
+}
+
+/** The literals an expression writes, or those of the constant it names, each at the line a reword would edit. */
+function socketSentences(file: ts.SourceFile, name: string, value: ts.Expression): SocketSentence[] {
+  const written = ts.isIdentifier(value) ? constantIn(file, value.text) : value;
+  return (written === undefined ? [] : literals(written)).map((literal) => {
+    const line = file.getLineAndCharacterOfPosition(literal.getStart(file)).line + 1;
+    return { at: `${relative(SRC, file.fileName)}:${String(line)}`, name, key: literal.text };
+  });
+}
+
+/** Each sentence of the object literal a socket client is given as `words`, read from its source with its `file:line`. */
+function socketWordsIn(path: string, text: string): SocketSentence[] {
+  const file = parsed(path, text);
+  const out: SocketSentence[] = [];
   const visit = (node: ts.Node): void => {
-    // `words: { signedOut: "…", refused: "…" }`: the socket's own sentences, which reach `t()` through a variable.
+    // `words: { signedOut: "…", refused: SOME_CONSTANT }`: the socket's own sentences, which reach `t()` through a variable.
     if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === "words" && ts.isObjectLiteralExpression(node.initializer)) {
       for (const prop of node.initializer.properties) {
         if (!ts.isPropertyAssignment(prop) || (!ts.isIdentifier(prop.name) && !ts.isStringLiteral(prop.name))) continue;
-        for (const literal of literals(prop.initializer)) {
-          const line = file.getLineAndCharacterOfPosition(literal.getStart(file)).line + 1;
-          out.push({ at: `${relative(SRC, path)}:${String(line)}`, name: prop.name.text, key: literal.text });
-        }
+        out.push(...socketSentences(file, prop.name.text, prop.initializer));
       }
     }
     ts.forEachChild(node, visit);
@@ -863,12 +884,14 @@ describe("R711000 internationalisation and reader language", () => {
     }
   });
 
-  it("#10546 the words the co-op and Battlegrounds sockets are given read in Chinese and Spanish", async () => {
+  it("#10546 #10641 every sentence a match socket owns reads in Chinese and Spanish", async () => {
     // Each socket's own sentences reach `t()` through a variable (the duos error into `<Game error={match.error}>`,
     // the Battlegrounds refusal mirroring the socket's error), which the literal scan below cannot see: read them from
-    // the `words` each client is given, so a reworded one fails here rather than falling back to English.
-    const clients = [join(SRC, "duos", "socket.ts"), join(SRC, "battlegrounds", "online.ts")];
-    const held = clients.flatMap((path) => {
+    // the `words` each client is given, and the two constants `game/gameSocket.ts` shows for all three, so a reworded
+    // one fails here rather than falling back to English.
+    const net = join(SRC, "game", "net.ts");
+    const clients = [net, join(SRC, "duos", "socket.ts"), join(SRC, "battlegrounds", "online.ts")];
+    const given = clients.flatMap((path) => {
       const found = socketWordsIn(path, readFileSync(path, "utf8"));
       expect(
         found.map(({ name }) => name).sort(),
@@ -876,7 +899,15 @@ describe("R711000 internationalisation and reader language", () => {
       ).toEqual(["refused", "signedOut"]);
       return found;
     });
-    expect(held).toHaveLength(4);
+    const netFile = parsed(net, readFileSync(net, "utf8"));
+    const SHARED = ["ACTION_UNCONFIRMED_ERROR", "NOT_CONNECTED_ERROR"];
+    const shared = SHARED.flatMap((name) => socketSentences(netFile, name, ts.factory.createIdentifier(name)));
+    expect(
+      shared.map(({ name }) => name),
+      "game/net.ts no longer declares each shared socket sentence as a string constant",
+    ).toEqual(SHARED);
+    const held = [...given, ...shared];
+    expect(held).toHaveLength(8);
     for (const { key } of held) expect(t(key)).toBe(key);
     await setLocale("zh-CN");
     const unread = held.flatMap(({ at, key }) => {
@@ -895,16 +926,21 @@ describe("R711000 internationalisation and reader language", () => {
     const text = [
       'createGameSocket({ words: { signedOut: "Your turn", refused: "Some new sentence" } });',
       'createGameSocket({ words: { signedOut: "Victory", refused: "Another new sentence" } });',
+      "createGameSocket({ words: { signedOut: DECLARED, refused: IMPORTED } });",
+      "export const DECLARED =",
+      '  "A third new sentence";',
     ].join("\n");
     expect(socketWordsIn(probe, text)).toEqual([
       { at: "probe-words.ts:1", name: "signedOut", key: "Your turn" },
       { at: "probe-words.ts:1", name: "refused", key: "Some new sentence" },
       { at: "probe-words.ts:2", name: "signedOut", key: "Victory" },
       { at: "probe-words.ts:2", name: "refused", key: "Another new sentence" },
+      { at: "probe-words.ts:5", name: "signedOut", key: "A third new sentence" },
     ]);
     expect(untranslated(socketWordsIn(probe, text))).toEqual([
       'probe-words.ts:1: "Some new sentence"',
       'probe-words.ts:2: "Another new sentence"',
+      'probe-words.ts:5: "A third new sentence"',
     ]);
   });
 
@@ -1186,6 +1222,13 @@ describe("R711000 internationalisation and reader language", () => {
         "Fortaleça duas vezes todas as cartas na sua mão e no seu deck",
         "O próximo Feitiço ganha Eco +1",
         "Vezes (2)",
+      ],
+      th: [
+        "สร้างความเสียหาย 2 หน่วยแก่ศัตรูทั้งหมด ฮีโร่ของคุณได้รับเกราะ 2 แต้ม",
+        "ลมหายใจสุดท้าย: เพิ่มหนังสือแบบสุ่ม 2 เล่มเข้ามือ",
+        "บัฟการ์ดทุกใบในมือและเด็คของคุณสองครั้ง",
+        "เวทมนตร์ใบต่อไปได้รับเสียงสะท้อน +1",
+        "จำนวนครั้ง (2)",
       ],
       "zh-TW": [
         "對所有敵人造成2點傷害。你的英雄獲得2點護甲",
@@ -2070,8 +2113,8 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ko", "tr", "fr"]);
-    expect(HIDDEN).toEqual(["ja", "th", "vi"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ko", "th", "tr", "fr"]);
+    expect(HIDDEN).toEqual(["ja", "vi"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
@@ -2186,6 +2229,22 @@ describe("R9596000 a language that is not finished", () => {
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["설정", "ko"]);
   });
 
+  it("R9596000 a Thai browser opens in Thai, and a reader of another picks it", async () => {
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["th-TH", "en"]);
+    await initLocale();
+    expect(getLocale()).toBe("th");
+    expect(document.documentElement.lang).toBe("th");
+    expect([t("Settings"), t("{count} cards", { count: 3 })]).toEqual(["ตั้งค่า", "การ์ด 3 ใบ"]);
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("th")).resolves.toBe("th");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["ตั้งค่า", "th"]);
+  });
+
   it("R9596000 a Turkish browser opens in Turkish, and a reader of another picks it", async () => {
     vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["tr-TR", "en"]);
     await initLocale();
@@ -2249,7 +2308,7 @@ describe("R9596000 a language that is not finished", () => {
     // card of the same English word apart (language-data.test.ts says why Traditional Chinese does). Its "Copper" is a border
     // and its "Silver" and "Gold" are ranks, where the cards of those names are coins.
     // Turkish writes the Undo button, the "Clockwork" card back and the "Second Wind" statistic in a sentence's small letters.
-    const homonyms = new Set(["es Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "zh-TW Duo", "zh-TW Copper", "zh-TW Silver", "zh-TW Gold", "ko Copper", "ko Silver", "ko Gold", "tr Burn", "tr Undo", "tr Clockwork", "tr Second Wind"]);
+    const homonyms = new Set(["es Burn", "th Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "th Exile", "zh-TW Duo", "zh-TW Copper", "zh-TW Silver", "zh-TW Gold", "ko Copper", "ko Silver", "ko Gold", "tr Burn", "tr Undo", "tr Clockwork", "tr Second Wind"]);
     const folder = join(SRC, "../../../crates/cards/languages");
     const wrong: string[] = [];
     let compared = 0;
@@ -2267,6 +2326,14 @@ describe("R9596000 a language that is not finished", () => {
     }
     expect(compared).toBeGreaterThan(0);
     expect(wrong).toEqual([]);
+  });
+
+  it("#9612 a Thai sentence about a hit says damage, not an attack", () => {
+    // A review found Unan's "A hit that would kill" read as an attack's alone: a Trap's or a Spell's damage counts too.
+    const sentences = Object.entries(JSON.parse(readFileSync(join(SRC, "i18n/th.json"), "utf8")) as Dictionary);
+    const hits = sentences.filter(([key]) => /\b(a|each|every|first) hit\b/i.test(key) && !/attack/i.test(key));
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.filter(([, said]) => JSON.stringify(said).includes("การโจมตี"))).toEqual([]);
   });
 
   it("#9670 a Japanese sentence that names a card says the card's whole name", () => {

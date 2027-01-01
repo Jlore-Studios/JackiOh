@@ -1949,14 +1949,16 @@ describe("the sequence countdown's repaint pace", () => {
       render(<Prompt view={sequenceView()} onAction={vi.fn()} />);
       const countdown = screen.getByTestId("prompt-sequence-clock");
       expect(countdown).toHaveAttribute("data-seconds", String(KY_COMPETITION_SECONDS));
-      expect(countdown).toHaveTextContent(`Time left: ${minuteSecondText(KY_COMPETITION_SECONDS)}`);
+      expect(countdown).toHaveAttribute("role", "timer");
+      expect(countdown).toHaveAttribute("aria-label", "Time left");
+      expect(countdown).toHaveTextContent(`Time left ${minuteSecondText(KY_COMPETITION_SECONDS)}`);
       for (let step = 0; step < 5; step += 1) {
         act(() => {
           vi.advanceTimersByTime(1_000);
         });
         const left = KY_COMPETITION_SECONDS - 1 - step;
         expect(countdown).toHaveAttribute("data-seconds", String(left));
-        expect(countdown).toHaveTextContent(`Time left: ${minuteSecondText(left)}`);
+        expect(countdown).toHaveTextContent(`Time left ${minuteSecondText(left)}`);
       }
     } finally {
       closeSequence();
@@ -2150,6 +2152,36 @@ describe("the engine prompt's countdown", () => {
     } finally {
       closeSequence();
       vi.useRealTimers();
+    }
+  });
+
+  it("the sequence clock reads exactly as a prompt deadline clock with the same seconds left", () => {
+    try {
+      closeSequence();
+      render(<Prompt view={sequenceView()} onAction={vi.fn()} />);
+      const sequence = screen.getByTestId("prompt-sequence-clock");
+      expect(sequence.getAttribute("class")).toBe("prompt-clock");
+      expect(sequence).toHaveAttribute("role", "timer");
+      expect(sequence).toHaveAttribute("aria-label", "Time left");
+      expect(sequence.querySelector(".prompt-clock__label")?.textContent).toBe("Time left");
+      expect(sequence).toHaveAttribute("data-seconds", String(KY_COMPETITION_SECONDS));
+      const text = sequence.textContent;
+      cleanup();
+      render(
+        <Prompt
+          view={viewWith({ pending: pendingFor("discover", DISCOVER) })}
+          promptEndsAt={performance.now() + KY_COMPETITION_SECONDS * 1_000}
+          onAction={vi.fn()}
+        />,
+      );
+      const deadline = screen.getByTestId("prompt-countdown");
+      expect(deadline.getAttribute("class")).toBe("prompt-clock");
+      expect(deadline).toHaveAttribute("role", "timer");
+      expect(deadline).toHaveAttribute("aria-label", "Time left");
+      expect(deadline.querySelector(".prompt-clock__label")?.textContent).toBe("Time left");
+      expect(deadline.textContent).toBe(text);
+    } finally {
+      closeSequence();
     }
   });
 });

@@ -220,7 +220,9 @@ A device account (R10417000) sends `Authorization: Device <key>`. It reaches the
 subprotocol `jackioh.device.v1.<base64url key>` (R10418003), and any other signed-in one answers it 403
 `device_forbidden` before a lookup (R10417001). To open a route to it, add the route there and to the list in
 `tests/api/device_accounts.rs`; on an `Active` one a pending person then passes too, so ask first for the age check
-and the terms they may still owe (`assert_visitor_agreed`).
+and the terms they may still owe (`assert_visitor_agreed`). A route that starts a game for one calls
+`seats::admit_visitors` with its people just before it reserves their seats: it asks the store who is a visitor, so each
+is counted toward the guest places and their network's share, and keeps the network for a restart (R10639000).
 
 The Bot API (SPEC §9.14, `bot_api/`) adds a fourth level, `Bot(scope)`, shown below as `bot <scope>`: a
 live `Authorization: Bot <token>` holding the scope, of an active account. Only those routes take a token;
@@ -241,7 +243,7 @@ hash of every arena or queue ticket closed and that old, a queue ticket's age fr
 | `POST` | `/api/e2e/reseed` | none | E2E mode only, elsewhere a path nobody serves (404): R144's reseed on demand, which spec 10 calls first; answers `{ profiles, grantedCards, codes }`. The fixtures: `e2e-p1` and `e2e-p2`, active and granted every card past their starter cards; `e2e-pending`, pending, for spec 10; and `e2e-econ`, pending and a dev account in E2E mode alone, for spec 45, the one that walks the economy (R1310004) |
 | `POST` | `/api/e2e/rate-limits/reset` | none | E2E mode only, elsewhere a path nobody serves (404): R7887000, the API's R109 limiter emptied, every key's counts and refusals; answers `{ cleared }`, the keys it held. The e2e suite's `before:spec` calls it, so each spec file starts with every fixture account's whole minute; the reseed leaves the limiter alone |
 | `POST` | `/api/auth/username-signin` | none | a username and password: the session, never the address. Limited per address (refused sign-ins only) and per username (every try); the provider is told the caller's network (R1443) |
-| `GET` | `/api/auth/me` | user | profile status, whether a code is still needed, the current match, series and live co-op match (`currentDuosMatchId`, R1566000), or, while a bot token of the caller's plays that match or series, both null and `botGame: { name }` (left out otherwise, R8982000), the caller's `username: { name, nextChangeAt, promptOwed }` (R1435), `ageCheckOwed` and `termsOwed` (R757000, R757001), `queued` (R897000; a bot token's ticket does not count, R8982000), `battlegroundsQueued` (R9257000), and `isDev`, whether `DEV_PROFILE_IDS` lists the caller (R1300000) |
+| `GET` | `/api/auth/me` | user | profile status, `guestPlay`, whether `GUEST_PLAY` is on (R10420004), whether a code is still needed, the current match, series and live co-op match (`currentDuosMatchId`, R1566000), or, while a bot token of the caller's plays that match or series, both null and `botGame: { name }` (left out otherwise, R8982000), the caller's `username: { name, nextChangeAt, promptOwed }` (R1435), `ageCheckOwed` and `termsOwed` (R757000, R757001), `queued` (R897000; a bot token's ticket does not count, R8982000), `battlegroundsQueued` (R9257000), and `isDev`, whether `DEV_PROFILE_IDS` lists the caller (R1300000) |
 | `GET` | `/api/auth/second-factor` | none | On Amplify only, as the three below (503 elsewhere): `{ on, proved }`, whether the account has an authenticator app and whether this session proved a code from it. Each reads its bearer token itself, since the session may still owe the code (R9324002) |
 | `POST` | `/api/auth/second-factor` | none | starts an app: 201 `{ secret, uri }`, their only showing; 409 while one is on |
 | `POST` | `/api/auth/second-factor/prove` | none | `{ code }`: proves this session and turns a new app on; 400 `invalid_code`, 404 with no app, 429 past R9324003's limit |
@@ -2009,6 +2011,14 @@ id; `battlegrounds_published_stats`, a row a patch, what the public route shows 
 
 Migration 0141 (R9983016, #9983) retires every generated puzzle made before generator version 9 as 0138 did those before
 version 8, so the pool fills again with ones that do not repeat the same few cards.
+
+Migration 0150 adds `kept_bans`: fingerprints of the Jlore ID and the address of a banned player who deleted their
+account, by which the ban finds them again for `BAN_KEPT_DAYS` (R10222009, `db::kept_bans`, logged as
+`kept_bans.purged` once deleted). Server-only.
+
+Migration 0149 adds `guest_places` (R10639000): the keyed hash of the network of each visitor in a game, which
+`seats::admit_visitors` writes as they sit down and the reaper's `seats::try_reconcile` deletes once they are out.
+Server-only.
 
 Migration 0148 adds device accounts (R10417000): `profiles.kind` takes `device`; `device_accounts` holds each one's
 key as a SHA-256 and its last use, by which the hourly `api::retention::purge_device_accounts` deletes it unless it is

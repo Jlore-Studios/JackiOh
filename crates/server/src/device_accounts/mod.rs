@@ -41,7 +41,8 @@ use store::DeviceAccount;
 use turnstile::Verdict;
 
 /// R10417001: every signed-in route a device account reaches, as `ROUTES` spells it. While `GUEST_PLAY` is on, a
-/// pending account passes the gate on one that is `Active` too.
+/// pending account passes the gate on one that is `Active` too. A mode opened here whose games are paid outside
+/// `api/results.rs` pays a visitor's opponent by `visitor_game_mode` (R10640000).
 pub const DEVICE_ROUTES: [(&str, &str); 15] = [
     ("GET", ME_PATH),
     // R10418000: Casual.
@@ -316,7 +317,6 @@ pub async fn resolve_device<'a>(
     };
     tx.commit().await?;
     app.known_profiles.remember(&known_as, &profile.id);
-    app.seats.note_devices([profile.id.as_str()]);
     let hold = held.unwrap_or_else(|| app.queue_presence.hold(&profile.id));
     Ok((device_caller(profile, me), hold))
 }

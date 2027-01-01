@@ -9,7 +9,8 @@ import type { ReactElement } from "react";
 import { registeredCatalog } from "@jackioh/engine";
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 
-import { DISCONNECT_GRACE_SECONDS, MATCH_OVER_CLOSE_CODE, MULLIGAN_CLOCK_MS, POST_GAME_FRAME_VERSION, RANK_STREAK_FLAME_LENGTH as N, SEAT_TAKEN_CLOSE_CODE, SERIES_MAX_GAMES, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED, TURN_CLOCK_STEP_SECONDS, WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ADDRESS_FULL, WS_CLOSE_NOT_FOUND } from "@jackioh/server-config";
+import { DEVICE_KEY_PREFIX, DISCONNECT_GRACE_SECONDS, MATCH_OVER_CLOSE_CODE, MULLIGAN_CLOCK_MS, POST_GAME_FRAME_VERSION, RANK_STREAK_FLAME_LENGTH as N, SEAT_TAKEN_CLOSE_CODE, SERIES_MAX_GAMES, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED, TURN_CLOCK_STEP_SECONDS, WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ADDRESS_FULL, WS_CLOSE_NOT_FOUND } from "@jackioh/server-config";
+import { CASUAL_LINE_EVERY_GAMES, noteCasualGame } from "../net/casualGame.ts";
 
 import { setAudioEngineForTests } from "../audio/engine.ts";
 import { resetAudioSettingsForTests } from "../audio/settings.ts";
@@ -2110,6 +2111,39 @@ describe("the death screen's rematch offers (R672)", () => {
     await waitFor(() => {
       expect(vi.mocked(navigate)).toHaveBeenCalledWith("/match/match-2");
     });
+  });
+
+  it("R10420003 a guest's finished game offers a rematch and no replay, and reads nothing an account has", async () => {
+    stubMatchFetch(null);
+    render(<MatchRoute matchId="m-1" token={`${DEVICE_KEY_PREFIX}guest`} socketFactory={socketFactory} />);
+    finish();
+    expect(await screen.findByTestId("rematch-offer")).toBeInTheDocument();
+    expect(screen.queryByTestId(matchTestid.watchReplay)).toBeNull();
+    expect(screen.queryByTestId(matchTestid.shareLastTurn)).toBeNull();
+    const asked = vi.mocked(fetch).mock.calls.map(([input]) => new URL(String(input), "http://localhost").pathname);
+    expect([...new Set(asked)]).toEqual(["/api/matches/m-1/rematch"]);
+  });
+
+  it("R10420006 one quiet line after a guest's first Casual game and every fifth after it, and after no other", async () => {
+    stubMatchFetch(null);
+    const says = async (matchId: string): Promise<boolean> => {
+      render(<MatchRoute matchId={matchId} token={`${DEVICE_KEY_PREFIX}guest`} socketFactory={socketFactory} />);
+      finish();
+      await screen.findByTestId("result-back");
+      const line = screen.queryByTestId(matchTestid.accountKeeps);
+      if (line !== null) expect(line).toHaveTextContent("An account keeps your rank, decks and cards.");
+      cleanup();
+      return line !== null;
+    };
+    expect(await says("m-lobby"), "a private lobby's game").toBe(false);
+    const said: number[] = [];
+    for (let game = 1; game <= CASUAL_LINE_EVERY_GAMES + 2; game += 1) {
+      noteCasualGame(`m-${String(game)}`);
+      noteCasualGame(`m-${String(game)}`);
+      if (await says(`m-${String(game)}`)) said.push(game);
+    }
+    expect(said).toEqual([1, CASUAL_LINE_EVERY_GAMES + 1]);
+    expect(await says("m-lobby")).toBe(false);
   });
 
   it("takes a series game's seat to no rematch from the board or from its replay, and Back shows the result again", async () => {

@@ -4266,7 +4266,7 @@ describe("R265 the practice mulligan: the human and the AI answer in either orde
     fireEvent.click(screen.getByTestId("prompt-submit"));
 
     const waiting = await screen.findByTestId("mulligan-waiting", {}, BOOT);
-    expect(waiting).toHaveTextContent("Waiting for your opponent…");
+    expect(waiting).toHaveTextContent("Your opponent is choosing…");
     expect(waiting).toHaveAttribute("data-returning", "1");
     expect(screen.getByTestId(`mulligan-waiting-card-${returned}`)).toHaveAttribute("data-verdict", "redraw");
     expect(screen.queryByTestId("prompt-submit"), "nothing left to answer").toBeNull();

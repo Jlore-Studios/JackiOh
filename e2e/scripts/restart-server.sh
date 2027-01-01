@@ -80,7 +80,10 @@ if [ -f "$KEPT/server.pid" ]; then
   esac
 fi
 
-PORT=$PORT E2E=1 nohup "$BIN" >"$KEPT/server.log" 2>&1 &
+# Guest play as .github/actions/e2e-shard has it, with Cloudflare's published test keys (README.md, Guest play).
+GUEST_PLAY=on TURNSTILE_SITE_KEY=1x00000000000000000000AA TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA \
+  PUBLIC_ORIGINS=http://localhost:5173,http://example.com \
+  PORT=$PORT E2E=1 nohup "$BIN" >"$KEPT/server.log" 2>&1 &
 NEW=$!
 echo "$NEW $(started "$NEW")" >"$KEPT/server.pid"
 

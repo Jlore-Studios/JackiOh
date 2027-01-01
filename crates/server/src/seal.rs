@@ -16,6 +16,7 @@ pub const BATTLEGROUNDS_STATE: &str = "battlegrounds_games.state";
 /// R9324002: an account's row rather than a match's.
 pub const SECOND_FACTOR_SECRET: &str = "second_factors.secret";
 
+const MARK_CONTEXT: &[u8] = b"jackioh mark v1\0";
 const KEY_ID_CONTEXT: &[u8] = b"jackioh engine key id v1\0";
 
 pub type EngineKey = [u8; ENGINE_KEY_BYTES];
@@ -82,6 +83,20 @@ impl EngineKeys {
 
     pub fn holds(&self, id: &KeyId) -> bool {
         self.current.iter().chain(&self.old).any(|key| key_id(key) == *id)
+    }
+
+    /// What stands for `value` where the value itself is not to be kept, as hex: under the current key first, then
+    /// under each old one. `kind` keeps equal values of two kinds apart.
+    pub fn marks(&self, kind: &str, value: &str) -> Vec<String> {
+        let mark = |key: &EngineKey| {
+            let mut context =
+                ring::hmac::Context::with_key(&ring::hmac::Key::new(ring::hmac::HMAC_SHA256, key));
+            for part in [MARK_CONTEXT, kind.as_bytes(), b"\0", value.as_bytes()] {
+                context.update(part);
+            }
+            hex(context.sign().as_ref())
+        };
+        self.current.iter().chain(&self.old).map(mark).collect()
     }
 
     fn aad(column: &str, match_id: &str) -> Vec<u8> {
@@ -169,6 +184,24 @@ mod tests {
         let mut key = [0; ENGINE_KEY_BYTES];
         SystemRandom::new().fill(&mut key).expect("random bytes");
         key
+    }
+
+    #[test]
+    fn r10222009_a_mark_hides_its_value_and_outlives_a_change_of_key() {
+        let (old, new) = (test_only_key(), test_only_key());
+        let before = EngineKeys::new(Some(old), Vec::new())
+            .expect("one key")
+            .marks("address", "max");
+        let now = EngineKeys::new(Some(new), vec![old]).expect("two keys");
+        let marks = now.marks("address", "max");
+        assert_eq!(
+            (marks.len(), &marks[1..]),
+            (2, &before[..]),
+            "the current key's first"
+        );
+        assert!(marks.iter().all(|mark| mark.len() == 64 && !mark.contains("max")));
+        assert!(!now.marks("jlore id", "max").contains(&marks[0]), "another kind");
+        assert!(EngineKeys::default().marks("address", "max").is_empty());
     }
 
     #[test]

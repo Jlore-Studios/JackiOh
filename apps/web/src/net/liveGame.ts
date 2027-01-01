@@ -16,6 +16,8 @@ import { callWithRenewal, type Account } from "./gate.ts";
 import { paths } from "./navigate.ts";
 import { useFoundNavigation } from "./useFoundNavigation.ts";
 import { steadyInterval } from "./steadyInterval.ts";
+import { noteCasualGame } from "./casualGame.ts";
+import { isDeviceKey, readGuest } from "./guest.ts";
 import { readSession } from "./session.ts";
 import { getStored, removeStored, sessionStorageOrNull, setStored } from "./storage.ts";
 import { attempt } from "./errors.ts";
@@ -446,13 +448,13 @@ export function useQueueFollow(path: string, read: (token: string) => Promise<Me
   useQueueTicketWait(
     watching,
     (isCurrent) => {
-      const session = readSession();
-      if (session === null) {
+      const token = readSession()?.accessToken ?? readGuest()?.key;
+      if (token === undefined) {
         forgetQueued();
         return Promise.resolve<QueueTicketRead>("ignore");
       }
       const mark = readLeaveMark();
-      return attempt(() => callWithRenewal(session.accessToken, (token) => reader.current(token))).then(
+      return attempt(() => callWithRenewal(token, (bearer) => reader.current(bearer))).then(
         (answer) => {
           if (!isCurrent()) return "ignore" as QueueTicketRead;
           // R3792000: an answer of any kind proves the server was reached.
@@ -470,6 +472,7 @@ export function useQueueFollow(path: string, read: (token: string) => Promise<Me
           if (game !== null) {
             const format = readQueued() === "random" ? readQueuedFormat() : FORMAT_ALL;
             forgetQueued();
+            if (isDeviceKey(token)) noteCasualGame(game.id);
             setFound(format === FORMAT_ALL ? game : { ...game, format });
             return "live" as QueueTicketRead;
           }

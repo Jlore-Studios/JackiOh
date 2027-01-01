@@ -20,6 +20,9 @@ export const landingTestid = {
   newsBookmark: "landing-news-bookmark",
   newsCount: "landing-news-count",
   newsPanel: "landing-news-panel",
+  /** R10420005: a visitor's line and its way to sign up. */
+  visitor: "landing-visitor",
+  makeAccount: "landing-make-account",
   fan: "landing-card-fan",
   fanLeaving: "landing-fan-leaving",
   hotseat: "landing-hotseat",
@@ -201,6 +204,22 @@ export const consentTestid = {
   changed: "consent-changed",
   submit: "consent-submit",
   error: "consent-error",
+} as const;
+
+/** Cloudflare's check, wherever it is drawn (`Turnstile.tsx`). */
+export const activateTestid = {
+  widget: "activate-widget",
+} as const;
+
+/** A visitor's one screen before their first game (R10420000). */
+export const guestTestid = {
+  screen: "guest-screen",
+  submit: "guest-submit",
+  error: "guest-error",
+  retry: "guest-retry",
+  unavailable: "guest-unavailable",
+  signIn: "guest-sign-in",
+  practice: "guest-practice",
 } as const;
 
 export const shellTestid = {
