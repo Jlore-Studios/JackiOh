@@ -5,11 +5,10 @@ import type { ReactElement } from "react";
 
 import type { BgCardView, BgFindView } from "@jackioh/run";
 
-import { Dialog } from "../game/Dialog.tsx";
 import { formatNumber, sentenceGap, t, useLocale } from "../i18n/i18n.ts";
 import { BgCard, InspectCardButton } from "./BgCard.tsx";
 import { bgFace } from "./face.ts";
-import { ShopClock } from "./ShopClock.tsx";
+import { PickDialog } from "./PickDialog.tsx";
 import { useShop } from "./shop/table.ts";
 import { bgTestid } from "./testids.ts";
 
@@ -28,7 +27,7 @@ function FindWords({ card }: { card: BgCardView }): ReactElement | null {
 
 export function FindPick({ finds, onClose }: { finds: readonly BgFindView[]; onClose: () => void }): ReactElement | null {
   useLocale();
-  const { send, refused, deadline } = useShop();
+  const { send } = useShop();
   const [find] = finds;
   if (find === undefined) return null;
   const words = [
@@ -36,21 +35,13 @@ export function FindPick({ finds, onClose }: { finds: readonly BgFindView[]; onC
     finds.length > 1 ? t("Picks after this one: {left}", { left: formatNumber(finds.length - 1) }) : "",
   ].filter((line) => line !== "");
   return (
-    <Dialog
-      role="dialog"
-      header={<ShopClock deadline={deadline} />}
+    <PickDialog
       title={find.to === "cast" ? t("Pick a card to cast now") : t("Pick a card for your hand")}
       description={words.length > 0 ? words.join(sentenceGap()) : undefined}
-      onClose={onClose}
-      closeTestid={bgTestid.findClose}
-      closeLabel={t("See the board")}
-      actions={[]}
       testid={bgTestid.find}
-      className="bg-dialog"
+      closeTestid={bgTestid.findClose}
+      onClose={onClose}
     >
-      <p className="bg-dialog__note" role="status">
-        {refused !== null && t(refused.text)}
-      </p>
       <ul className="bg-finds">
         {find.options.map((card) => (
           <li key={card.uid} className="bg-find">
@@ -69,6 +60,6 @@ export function FindPick({ finds, onClose }: { finds: readonly BgFindView[]; onC
           </li>
         ))}
       </ul>
-    </Dialog>
+    </PickDialog>
   );
 }

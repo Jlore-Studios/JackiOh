@@ -553,6 +553,17 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
 }
 
 
+type GuestGateAsked = { key: string; ask: boolean; onSignIn: () => void; children: (account: ReadyAccount) => ReactElement };
+
+/** The gate a screen a visitor may open lets them play behind (R10420005, R10421004); `what` did not load, if it does not. */
+function guestGate(what: string): (gate: GuestGateAsked) => ReactElement {
+  return ({ key, children: play, ...gate }) => (
+    <GuestGate key={key} {...gate} what={what}>
+      {(account) => <EngineGate>{play(account)}</EngineGate>}
+    </GuestGate>
+  );
+}
+
 /** `writeHead` on every move and language switch, and once the server says whether Battlegrounds (R9262000) and Jlore Jlards are open. */
 function useDocumentHead(path: string): void {
   const locale = useLocale();
@@ -630,11 +641,7 @@ export function App(): ReactElement {
         return (
           <PlayRoute
             token={null}
-            asGuest={({ key, children: play, ...gate }) => (
-              <GuestGate key={key} {...gate} what={t("Online play didn't load.")}>
-                {(account) => <EngineGate>{play(account)}</EngineGate>}
-              </GuestGate>
-            )}
+            asGuest={guestGate(t("Online play didn't load."))}
           />
         );
       }
@@ -885,7 +892,17 @@ export function App(): ReactElement {
     }
 
     if (isBattlegroundsPath(path)) {
-      return <BattlegroundsRoutes key={path} path={path} signedIn={signedIn} Gated={Gated} EngineGate={EngineGate} NotFound={NotFound} />;
+      return (
+        <BattlegroundsRoutes
+          key={path}
+          path={path}
+          signedIn={signedIn}
+          Gated={Gated}
+          EngineGate={EngineGate}
+          NotFound={NotFound}
+          asGuest={guestGate(t("Online play didn't load."))}
+        />
+      );
     }
 
     // #10376: as Battlegrounds', a missing page while the server has the mode closed.

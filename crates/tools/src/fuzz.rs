@@ -122,13 +122,15 @@
 //! card, at most `CHANGED_HANDICAP_MAX_SEEDS` seeds, through the handicapped wave (`reproduce:` names
 //! `--handicap --cards …`). Each of the three widens its window past its cap and fails the gate as the wave does.
 //!
-//! Then the changed-Battlegrounds rotation (#10255): when the change touches Battlegrounds content, one
-//! bounded run of lobbies over the changed `bg-*` ids, after the duel rotations. `CHANGED_BG_DEALS_PER_ID`
+//! Then the changed-Battlegrounds rotation (#10255, #10682): when the change touches Battlegrounds content,
+//! one bounded run of lobbies over the changed `bg-*` ids, after the duel rotations. `CHANGED_BG_DEALS_PER_ID`
 //! lobbies force each id, at most `CHANGED_BG_MAX_SEEDS` lobbies, each lobby forcing a window of the ids
-//! the way `--units` and friends force them, with the fold check on and the sim's fault checks; a failure
-//! prints a `reproduce:` line replaying it under `battlegrounds sim`, and ids no lobby held print in a
-//! `changed battlegrounds passed over:` line, so the duel line never changes. A change with no `bg-*` id
-//! plays nothing new.
+//! the way `--units` and friends force them, played through the Battlegrounds fuzz driver: forged shop
+//! actions among the bots' own, each step held to the log's fold, the pool's wholeness, singly awarded
+//! places, rival-view secrecy, the known refusal wording and no refused fight or wrong augment offer, and
+//! each lobby to an end; a failure prints a `reproduce:` line replaying it under `battlegrounds fuzz`, and
+//! ids no lobby held print in a `changed battlegrounds passed over:` line, so the duel line never changes.
+//! A change with no `bg-*` id plays nothing new.
 //!
 //! Then the changed-Jlards rotation (#10476): when the change touches Jlards cards, at most
 //! `CHANGED_JLARDS_MAX_GAMES` Jlards games on seeds picked from `1..=CHANGED_JLARDS_SEARCH_SEEDS`, since a
@@ -180,14 +182,14 @@ use jackioh_engine::{
     legal_actions, made_by_a_rule, mulligan_owed, opponent_of, reduce, seat_to_act, subsystems,
     validate_setup,
 };
-use jackioh_run::battlegrounds::{BgContent, bg_content};
+use jackioh_run::battlegrounds::{BgContent, bg_content, bg_step};
 use jackioh_run::config::{BG_HAND_MAX, RUN_ARTIFACT_LEVEL_MAX, RUN_DECK_MAX, RUN_STARTER_SIZE, RUN_TIERS};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::agent::panic_message;
-use crate::battlegrounds::{SimArgs, play_forced};
+use crate::battlegrounds::fuzz::{FuzzArgs, Stepper, play_wave as play_bg_wave};
 use crate::carried;
 use crate::changed;
 use crate::fused_pairs;
@@ -764,9 +766,9 @@ fn bg_window(known: &[String], per_seed: usize, seed: u32) -> Vec<String> {
         .collect()
 }
 
-/// `window` split by kind, an id in each map that holds it, with the `battlegrounds sim` line replaying
-/// lobby `seed` with it.
-fn bg_lobby_args(content: &BgContent, seed: u32, window: &[String]) -> (SimArgs, String) {
+/// `window` split by kind, an id in each map that holds it, with the `battlegrounds fuzz` line
+/// replaying lobby `seed` with it.
+fn bg_lobby_args(content: &BgContent, seed: u32, window: &[String]) -> (FuzzArgs, String) {
     let mut units = Vec::new();
     let mut heroes = Vec::new();
     let mut augments = Vec::new();
@@ -789,31 +791,18 @@ fn bg_lobby_args(content: &BgContent, seed: u32, window: &[String]) -> (SimArgs,
             spells.push(id.clone());
         }
     }
-    let mut reproduce =
-        format!("cargo jackioh battlegrounds sim --games 1 --from {seed} --seed {CHANGED_BG_SEED}");
-    for (flag, ids) in [
-        ("units", &units),
-        ("heroes", &heroes),
-        ("augments", &augments),
-        ("backrow", &backrow),
-        ("spells", &spells),
-    ] {
-        if !ids.is_empty() {
-            reproduce.push_str(&format!(" --{flag} {}", ids.join(",")));
-        }
-    }
-    (
-        SimArgs::forced(
-            CHANGED_BG_SEED.to_string(),
-            seed,
-            units,
-            heroes,
-            augments,
-            backrow,
-            spells,
-        ),
-        reproduce,
-    )
+    let args = FuzzArgs {
+        seeds: 1,
+        from: seed,
+        seed: CHANGED_BG_SEED.to_string(),
+        units,
+        heroes,
+        augments,
+        backrow,
+        spells,
+    };
+    let reproduce = crate::battlegrounds::fuzz::reproduce_line(&args, seed);
+    (args, reproduce)
 }
 
 /// The summary's passed-over line for the Battlegrounds rotation, if any.
@@ -831,9 +820,10 @@ fn bg_passed_over_line(passed_over: &[PassedOver]) -> Option<String> {
     ))
 }
 
-/// The changed Battlegrounds rotation (#10255): one bounded run of lobbies forcing the changed `bg-*`
-/// ids, with the fold check on and the sim's fault checks. Returns the messages of what failed; prints
-/// the run and its `reproduce:` and passed-over lines. Nothing when `bg_ids` is empty.
+/// The changed Battlegrounds rotation (#10255, #10682): one bounded run of fuzz-driver lobbies forcing
+/// the changed `bg-*` ids, each step held to the fold, the pool, the places, the views, the refusal
+/// wording, the fights and the augment offers. Returns the messages of what failed; prints the run and its `reproduce:` and passed-over
+/// lines. Nothing when `bg_ids` is empty.
 fn play_changed_bg_rotation(bg_ids: &[String]) -> Vec<String> {
     if bg_ids.is_empty() {
         return Vec::new();
@@ -844,6 +834,11 @@ fn play_changed_bg_rotation(bg_ids: &[String]) -> Vec<String> {
 
 /// `play_changed_bg_rotation` over `content`, so a test can plant a fault in it.
 fn play_changed_bg_on(content: &BgContent, bg_ids: &[String]) -> Vec<String> {
+    play_changed_bg_with(content, bg_ids, bg_step)
+}
+
+/// `play_changed_bg_on` with `stepper` in `bg_step`'s place, so a test can plant a fault in a step.
+fn play_changed_bg_with(content: &BgContent, bg_ids: &[String], stepper: Stepper) -> Vec<String> {
     let (known, mut passed_over) = split_bg_ids(content, bg_ids);
     if known.is_empty() {
         if let Some(line) = bg_passed_over_line(&passed_over) {
@@ -868,14 +863,12 @@ fn play_changed_bg_on(content: &BgContent, bg_ids: &[String]) -> Vec<String> {
     let mut faults = 0;
     for seed in 1..=seeds {
         let window = bg_window(&known, per_seed, seed);
-        let (args, reproduce) = bg_lobby_args(content, seed, &window);
-        match play_forced(content, &args) {
-            Ok(game) => held.extend(game.forced),
-            Err(fault) => {
-                println!("{fault}");
-                println!("  reproduce: {reproduce}");
-                faults += 1;
-            }
+        let (args, _) = bg_lobby_args(content, seed, &window);
+        let (lobbies, failed) = play_bg_wave(content, &args, stepper);
+        held.extend(lobbies.iter().flat_map(|lobby| lobby.held.iter().cloned()));
+        for fault in &failed {
+            println!("{fault}");
+            faults += 1;
         }
     }
     passed_over.extend(
@@ -7044,7 +7037,7 @@ pub(crate) mod tests {
         use super::*;
         use jackioh_engine::testkit::{
             ANSWERED_MULLIGAN_ACTION, I8_NONCE, I14_NONCE, PROMPT_OPEN_END_TURN_ACTION,
-            PROMPT_OPEN_PLAY_ACTION, UNDEALT_KEEP_ACTION,
+            PROMPT_OPEN_PLAY_ACTION, UNDEALT_KEEP_ACTION, UNOFFERED_ROW_ACTION,
         };
 
         /// The seeds searched for a game with a prompt open that is no mulligan.
@@ -7196,6 +7189,78 @@ pub(crate) mod tests {
                 assert_caught(seed, probe, name);
             }
             assert_caught_at_a_prompt(lenient, MALFORMED_ANSWER_PROBE);
+        }
+
+        /// A reducer that accepts the `unoffered-row` probe's cross-row plays, which the engine
+        /// refuses (§3.2, R3543000, R10014000): a face-up, non-Equip play naming the other row of
+        /// a card the row gate keeps there. Any other action reduces as sent.
+        fn accepts_unoffered_row(state: &GameState, action: &Action) -> ReduceResult {
+            if action.nonce.starts_with("fuzz-probe-")
+                && let ActionBody::Play {
+                    instance_id,
+                    zone: Some(zone),
+                    equip,
+                    face_down,
+                    ..
+                } = &action.body
+                && *equip != Some(true)
+                && face_down.is_none()
+                && let Some(card) = find_instance(state, instance_id)
+                && jackioh_engine::play_choices::needs_zone(state, card)
+            {
+                let own = jackioh_engine::play_choices::row_for_card(state, card);
+                let lawful = if own == jackioh_engine::Row::Units {
+                    jackioh_engine::layers::is_flexible(state, card)
+                } else {
+                    jackioh_engine::layers::is_flexible_field_spell(state, card)
+                };
+                if zone.row != own && !lawful {
+                    return ReduceResult {
+                        state: state.clone(),
+                        events: Vec::new(),
+                        error: None,
+                    };
+                }
+            }
+            reduce(state, action)
+        }
+
+        #[test]
+        fn cross_row_acceptance_fails_the_probe() {
+            register_all();
+            let mut reached = None;
+            for seed in 1..=20 {
+                let setup = GameSetup {
+                    strides: Strides::EVERY_STATE,
+                    ..GameSetup::gate(seed)
+                };
+                match run_seed(&setup, decks_for_seed(seed), accepts_unoffered_row) {
+                    Err(failure) => {
+                        assert_eq!(failure.stage, FailureStage::Probe, "{}", failure.message);
+                        assert!(
+                            failure
+                                .message
+                                .starts_with(&format!("{MALFORMED_ACTION_PROBE} probe after step ")),
+                            "{}",
+                            failure.message
+                        );
+                        assert!(
+                            failure.message.contains(UNOFFERED_ROW_ACTION),
+                            "{}",
+                            failure.message
+                        );
+                        reached = Some(seed);
+                        break;
+                    }
+                    Ok(_) => continue,
+                }
+            }
+            let seed = reached.expect("a seed reaches an unoffered-row probe");
+            let setup = GameSetup {
+                strides: Strides::EVERY_STATE,
+                ..GameSetup::gate(seed)
+            };
+            assert!(run_seed(&setup, decks_for_seed(seed), reduce).is_ok());
         }
 
         #[test]
@@ -10910,12 +10975,11 @@ pub(crate) mod tests {
             const { assert!(CHANGED_DUOS_DEALS_PER_CARD <= CHANGED_DEALS_PER_CARD) };
         }
 
-        /// The Battlegrounds rotation is bounded under its caps, folds every lobby, names what no
-        /// lobby held, and fails a planted fault with a `reproduce:` line that replays it (#10255).
+        /// The Battlegrounds rotation is bounded under its caps, folds every lobby through the fuzz
+        /// driver, names what no lobby held, and replays a lobby through its `reproduce:` line
+        /// (#10255, #10682).
         #[test]
         fn changed_bg_rotation_is_bounded_and_folds() {
-            use jackioh_run::battlegrounds::{BgAugmentCategory, BgAugmentTier};
-
             register_all();
             const {
                 assert!(CHANGED_BG_DEALS_PER_ID <= CHANGED_DEALS_PER_CARD);
@@ -10962,6 +11026,39 @@ pub(crate) mod tests {
                 "clean content holds every lobby, folds included"
             );
 
+            let (known, _) = split_bg_ids(&content, &named);
+            let per_seed = widened_per_seed(
+                known.len(),
+                CHANGED_BG_DEALS_PER_ID,
+                CHANGED_BG_MAX_SEEDS,
+                CHANGED_BG_WINDOW_CEILING,
+            );
+            let (args, reproduce) = bg_lobby_args(&content, 1, &bg_window(&known, per_seed, 1));
+            assert_eq!((args.seeds, args.from), (1, 1));
+            assert_eq!(args.seed, CHANGED_BG_SEED);
+            assert!(
+                reproduce.contains("battlegrounds fuzz")
+                    && reproduce.contains("--from 1")
+                    && reproduce.contains("--seed changed-bg")
+                    && reproduce.contains("--units bg-jewelosco-scarab")
+                    && reproduce.contains("--augments bg-aug-stimmycheck")
+                    && reproduce.contains("--heroes bg-hero-gary"),
+                "{reproduce}"
+            );
+            let (lobbies, faults) = play_bg_wave(&content, &args, bg_step);
+            assert!(faults.is_empty(), "{}", faults.join("\n"));
+            assert!(!lobbies.is_empty(), "a forced lobby held");
+        }
+
+        /// The Battlegrounds rotation fails on the content faults `battlegrounds sim` fails on: a wrong
+        /// augment offer, a fight the engine refused and a lobby that never ends, each replayed by its
+        /// lobby's `battlegrounds fuzz` line (#10682).
+        #[test]
+        fn changed_bg_rotation_fails_on_the_sims_content_faults() {
+            use jackioh_run::battlegrounds::{BgAction, BgAugmentCategory, BgAugmentTier, BgStep};
+
+            register_all();
+            let content = bg_content();
             let mut broken = content.clone();
             broken.augments.clear();
             for tier in [
@@ -10977,44 +11074,148 @@ pub(crate) mod tests {
                     broken.augments.insert(augment.id.clone(), augment);
                 }
             }
-            let changed = ids(&["bg-aug-test-Silver-0"]);
-            let failed = play_changed_bg_on(&broken, &changed);
+            let refusing: Stepper = |state, content, entry| {
+                let mut after = bg_step(state, content, entry)?;
+                for fight in &mut after.fights {
+                    fight.refused = Some("planted".to_string());
+                }
+                Ok(after)
+            };
+            // Neither a phase's end nor a concede moves the lobby on, so it never ends.
+            let stuck: Stepper = |state, content, entry| match &entry.step {
+                BgStep::EndPhase
+                | BgStep::Act {
+                    action: BgAction::Concede,
+                    ..
+                } => Ok(state.clone()),
+                _ => bg_step(state, content, entry),
+            };
+            let planted: [(&BgContent, &str, Stepper, &str); 3] = [
+                (
+                    &broken,
+                    "bg-aug-test-Silver-0",
+                    bg_step,
+                    "an offer breaks its guards",
+                ),
+                (
+                    &content,
+                    "bg-jewelosco-scarab",
+                    refusing,
+                    "a fight refused: planted",
+                ),
+                (&content, "bg-jewelosco-scarab", stuck, "no end after "),
+            ];
+            for (content, id, stepper, words) in planted {
+                let changed = ids(&[id]);
+                let failed = play_changed_bg_with(content, &changed, stepper);
+                assert_eq!(
+                    failed,
+                    ["the changed Battlegrounds rotation: 4 of 4 lobbies failed"],
+                    "{words}"
+                );
+                let (args, reproduce) = bg_lobby_args(content, 1, &changed);
+                assert!(
+                    reproduce.starts_with("cargo jackioh battlegrounds fuzz --seed changed-bg --from 1 ")
+                        && reproduce.ends_with(id),
+                    "{reproduce}"
+                );
+                let (_, faults) = play_bg_wave(content, &args, stepper);
+                assert_eq!(faults.len(), 1, "{faults:?}");
+                let (first, line) = faults[0].split_once("\n  reproduce: ").expect("a reproduce line");
+                assert_eq!(line, reproduce);
+                assert!(first.contains(words), "{first}");
+                assert!(failures_py_pattern("BG_LOBBY").is_match(first), "{first}");
+            }
+        }
+
+        /// The Battlegrounds rotation forges refusals on forced lobbies: a planted wrong refusal on
+        /// a forced id fails the rotation with a `battlegrounds fuzz` reproduce line that replays it
+        /// under the fuzz driver (#10682).
+        #[test]
+        fn changed_bg_rotation_forges_refusals_on_forced_ids() {
+            use crate::battlegrounds::fuzz::UNKNOWN_UID;
+            use jackioh_run::battlegrounds::{BgAction, BgStep, bg_view};
+
+            register_all();
+            let content = bg_content();
+            let changed = ids(&["bg-jewelosco-scarab"]);
+            // A stepper that wrongly applies every forged target-carrier instead of refusing it.
+            let wrong: Stepper = |state, content, entry| {
+                let BgStep::Act { seat, action } = &entry.step else {
+                    return bg_step(state, content, entry);
+                };
+                let forged = match action {
+                    BgAction::PickFind { uid } => *uid >= UNKNOWN_UID,
+                    BgAction::Play {
+                        target: Some(target), ..
+                    } => *target >= UNKNOWN_UID,
+                    BgAction::HeroPower {
+                        round,
+                        target: Some(target),
+                    } if *round == state.round => *target >= UNKNOWN_UID,
+                    BgAction::HeroPower { round, target: None } if *round == state.round => {
+                        let own = bg_view(state, content, *seat).own;
+                        own.power_targets.is_some() && own.power_refusal.is_none()
+                    }
+                    BgAction::HeroPower { round, .. } => *round != state.round,
+                    BgAction::TierUp { tier } => *tier <= state.seats[*seat].tier,
+                    _ => false,
+                };
+                if forged {
+                    return Ok(state.clone());
+                }
+                bg_step(state, content, entry)
+            };
+            let failed = play_changed_bg_with(&content, &changed, wrong);
             assert_eq!(failed.len(), 1, "{failed:?}");
             assert!(
-                failed[0].starts_with("the changed Battlegrounds rotation: 4 of 4 lobbies failed"),
+                failed[0].starts_with("the changed Battlegrounds rotation: ")
+                    && failed[0].ends_with("lobbies failed"),
                 "{}",
                 failed[0]
             );
-            let (known, _) = split_bg_ids(&broken, &changed);
+            let (known, _) = split_bg_ids(&content, &changed);
             let per_seed = widened_per_seed(
                 known.len(),
                 CHANGED_BG_DEALS_PER_ID,
                 CHANGED_BG_MAX_SEEDS,
                 CHANGED_BG_WINDOW_CEILING,
             );
-            let (lobby, reproduce) = bg_lobby_args(&broken, 1, &bg_window(&known, per_seed, 1));
-            assert!(!lobby.quick, "the fold check stays on");
+            let seeds =
+                rotation_seeds(known.len(), per_seed, CHANGED_BG_DEALS_PER_ID).min(CHANGED_BG_MAX_SEEDS);
+            let mut replayed = Vec::new();
+            for seed in 1..=seeds {
+                let (args, reproduce) = bg_lobby_args(&content, seed, &bg_window(&known, per_seed, seed));
+                assert!(
+                    reproduce.contains("battlegrounds fuzz")
+                        && reproduce.contains("--seed changed-bg")
+                        && reproduce.contains("--units bg-jewelosco-scarab"),
+                    "{reproduce}"
+                );
+                assert!(
+                    reproduce.starts_with("cargo jackioh battlegrounds fuzz --seed changed-bg "),
+                    "{reproduce}"
+                );
+                let (_, faults) = play_bg_wave(&content, &args, wrong);
+                replayed.extend(faults);
+            }
+            assert!(!replayed.is_empty(), "the reproduce lines replay no fault");
             assert!(
-                reproduce.contains("--from 1")
-                    && reproduce.contains("--seed changed-bg")
-                    && reproduce.contains("--augments bg-aug-test-Silver-0"),
-                "{reproduce}"
+                replayed.iter().all(|fault| fault.contains("was not refused")),
+                "{replayed:?}"
             );
-            let replay = match play_forced(&broken, &lobby) {
-                Err(fault) => fault,
-                Ok(_) => panic!("the reproduce line replays the fault"),
-            };
-            assert!(replay.starts_with("changed-bg-1: round 3, "), "{replay}");
             // #10683: `scripts/failures.py` files the lobby by this line and its command.
-            let caught = failures_py_pattern("BG_LOBBY")
-                .captures(&replay)
-                .unwrap_or_else(|| panic!("BG_LOBBY rejects the fault: {replay}"));
-            assert_eq!((&caught[1], &caught[2]), ("1", &replay["changed-bg-1: ".len()..]));
-            assert!(
-                reproduce
-                    .starts_with("cargo jackioh battlegrounds sim --games 1 --from 1 --seed changed-bg "),
-                "{reproduce}"
-            );
+            for fault in &replayed {
+                let first = fault.lines().next().unwrap_or_default();
+                let caught = failures_py_pattern("BG_LOBBY")
+                    .captures(first)
+                    .unwrap_or_else(|| panic!("BG_LOBBY rejects the fault: {fault}"));
+                assert_eq!(
+                    first,
+                    format!("changed-bg-{}: {}", &caught[1], &caught[2]),
+                    "{fault}"
+                );
+            }
         }
 
         fn synthetic_forcing(count: usize, per_seed: usize) -> Forcing {

@@ -1415,7 +1415,8 @@ lobby/guest.tsx          R10420003: a guest's ready-made decks in the lobby, and
 auth/GuestGate.tsx       R10420000: what `Gated`'s `guests` hands a visitor with no session to, on /lobby/:code and in the
                          game it starts: the device's guest (net/guest.ts) if it has one, else auth/GuestScreen.tsx
                          (R10420001, R10420002), else the sign-in, while the server has guest play off. The one place
-                         auth/Turnstile.tsx is drawn, so Cloudflare's script loads nowhere else
+                         auth/Turnstile.tsx is drawn, so Cloudflare's script loads nowhere else. R10421004: and on a
+                         Battlegrounds lobby's link, its game and its door
 lobby/LobbyPanel.tsx     Create a lobby, Join by code and the player's own lobbies: "Play a friend" on /play,
                          and under it the co-op panel (with the way back to a live co-op game there, and
                          Create a 2v2 lobby, R3731000; it left /together with R3732002)
@@ -1696,7 +1697,7 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
 
 - The mode shows only where `/api/auth/me` says `battlegroundsOpen: true` (R9262000). `net/battlegroundsOpen.ts` keeps the last answer for
   the Play hub, the command menu and chat links, and `BattlegroundsRoutes.tsx`, everything under `/battlegrounds` in one chunk, waits for one.
-- `Door.tsx` is `/battlegrounds`: ranked, custom lobbies and the way to `HowToPlay.tsx`. Its queue is `net/liveGame.ts`'s, followed by
+- `Door.tsx` is `/battlegrounds`: ranked, unranked while guest play is on, custom lobbies, a visitor's door (`SignedOutDoor`, R10421004) and the way to `HowToPlay.tsx`. Its queue is `net/liveGame.ts`'s, followed by
   the shell on every screen (R9262002). `CustomLobby.tsx` shares `lobby/shared.tsx` with the private lobby.
 - `online.ts` is the `/ws/battlegrounds` client. The connection itself (backoff, nonces, close codes, another tab, coming back) is
   `game/gameSocket.ts`, which the 1v1 board's and Duos' sockets use too. `BattlegroundsRoute.tsx` holds it for `/battlegrounds/game/:id`, with the way out
@@ -2088,7 +2089,7 @@ game in your browser`, which the owner allows for search engines only: it is in 
 
 ## Internationalisation
 
-The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `pt-BR`, `id`, `zh-TW`, `ko`, `th`, `tr` and `fr` are on, and `ja`, `vi` and `ru` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
+The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `pt-BR`, `id`, `zh-TW`, `ja`, `ko`, `th`, `vi`, `tr` and `fr` are on, and `ru` is `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
 
 1. Write its sentences in `src/i18n/<tag>.json`: a key of `zh-CN.json` to the words, or to `{ "one": …, "other": … }` where they agree with a number, with the plural forms `Intl.PluralRules` names for the language.
 2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates, and under `spellings` the other ways the card texts write a glossary term, which is how a keyword is found and printed bold, R10101000), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.

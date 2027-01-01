@@ -111,6 +111,13 @@
   "Choose a friend": "Выберите друга",
   "Bring": "С собой",
   "Wait": "Ожидание",
+  "{count} players, and no rating at stake.": {
+    "one": "{count} игрок, рейтинг не на кону.",
+    "few": "{count} игрока, рейтинг не на кону.",
+    "many": "{count} игроков, рейтинг не на кону.",
+    "other": "Игроков: {count}. Рейтинг не на кону."
+  },
+  "Ranked games and the leaderboard need an account.": "Для рейтинговых игр и таблицы лидеров нужен аккаунт.",
   "{count} players. A better place earns more rating.": {
     "one": "{count} игрок. Чем выше место, тем больше рейтинга.",
     "few": "{count} игрока. Чем выше место, тем больше рейтинга.",
@@ -6630,11 +6637,13 @@
   "Round {round}": "Раунд {round}",
   "The tavern is closed this round.": "В этом раунде таверна закрыта.",
   "You bought everything here.": "Здесь всё уже куплено.",
+  "{name} bought everything here.": "{name}: здесь всё уже куплено.",
   "Refresh": "Обновить",
   "Keep for next round": "Оставить на следующий раунд",
   "Top tier": "Высший уровень",
   "To tier {tier}": "До уровня {tier}",
   "Your hand is empty.": "Ваша рука пуста.",
+  "{name}'s hand is empty.": "Рука игрока {name} пуста.",
   "Buy ({price})": "Купить ({price})",
   "Sell ({price})": "Продать ({price})",
   "{place}, opens at {tier}": "{place}: откроется на уровне {tier}",

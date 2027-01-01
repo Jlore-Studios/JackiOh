@@ -216,8 +216,13 @@ async fn r10222001_a_stand_in_address_nobody_confirmed_opens_nothing() {
 async fn r10222008_a_player_of_the_login_who_takes_an_address_of_their_own_is_let_in_nowhere() {
     let site = Site::start().await;
     let own = || live(json!({ "email": "alice@example.test", "emailVerified": true }));
+    let mut signed_up = own();
+    signed_up["user"]["id"] = json!("Zb3uKq9vYtR2mXwL7cJhN5dPfS8aGeT1");
+    signed_up["session"]["userId"] = signed_up["user"]["id"].clone();
+    site.amplify.session(signed_up);
+    assert_eq!(site.me_later().await, 401, "signed up before the login, and never let in here");
     site.amplify.session(own());
-    assert_eq!(site.me_later().await, 200, "nobody the login knows");
+    assert_eq!(site.me_later().await, 200, "let in before the login, which does not know them");
     site.amplify.session(session(true));
     assert_eq!(site.me_later().await, 200);
     site.amplify.session(own());

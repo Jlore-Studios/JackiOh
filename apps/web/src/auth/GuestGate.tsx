@@ -9,7 +9,7 @@ import { t } from "../i18n/i18n.ts";
 import { ApiRequestError, getDeviceAccounts, getMe, type MeResponse } from "../net/api.ts";
 import { isUnauthorized, onAccountChange, readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { agreedToCurrentTerms, forgetGuest, readGuest } from "../net/guest.ts";
-import { forgetRoomLink } from "../net/roomLink.ts";
+import { forgetBattlegroundsLink, forgetRoomLink } from "../net/roomLink.ts";
 import { Loading, ShellPanel } from "../shell/Loading.tsx";
 import GuestScreen, { GuestWaysOut } from "./GuestScreen.tsx";
 import { guestTestid } from "./testids.ts";
@@ -68,7 +68,10 @@ export default function GuestGate({ ask, what, onSignIn, children }: GuestGatePr
         if (canceled) return;
         if (next.kind === "signIn") signIn();
         // The link is spent: a sign-in later on goes to the menus, not back to this lobby (R3730006).
-        if (next.kind === "ready") forgetRoomLink();
+        if (next.kind === "ready") {
+          forgetRoomLink();
+          forgetBattlegroundsLink();
+        }
         setStep(next);
       },
       (cause: unknown) => {

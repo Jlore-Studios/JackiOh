@@ -1,23 +1,25 @@
-//! Ranked Battlegrounds' queue (R9257000): its two routes, and the sweep that starts the lobbies, on an enqueue
-//! and on the matchmaker's beat (`api::queue::run_matchmaker`). Who meets whom is
+//! Battlegrounds' two queues, ranked (R9257000) and unranked (R10421000): their two routes, and the sweep that starts
+//! the lobbies, on an enqueue and on the matchmaker's beat (`api::queue::run_matchmaker`). Who meets whom is
 //! `jackioh_shared::ranked::battlegrounds`'s.
 
 use std::sync::Arc;
 
 use indexmap::{IndexMap, IndexSet};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use jackioh_engine::Rng;
 use jackioh_run::config::BG_SEATS_MAX;
 use jackioh_shared::bots::fallback::{hour_of, on_schedule};
-use jackioh_shared::ranked::battlegrounds::{FreeBot, Waiting, choose_bots, company, form_lobby};
+use jackioh_shared::ranked::battlegrounds::{
+    FreeBot, Waiting, choose_bots, company, form_lobby, longest_waits,
+};
 use jackioh_shared::ranked::glicko2::START_GLICKO;
 
 use crate::actor::contracts::one_tx;
 use crate::api::collection::caller_profile;
 use crate::api::crypto::system_ids;
 use crate::api::decks::{assert_free_to_play, seat_refusal};
-use crate::api::http::{ApiError, ApiResult, Req, json};
+use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json};
 use crate::api::queue::{
     JoinSweep, QueueSweeps, SweptQueue, already_queued, fallback_seconds, sweep_for_join,
 };
@@ -28,8 +30,9 @@ use crate::battlegrounds::registry::registry;
 use crate::battlegrounds::{Player, Start, Started, ensure_open, is_open, run_start};
 use crate::config::{MS_PER_SECOND, rating_window};
 use crate::db::store::{ProfileStatus, StoreError};
+use crate::device_accounts::{assert_visitor_agreed, is_visitor, passes_pending, visitor_refused};
 
-/// This queue, its sweeps shared as the card queue's are (R9573000).
+/// Both queues, their sweeps shared as the card queue's are (R9573000).
 pub(crate) struct RankedQueue;
 
 impl SweptQueue for RankedQueue {
@@ -45,12 +48,27 @@ impl SweptQueue for RankedQueue {
     }
 }
 
-/// `POST /api/battlegrounds/queue`: `200 { matched, gameId }`. A lobby the ticket completes starts while the
-/// request waits, `QUEUE_JOIN_WAIT_MS` at most (R9573000); any other tells its people through `GET /api/auth/me`,
-/// whose polls keep a ticket (R897000).
+/// `POST /api/battlegrounds/queue` `{ranked?}`, ranked unless it says false: `200 { matched, gameId }`. A lobby the
+/// ticket completes starts while the request waits, `QUEUE_JOIN_WAIT_MS` at most (R9573000); any other tells its
+/// people through `GET /api/auth/me`, whose polls keep a ticket (R897000).
 pub async fn post_queue(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let profile = caller_profile(&req)?;
+    let ranked = match req.body.get("ranked") {
+        None | Some(Value::Null) => true,
+        Some(Value::Bool(ranked)) => *ranked,
+        Some(_) => return Err(bad_request("\"ranked\" must be true or false")),
+    };
+    if ranked && is_visitor(&profile) {
+        return Err(visitor_refused(&profile));
+    }
+    if !ranked && !app.env.guest_play {
+        return Err(ApiError::new(
+            ApiErrorCode::Unavailable,
+            "the unranked queue is not open",
+        ));
+    }
+    assert_visitor_agreed(app, &profile).await?;
     assert_free_to_play(app, &profile.id).await?;
     let held = one_tx!(app.db, |t| {
         t.queue_lock_account(&profile.id).await?;
@@ -67,6 +85,7 @@ pub async fn post_queue(app: &Arc<App>, req: Req) -> ApiResult {
             profile_id: profile.id.clone(),
             rating,
             enqueued_at: now_ms(),
+            ranked,
         };
         if t.battlegrounds_ticket_insert(&ticket).await? {
             None
@@ -81,7 +100,7 @@ pub async fn post_queue(app: &Arc<App>, req: Req) -> ApiResult {
     if let Some(ticket_id) = held {
         return Err(already_queued(&ticket_id));
     }
-    tracing::info!(event = "battlegrounds.queued", profileId = %profile.id);
+    tracing::info!(event = "battlegrounds.queued", profileId = %profile.id, ranked = ranked);
     let game_id = match sweep_for_join::<RankedQueue>(app).await {
         JoinSweep::Ended(_) => crate::battlegrounds::live_game_of(app, &profile.id).await?,
         JoinSweep::Running => None,
@@ -174,55 +193,100 @@ async fn expel(
     }
 }
 
-/// Who waits, and may start now, the oldest first, and their names.
-async fn read_queue(app: &App, now: i64) -> Result<(Vec<BgTicketRow>, IndexMap<String, String>), StoreError> {
+/// Who waits, and may start now, and what a lobby of them needs to know.
+#[derive(Default)]
+struct Queued {
+    /// The oldest first.
+    tickets: Vec<BgTicketRow>,
+    names: IndexMap<String, String>,
+    /// Those of their owners who are visitors (R10418000).
+    visitors: IndexSet<String>,
+}
+
+impl Queued {
+    fn people(&self, tickets: &[BgTicketRow]) -> Vec<Player> {
+        tickets
+            .iter()
+            .map(|ticket| Player::Person {
+                profile_id: ticket.profile_id.clone(),
+                name: self.names.get(&ticket.profile_id).cloned().unwrap_or_default(),
+            })
+            .collect()
+    }
+}
+
+async fn read_queue(app: &App, now: i64) -> Result<Queued, StoreError> {
     let mut tx = app.db.begin(None).await?;
     let queued = tx.battlegrounds_tickets().await?;
     if queued.is_empty() {
         tx.commit().await?;
-        return Ok((queued, IndexMap::new()));
+        return Ok(Queued::default());
     }
     let owners: Vec<String> = queued.iter().map(|ticket| ticket.profile_id.clone()).collect();
     let mut busy: IndexSet<String> = tx.profiles_in_match(&owners).await?.into_iter().collect();
     busy.extend(tx.presence_in_series(&owners).await?);
     busy.extend(tx.presence_in_duos(&owners).await?.into_keys());
     busy.extend(tx.battlegrounds_playing(&owners).await?);
-    let names: IndexMap<String, String> = tx
-        .profiles_get_many(&owners)
-        .await?
-        .iter()
-        .filter(|profile| profile.status == ProfileStatus::Active)
-        .map(|profile| (profile.id.clone(), profile.username()))
-        .collect();
+    let profiles = tx.profiles_get_many(&owners).await?;
     tx.commit().await?;
 
+    // R10421000: an unranked ticket is a visitor's too, and nobody's once guest play is off.
+    let guests = app.env.guest_play;
+    let may_play = |ticket: &BgTicketRow| {
+        let owner = profiles.iter().find(|profile| profile.id == ticket.profile_id);
+        (ticket.ranked || guests)
+            && !busy.contains(&ticket.profile_id)
+            && owner.is_some_and(|owner| {
+                owner.status == ProfileStatus::Active || passes_pending(guests, !ticket.ranked, owner.status)
+            })
+    };
     // R897000, R9574000, as the card queue has it: nobody unheard of is seated, and none is dropped before this
     // server has listened for a whole window (R8775000).
     let silent = |ticket: &BgTicketRow| {
         app.queue_presence
             .stale(&ticket.profile_id, ticket.enqueued_at, now)
     };
-    let (barred, free): (Vec<_>, Vec<_>) = queued
-        .into_iter()
-        .partition(|ticket| busy.contains(&ticket.profile_id) || !names.contains_key(&ticket.profile_id));
-    let (quiet, ready): (Vec<_>, Vec<_>) = free.into_iter().partition(silent);
+    let (free, barred): (Vec<_>, Vec<_>) = queued.into_iter().partition(may_play);
+    let (quiet, tickets): (Vec<_>, Vec<_>) = free.into_iter().partition(silent);
     expel(app, &barred, "may not play", |_| true).await?;
     if app.queue_presence.expiry_due(now) {
         expel(app, &quiet, "silent", silent).await?;
     }
-    Ok((ready, names))
+    let visitors: IndexSet<String> = profiles
+        .iter()
+        .filter(|profile| is_visitor(profile))
+        .map(|profile| profile.id.clone())
+        .collect();
+    // R10417003: a restarted server has met none of them yet, and the caps count only those it has.
+    for visitor in &visitors {
+        app.seats.know_visitor(visitor, None);
+    }
+    Ok(Queued {
+        tickets,
+        names: profiles
+            .iter()
+            .map(|profile| (profile.id.clone(), profile.username()))
+            .collect(),
+        visitors,
+    })
 }
 
 /// Starts one lobby of these tickets and bots, their seats shuffled: a view lists the seats in order, so bots
 /// always last would be marked (BG1). A start that fails leaves its tickets for the next sweep. Answers whether there
 /// is room for more games: false at the cap on live ones (R9258005).
-async fn start(app: &Arc<App>, tickets: &[BgTicketRow], people: Vec<Player>, bots: Vec<Player>) -> bool {
+async fn start(
+    app: &Arc<App>,
+    ranked: bool,
+    tickets: &[BgTicketRow],
+    people: Vec<Player>,
+    bots: Vec<Player>,
+) -> bool {
     let seats = [people, bots].concat();
     let players = Rng::new(&system_ids.seed(), 0).shuffle(&seats);
     let ids: Vec<String> = tickets.iter().map(|ticket| ticket.id.clone()).collect();
     let input = Start {
         players,
-        ranked: true,
+        ranked,
         tickets: ids,
         lobby: None,
     };
@@ -240,22 +304,107 @@ async fn start(app: &Arc<App>, tickets: &[BgTicketRow], people: Vec<Player>, bot
     true
 }
 
-/// Empties the queue of a mode that has closed: no route shows or cancels its tickets then, and one left would
+/// Empties the queues of a mode that has closed: no route shows or cancels its tickets then, and one left would
 /// hold its owner out of the card queue, or seat them the day the mode opens again.
 async fn empty(app: &App) -> Result<(), StoreError> {
     let held = one_tx!(app.db, |t| t.battlegrounds_tickets().await?)?;
     expel(app, &held, "closed", |_| true).await
 }
 
-/// One pass over the queue: every lobby of people there is, then, with `LADDER_BOTS` on, one filled with bots for
-/// each ticket still there past its fallback time (R1453), the oldest first. While the mode is closed it only
-/// empties the queue, and at the cap on live games every ticket waits for a later pass.
+/// The ladder bots a pass may still seat, read when it first needs one, and when a ticket is due them.
+struct Fill {
+    /// Whether bots fill lobbies at all.
+    on: bool,
+    /// An end-to-end server's own fallback time.
+    after_ms: Option<i64>,
+    now: i64,
+    idle: Option<Vec<Idle>>,
+}
+
+impl Fill {
+    fn new(app: &Arc<App>, now: i64) -> Fill {
+        let after_ms = registry(app).e2e.get().fill_ms;
+        Fill {
+            on: app.env.ladder_bots || after_ms.is_some(),
+            after_ms,
+            now,
+            idle: None,
+        }
+    }
+
+    /// Whether the ticket has waited its fallback time (R1453).
+    fn due(&self, ticket: &BgTicketRow) -> bool {
+        let fallback = || fallback_seconds(&ticket.id) * MS_PER_SECOND;
+        self.on && self.now - ticket.enqueued_at >= self.after_ms.unwrap_or_else(fallback)
+    }
+
+    /// `count` bots about `rating`, or about the lowest rated one free for none; not chosen again this pass. None
+    /// when too few are free.
+    async fn take(
+        &mut self,
+        app: &App,
+        rating: Option<f64>,
+        count: usize,
+    ) -> Result<Option<Vec<Player>>, ApiError> {
+        if self.idle.is_none() {
+            self.idle = Some(idle_bots(app, self.now).await?);
+        }
+        let idle = self.idle.get_or_insert_default();
+        let bots: Vec<FreeBot> = idle.iter().map(|idle| idle.bot.clone()).collect();
+        let lowest = || bots.iter().map(|bot| bot.rating).fold(f64::INFINITY, f64::min);
+        let mut rng = Rng::new(&system_ids.seed(), 0);
+        let Some(chosen) = choose_bots(&bots, rating.unwrap_or_else(lowest), count, &mut rng) else {
+            return Ok(None);
+        };
+        let ids: Vec<&str> = chosen.iter().map(|at| bots[*at].profile_id.as_str()).collect();
+        let names = one_tx!(app.db, |t| usernames_of(&mut t, ids.iter().copied()).await?)?;
+        let players = chosen
+            .iter()
+            .map(|at| Player::Bot {
+                profile_id: Some(bots[*at].profile_id.clone()),
+                name: names.get(&bots[*at].profile_id).cloned().unwrap_or_default(),
+                strength: idle[*at].strength,
+            })
+            .collect();
+        idle.retain(|idle| !ids.contains(&idle.bot.profile_id.as_str()));
+        Ok(Some(players))
+    }
+}
+
+/// Takes the tickets at `members` out of the pass: those who start, or were tried.
+fn take(tickets: &mut Vec<BgTicketRow>, members: &[usize]) -> Vec<BgTicketRow> {
+    let taken: Vec<BgTicketRow> = members.iter().map(|at| tickets[*at].clone()).collect();
+    tickets.retain(|ticket| taken.iter().all(|one| one.id != ticket.id));
+    taken
+}
+
+/// One pass over both queues, the ranked one first: every lobby of people there is, then, with `LADDER_BOTS` on, one
+/// filled with bots for each ticket still there past its fallback time (R1453), the oldest first. While the mode is
+/// closed it only empties the queues, and at the cap on live games every ticket waits for a later pass.
 pub async fn sweep(app: &Arc<App>) -> Result<(), ApiError> {
     if !is_open(app) {
         return Ok(empty(app).await?);
     }
     let now = now_ms();
-    let (mut tickets, names) = read_queue(app, now).await?;
+    let mut queued = read_queue(app, now).await?;
+    let (ranked, unranked) = std::mem::take(&mut queued.tickets)
+        .into_iter()
+        .partition(|ticket| ticket.ranked);
+    let mut fill = Fill::new(app, now);
+    if sweep_ranked(app, &queued, ranked, &mut fill).await? {
+        sweep_unranked(app, &queued, unranked, &mut fill).await?;
+    }
+    Ok(())
+}
+
+/// R9257000. Answers whether there is room for more games, as [`start`] does.
+async fn sweep_ranked(
+    app: &Arc<App>,
+    queued: &Queued,
+    mut tickets: Vec<BgTicketRow>,
+    fill: &mut Fill,
+) -> Result<bool, ApiError> {
+    let now = fill.now;
     let waiting = |tickets: &[BgTicketRow]| -> Vec<Waiting> {
         tickets
             .iter()
@@ -265,67 +414,73 @@ pub async fn sweep(app: &Arc<App>) -> Result<(), ApiError> {
             })
             .collect()
     };
-    let seated = |tickets: &[BgTicketRow]| -> Vec<Player> {
-        tickets
-            .iter()
-            .map(|ticket| Player::Person {
-                profile_id: ticket.profile_id.clone(),
-                name: names.get(&ticket.profile_id).cloned().unwrap_or_default(),
-            })
-            .collect()
-    };
-    // Those who start, or were tried, are out of this pass.
-    let take = |tickets: &mut Vec<BgTicketRow>, members: &[usize]| -> Vec<BgTicketRow> {
-        let taken: Vec<BgTicketRow> = members.iter().map(|at| tickets[*at].clone()).collect();
-        tickets.retain(|ticket| taken.iter().all(|one| one.id != ticket.id));
-        taken
-    };
     while let Some(members) = form_lobby(&waiting(&tickets)) {
         let lobby = take(&mut tickets, &members);
-        if !start(app, &lobby, seated(&lobby), Vec::new()).await {
-            return Ok(());
+        if !start(app, true, &lobby, queued.people(&lobby), Vec::new()).await {
+            return Ok(false);
         }
     }
 
-    let told = registry(app).e2e.get().fill_ms;
-    let due = |ticket: &BgTicketRow| {
-        now - ticket.enqueued_at >= told.unwrap_or(fallback_seconds(&ticket.id) * MS_PER_SECOND)
-    };
-    if !(app.env.ladder_bots || told.is_some()) || !tickets.iter().any(due) {
-        return Ok(());
-    }
-    let mut idle = idle_bots(app, now).await?;
     let mut at = 0;
     while at < tickets.len() {
+        // Not its time yet, or too few bots: it waits.
+        if !fill.due(&tickets[at]) {
+            at += 1;
+            continue;
+        }
         let members = company(&waiting(&tickets), at);
         let rating = members.iter().map(|at| tickets[*at].rating).sum::<f64>() / members.len() as f64;
-        let bots: Vec<FreeBot> = idle.iter().map(|idle| idle.bot.clone()).collect();
-        let mut rng = Rng::new(&system_ids.seed(), 0);
-        let chosen = due(&tickets[at])
-            .then(|| choose_bots(&bots, rating, BG_SEATS_MAX - members.len(), &mut rng))
-            .flatten();
-        // Not its time yet, or too few bots: it waits.
-        let Some(chosen) = chosen else {
+        let Some(bots) = fill.take(app, Some(rating), BG_SEATS_MAX - members.len()).await? else {
             at += 1;
             continue;
         };
-        let ids: Vec<&str> = chosen.iter().map(|at| bots[*at].profile_id.as_str()).collect();
-        let bot_names = one_tx!(app.db, |t| usernames_of(&mut t, ids.iter().copied()).await?)?;
-        let fill = chosen
-            .iter()
-            .map(|at| Player::Bot {
-                profile_id: Some(bots[*at].profile_id.clone()),
-                name: bot_names.get(&bots[*at].profile_id).cloned().unwrap_or_default(),
-                strength: idle[*at].strength,
-            })
-            .collect();
         let lobby = take(&mut tickets, &members);
         // A member may have stood before this place.
         at = 0;
-        if !start(app, &lobby, seated(&lobby), fill).await {
+        if !start(app, true, &lobby, queued.people(&lobby), bots).await {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// R10421001: the longest waits first, whatever the ratings. A visitor with no guest place free (R10639000) is passed
+/// over, or the start would be refused to everyone chosen with them.
+async fn sweep_unranked(
+    app: &Arc<App>,
+    queued: &Queued,
+    mut tickets: Vec<BgTicketRow>,
+    fill: &mut Fill,
+) -> Result<(), ApiError> {
+    loop {
+        let members = longest_waits(tickets.len(), |members| {
+            let ids: Vec<&str> = members
+                .iter()
+                .map(|at| tickets[*at].profile_id.as_str())
+                .collect();
+            app.seats.have_room_for(&ids)
+        });
+        let mut bots = Vec::new();
+        if members.len() < BG_SEATS_MAX {
+            if !members.iter().any(|at| fill.due(&tickets[*at])) {
+                return Ok(());
+            }
+            // A visitor has no rating to be near.
+            let rated: Vec<f64> = members
+                .iter()
+                .map(|at| &tickets[*at])
+                .filter(|ticket| !queued.visitors.contains(&ticket.profile_id))
+                .map(|ticket| ticket.rating)
+                .collect();
+            let rating = (!rated.is_empty()).then(|| rated.iter().sum::<f64>() / rated.len() as f64);
+            match fill.take(app, rating, BG_SEATS_MAX - members.len()).await? {
+                Some(chosen) => bots = chosen,
+                None => return Ok(()),
+            }
+        }
+        let lobby = take(&mut tickets, &members);
+        if !start(app, false, &lobby, queued.people(&lobby), bots).await {
             return Ok(());
         }
-        idle.retain(|idle| !ids.contains(&idle.bot.profile_id.as_str()));
     }
-    Ok(())
 }

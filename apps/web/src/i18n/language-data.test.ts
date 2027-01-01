@@ -1450,3 +1450,301 @@ describe("#10602 Russian", () => {
     expect([...new Set(stray(ALL))]).toEqual([]);
   });
 });
+
+// #9671: Japanese's card file, read line beside English line. A card with no Japanese face, or one dropped because its
+// English changed, is left out: no pull request owes one (R9599000).
+const jaCards = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/languages/ja.json"), "utf8")) as {
+  readonly sentences: Readonly<Record<string, string>>;
+  readonly cards: Readonly<Record<string, { readonly name?: string; readonly base?: string; readonly radiant?: string }>>;
+};
+
+type JaLine = { readonly at: string; readonly english: string; readonly japanese: string };
+
+const JA_LINES: readonly JaLine[] = Object.entries(jaCards.cards).flatMap(([id, said]) => {
+  const def = CATALOG[id];
+  return (["base", "radiant"] as const).flatMap((face) => {
+    const text = said[face];
+    if (def === undefined || text === undefined) return [];
+    const lines = text.split("\n");
+    return def[face].text.split("\n").map((english, at) => ({ at: `${id} ${face}`, english, japanese: lines[at] ?? "" }));
+  });
+});
+
+/** The numbers its English writes, a placeholder's own words among them, that a line has dropped or changed. */
+const lostNumbers = ({ english, japanese }: JaLine): string[] => {
+  const kept = writtenNumbers(japanese);
+  return writtenNumbers(english).filter((number) => !kept.includes(number));
+};
+
+/** Whether only one of the two says the pick is random. */
+const strayRandom = ({ english, japanese }: JaLine): boolean => /\brandom(?:ly)?\b/i.test(english) !== japanese.includes("ランダム");
+
+/** The endings of です・ます. */
+const polite = (japanese: string): boolean => /です|ます|ません|ました|でした|ましょう|ください/.test(japanese);
+
+/** Every Han character Windows' Japanese code page has: a copied Simplified one (发, 弃) is not among them. */
+const JAPANESE_HAN: ReadonlySet<string> = (() => {
+  const page = new TextDecoder("shift_jis");
+  const found = new Set<string>();
+  for (let lead = 0x81; lead <= 0xfc; lead += 1) {
+    for (let trail = 0x40; trail <= 0xfc; trail += 1) {
+      for (const character of page.decode(new Uint8Array([lead, trail]))) if (/\p{Script=Han}/u.test(character)) found.add(character);
+    }
+  }
+  return found;
+})();
+
+const notJapanese = (text: string): string[] => [...text].filter((character) => /\p{Script=Han}/u.test(character) && !JAPANESE_HAN.has(character));
+
+describe("#9671 Japanese cards", () => {
+  const line = (english: string, japanese: string): JaLine => ({ at: "made-up", english, japanese });
+
+  it("#9671 a Japanese card keeps every number its English writes", () => {
+    expect(lostNumbers(line("Deal 3 damage. Draw 2.", "2ダメージを与える。2枚引く。"))).toEqual(["3"]);
+    expect(lostNumbers(line("Draw {draw}. It costs (1).", "{draw}枚引く。コストは(1)になる。"))).toEqual([]);
+    expect(JA_LINES.length).toBeGreaterThan(1000);
+    expect(JA_LINES.filter((said) => lostNumbers(said).length > 0)).toEqual([]);
+  });
+
+  it("#9671 a Japanese card says random where its English does, and nowhere else", () => {
+    expect(strayRandom(line("Destroy {units|random Unit|random Units}.", "ユニット{units}体を破壊する。"))).toBe(true);
+    expect(strayRandom(line("Destroy a Unit.", "ランダムなユニット1体を破壊する。"))).toBe(true);
+    expect(strayRandom(line("Destroy a random Unit.", "ランダムなユニット1体を破壊する。"))).toBe(false);
+    expect(JA_LINES.filter(strayRandom)).toEqual([]);
+  });
+
+  it("#9671 a Japanese card's text is in the plain form", () => {
+    expect([polite("1枚引きます。"), polite("このカードは破壊されません。"), polite("1枚引く。")]).toEqual([true, true, false]);
+    expect(JA_LINES.filter(({ japanese }) => polite(japanese))).toEqual([]);
+  });
+
+  it("#9671 no Japanese card is written with a Simplified character", () => {
+    expect(notJapanese("发现一张")).toEqual(["发", "现", "张"]);
+    expect(notJapanese("墓地から1枚を発見する。")).toEqual([]);
+    const written = [
+      ...Object.entries(jaCards.sentences),
+      ...Object.entries(jaCards.cards).flatMap(([id, { name, base, radiant }]) => [name, base, radiant].map((text) => [id, text ?? ""] as const)),
+    ];
+    expect(written.filter(([, text]) => notJapanese(text).length > 0)).toEqual([]);
+  });
+
+  it("#9671 a Japanese card says who plays, discards or disenchants where its English says you do", () => {
+    const names = (english: string, japanese: string): boolean =>
+      !/\b(?:when|whenever|after|once|cards?|units?|spells?) you (?:play|cast|discard|draw|disenchant|launch|trade|summon|set|sell)\b(?! this)/i.test(english) ||
+      /自分[がは]/.test(japanese);
+    expect(names("When you Disenchant a card, gain 1 Credit.", "カードを分解したとき、クレジットを1獲得する。")).toBe(false);
+    expect(names("The first card you play each turn becomes Radiant.", "毎ターン最初にプレイするカードはレディアントになる。")).toBe(false);
+    expect(names("When you Disenchant a card, gain 1 Credit.", "自分がカードを分解したとき、クレジットを1獲得する。")).toBe(true);
+    expect(JA_LINES.filter(({ english, japanese }) => !names(english, japanese))).toEqual([]);
+    expect(Object.entries(jaCards.sentences).filter(([english, japanese]) => !names(english, japanese))).toEqual([]);
+  });
+
+  // Each of these four readings was once on a card or in the log, and said something the English does not.
+  it("#9671 a Japanese card's unless covers both of its conditions", () => {
+    // In "AであるかBでない限り" the negative reaches B alone, so A reads as what the rule asks for.
+    const halfNegated = (japanese: string): boolean => /か、[^。\n]*ない限り/.test(japanese);
+    expect(halfNegated("生成されたものであるか、発進させた宇宙船が3体に達していない限り、コストは(10)になる。")).toBe(true);
+    expect(halfNegated("このカードが生成されたものでない限り、コストが(1)上がる。")).toBe(false);
+    expect([...JA_LINES.map(({ japanese }) => japanese), ...Object.values(jaCards.sentences)].filter(halfNegated)).toEqual([]);
+  });
+
+  it("#9671 a Japanese short form says the hand is the opponent's where its card does", () => {
+    const losesOwner = (whole: string, short: string): boolean => whole.includes("相手の手札") && !/相手|両手札|両デッキ/.test(short);
+    expect(losesOwner("相手の手札のユニット1体を魅了する。", "手札のユニットを魅了する。")).toBe(true);
+    expect(losesOwner("相手の手札のユニット1体を魅了する。", "相手の手札のユニットを魅了する。")).toBe(false);
+    const forms = JSON.parse(readFileSync(join(HERE, "../../../../crates/shared/data/short-forms.json"), "utf8")) as {
+      readonly forms: Readonly<Record<string, Readonly<Partial<Record<"base" | "radiant", number | string | { readonly en?: string }>>>>>;
+    };
+    const pairs = Object.entries(forms.forms).flatMap(([id, faces]) =>
+      (["base", "radiant"] as const).flatMap((face) => {
+        const form = faces[face];
+        const short = typeof form === "object" && form.en !== undefined ? jaCards.sentences[form.en] : undefined;
+        const whole = jaCards.cards[id]?.[face];
+        return short === undefined || whole === undefined ? [] : [{ at: `${id} ${face}`, whole, short }];
+      }),
+    );
+    expect(pairs.length).toBeGreaterThan(100);
+    expect(pairs.filter(({ whole, short }) => losesOwner(whole, short))).toEqual([]);
+  });
+
+  it("#9671 Japanese says the letters are those of a card's English name, and that static is electric", () => {
+    const wrong = (english: string, japanese: string): boolean =>
+      (/M, O, U, S and E|letter of MOUSE/.test(english) && !japanese.includes("英語")) || (/\bStatic\b/.test(english) && !japanese.includes("静電気"));
+    expect(wrong("Exile a permanent with M, O, U, S and E in its name.", "名前にM、O、U、S、Eを含む場のカード1枚を除外する。")).toBe(true);
+    expect(wrong("Static Lullaby", "静寂の子守唄")).toBe(true);
+    expect(wrong("Static Lullaby", "静電気の子守唄")).toBe(false);
+    const screens = JSON.parse(readFileSync(join(HERE, "ja.json"), "utf8")) as Readonly<Record<string, unknown>>;
+    const said = [
+      ...JA_LINES.map(({ english, japanese }) => [english, japanese] as const),
+      ...Object.entries(jaCards.sentences),
+      ...Object.entries(jaCards.cards).map(([id, { name }]) => [CATALOG[id]?.name ?? "", name ?? ""] as const),
+      ...Object.entries(screens).map(([english, japanese]) => [english, JSON.stringify(japanese)] as const),
+    ];
+    expect(said.filter(([english]) => /M, O, U, S and E|letter of MOUSE/.test(english)).length).toBeGreaterThan(4);
+    expect(said.filter(([english, japanese]) => wrong(english, japanese))).toEqual([]);
+  });
+
+  it("#9671 Japanese says Ranged is given and Burn is damage dealt", () => {
+    const said = Object.entries(jaCards.sentences);
+    const ranged = said.filter(([english]) => english.includes("With Ranged, it can attack once from hand"));
+    expect(ranged.filter(([, japanese]) => !japanese.includes("遠距離を得て"))).toEqual([]);
+    const burn = said.filter(([english]) => english.includes("more damage after its side's next attack"));
+    // 自分側 is the reader's side, and the burning Unit may be the opponent's.
+    expect(burn.filter(([, japanese]) => !japanese.includes("{value}ダメージを受ける") || japanese.includes("自分側"))).toEqual([]);
+  });
+
+  it("#9671 Japanese gives a summoned or changed card its keyword, and does not pick among cards that have it", () => {
+    const gives = /\brandom\b[^.;\n]*(?:that can't attack|with Fragile|with Cast on draw|that keeps this text)/;
+    // A modifier standing before ランダムな narrows the pool.
+    const filters = (english: string, japanese: string): boolean =>
+      gives.test(english) && /(?:攻撃できない|攻撃不可を持つ|脆弱を持つ|「ドロー時に使用」を持つ|テキストを保つ)[^。；\n]*ランダム/.test(japanese);
+    const golem = "After this attacks, summon a random Mindustrial card that can't attack.";
+    expect(filters(golem, "このカードが攻撃した後、攻撃できないランダムなマインダストリアルカード1枚を召喚する。")).toBe(true);
+    expect(filters(golem, "このカードが攻撃した後、ランダムなマインダストリアルカード1枚を召喚し、攻撃不可を与える。")).toBe(false);
+    expect(JA_LINES.filter(({ english }) => gives.test(english)).length).toBeGreaterThan(4);
+    expect(JA_LINES.filter(({ english, japanese }) => filters(english, japanese))).toEqual([]);
+  });
+
+  it("#9671 a Japanese card summons a permanent that is not on a board yet, and gives Lucky to the player", () => {
+    const wrong = (english: string, japanese: string): boolean =>
+      (/\brandom [^.;\n]*permanents?\b/i.test(english) && /の場のカード[^、。；\n]{0,8}を召喚/.test(japanese)) ||
+      (/your side gains Lucky/.test(english) && /自分(?:の場|側)は/.test(japanese));
+    expect(wrong("Summon 3 random Training Grounds permanents.", "ランダムな修練場の場のカード3枚を召喚する。")).toBe(true);
+    expect(wrong("Summon 3 random Training Grounds permanents.", "場に残るランダムな修練場カード3枚を召喚する。")).toBe(false);
+    expect(wrong("Your side: your side gains Lucky +1.", "自分の場は幸運+1を得る。")).toBe(true);
+    const said = [...JA_LINES.map(({ english, japanese }) => [english, japanese] as const), ...Object.entries(jaCards.sentences)];
+    expect(said.filter(([english, japanese]) => wrong(english, japanese))).toEqual([]);
+  });
+
+  it("#9671 a Japanese card says whose next turn brings or takes mana", () => {
+    const unnamed = (japanese: string): boolean => /(?<!相手は)次のターン(?:に|、)マナを/.test(japanese);
+    expect(unnamed("2枚引く。次のターン、マナを2獲得する。")).toBe(true);
+    expect([unnamed("次の自分のターン、マナを2獲得する。"), unnamed("相手は次のターン、マナを2失う。")]).toEqual([false, false]);
+    expect(JA_LINES.filter(({ japanese }) => unnamed(japanese))).toEqual([]);
+  });
+
+  it("#9671 Japanese credits the Bot Loser only with a kill across from it", () => {
+    const credited = Object.entries(jaCards.sentences).filter(([english]) => english.includes("A kill across from your Bot Loser is its kill."));
+    expect(credited.filter(([, japanese]) => !japanese.includes("自分のボットの負け犬の正面の敵を破壊した場合"))).toEqual([]);
+  });
+
+  // Each reading here was once on a card, a prompt or a label, and changed who, when or how often.
+  const misreadings: readonly { readonly what: string; readonly english: RegExp; readonly wrong: RegExp; readonly bad: string; readonly good: string }[] = [
+    {
+      what: "a summoned Unit's Cry triggers, not triggers again",
+      english: /\b(?:summon|lay)\b[^;]*\btrigger(?:ing)?\b[^.;]*\bCr(?:y|ies)\b/i,
+      wrong: /再発動/,
+      bad: "ラディ1体を召喚し、その雄叫びを再発動する。",
+      good: "ラディ1体を召喚し、その雄叫びを発動する。",
+    },
+    {
+      what: "a card cast for the opponent is cast by them, not for their good",
+      english: /\bcast\b[^.;]*\bfor your opponent\b(?!'s)/i,
+      wrong: /相手のために/,
+      bad: "相手のために寒波を使う",
+      good: "相手に寒波を使わせる",
+    },
+    {
+      what: "a choice that waits waits for either option",
+      english: /^Choose one(?:, in|: in) \{turns/,
+      wrong: /：\{turns\}ターン後/,
+      bad: "選択：{turns}ターン後、ダメージを与える；または1枚引く。",
+      good: "選択（効果は{turns}ターン後に発生する）：ダメージを与える；または1枚引く。",
+    },
+    {
+      what: "each of several attacks picks its own random enemy",
+      english: /\battacks a random enemy \{attacks/,
+      wrong: /1体を\{attacks\}回攻撃/,
+      bad: "それがランダムな敵1体を{attacks}回攻撃する。",
+      good: "それが{attacks}回攻撃する（対象は毎回ランダムな敵1体）。",
+    },
+    {
+      what: "one keyword is discovered for all your Units",
+      english: /\bDiscover a combat keyword for each of your Units/,
+      wrong: /ユニットごとに/,
+      bad: "自分のユニットごとに戦闘キーワードを発見する",
+      good: "自分の各ユニットに与える戦闘キーワードを1つ発見する",
+    },
+    {
+      what: "a number of deaths counts Units, not Death effects",
+      english: /^number: deaths$/,
+      wrong: /断末魔/,
+      bad: "断末魔の数",
+      good: "破壊されたユニットの数",
+    },
+    {
+      what: "the cards you played last turn are those of your own last turn",
+      english: /\byou played last turn\b/,
+      wrong: /前のターンに自分/,
+      bad: "前のターンに自分がプレイしたカード1枚につき",
+      good: "前の自分のターンに自分がプレイしたカード1枚につき",
+    },
+    {
+      what: "a signed change of stats is a change, not the new total",
+      english: /^(?:\{target\} got \{attack\}\/\{health\}|Your Units have \{amount\} Attack)$/,
+      wrong: /になった|攻撃力は/,
+      bad: "{target}は{attack}/{health}になった",
+      good: "{target}は{attack}/{health}を受けた",
+    },
+    {
+      what: "a roll for how many Units are reached counts Units",
+      english: /^Reach \{count\}$/,
+      wrong: /^(?!.*ユニット\{count\}体)/,
+      bad: "{count}になる",
+      good: "ユニット{count}体に及ぶ",
+    },
+    {
+      what: "Mind Games' number is the cost of its Fortify Mind, not of a Buff",
+      english: /^number: fortify cost$/,
+      wrong: /^強化/,
+      bad: "強化コスト",
+      good: "精神の強化のコスト",
+    },
+    {
+      what: "a number of cards is not called by a keyword's bare name",
+      english: /^number: (?:stacks|nerf|flashback)$/,
+      wrong: /^(?:重ね置き|弱体化|フラッシュバック)$/,
+      bad: "重ね置き",
+      good: "加える枚数",
+    },
+    {
+      what: "Joule's Armor is against near lanes, not in melee",
+      english: /^number: near armor$/,
+      wrong: /近接/,
+      bad: "近接時の装甲",
+      good: "近くのレーンに対する装甲",
+    },
+    {
+      what: "a low hero's damage is not called buffed",
+      english: /^number: empowered$/,
+      wrong: /強化/,
+      bad: "強化後",
+      good: "低体力時のダメージ",
+    },
+  ];
+  it.each(misreadings)("#9671 in Japanese, $what", ({ english, wrong, bad, good }) => {
+    expect([wrong.test(bad), wrong.test(good)]).toEqual([true, false]);
+    const screens = JSON.parse(readFileSync(join(HERE, "ja.json"), "utf8")) as Readonly<Record<string, unknown>>;
+    const said = [
+      ...JA_LINES.map((line) => [line.english, line.japanese] as const),
+      ...Object.entries(jaCards.sentences),
+      ...Object.entries(screens).map(([key, japanese]) => [key, JSON.stringify(japanese)] as const),
+    ].filter(([key]) => english.test(key));
+    expect(said.length).toBeGreaterThan(0);
+    expect(said.filter(([, japanese]) => wrong.test(japanese))).toEqual([]);
+  });
+
+  it("#9671 a Japanese name keeps the sense its card's art and voice give it", () => {
+    const misread: Readonly<Record<string, string>> = {
+      "The Conductor": "指揮者", // of a train, not of an orchestra
+      "New Wraps": "包み紙", // a mummy's bandages, not wrapping paper
+      "Field of Dreams": "球場", // a meadow, not a ballpark
+      "KY's Last Exam": "期末", // the last ever, not the end of term's
+      "Hive Ganger": "ごろつき", // a work gang's foreman, not a thug
+      Padding: "水増し", // a cushion, not inflated figures
+    };
+    const names = Object.entries(jaCards.cards).map(([id, { name }]) => [CATALOG[id]?.name ?? "", name ?? ""] as const);
+    expect(names.filter(([english]) => english in misread).length).toBeGreaterThan(0);
+    expect(names.filter(([english, japanese]) => misread[english] !== undefined && japanese.includes(misread[english]))).toEqual([]);
+  });
+});

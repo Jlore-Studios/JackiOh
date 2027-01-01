@@ -4,8 +4,8 @@
 //! - `store`: `public.device_accounts`. `turnstile`: the check that a visitor is no program (R10417002).
 //!
 //! One is a pending profile of kind `device` and a random key the device keeps, sent as `Authorization: Device
-//! <key>`; only its SHA-256 is stored (R10417000). It reaches [`DEVICE_ROUTES`] (R10417001) and `/ws/match`
-//! ([`authenticate_device_upgrade`], R10418003) and nothing else.
+//! <key>`; only its SHA-256 is stored (R10417000). It reaches [`DEVICE_ROUTES`] (R10417001), `/ws/match`
+//! (R10418003) and `/ws/battlegrounds` (R10421003), both by [`authenticate_device_upgrade`], and nothing else.
 
 pub mod store;
 pub mod turnstile;
@@ -41,7 +41,7 @@ use turnstile::Checker;
 /// R10417001: every signed-in route a device account reaches, as `ROUTES` spells it. While `GUEST_PLAY` is on, a
 /// pending account passes the gate on one that is `Active` too. A mode opened here whose games are paid outside
 /// `api/results.rs` pays a visitor's opponent by `visitor_game_mode` (R10640000).
-pub const DEVICE_ROUTES: [(&str, &str); 15] = [
+pub const DEVICE_ROUTES: [(&str, &str); 29] = [
     ("GET", ME_PATH),
     // R10418000: Casual.
     ("POST", "/api/queue"),
@@ -60,9 +60,25 @@ pub const DEVICE_ROUTES: [(&str, &str); 15] = [
     // R10419001.
     ("POST", "/api/matches/:matchId/rematch"),
     ("GET", "/api/matches/:matchId/rematch"),
+    // R10421000: unranked Battlegrounds, the handler refusing the ranked queue.
+    ("POST", "/api/battlegrounds/queue"),
+    ("DELETE", "/api/battlegrounds/queue"),
+    ("GET", "/api/battlegrounds/games/:id"),
+    // R10421003: a Battlegrounds lobby, but not its invites.
+    ("POST", "/api/battlegrounds/lobbies"),
+    ("GET", "/api/battlegrounds/lobbies"),
+    ("GET", "/api/battlegrounds/lobbies/:code"),
+    ("POST", "/api/battlegrounds/lobbies/:code/join"),
+    ("POST", "/api/battlegrounds/lobbies/:code/leave"),
+    ("POST", "/api/battlegrounds/lobbies/:code/remove"),
+    ("POST", "/api/battlegrounds/lobbies/:code/move"),
+    ("POST", "/api/battlegrounds/lobbies/:code/settings"),
+    ("POST", "/api/battlegrounds/lobbies/:code/bot"),
+    ("POST", "/api/battlegrounds/lobbies/:code/ready"),
+    ("POST", "/api/battlegrounds/lobbies/:code/start"),
 ];
 
-/// R10418003: the offered subprotocol that carries a device key to `/ws/match`, base64url without padding after
+/// R10418003: the offered subprotocol that carries a device key to a game's socket, base64url without padding after
 /// this prefix; read, never echoed.
 pub const WS_DEVICE_PROTOCOL_PREFIX: &str = "jackioh.device.v1.";
 
@@ -202,8 +218,8 @@ pub fn device_forbidden() -> ApiError {
     )
 }
 
-/// R10418000: a visitor, who plays Casual and 1v1 private lobbies (R10419000): a device account, or an account that
-/// signed up and is not active yet.
+/// R10418000: a visitor, who plays Casual, 1v1 private lobbies (R10419000) and unranked Battlegrounds (R10421000): a
+/// device account, or an account that signed up and is not active yet.
 pub fn is_visitor(profile: &Profile) -> bool {
     profile.kind == ProfileKind::Device || profile.status == ProfileStatus::Pending
 }
@@ -312,7 +328,8 @@ pub(crate) async fn authenticate_device_upgrade(
     Ok(caller.profile)
 }
 
-/// R10418003, R10419002: §9.4's gate as `/ws/match` and presence ask it: while `GUEST_PLAY` is on a visitor passes, as on a listed route.
+/// R10418003, R10419002: §9.4's gate as a game's socket and presence ask it: while `GUEST_PLAY` is on a visitor
+/// passes, as on a listed route.
 pub fn assert_plays(app: &App, profile: &Profile) -> Result<(), ApiError> {
     if passes_pending(app.env.guest_play, true, profile.status) {
         Ok(())
