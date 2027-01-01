@@ -73326,19 +73326,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10759": {
-        "at": "2027-01-01T11:44:29Z",
-        "why": "watchable_in still takes 3-4 sequential reads per hello (social/watch.rs:407-430) while the Battlegrounds one-read exists (battlegrounds/store.rs:164-174), so the plan must measure statements and latency and keep the matrix identical."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-31T09:42:46Z",
-      "2026-12-31T09:42:46Z",
-      "2026-12-31T09:42:46Z",
-      "2026-12-31T11:29:42Z",
-      "2026-12-31T11:29:42Z",
-      "2026-12-31T11:29:42Z",
       "2026-12-31T11:47:28Z",
       "2026-12-31T11:48:19Z",
       "2026-12-31T11:49:19Z",
@@ -73392,7 +73381,8 @@
       "2027-01-01T06:47:05Z",
       "2027-01-01T06:47:05Z",
       "2027-01-01T06:47:05Z",
-      "2027-01-01T09:37:30Z"
+      "2027-01-01T09:37:30Z",
+      "2027-01-01T11:44:32Z"
     ],
     "decided": [
       {
