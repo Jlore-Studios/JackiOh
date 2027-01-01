@@ -24887,9 +24887,11 @@
     "10816": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T17:05:36Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T18:11:17Z",
         "family": "muse",
@@ -24899,6 +24901,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a bot-pool refresh that keeps failing raises an alert\"} -->\n- The bot-pool refresh now feeds a `FailingStreak::new(\"bots.pool\")`, so repeated top-up failures raise one `bots.pool.failing` alert and the next success logs `bots.pool.recovered`, like every other background loop.\n- What changed:\n- - [pool.rs](/home/runner/work/_temp/work/item-10800/crates/server/src/bots/pool.rs) \u2014 `run_bot_pool` creates one streak before the loop, calls `failed()` beside the kept `bots.pool.failed` warning and `ok()` beside `bots.pool.refreshed`, mirroring the reaper's explicit match rather than `track()` s\u2026\n- - [alerts.rs](/home/runner/work/_temp/work/item-10800/crates/server/src/alerts.rs) \u2014 new `bots.pool.failing` runbook arm via `failing_step!` (job: R1454 top-up of ladder and takeover robots; players notice a stale pool that stops gaining fresh bots) and `\"bots.pool\"` added to `FAILING_STEPS`, with \u2026\n- - [failing.rs](/home/runner/work/_temp/work/item-10800/crates/server/tests/loops/failing.rs) \u2014 new test `the_bot_pool_alerts_once_while_refresh_keeps_failing_and_again_after_a_recovery`, failing `bots.list` (the refresh's first store call, so no win-rate retry timing shifts) and spawning `run_bot_p\u2026\n- - [9.5-matchmaking-lifecycle.md](/home/runner/work/_temp/work/item-10800/spec/09-architecture/9.5-matchmaking-lifecycle.md) and [README.md](/home/runner/work/_temp/work/item-10800/crates/server/README.md) \u2014 failing-sweeps paragraph and background-loop steps list name the bot pool.\n- How I tested it (all commands run, all green):\n- - New test alone, then the whole `loops::failing::` file: 20 passed.\n- - `cargo test -p jackioh-server --lib alerts::`: 20 passed, including `every_alert_the_server_raises_says_what_it_means`, `every_failing_step_names_its_job_and_what_players_notice`, and `loop_crashed_names_every_loop_spawn_loops_starts` (the no-other-loop-lacks-a-streak audit).\n- - Full `cargo test -p jackioh-server` (exit 0) and `cargo test -p jackioh-scans` (217 passed).\n- - `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, `cargo jackioh spec check` (4930 rulings, 11008 proofs: ok), `cargo jackioh comments check` (11 units under ceilings).\n- Decisions the issue left open: no ruling and no `spec/pending/` note, since this changes no rule and precedent #10719 added none; `db.heartbeat` stays excluded as self-healing by design. One departure from the plan's file list to note: the plan's line numbers drifted slightly (the `FAILING_STEPS` a\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10800 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10800/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10800,
       "kind": "review",
       "live": "reviewing",
