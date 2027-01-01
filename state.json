@@ -20450,6 +20450,13 @@
     "10709": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T03:06:39Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "No hard line holds: one store method with its fake twin, one caller and tests, 5 files all in crates/server, with no engine, AI, migration or cross-crate change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
