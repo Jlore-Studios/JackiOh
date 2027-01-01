@@ -74415,7 +74415,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10797": {
+        "at": "2027-01-01T16:47:59Z",
+        "why": "The bare 4 at war_doctrine.rs:18 duplicates the four-id pool at query.rs:201 under a colliding name, so reading the Discover count off the pool's length removes the second source of truth with identical output."
+      }
+    },
     "auto_approved": [
       "2026-12-31T17:29:29Z",
       "2026-12-31T17:29:29Z",
