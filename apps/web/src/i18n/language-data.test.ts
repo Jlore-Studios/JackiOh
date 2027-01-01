@@ -1271,6 +1271,7 @@ describe("#10602 Russian", () => {
       ...Object.entries(others).flatMap(([name, word]): Array<[string, (count: number) => string]> =>
         word.length === 1 ? [[name, word as (count: number) => string]] : [],
       ),
+      ["cardsWord", (n) => countWords.cardsWord(n)],
       ["cardsWord, dotted", (n) => countWords.cardsWord(n, { dot: true })],
       ["pileCountWord", (n) => countWords.pileCountWord("Deck", n)],
       ["pileLabelWord", (n) => countWords.pileLabelWord("Deck", n, undefined)],
@@ -1345,7 +1346,30 @@ describe("#10602 Russian", () => {
     );
 
   /** Lines that hold no Russian word on purpose, each with its reason. */
-  const ENGLISH: ReadonlySet<string> = new Set([]);
+  const ENGLISH: ReadonlySet<string> = new Set([
+    // Each language's own name for itself.
+    "English",
+    // Brands: the game, the studio and its currency, and the ladder's top rank.
+    "JackiOh",
+    "Jlore",
+    "{jlore} Jlore",
+    "{price} Jlore",
+    "Jlorious",
+    "Jlorious #{position}",
+    // Set names, which no language translates.
+    "Meditative+",
+    "Stinkyscape",
+    "Stinkyscape+",
+    "Stinkyscape++",
+    "Vainglorious",
+    "Vainglorious+",
+    "Jlore Jlards",
+    // A matchup's title, and a card tag, a pun and a person's name that the guide keeps in Latin letters.
+    "Felinors vs Humans",
+    "KY",
+    "J-lease",
+    "Bobby Barleymow",
+  ]);
 
   it("#10602 Russian says вы in lower case and leaves no line in English", () => {
     expect(capitalYou("Это Ваш ход")).toBe(true);

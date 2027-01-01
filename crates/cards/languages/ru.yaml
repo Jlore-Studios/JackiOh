@@ -1815,7 +1815,7 @@ cards:
     name: "Второе дыхание"
   classic-036:
     from: "b8da3ab8-fa848b54"
-    name: "Ожог"
+    name: "Горение"
   classic-041:
     from: "8b5dcf9a-6276f84a"
     name: "Состояние игры"
@@ -1827,7 +1827,7 @@ cards:
     name: "Чумной ползун"
   classic-057:
     from: "3b7d6ba4-d62a87b1"
-    name: "Отголосок"
+    name: "Эхо"
   classic-081:
     from: "6383de2e-e31a1880"
     name: "Сила процветания"
@@ -1914,7 +1914,7 @@ cards:
     name: "Дата-центр Claude"
   classicplus-t-ai-03:
     from: "2f58eac6-47b52770"
-    name: "Видение"
+    name: "Галлюцинация"
   meditative-009:
     from: "b64ab754-fb986fcf"
     name: "Совместная декларация"

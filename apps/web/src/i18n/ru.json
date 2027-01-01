@@ -1344,7 +1344,7 @@
   "{group} — {words}": "{group} — {words}",
   "{count} outcome from another edition hidden": "{count} исход из другой редакции скрыт",
   "{count} outcomes from other editions hidden": {
-    "one": "{count} исход из других редакций скрыт",
+    "one": "{count} исход из другой редакции скрыт",
     "few": "{count} исхода из других редакций скрыты",
     "many": "{count} исходов из других редакций скрыто",
     "other": "скрыто исходов из других редакций: {count}"
@@ -7325,7 +7325,7 @@
   "In combat, when the Unit in your leftmost lane dies, the leftmost Unit in your hand takes its place.": "В бою, когда погибает боец на вашей крайней левой линии, его место занимает крайний левый боец из вашей руки.",
   "Choose a Unit on your board. Discover a Unit of its tribe.": "Выберите бойца на своем поле. Раскопайте бойца той же расы.",
   "Signing in didn't finish. Try again.": "Вход не завершен. Попробуйте еще раз.",
-  "You sign in with your Jlore Studios account. That's us, and one account works on all our sites.": "Вы входите с аккаунтом Jlore Studios. Это мы, и один аккаунт действует на всех наших сайтах.",
+  "You'll be redirected to the Jlore Studios accounts portal.": "Сейчас вы перейдете на портал аккаунтов Jlore Studios.",
   "Opening the sign-in page…": "Открываем страницу входа…",
   "Your name, email, password, and other ways to sign in are in your Jlore Studios account.": "Ваше имя, эл. почта, пароль и другие способы входа находятся в вашем аккаунте Jlore Studios.",
   "Change your name in your Jlore Studios account.": "Измените имя в своем аккаунте Jlore Studios.",
