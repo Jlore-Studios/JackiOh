@@ -74383,6 +74383,10 @@
       "10794": {
         "at": "2027-01-01T16:46:21Z",
         "why": "Confirmed the five loader lists restate Rust-owned words (analysis/jackioh_records/__init__.py:67-70) while four sibling readers already read off the Rust since merged PR 10704, so finishing the rule with cached readers is cheap and safe."
+      },
+      "10795": {
+        "at": "2027-01-01T16:46:26Z",
+        "why": "Confirmed only Hard-vs-Easy has a per-PR few-game test while Hard-vs-Medium and Medium-vs-Easy are daily-only (crates/ai/tests/ai/jlards_gate.rs:45-105), so two small mirrored tests fail fast for seconds of CI."
       }
     },
     "auto_approved": [
