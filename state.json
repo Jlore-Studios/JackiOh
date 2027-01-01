@@ -14000,7 +14000,6 @@
       "live": "reviewing",
       "merge_owner": "claude-3",
       "own_review": {
-        "claimed": true,
         "claimed_at": "2027-01-01T02:57:11Z",
         "from_run": "53070753589",
         "gates": [
@@ -14133,7 +14132,7 @@
         "rounds_used": 4,
         "since": "2027-01-01T02:56:06Z",
         "source": "ci",
-        "until": "2027-01-01T03:26:06Z"
+        "until": "2027-01-01T05:23:36Z"
       },
       "pending_request": false,
       "provider": "claude-3",
