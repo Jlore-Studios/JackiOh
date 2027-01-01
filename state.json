@@ -74984,31 +74984,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10811": {
-        "at": "2027-01-01T18:00:49Z",
-        "why": "Confirmed PickDialog.tsx:35 reads \u201cSee the board\u201d while Prompt, Result, DuosBoard and PuzzleResult read \u201cView the board\u201d, both picks sharing that shell; one string plus its test."
-      },
-      "10812": {
-        "at": "2027-01-01T18:00:55Z",
-        "why": "Confirmed DeadlineCountdown.tsx:11-39 redraws the Time-left label plus minuteSecondText while PromptCountdown and SequenceCountdown share PromptClockWords; plan keeps each caller\u2019s element, testid and timing."
-      },
-      "10813": {
-        "at": "2027-01-01T18:01:02Z",
-        "why": "Confirmed FieldBadges.tsx:73-120 and TableBadges.tsx:28-43 keep separate overflow stacks over shared keywordChips, BoardMarks and useMarkRoom; plan keeps placement and runs the layer-budget checks."
-      },
-      "10814": {
-        "at": "2027-01-01T18:01:07Z",
-        "why": "Confirmed the same ws-back button in DeckEditor.tsx:303, TrioEditor.tsx:121, ImportPanel.tsx:84 and TrioImportPanel.tsx:111 with the deck-only label variant; one WorkshopBack, no visual change."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-31T17:29:29Z",
-      "2026-12-31T17:29:29Z",
-      "2026-12-31T17:30:39Z",
-      "2026-12-31T17:37:50Z",
-      "2026-12-31T17:37:50Z",
-      "2026-12-31T17:37:50Z",
       "2026-12-31T18:20:49Z",
       "2026-12-31T18:20:49Z",
       "2026-12-31T19:12:18Z",
@@ -75058,7 +75035,11 @@
       "2027-01-01T16:48:12Z",
       "2027-01-01T17:00:46Z",
       "2027-01-01T17:02:10Z",
-      "2027-01-01T17:02:10Z"
+      "2027-01-01T17:02:10Z",
+      "2027-01-01T18:01:10Z",
+      "2027-01-01T18:01:10Z",
+      "2027-01-01T18:01:10Z",
+      "2027-01-01T18:01:10Z"
     ],
     "decided": [
       {
