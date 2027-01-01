@@ -2364,8 +2364,10 @@ impl TextRecord {
                 "vanilla",
             ),
             (
-                self.tuning != now.tuning
-                    && !kept_grants_only(self.tuning.as_ref(), now.tuning.as_ref(), kept),
+                {
+                    let (was, is) = (but_luck(self.tuning.as_ref()), but_luck(now.tuning.as_ref()));
+                    was != is && !kept_grants_only(was.as_ref(), is.as_ref(), kept)
+                },
                 "tuning",
             ),
             (self.hidden_nerfs != now.hidden_nerfs, "hiddenNerfs"),
@@ -2488,6 +2490,16 @@ fn grants_differ(before: Option<&Vec<Grant>>, after: Option<&Vec<Grant>>, own_de
         working.remove(at);
     }
     working.iter().any(|addition| !grant_is_own(addition, own_def))
+}
+
+/// I23, R6554000: a tuning less what Lucky and Unlucky cancelled, which settles in silence as either lands or a
+/// face that prints one turns up; I30 judges it.
+fn but_luck(tuning: Option<&Tuning>) -> Option<Tuning> {
+    let bare = Tuning {
+        luck_cancelled: None,
+        ..tuning?.clone()
+    };
+    (bare != Tuning::default()).then_some(bare)
 }
 
 /// I23, R4609003: whether `now` is `was` plus `addKeywords` the step kept for good (R1870007, R4154202), a
@@ -10161,7 +10173,7 @@ mod tests {
                 serde_json::json!({}),
             );
             let counter = hand_id(&s, P1, COUNTER);
-            let plays = |s: &Scenario| heroic::spelled_plays(&s.card(counter.as_str()));
+            let plays = |s: &Scenario| heroic::spelled_plays(s.card(counter.as_str()));
             let mut monitor = create_invariant_monitor(s.state());
             for (def, counted) in [(PLAIN, 0), (MOUSE, 1), (MOUSE, 2)] {
                 let id = hand_id(&s, P1, def);
@@ -10170,7 +10182,7 @@ mod tests {
                 assert_eq!(plays(&s), counted);
                 assert!(!spelled(&s, counter.as_str()));
                 assert_eq!(
-                    heroic::mighty_open(s.state(), &s.card(counter.as_str())),
+                    heroic::mighty_open(s.state(), s.card(counter.as_str())),
                     counted == 2
                 );
             }
@@ -10204,7 +10216,7 @@ mod tests {
             );
             let (counter, mouse) = (hand_id(&s, P1, COUNTER), hand_id(&s, P1, MOUSE));
             s.play(mouse.as_str(), serde_json::json!({}));
-            assert_eq!(heroic::spelled_plays(&s.card(counter.as_str())), 1);
+            assert_eq!(heroic::spelled_plays(s.card(counter.as_str())), 1);
             heroic::end_hand_stay(s.card_mut(counter.as_str()));
             assert_eq!(s.card(counter.as_str()).heroic, None);
         }
