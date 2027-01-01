@@ -22104,8 +22104,11 @@
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
-      "ci_fixes": 1,
+      "ci_fixes": 0,
       "ci_on_head": true,
+      "ci_reruns": {
+        "fd62b4de5a4e2b6f3594e2dc3045d1c01a6ce4e9": 1
+      },
       "ci_run_id": 53201020159,
       "ci_sha": "fd62b4de5a4e2b6f3594e2dc3045d1c01a6ce4e9",
       "cleared": {
