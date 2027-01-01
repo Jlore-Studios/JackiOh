@@ -21272,7 +21272,7 @@
       "started_at": "2027-01-01T10:09:26Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [],
         "builder": "muse",
