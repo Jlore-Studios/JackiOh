@@ -163,19 +163,14 @@ pub(crate) fn face_down_zones(
         }
         return open;
     }
-    crate::zones::slots_of(player, Row::Backrow)
-        .into_iter()
-        .filter(|slot| {
-            crate::zones::accepts_stack_card(state, *slot, Default::default())
-                && crate::zones::card_at(state, *slot)
-                    .is_none_or(|top| !crate::zones::is_standing_unit(state, top))
-        })
-        .map(|slot| ZoneChoice {
-            row: slot.row,
-            lane: slot.lane,
-            player: None,
-        })
-        .collect()
+    // R10742011: the replacement's own zones, as if it were the card in hand.
+    let Some(mut lands) = crate::play_rules::offered_replacement(state, player, card)
+        .map(|replacement| crate::play_rules::replacement_probe(player, &replacement))
+    else {
+        return Vec::new();
+    };
+    lands.zone = card.zone.clone();
+    crate::play_choices::legal_zones_for(state, player, &lands, &[])
 }
 
 /// R1040, R1044, R783007: "Aura: Your <type>s have Cloaked." A card already set keeps its form when the aura
@@ -233,6 +228,7 @@ pub(crate) fn open_backrow_zones(state: &GameState, player: PlayerId) -> Vec<Zon
             row: slot.row,
             lane: slot.lane,
             player: None,
+            place: None,
         })
         .collect()
 }

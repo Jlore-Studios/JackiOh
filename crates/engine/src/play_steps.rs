@@ -75,7 +75,8 @@ use crate::wire::{
 use crate::work::{begin_work_cascade, drain_work, drop_work, paused, paused_of, push_work};
 use crate::zones::{
     PlaceOnFieldOptions, ZoneSlot, card_at, cease_to_exist, fresh_face_down_id, is_open, lands_face_down,
-    live_or, place_on_field, place_standing_on_field, release_zone, remove_from_any_zone, reserve_zone,
+    live_or, place_as, place_on_field, place_standing_on_field, release_zone, remove_from_any_zone,
+    reserve_zone,
 };
 
 /// Re-exported so the crate root's globs see one type.
@@ -252,6 +253,9 @@ pub struct PlayRun {
     /// Null for a Spell (§10.5 step 4).
     #[serde(default)]
     pub zone: Option<ZoneSlot>,
+    /// R10742011: how it enters `zone`, as the play named it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub place: Option<crate::wire::PlaceAt>,
     /// R3546003: a GIGA play's other zones, held too (R210).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub giga_zones: Option<Vec<ZoneSlot>>,
@@ -469,6 +473,7 @@ fn blank_run(instance_id: String, def_id: String, player: PlayerId) -> PlayRun {
         countered: None,
         replaced: None,
         replacement: None,
+        place: None,
         drawn_as: None,
         from_deck: None,
         from_discard: None,
@@ -728,6 +733,7 @@ pub fn validate_play(
         run.health_echo = echo.filter(|echo| *echo > 0);
     }
     run.zone = zone;
+    run.place = action.zone.and_then(|named| named.place);
     run.replacement = replacement;
     // R1086: an Equip play's host.
     if action.equip == Some(true) {
@@ -1708,9 +1714,7 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
 
     // R227: a set (Field) Trap's fresh id is unlinkable to its public one (R177); events name `formerId`.
     let mut former_id: Option<String> = None;
-    if let Some(zone) = run.zone
-        && lands_face_down(sink.state, &card, zone.row)
-    {
+    if run.zone.is_some() && lands_face_down(sink.state, &card) {
         former_id = Some(fresh_face_down_id(sink.state, &mut card));
         run.instance_id = card.id.clone();
         // MD-D28, R1125: the judgement follows the fresh id.
@@ -1758,13 +1762,17 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
             let stack = plays_on_stack(sink.state, &card)
                 || base.is_some()
                 || run.equip_host.is_some()
-                || crate::play_choices::stacks_on_target(sink.state, &card);
+                || crate::play_choices::stacks_on_target(sink.state, &card)
+                || !crate::play_choices::placements_at(sink.state, &card, &zone, &[]).is_empty();
             let options = PlaceOnFieldOptions { stack: Some(stack) };
-            if zone.row == Row::Backrow {
+            match run.place {
+                // R10742011: the way its player picked.
+                Some(place) => place_as(sink.state, &mut card, zone, options, place),
                 // R1081000: vetted Flexible (R3543000), in hand or carried, it stands.
-                place_standing_on_field(sink.state, &mut card, zone, options)
-            } else {
-                place_on_field(sink.state, &mut card, zone, options)
+                None if zone.row == Row::Backrow => {
+                    place_standing_on_field(sink.state, &mut card, zone, options)
+                }
+                None => place_on_field(sink.state, &mut card, zone, options),
             }
         }
         None => false,

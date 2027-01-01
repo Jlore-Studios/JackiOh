@@ -53,6 +53,14 @@ export function RushPlay({
               </button>
             </span>
           ) : null}
+          {play.sending === "undealt" ? (
+            <span role="alert">
+              {t("The next puzzle didn't load.")}{" "}
+              <button type="button" className="button-primary" data-testid={puzzlesTestid.rushResend} onClick={play.resend}>
+                {t("Try again")}
+              </button>
+            </span>
+          ) : null}
         </span>
       }
     />

@@ -1621,6 +1621,10 @@ fn sign_card(signature: &mut String, card: &CardInstance) {
     if let Some(enchantments) = card.enchantments.as_ref().filter(|held| !held.is_empty()) {
         sign(signature, format_args!(";e{enchantments:?}"));
     }
+    // R10742016: it sets the next judgement.
+    if let Some(element) = card.element {
+        sign(signature, format_args!(";E{}", element.as_str()));
+    }
     sign_grants(signature, card);
     sign_marks(signature, card);
 }
@@ -2347,6 +2351,7 @@ mod tests {
             times_played: LeftOut(PROBED),
             flashback_spent: LeftOut(PROBED),
             chinese: LeftOut(PROBED),
+            element: Signed,
             created: LeftOut(PROBED),
             set_as: LeftOut(PROBED),
             granted_tags: Signed,

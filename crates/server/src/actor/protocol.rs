@@ -465,7 +465,17 @@ fn parse_zone(value: &Value) -> Option<ZoneChoice> {
         None | Some(Value::Null) => None,
         Some(side) => Some(is_player_id(Some(side))?),
     };
-    Some(ZoneChoice { row, lane, player })
+    // R10742011: how it enters a zone something acts in.
+    let place = match record.get("place") {
+        None | Some(Value::Null) => None,
+        Some(way) => Some(serde_json::from_value(way.clone()).ok()?),
+    };
+    Some(ZoneChoice {
+        row,
+        lane,
+        player,
+        place,
+    })
 }
 
 fn parse_plague(value: &Value) -> Option<PlagueSpend> {
@@ -930,6 +940,7 @@ pub fn watchers_frame(count: usize) -> String {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::Row;
+    use jackioh_engine::wire::actions::PlaceAt;
     use serde_json::json;
 
     use super::*;
@@ -1123,6 +1134,7 @@ mod tests {
                     row: Row::Units,
                     lane: 1,
                     player: None,
+                    place: None,
                 }),
                 x: Some(2),
                 embiggen: Some(false),
@@ -1190,6 +1202,32 @@ mod tests {
         ] {
             assert_eq!(action(play.clone()), Err(malformed(reason)), "{play}");
         }
+    }
+
+    #[test]
+    fn r10742011_a_play_says_how_its_card_enters_a_zone_something_acts_in() {
+        let play = |place: Value| {
+            action(json!({
+                "type": "play",
+                "instanceId": "c1",
+                "zone": { "row": "units", "lane": 2, "place": place },
+            }))
+        };
+        for (sent, read) in [
+            (json!("stack"), Some(PlaceAt::Stack)),
+            (json!("left"), Some(PlaceAt::Left)),
+            (json!("right"), Some(PlaceAt::Right)),
+            (Value::Null, None),
+        ] {
+            let Ok(ClientMessage::Action(message)) = play(sent.clone()) else {
+                panic!("{sent} was refused");
+            };
+            let ActionBody::Play { zone: Some(zone), .. } = message.body else {
+                panic!("{sent} lost its zone");
+            };
+            assert_eq!(zone.place, read, "{sent}");
+        }
+        assert!(play(json!("under")).is_err(), "no such way in");
     }
 
     #[test]

@@ -5,7 +5,8 @@
 //!
 //! One is a pending profile of kind `device` and a random key the device keeps, sent as `Authorization: Device
 //! <key>`; only its SHA-256 is stored (R10417000). It reaches [`DEVICE_ROUTES`] (R10417001), `/ws/match`
-//! (R10418003) and `/ws/battlegrounds` (R10421003), both by [`authenticate_device_upgrade`], and nothing else.
+//! (R10418003), `/ws/battlegrounds` (R10421003) and `/ws/duos` (R10637002), each by
+//! [`authenticate_device_upgrade`], and nothing else.
 
 pub mod store;
 pub mod turnstile;
@@ -40,13 +41,13 @@ use turnstile::Checker;
 
 /// R10417001: every signed-in route a device account reaches, as `ROUTES` spells it. While `GUEST_PLAY` is on, a
 /// pending account passes the gate on one that is `Active` too. A mode opened here whose games are paid outside
-/// `api/results.rs` pays a visitor's opponent by `visitor_game_mode` (R10640000).
-pub const DEVICE_ROUTES: [(&str, &str); 29] = [
+/// `api/results.rs` pays the people in them by `visitor_game_mode` (R10640000).
+pub const DEVICE_ROUTES: [(&str, &str); 34] = [
     ("GET", ME_PATH),
     // R10418000: Casual.
     ("POST", "/api/queue"),
     ("DELETE", "/api/queue"),
-    // R10419000: a 1v1 lobby, but not its invites; its handlers refuse the other formats.
+    // R10419000, R10637001: a private lobby, but not its invites; its handlers refuse Conquest.
     ("POST", "/api/lobbies"),
     ("GET", "/api/lobbies"),
     ("GET", "/api/lobbies/:code"),
@@ -57,6 +58,12 @@ pub const DEVICE_ROUTES: [(&str, &str); 29] = [
     ("POST", "/api/lobbies/:code/pick"),
     ("POST", "/api/lobbies/:code/ready"),
     ("POST", "/api/lobbies/:code/start"),
+    ("POST", "/api/lobbies/:code/team"),
+    ("POST", "/api/lobbies/:code/move"),
+    // R10637002: the way back into a co-op or a 2v2 game, and Play again, but not the replay.
+    ("GET", "/api/duos/live"),
+    ("POST", "/api/duos/matches/:matchId/again"),
+    ("GET", "/api/duos/matches/:matchId/again"),
     // R10419001.
     ("POST", "/api/matches/:matchId/rematch"),
     ("GET", "/api/matches/:matchId/rematch"),

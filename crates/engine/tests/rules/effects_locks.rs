@@ -154,6 +154,7 @@ mod b5_e20_lock_the_zone_a_permanent_was_just_played_into {
             row: Row::Units,
             lane: 4,
             player: None,
+            place: None,
         }));
         let spell = play(&mut state, &leak.id, None, false);
         let ours: Vec<String> = locked_zones(&spell.state)
@@ -364,6 +365,7 @@ mod b5_e20_unlock {
             row: Row::Units,
             lane: 2,
             player: None,
+            place: None,
         }));
     }
 

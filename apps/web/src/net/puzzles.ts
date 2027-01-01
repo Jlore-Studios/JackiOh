@@ -129,7 +129,7 @@ export function getSolution(puzzleId: string): Promise<PuzzleSolution> {
   return sessionRequest<PuzzleSolution>(`/api/puzzles/${encodeURIComponent(puzzleId)}/solution`);
 }
 
-// Puzzle Rush (§17.11). An account's only.
+// Puzzle Rush (§17.11). An account's only, but for a guest's next puzzle.
 
 export type RushKind = PickedTier | "mixed";
 
@@ -153,6 +153,13 @@ export type RushAnswer = RushRun & { verdict: PuzzleVerdict; tooFast: boolean };
 /** Ends the player's open run, if any. 503 with no puzzle to deal. */
 export function startRush(rush: RushKind): Promise<RushRun> {
   return sessionRequest<RushRun>("/api/puzzles/rush", { method: "POST", body: { rush } });
+}
+
+/** R10637004: the next puzzle of a Rush the page keeps, for a guest; `dealt` names the ones it had. 503 when none is left. */
+export async function getGuestRushPuzzle(rush: RushKind, dealt: readonly string[]): Promise<Puzzle> {
+  const query = new URLSearchParams({ rush, dealt: dealt.join(",") });
+  const { puzzle } = await apiRequest<{ puzzle: Puzzle }>(`/api/puzzles/next?${query.toString()}`);
+  return puzzle;
 }
 
 export function getRush(id: string): Promise<RushRun> {

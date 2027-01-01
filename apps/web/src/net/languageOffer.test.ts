@@ -287,7 +287,7 @@ describe("R9600000 the country's offer", () => {
     expect(tag()).toBeNull();
   });
 
-  it("R9600000 No thanks holds where storage keeps nothing", async () => {
+  it("R9600000 the ✕ holds where storage keeps nothing", async () => {
     from("CN");
     await act(() => initLocale());
     const tag = offered();

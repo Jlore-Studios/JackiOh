@@ -1,15 +1,15 @@
-//! SPEC §8.19 VG+ #8 Brim Stoner (R9663034, R10343024, R3540000).
+//! SPEC §8.19 VG+ #8 Brim Stoner (R9663034, R10742011, R10343024, R3540000).
 //! Cry: `smokes` Smokes placed as #7 Clove's are, never Radiant on either face. Aura: a Unit in a Two-Man pair
 //! with a Smoke has Frenzy if it is its controller's (§10.4 layer 5), and holds `burn` Burn if it is an enemy
 //! (`burns_duos_of`, R10343024), given again after each trigger.
 //! `script_before_10343` keeps the Aura and the End of turn that read every Smoke on a side (R9663036, R62) for
-//! replays (R767000).
+//! replays (R767000), and `script_before_10742` the Smokes placed with no pick of how they enter (R10742011).
 
 use jackioh_engine::effects::burn;
 use jackioh_engine::prelude::*;
 use jackioh_engine::zones::paired_with;
 
-use super::t_smoke::{self, PLACE_STEP, place_smokes, place_step, smoke_lanes};
+use super::t_smoke::{self, ASKS_WAY_IN, EARLIER_WAY_IN, PLACE_STEP, place_smokes, place_step, smoke_lanes};
 
 pub const ID: &str = "vaingloriousplus-008";
 
@@ -41,10 +41,10 @@ fn burns(ctx: &EffectContext<'_>) -> Vec<Effect> {
         .collect()
 }
 
-fn brim_stoner() -> Script {
+fn brim_stoner(asks_way_in: bool) -> Script {
     Script {
         cry: Some(hook(|ctx| place_smokes(param(&*ctx, "smokes")))),
-        resume: IndexMap::from([(PLACE_STEP, place_step(false))]),
+        resume: IndexMap::from([(PLACE_STEP, place_step(false, asks_way_in))]),
         static_flags: Some(StaticFlags {
             burns_duos_of: Some(t_smoke::ID.to_string()),
             ..StaticFlags::default()
@@ -79,7 +79,7 @@ fn earlier_brim_stoner() -> Script {
             }]
         })),
         end_of_turn: Some(hook(|ctx| burns(&*ctx))),
-        ..brim_stoner()
+        ..brim_stoner(EARLIER_WAY_IN)
     }
 }
 
@@ -92,7 +92,12 @@ fn both(face: Script) -> CardScripts {
 }
 
 pub fn script() -> CardScripts {
-    both(brim_stoner())
+    both(brim_stoner(ASKS_WAY_IN))
+}
+
+/// R767000: before #10742.
+pub fn script_before_10742() -> CardScripts {
+    both(brim_stoner(EARLIER_WAY_IN))
 }
 
 /// R767000: before #10343.
@@ -165,8 +170,11 @@ mod tests {
             json!({ "field": [{ "def": WALL, "lane": 1 }, { "def": WALL, "lane": 2 }] }),
         );
         s.play(ID, json!({ "zone": 1 }));
-        s.answer(json!([{ "pick": "zone", "player": "p1", "row": "units", "lane": 2 }]));
-        s.answer(json!([{ "pick": "zone", "player": "p2", "row": "units", "lane": 1 }]));
+        for (player, lane) in [(P1, 2), (P2, 1)] {
+            s.answer(json!([{ "pick": "zone", "player": player, "row": "units", "lane": lane }]));
+            // R10742011: beside the Unit there, not on it.
+            s.answer(json!([{ "pick": "mode", "option": "left" }]));
+        }
         let mut lane = 1;
         while s.state().pending.is_some() {
             s.answer(json!([{ "pick": "zone", "player": "p2", "row": "backrow", "lane": lane }]));
