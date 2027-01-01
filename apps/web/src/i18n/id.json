@@ -5621,6 +5621,8 @@
   "You're out": "Kamu gugur",
   "Previous player": "Pemain sebelumnya",
   "Next player": "Pemain berikutnya",
+  "Previous": "Sebelumnya",
+  "Next": "Berikutnya",
   "Tab: next player. Enter: these buttons.": "Tab: pemain berikutnya. Enter: tombol-tombol ini.",
   "{name} is picking a hero": "{name} sedang memilih pahlawan",
   "The board, seen from {name}'s side": "Papan, dilihat dari sisi {name}",

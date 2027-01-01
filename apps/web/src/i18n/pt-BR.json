@@ -5708,6 +5708,8 @@
   "You're out": "Você está fora",
   "Previous player": "Jogador anterior",
   "Next player": "Próximo jogador",
+  "Previous": "Anterior",
+  "Next": "Próximo",
   "Tab: next player. Enter: these buttons.": "Tab: próximo jogador. Enter: estes botões.",
   "{name} is picking a hero": "{name} está escolhendo um herói",
   "The board, seen from {name}'s side": "O tabuleiro, visto do lado de {name}",

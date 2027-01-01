@@ -5725,6 +5725,8 @@
   "You're out": "Bạn đã bị loại",
   "Previous player": "Người chơi trước",
   "Next player": "Người chơi tiếp theo",
+  "Previous": "Trước",
+  "Next": "Tiếp theo",
   "Tab: next player. Enter: these buttons.": "Tab: người chơi tiếp theo. Enter: các nút này.",
   "{name} is picking a hero": "{name} đang chọn Anh Hùng",
   "The board, seen from {name}'s side": "Bàn đấu, nhìn từ phía {name}",
