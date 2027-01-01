@@ -26,7 +26,8 @@ use crate::config::{
     AMPLIFY_BUSY_WAIT_SECONDS, AUTH_PASSWORD_MAX_LENGTH, AUTH_PLACEHOLDER_EMAIL_DOMAIN,
     AUTH_PROVIDER_TIMEOUT_SECONDS, AUTH_SESSION_CHECK_TIMEOUT_SECONDS, AUTH_SESSION_LIVE_CACHE_SECONDS,
     AUTH_SESSION_OUTAGE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_GRACE_SECONDS, AUTH_SESSION_TOKEN_MAX_LENGTH,
-    MS_PER_SECOND, NANOS_PER_MS, SECOND_FACTOR_TRIES_PER_WINDOW, SECOND_FACTOR_WINDOW_MS,
+    BAN_KEPT_DAYS, JLORE_END_SESSIONS_TIMEOUT_SECONDS, MS_PER_DAY, MS_PER_SECOND, NANOS_PER_MS,
+    SECOND_FACTOR_TRIES_PER_WINDOW, SECOND_FACTOR_WINDOW_MS,
 };
 use crate::db::amplify::{Accounts, SeenAccount, SessionHash};
 use crate::db::jlore::Linked;
@@ -52,6 +53,10 @@ const SCRAPPED_PASSWORD_LENGTH: usize = AUTH_PASSWORD_MAX_LENGTH;
 const SET_PASSWORD_PATH: &str = "/auth/admin/set-user-password";
 const UPDATE_USER_PATH: &str = "/auth/admin/update-user";
 const END_SESSIONS_PATH: &str = "/auth/admin/revoke-user-sessions";
+const LIST_SESSIONS_PATH: &str = "/auth/admin/list-user-sessions";
+/// What a kept ban's marks stand for (R10222009).
+const BANNED_ID: &str = "jlore id";
+const BANNED_ADDRESS: &str = "address";
 /// `apps/edge/src/roblox.ts`, `placeholderAddress`: keeps that use of `ENGINE_SECRET_KEY` apart from the seals.
 const PLACEHOLDER_LABEL: &str = "jackioh:roblox-placeholder:";
 /// Of its hash, in bytes.
@@ -318,7 +323,7 @@ pub struct AmplifyAuth {
     backend: Backend,
     cookie: String,
     admin: Admin,
-    pub(crate) accounts: Accounts,
+    pub accounts: Accounts,
     pub(super) keys: EngineKeys,
     pub(crate) login: Option<Login>,
     login_domain: String,
@@ -567,11 +572,16 @@ impl AmplifyAuth {
         if held.as_ref().is_none_or(|held| held.standing != Standing::Active) {
             let silent = |_| unavailable();
             let person = login.person(jlore_id).await.map_err(silent)?;
-            if person.standing == Standing::Active
-                && held.as_ref().is_none_or(|held| !held.has_address)
-                && login.address(jlore_id).await.map_err(silent)?.is_some()
-            {
-                self.accounts.has_address(jlore_id).await.map_err(unread)?;
+            if person.standing == Standing::Active {
+                let mut address = None;
+                if held.as_ref().is_none_or(|held| !held.has_address) {
+                    address = login.address(jlore_id).await.map_err(silent)?;
+                }
+                if address.is_some() {
+                    self.accounts.has_address(jlore_id).await.map_err(unread)?;
+                }
+                // Before `heard`, after which nobody asks again.
+                self.recall_ban(jlore_id, address.as_deref()).await?;
             }
             if person.standing == Standing::Deleted {
                 return Err(AuthError::Invalid);
@@ -633,6 +643,46 @@ impl AmplifyAuth {
         self.accounts.jlore_id_of(user_id).await.map_err(unread)
     }
 
+    /// The marks of a kept ban (R10222009). The current key's come first.
+    fn ban_marks(&self, jlore_id: &str, address: Option<&str>) -> Vec<String> {
+        let mut marks = self.keys.marks(BANNED_ID, jlore_id);
+        if let Some(address) = address {
+            marks.extend(self.keys.marks(BANNED_ADDRESS, &address.trim().to_lowercase()));
+        }
+        marks
+    }
+
+    /// R10222009: somebody new here, or with a new address, who was banned before they deleted their account.
+    async fn recall_ban(&self, jlore_id: &str, address: Option<&str>) -> Result<(), AuthError> {
+        let Some(user_id) = self.accounts.player_of(jlore_id).await.map_err(unread)? else {
+            return Ok(());
+        };
+        let marks = self.ban_marks(jlore_id, address);
+        let recalled = self.accounts.recall_ban(&user_id, &marks, self.now()).await;
+        if recalled.map_err(unread)? {
+            tracing::info!(event = "account.ban_recalled", profileId = user_id);
+        }
+        Ok(())
+    }
+
+    pub(super) async fn settle_ban(&self, user_id: &str, banned: bool) -> Result<(), AuthError> {
+        let Some(login) = &self.login else {
+            return Ok(());
+        };
+        let Some(jlore_id) = self.jlore_id_of(user_id).await? else {
+            return Ok(());
+        };
+        if !banned {
+            let marks = self.ban_marks(&jlore_id, None);
+            return self.accounts.drop_ban(&marks).await.map_err(unread);
+        }
+        // A login that does not answer stops nobody from leaving (R10222004).
+        let address = login.address(&jlore_id).await.ok().flatten();
+        let marks = self.ban_marks(&jlore_id, address.as_deref());
+        let until = self.now() + BAN_KEPT_DAYS * MS_PER_DAY;
+        self.accounts.keep_ban(&marks, until).await.map_err(unread)
+    }
+
     pub(super) async fn look_for_address(&self, user_id: &str) -> Result<bool, AuthError> {
         let Some(login) = &self.login else {
             return Ok(false);
@@ -640,14 +690,10 @@ impl AmplifyAuth {
         let Some(jlore_id) = self.jlore_id_of(user_id).await? else {
             return Ok(false);
         };
-        if login
-            .address(&jlore_id)
-            .await
-            .map_err(|_| unavailable())?
-            .is_none()
-        {
+        let Some(address) = login.address(&jlore_id).await.map_err(|_| unavailable())? else {
             return Ok(false);
-        }
+        };
+        self.recall_ban(&jlore_id, Some(&address)).await?;
         self.accounts.has_address(&jlore_id).await.map_err(unread)?;
         self.forget_sessions(user_id);
         Ok(true)
@@ -849,6 +895,16 @@ impl Admin {
 
     /// The answer, or `None` when there was none. One that is not JSON is its text.
     async fn post(&self, path: &str, body: &Value) -> Option<(reqwest::StatusCode, Value)> {
+        self.post_within(path, body, AUTH_PROVIDER_TIMEOUT_SECONDS as u64)
+            .await
+    }
+
+    async fn post_within(
+        &self,
+        path: &str,
+        body: &Value,
+        seconds: u64,
+    ) -> Option<(reqwest::StatusCode, Value)> {
         let body = body.to_string();
         let signed = self.signer.headers(&Post {
             service: SIGNING_SERVICE,
@@ -861,7 +917,7 @@ impl Admin {
         let mut request = self
             .http
             .post(format!("{}{path}", self.url))
-            .timeout(Duration::from_secs(AUTH_PROVIDER_TIMEOUT_SECONDS as u64));
+            .timeout(Duration::from_secs(seconds));
         for (name, value) in signed {
             request = request.header(name, value);
         }
@@ -900,9 +956,30 @@ impl Admin {
         self.told(SET_PASSWORD_PATH, &body).await
     }
 
-    /// Signs an account out everywhere (R10222007).
-    pub async fn end_sessions(&self, id: &str) -> Result<(), String> {
-        self.told(END_SESSIONS_PATH, &json!({ "userId": id })).await
+    /// Signs an account out everywhere (R10222007), and answers how many sessions Amplify still counts. Each
+    /// question is asked once more when Amplify is busy or says nothing.
+    pub async fn end_sessions(&self, id: &str) -> Result<usize, String> {
+        self.about_sessions(END_SESSIONS_PATH, id).await?;
+        let left = self.about_sessions(LIST_SESSIONS_PATH, id).await?;
+        let left = left["sessions"].as_array().ok_or("Amplify gave no list")?;
+        Ok(left.len())
+    }
+
+    async fn about_sessions(&self, path: &str, id: &str) -> Result<Value, String> {
+        let body = json!({ "userId": id });
+        let ask = || self.post_within(path, &body, JLORE_END_SESSIONS_TIMEOUT_SECONDS);
+        let mut answer = ask().await;
+        if answer
+            .as_ref()
+            .is_none_or(|(status, _)| *status == reqwest::StatusCode::TOO_MANY_REQUESTS)
+        {
+            answer = ask().await;
+        }
+        match answer {
+            None => Err("Amplify did not answer".to_string()),
+            Some((status, body)) if status.is_success() => Ok(body),
+            Some((status, body)) => Err(refusal(status, &body)),
+        }
     }
 
     /// Deletes an account, its sessions with it. One Amplify no longer holds is deleted already.

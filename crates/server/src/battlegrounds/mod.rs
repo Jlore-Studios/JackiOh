@@ -223,6 +223,8 @@ async fn run_start(
     }
     let people: Vec<String> = seats.iter().filter_map(|seat| seat.profile_id.clone()).collect();
     let owners: Vec<&str> = seats.iter().filter_map(BgSeatRow::owner).collect();
+    let visiting: Vec<&str> = people.iter().map(String::as_str).collect();
+    crate::seats::admit_visitors(app, &visiting).await?;
     let lease = app
         .seats
         .reserve(&owners, Seat::Battlegrounds(id.clone()))

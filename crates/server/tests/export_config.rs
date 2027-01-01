@@ -198,6 +198,8 @@ fn constants() -> Vec<(&'static str, Value)> {
         ),
         // How the client tells a guest's key from a person's token (R10417000).
         ("DEVICE_KEY_PREFIX", json!(c::DEVICE_KEY_PREFIX)),
+        // The Privacy Policy states it (R10417004).
+        ("DEVICE_ACCOUNT_UNUSED_DAYS", json!(c::DEVICE_ACCOUNT_UNUSED_DAYS)),
         ("GLOBAL_PACK_NAME", json!(c::GLOBAL_PACK_NAME)),
         // The tiered roll (R1339000).
         ("PACK_FLOOR_RARITY", json!(c::PACK_FLOOR_RARITY)),
@@ -312,6 +314,7 @@ fn every_name_is_listed_once() {
             + 1
             + 1
             + 1
+            + 1
             + 1,
         "the 50 names the client imported from apps/server/src/config.ts, ROOM_CODE_FORMAT (R767), the \
          four USERNAME_* hints (R1432, R1435), the three WS_* heartbeat numbers (R1441), the play \
@@ -347,7 +350,8 @@ fn every_name_is_listed_once() {
          WS_CLOSE_ACCOUNT_FULL and WS_CLOSE_ADDRESS_FULL (R9577001), and #9324's \
          AUTH_PLACEHOLDER_EMAIL_DOMAIN (R9324004), and #9265's BG_ACTIONS_PER_SECOND (R9265002), \
          and #9855's IPV6_RATE_LIMIT_PREFIX_BITS (R190), and #10375's JLARDS_ACTIONS_PER_SECOND (R10375004), \
-         and #10418's READY_DECKS (R10418000), and #10417's DEVICE_KEY_PREFIX (R10417000)"
+         and #10418's READY_DECKS (R10418000), and #10417's DEVICE_KEY_PREFIX (R10417000) and \
+         DEVICE_ACCOUNT_UNUSED_DAYS (R10417004)"
     );
 }
 

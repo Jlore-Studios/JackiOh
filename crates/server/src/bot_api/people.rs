@@ -33,7 +33,7 @@ use crate::api::decks::TicketChoice;
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, caller_of, ok_of, rate_limited};
 use crate::app::{App, now_ms};
 use crate::db::store::{
-    PlayerSettingValue, Profile, ProfileKind, QueueMode, StoreError, Ticket, TicketStatus, Tx, ladder_of_mode,
+    PlayerSettingValue, Profile, QueueMode, StoreError, Ticket, TicketStatus, Tx, ladder_of_mode,
 };
 use crate::device_accounts::is_visitor;
 
@@ -238,13 +238,10 @@ pub async fn people_tickets(
     if !casual.is_empty() {
         visitors = tx.profiles_get_many(&casual).await?;
         visitors.retain(is_visitor);
-        // R10417003: a restarted server has met none of them yet, and the cap counts only those it has.
-        app.seats.note_devices(
-            visitors
-                .iter()
-                .filter(|profile| profile.kind == ProfileKind::Device)
-                .map(|profile| profile.id.as_str()),
-        );
+        // R10417003: a restarted server has met none of them yet, and the caps count only those it has.
+        for visitor in &visitors {
+            app.seats.know_visitor(&visitor.id, None);
+        }
     }
     let now = now_ms();
     let mut tickets = IndexMap::new();

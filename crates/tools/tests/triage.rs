@@ -1,5 +1,6 @@
 //! The failure triage's rotation replays (#8304, #8815): `scripts/failures.py`
-//! files a changed card's failure under its own `reproduce:` line, and keeps the
+//! files a changed card's or Battlegrounds lobby's (#10683) failure under its own
+//! `reproduce:` line, and keeps the
 //! synthesized replay when a 1v1 bucket or a Duos wave carries no usable one. A signature
 //! with more seeds than it keys marks its list cut (#9181), so `scripts/findings.py`
 //! clears nothing on it.
@@ -26,21 +27,21 @@ fn triage(logs: &[(&str, &str)], tag: &str) -> (serde_json::Value, serde_json::V
     triage_with(logs, tag, &[])
 }
 
-/// [`triage`] with more of the script's flags; `logs` may then be of any kind it reads.
-fn triage_with(logs: &[(&str, &str)], tag: &str, flags: &[&str]) -> (serde_json::Value, serde_json::Value) {
+/// Run the script on these canned logs and return the scratch dir it wrote into and what it
+/// printed. It writes no file when it finds no failure.
+fn run_triage(logs: &[(&str, &str)], tag: &str, flags: &[&str]) -> (PathBuf, String) {
     let dir = scratch(tag);
     for (name, text) in logs {
         fs::write(dir.join(name), text).expect("write the canned log");
     }
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/failures.py");
-    let out = dir.join("failures.json");
     let run = Command::new("python3")
         .arg(&script)
         .arg("--job")
         .arg("t")
         .args(flags)
         .arg("--out")
-        .arg(&out)
+        .arg(dir.join("failures.json"))
         .arg(&dir)
         .output()
         .expect("python3 must be on PATH: scripts/failures.py needs it");
@@ -49,6 +50,21 @@ fn triage_with(logs: &[(&str, &str)], tag: &str, flags: &[&str]) -> (serde_json:
         "failures.py runs on the canned logs: {}",
         String::from_utf8_lossy(&run.stderr)
     );
+    let printed = String::from_utf8_lossy(&run.stdout).into_owned();
+    (dir, printed)
+}
+
+/// These logs name no failure: the script says so and writes no `failures.json`.
+fn files_nothing(log: &str, tag: &str) {
+    let (dir, printed) = run_triage(&[("fuzz-plain.log", log)], tag, &[]);
+    assert!(printed.contains("no failing test found"), "{log}: {printed}");
+    assert!(!dir.join("failures.json").exists(), "{log}");
+}
+
+/// [`triage`] with more of the script's flags; `logs` may then be of any kind it reads.
+fn triage_with(logs: &[(&str, &str)], tag: &str, flags: &[&str]) -> (serde_json::Value, serde_json::Value) {
+    let (dir, _) = run_triage(logs, tag, flags);
+    let out = dir.join("failures.json");
     let raw = fs::read(&out).expect("failures.json is written");
     assert!(
         raw.len() <= 4096,
@@ -806,4 +822,87 @@ fn a_killed_page_is_a_finding_that_names_its_spec() {
         );
         assert_eq!(keys_of(&findings), [format!("spec dungeon-tiles.cy.tsx: {what}")]);
     }
+}
+
+/// The command a changed Battlegrounds lobby prints (fuzz.rs `bg_lobby_args`).
+fn bg_command(lobby: u32) -> String {
+    format!(
+        "cargo jackioh battlegrounds sim --games 1 --from {lobby} --seed changed-bg --augments bg-aug-stimmycheck"
+    )
+}
+
+/// A failed lobby as the rotation prints it: the fault under the lobby's seed, then its command.
+fn bg_block(lobby: u32, fault: &str) -> String {
+    format!(
+        "changed-bg-{lobby}: {fault}\n  reproduce: {}\n",
+        bg_command(lobby)
+    )
+}
+
+const BG_FAULT: &str = "round 3, EndPhase refused: no such augment";
+const BG_PASSED: &str =
+    "changed battlegrounds passed over: bg-no-such-piece (unknown to Battlegrounds content)";
+
+#[test]
+fn a_battlegrounds_rotation_failure_files_its_replay() {
+    let log = format!(
+        "changed battlegrounds: 1 forced (1 a lobby) over seeds 1..2: bg-aug-stimmycheck\n\
+         {}Error: the changed Battlegrounds rotation: 1 of 2 lobbies failed\n",
+        bg_block(1, BG_FAULT)
+    );
+    for (log, tag) in [
+        (log, "bg-refused"),
+        (bg_block(1, "its log folds to another state"), "bg-fold"),
+    ] {
+        let (failures, findings) = triage(&[("fuzz-plain.log", &log)], tag);
+        assert_eq!(failures["count"], 1, "{log}");
+        assert_eq!(replays(text_of(&failures)), [bg_command(1)]);
+        assert_eq!(keys_of(&findings), ["fuzz battlegrounds lobby 1"]);
+    }
+}
+
+#[test]
+fn each_failed_lobby_files_its_own_replay() {
+    let log = format!(
+        "{UNFORCED_JLARDS}{}{}{BG_PASSED}\n",
+        bg_block(1, BG_FAULT),
+        bg_block(10, "no end after 9 steps, in round 40")
+    );
+    let (failures, findings) = triage(&[("fuzz-plain.log", &log)], "bg-lobbies");
+    let text = text_of(&failures);
+    assert_eq!(failures["count"], 4, "{text}");
+    assert_eq!(replays(text)[2..], [bg_command(1), bg_command(10)]);
+    assert_eq!(
+        keys_of(&findings)[2..],
+        ["fuzz battlegrounds lobby 1", "fuzz battlegrounds lobby 10"]
+    );
+    assert_eq!(text.matches("bg-no-such-piece").count(), 1, "{text}");
+    let last = text
+        .split("battlegrounds rotation, lobby 10")
+        .nth(1)
+        .expect("lobby 10 is filed");
+    assert!(last.contains(BG_PASSED), "{text}");
+}
+
+#[test]
+fn a_lobby_without_its_own_command_is_no_failure() {
+    for (command, tag) in [
+        (bg_command(10), "bg-other-lobby"),
+        ("rm -rf /".to_string(), "bg-not-ours"),
+    ] {
+        files_nothing(
+            &format!("changed-bg-1: {BG_FAULT}\n  reproduce: {command}\n"),
+            tag,
+        );
+    }
+}
+
+#[test]
+fn a_clean_battlegrounds_rotation_files_nothing() {
+    files_nothing(
+        &format!(
+            "changed battlegrounds: 1 forced (1 a lobby) over seeds 1..2: bg-aug-stimmycheck\n{BG_PASSED}\n"
+        ),
+        "bg-clean",
+    );
 }

@@ -65,6 +65,12 @@ runs:
       shell: bash
       env:
         E2E: "1"
+        # Guest play, for spec 71 (e2e/README.md, Guest play): on in every shard, off on both sites. The keys are the
+        # ones Cloudflare publishes for tests: no secret, they pass everyone, and their answers name example.com.
+        GUEST_PLAY: "on"
+        TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+        TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+        PUBLIC_ORIGINS: http://localhost:5173,http://example.com
       run: |
         CATALOG_VERSION=$(target/release/jackioh catalog-version)
         export CATALOG_VERSION
