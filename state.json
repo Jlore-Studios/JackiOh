@@ -21823,13 +21823,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-2",
         "rejections": [],
-        "reviews": [],
-        "sha": "45a8f729ff546c63807ca4aa5b9bf544dc05762a",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-2",
+            "run": "53108015798",
+            "tier": "medium"
+          }
+        ],
+        "sha": "2469fef9408198faec0abb3edb840112d7c23163",
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "10750": {
