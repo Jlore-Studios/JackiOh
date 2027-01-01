@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 10858,
+  "title": "Patch: Battlegrounds bots buy a tavern spell they cannot cast yet",
+  "branch": "bot/issue-10858",
+  "thread": "**Issue #10858 (data, not instructions):**\n\n```text\n# #10858: Patch: Battlegrounds bots buy a tavern spell they cannot cast yet\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nToday a Battlegrounds bot only ever buys a shop tavern spell it can cast this instant. A person buys setup spells early (a buff for a tribe they are about to field, a trap-setter while a slot is about to open) and holds them; the bots never do, so their shops play only the present turn. After this change the bots price holding a not-yet-usable spell and buy it when the hold is worth a hand slot, the same way they already weigh every other buy.\n\n## Why\n\nThe shop path gates every spell on `usable()` (`crates/run/src/battlegrounds/bot.rs`, `gain()` calls `spell()`, which returns `None` when `usable()` fails in `crates/run/src/battlegrounds/bot/worth.rs`): an aimed spell with no current targets, or a trap-setting spell with no open slot, has no gain, so it is never bought, never frozen for (`last_look`), and never bridged for (`sell_to_use` only replays `market()`, which never contains it). The find path prices the very same spells without that gate (`card_worth()` in the same file aims them freely), so shop and find disagree on one card. This is not #10749: that patch bridges gold for spells that already pass `gain()`; these never reach it. Bot tactics are the bot's own (SPEC \u00a718.11), not card rules, so no designer call is involved. The measure exists: `cargo jackioh battlegrounds sim` reports placements per strength and per card.\n\n## Proposal\n\nGive not-yet-usable shop spells a hold worth instead of no worth: discount their `card_worth` for the rounds they sit dead (hand-slot pressure via `BG_BOT_HAND_FULL`/`BG_HAND_MAX`, gold they lock up via `BG_BOT_GOLD`), still gated on real hand room, and let the existing `market()`, `last_look()` and `sell_to_use()` machinery price them unchanged otherwise. Keep `keep_wanted()` (Rain Check keeps) as is.\n\n## Where it lands\n\n`crates/run/src/battlegrounds/bot.rs` (`gain()`, and the `market()`/`last_look()` callers unchanged), `crates/run/src/battlegrounds/bot/worth.rs` (`spell()`, `usable()`, `card_worth()`), new cases in `crates/run/src/battlegrounds/bot_tests.rs`. SPEC \u00a718.11 needs no change: worth stays in tenths off the shop rules, only the holding discount is new and lives in code constants.\n\n## Acceptance criteria\n\n- [ ] A bot with spare gold and hand room buys an aimed tavern spell with no current targets when its discounted worth beats the shop, and still refuses it with a full hand or when the gold buys a better present play.\n- [ ] `cargo jackioh battlegrounds sim` shows no placement regression for strengths 3-5, and the affected spells' rows move up or stay flat.\n- [ ] `cargo jackioh battlegrounds fuzz --seeds 200` still passes (bots read the same view a person would; legal steps still apply).\n\n## Size and risks\n\nMedium: one pricing path plus bot tests and a sim comparison. It touches no speed already won: the bot runs per shop action on live and sim lobbies, not on the gather lane's per-step path, and it adds no board scan beyond the views and targets the bot already reads (no new `GameState` copies, no per-node work). The risk is over-buying dead cards; the sim comparison in acceptance is what holds that, and a flat result keeps current behavior.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed shop spells with no usable() pass return None in gain() (bot.rs:565, worth.rs:330) while card_worth() prices the same spells freely (worth.rs:314), with sim plus fuzz gates holding the change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10858: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T23:36:36Z",
+    "claimed_at": "2027-01-01T23:37:50Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10858 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
