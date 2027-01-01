@@ -18870,32 +18870,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-4",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "apps/web/src/battlegrounds/BattlegroundsRoutes.tsx",
-            "apps/web/src/net/battlegrounds.ts"
-          ],
-          "from": "af5440e37e218ac2db83943feb18f40484746571",
-          "main": "0b43501cf6a2a426db541b925a12a3e7283d91fb"
-        },
+        "built_by": "claude-8",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-4",
-            "run": "53111029075",
-            "tier": "strong"
-          },
-          {
-            "family": "claude",
             "provider": "claude-8",
-            "run": "53117617438",
+            "run": "53118880253",
             "tier": "strong"
           }
         ],
-        "sha": "117c9405a30a33dc37da9ab06901379550e14cdd",
+        "sha": "740725bf1269ddefef4a497174476f7974521d56",
         "tiers": {
           "claude": "strong"
         }
