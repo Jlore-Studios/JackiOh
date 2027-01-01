@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import type { ReactElement } from "react";
 
 import type { PlayerView } from "@jackioh/shared";
-import { DISCONNECT_GRACE_SECONDS, SEAT_TAKEN_CLOSE_CODE, SERIES_POLL_SECONDS, WS_CLOSE_ADDRESS_FULL } from "@jackioh/server-config";
+import { DEVICE_KEY_PREFIX, DISCONNECT_GRACE_SECONDS, SEAT_TAKEN_CLOSE_CODE, SERIES_POLL_SECONDS, WS_CLOSE_ADDRESS_FULL } from "@jackioh/server-config";
 
 import { setAudioEngineForTests } from "../audio/engine.ts";
 import { resetAudioSettingsForTests } from "../audio/settings.ts";
@@ -19,6 +19,7 @@ import { formatClock } from "../game/Clock.tsx";
 import { leaveMatchTestid } from "../game/ConfirmLeaveMatch.tsx";
 import { VOIDED_CLOSE_CODE, type SocketLike } from "../game/net.ts";
 import { PLAY_LEAN_SET_KEY } from "../game/playLean.ts";
+import { keepGuest } from "../net/guest.ts";
 import { E2E_SESSION_STORAGE_KEY } from "../net/session.ts";
 import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 import { minuteSecondText } from "../game/countWords.ts";
@@ -359,8 +360,8 @@ describe("R2092000 Play again on the co-op result", () => {
     });
   }
 
-  function finished() {
-    const route = render(<DuosRoute matchId="dm-1" token="tok-duos" />);
+  function finished(token = "tok-duos") {
+    const route = render(<DuosRoute matchId="dm-1" token={token} />);
     act(() => {
       latest().readyState = 1;
       latest().onopen?.({});
@@ -413,6 +414,32 @@ describe("R2092000 Play again on the co-op result", () => {
     expect(line).toHaveAttribute("role", "status");
     expect(line).toHaveTextContent("Waiting for your teammate…");
     expect(screen.getByTestId(duosTestid.resultAgain)).not.toBeDisabled();
+  });
+
+  it("R10637002 a guest's result offers Play again with their key, and no replay and no way to Friends", async () => {
+    const key = `${DEVICE_KEY_PREFIX}guest`;
+    window.localStorage.clear();
+    keepGuest(key);
+    const server = serve(() => HERE);
+    finished(key);
+    await flush();
+    expect(tokenFromProtocols(latest().protocols)).toBeNull();
+    fireEvent.click(screen.getByTestId(duosTestid.resultAgain));
+    await flush();
+    expect(server.to("POST", AGAIN).map((call) => call.headers.authorization)).toEqual([`Device ${key}`]);
+    expect(screen.queryByTestId(duosTestid.resultReplay)).toBeNull();
+    expect(screen.queryByTestId(duosTestid.resultBack)).toBeNull();
+    expect(screen.queryByText("Back to Friends")).toBeNull();
+    fireEvent.click(screen.getByTestId(duosTestid.resultMenu));
+    expect(window.location.pathname).toBe(paths.play);
+  });
+
+  it("R10637002 a guest refused a game goes back to Play", () => {
+    render(<DuosRoute matchId="dm-1" token={`${DEVICE_KEY_PREFIX}guest`} />);
+    act(() => {
+      latest().onclose?.({ code: VOIDED_CLOSE_CODE, reason: "", wasClean: true });
+    });
+    expect(screen.getByRole("link", { name: "Back to Play" })).toHaveAttribute("href", paths.play);
   });
 
   it("R4742000 a live game's result offers Main menu after Back to Play together, which leaves for the Play menu", async () => {

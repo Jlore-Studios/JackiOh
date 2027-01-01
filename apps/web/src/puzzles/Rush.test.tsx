@@ -2,7 +2,7 @@
 // R8361001: a rematch goes to the friend the battle names, and one press after a rated battle searches again.
 // R9110000: every way off a live Rush or battle asks first.
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +11,7 @@ import { RUSH_BATTLE_POLL_MS, RUSH_DURATION_MS, RUSH_GRACE_MS } from "@jackioh/s
 import { testid } from "../game/contract.ts";
 import { resetLocaleForTests } from "../i18n/i18n.ts";
 import { announceAccountChange } from "../net/gate.ts";
+import { noteGuestPlay } from "../net/guestPlay.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { leaveFirst } from "../net/navigate.ts";
 import type { RushAnswer, RushBattle, RushRun } from "../net/puzzles.ts";
@@ -33,6 +34,7 @@ import { expectHeld, expectShown, heldReply, lineIn } from "./test/heldLines.ts"
 import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./test/host.ts";
 import { loadPuzzleBoard } from "./boardChunk.ts";
 import { puzzlesTestid } from "./testids.ts";
+import { answeredAt, newGuestRun, useGuestRush } from "./useGuestRush.ts";
 import { nextReadIn } from "./useRushRun.ts";
 import { goalWords } from "./words.ts";
 
@@ -391,6 +393,134 @@ describe("Puzzle Rush", () => {
     expect(nextReadIn({ ...at0, puzzle: null }, 2_000), "a puzzle not dealt yet").toBe(RUSH_REREAD_MS);
     expect(nextReadIn(at0, settled + 1), "an end not settled yet").toBe(RUSH_REREAD_MS);
     expect(nextReadIn({ ...at0, finishedAt: 9_000 }, settled)).toBeNull();
+  });
+
+  describe("a guest's Rush (R10637004)", () => {
+    const NEXT = "GET /api/puzzles/next";
+
+    /** Guest play on or off, and a puzzle `g-<k>` for a run that has had `k`, unless `next` answers. */
+    function serveGuest(on = true, next: (k: number) => Reply | undefined = () => undefined): StubServer {
+      window.localStorage.clear();
+      announceAccountChange();
+      noteGuestPlay(null);
+      return serve({
+        "GET /api/device-accounts": () => (on ? { status: 200, body: { open: false, siteKey: null } } : refusal(404, "not_found", "no such endpoint")),
+        [NEXT]: ({ query }) => {
+          const k = (query.get("dealt") ?? "").split(",").filter((id) => id !== "").length;
+          return next(k) ?? { status: 200, body: { puzzle: puzzleFixture(`g-${String(k)}`), rating: null } };
+        },
+      });
+    }
+
+    async function board(id: string): Promise<void> {
+      await waitFor(() => {
+        expect(screen.getByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", id);
+      });
+    }
+
+    afterEach(() => {
+      noteGuestPlay(null);
+    });
+
+    it("R10637004 runs in the page, sends the server no answer, and says at its end that an account keeps the score", async () => {
+      const server = serveGuest();
+      open("/puzzles/rush", puzzleHost([true, false, false, false]));
+      fireEvent.click(await screen.findByTestId(puzzlesTestid.rushStart("mixed")));
+      await board("g-0");
+      await submit();
+      await board("g-1");
+      expect(screen.getByTestId(puzzlesTestid.rushScore)).toHaveTextContent("Solved: 1");
+      for (const k of [2, 3]) {
+        await submit();
+        await board(`g-${String(k)}`);
+      }
+      expect(screen.getByTestId(puzzlesTestid.rushStrikes)).toHaveTextContent("Strikes: 2 of 3");
+      await submit();
+      const end = await screen.findByTestId(puzzlesTestid.rushEnd);
+      expect(end).toHaveTextContent("Solved: 1");
+      expect(end).toHaveTextContent("Answered: 4");
+      expect(end).not.toHaveTextContent("Your best");
+      expect(screen.getByTestId(puzzlesTestid.rushUnkept)).toHaveTextContent("Your score isn't kept. An account keeps it. Sign in");
+      const asked = server.calls.filter((call) => call.path.startsWith("/api/puzzles/"));
+      expect(asked.map((call) => [call.method, call.path, call.query.get("rush"), call.query.get("dealt")])).toEqual(
+        ["", "g-0", "g-0,g-1", "g-0,g-1,g-2"].map((dealt) => ["GET", "/api/puzzles/next", "mixed", dealt]),
+      );
+      expect(asked.every((call) => call.headers.authorization === undefined)).toBe(true);
+      fireEvent.click(screen.getByTestId(puzzlesTestid.rushAgain));
+      await board("g-0");
+      expect(screen.getByTestId(puzzlesTestid.rushScore)).toHaveTextContent("Solved: 0");
+    });
+
+    it("R10637004 a next puzzle that does not come counts nothing twice, and Try again asks for it", async () => {
+      let down = true;
+      serveGuest(true, (k) => (k === 1 && down ? refusal(503, "unavailable", "later") : undefined));
+      open("/puzzles/rush");
+      fireEvent.click(await screen.findByTestId(puzzlesTestid.rushStart("easy")));
+      await board("g-0");
+      await submit();
+      const again = await screen.findByTestId(puzzlesTestid.rushResend);
+      expect(again.parentElement).toHaveTextContent("The next puzzle didn't load.");
+      down = false;
+      fireEvent.click(again);
+      await board("g-1");
+      expect(screen.getByTestId(puzzlesTestid.rushScore)).toHaveTextContent("Solved: 1");
+    });
+
+    it("R10637004 the clock ends it, with its grace for an answer on its way", () => {
+      const started = newGuestRun("easy", puzzleFixture("g-0"));
+      const { deadline } = started;
+      expect(deadline - started.startedAt).toBe(RUSH_DURATION_MS);
+      expect(answeredAt(started, true, deadline)).toMatchObject({ k: 1, score: 1, strikes: 0, finishedAt: null });
+      expect(answeredAt(started, true, deadline + RUSH_GRACE_MS)).toMatchObject({ k: 1, score: 1, puzzle: null, finishedAt: deadline + RUSH_GRACE_MS });
+      expect(answeredAt(started, true, deadline + RUSH_GRACE_MS + 1)).toMatchObject({ k: 0, score: 0, puzzle: null });
+      const last = { ...started, k: 5, score: 3, strikes: 2 };
+      expect(answeredAt(last, false, deadline)).toMatchObject({ k: 6, score: 3, strikes: 3, puzzle: null, finishedAt: deadline });
+      const over = { ...started, finishedAt: 1 };
+      expect(answeredAt(over, true, 2)).toBe(over);
+
+      vi.useFakeTimers();
+      const first = newGuestRun("easy", puzzleFixture("g-0"));
+      const { result } = renderHook(() => useGuestRush(first));
+      act(() => {
+        vi.advanceTimersByTime(RUSH_DURATION_MS + RUSH_GRACE_MS - 1);
+      });
+      expect(result.current.run?.finishedAt).toBeNull();
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(result.current.run).toMatchObject({ puzzle: null, score: 0 });
+      expect(result.current.run?.finishedAt).not.toBeNull();
+    });
+
+    it("R10637004 leaving a live one asks first, and says the score is not kept", async () => {
+      serveGuest();
+      open("/puzzles/rush");
+      fireEvent.click(await screen.findByTestId(puzzlesTestid.rushStart("easy")));
+      await board("g-0");
+      fireEvent.click(screen.getByTestId(puzzlesTestid.leave));
+      expect(screen.getByTestId(puzzlesTestid.leaveDialog)).toHaveTextContent("Your score isn't kept, so this Rush ends here.");
+      fireEvent.click(screen.getByTestId(puzzlesTestid.leaveConfirm));
+      await waitFor(() => {
+        expect(window.location.pathname).toBe(paths.puzzles);
+      });
+    });
+
+    it("R10637004 a Rush battle needs an account whether guest play is on or off, and a Rush does while it is off", async () => {
+      for (const on of [true, false]) {
+        serveGuest(on);
+        open("/puzzles/battle");
+        expect(await screen.findByTestId(puzzlesTestid.signIn)).toBeInTheDocument();
+        cleanup();
+      }
+      const server = serveGuest(false);
+      open("/puzzles/rush");
+      await waitFor(() => {
+        expect(server.to("GET", "/api/device-accounts")).toHaveLength(1);
+      });
+      await settle();
+      expect(screen.getByTestId(puzzlesTestid.signIn)).toBeInTheDocument();
+      expect(screen.queryByTestId(puzzlesTestid.rushPicker)).toBeNull();
+    });
   });
 
   it("asks a guest to sign in", async () => {

@@ -12,7 +12,7 @@ use jackioh_engine::view_for::{
 };
 use jackioh_engine::{
     ANSWER_KEY, AttackHealth, CardInstance, CardType, Counters, GameEvent, GameState, PLAYER_IDS,
-    PendingChoice, PlayerId, PromptOption, Resume, Row, SETUP_WORK, Selection, Tag, Zone, active_units_of,
+    PendingChoice, PlayerId, PromptOption, Resume, SETUP_WORK, Selection, Tag, Zone, active_units_of,
     announced_face_down_to, backrow_is_public, effective_cost, find_def, find_instance, find_instance_mut,
     handicap_of, mulligan_prompt_for, unclamped_attack, unit_view,
 };
@@ -173,13 +173,7 @@ fn backrow_hidden_from(state: &GameState, card: &CardInstance, seat: PlayerId) -
 
 /// R177, §10.8: a card `seat` sees only face-down (`view_for`'s `is_face_down_to`), offered by its id alone.
 fn face_down_to(state: &GameState, card: &CardInstance, seat: PlayerId) -> bool {
-    matches!(
-        card.zone,
-        Zone::Field {
-            row: Row::Backrow,
-            ..
-        }
-    ) && backrow_hidden_from(state, card, seat)
+    matches!(card.zone, Zone::Field { .. }) && backrow_hidden_from(state, card, seat)
 }
 
 fn own_prompt(state: &GameState, seat: PlayerId) -> Option<&PendingChoice> {
@@ -214,7 +208,9 @@ pub fn hidden_instance_ids(state: &GameState, seat: PlayerId) -> IndexSet<String
         let side = &state.players[player];
         let tops = side.backrow.iter().flatten();
         let dormant = side.backrow_piles.iter().flatten().flatten();
-        for card in tops.chain(dormant) {
+        // R10742012: as is one lying on a unit zone.
+        let units = side.units.iter().flatten().flatten();
+        for card in tops.chain(dormant).chain(units) {
             if backrow_hidden_from(state, card, seat) {
                 hidden.insert(card.id.clone());
             }
@@ -268,6 +264,8 @@ fn to_placeholder(card: &mut CardInstance) {
     card.granted_tags = None;
     // R1301, R1176000: Chinese goes with the face.
     card.chinese = None;
+    // R10742016.
+    card.element = None;
     // ME-ALTPLAY, R1046.
     card.set_as = None;
     // MD-B6, R943.
@@ -339,6 +337,7 @@ fn to_placeholder_json(card: &mut Value) {
         "enchantments",
         "grantedTags",
         "chinese",
+        "element",
         "setAs",
         "created",
         "evolved",
@@ -580,7 +579,8 @@ fn forget_face_down_plays(state: &GameState, next: &mut GameState, opp: PlayerId
     let side = &state.players[opp];
     let tops = side.backrow.iter().flatten();
     let dormant = side.backrow_piles.iter().flatten().flatten();
-    for card in tops.chain(dormant) {
+    let units = side.units.iter().flatten().flatten();
+    for card in tops.chain(dormant).chain(units) {
         if card.owner != opp || !hidden.contains(&card.id) {
             continue;
         }
@@ -717,8 +717,13 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
         if !hidden.contains(&card.id) {
             continue;
         }
-        // R447: only a backrow zone's top card shows its cost; one buried in a pile (B5 E21) keeps no price.
-        let shown_cost = if !matches!(place, Place::Backrow(_)) {
+        // R447: only a zone's top card, and a face-down Trap acting beside a Unit or on a unit zone (R10742012), shows its cost;
+        // one buried in a pile (B5 E21) keeps no price.
+        let back_shows = match place {
+            Place::Backrow(_) => true,
+            _ => jackioh_engine::zones::acts_on_field(&next, card),
+        };
+        let shown_cost = if !back_shows {
             None
         } else if card.def_id == HIDDEN_DEF_ID {
             card.cost_override
@@ -726,11 +731,7 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
             Some(effective_cost(&next, card, CostOptions::default()))
         };
         // R471: Plague Counters are public wherever they sit, so a placeholder keeps the count (#831).
-        let plague = if matches!(place, Place::Backrow(_)) {
-            card.counters.plague
-        } else {
-            None
-        };
+        let plague = if back_shows { card.counters.plague } else { None };
         if let Some(card) = card_at_mut(&mut next, player, place) {
             to_placeholder(card);
             if let Some(shown) = shown_cost {
@@ -1064,7 +1065,7 @@ mod tests {
     /// writes it. The two functions are one promise kept twice: a `CardInstance` field added to one arm needs
     /// the other arm, an entry here and a non-default value in `fully_populated_card` below. Every other key
     /// is in `KEPT_KEYS`, with its reason.
-    const SCRUBBED_KEYS: [&str; 35] = [
+    const SCRUBBED_KEYS: [&str; 36] = [
         "defId",
         "radiant",
         "vanilla",
@@ -1086,6 +1087,7 @@ mod tests {
         "enchantments",
         "grantedTags",
         "chinese",
+        "element",
         "setAs",
         "created",
         "evolved",
@@ -1210,6 +1212,7 @@ mod tests {
             ("enchantments", json!([{ "kind": "castOnDraw" }])),
             ("grantedTags", json!(["CN"])),
             ("chinese", json!(true)),
+            ("element", json!("火")),
             ("setAs", json!({ "reveal": "cloaked", "setTurn": 1 })),
             ("created", json!(true)),
             ("evolved", json!(true)),
@@ -1303,7 +1306,7 @@ mod tests {
             return_to_hand_at_end_of_turn, taunt_suppressed_turn, turn_buff, timed_buffs, face_up, revealed,
             last_damaged_by, divine_shield_spent, marked_destroyed, marked_exiled, unpreventable_destroy,
             reborn_spent, known_as, tuning, brittle, durability_spent, crit_spent, temporary, enchantments,
-            berserk, frozen, frozen_turns, slumber, awakened, starship, times_played, flashback_spent, chinese, created,
+            berserk, frozen, frozen_turns, slumber, awakened, starship, times_played, flashback_spent, chinese, element, created,
             set_as, granted_tags, grants, fixed_x, hidden_nerfs, shown_to_opponent, evolved, enters_evolved,
             giga, woozy, half, shared_chain, split_chain, started_in, attack_this_turn, contained,
             heroic, damaged_on_turn, attack_ramp, attack_rider, became, stamped, tracked_plays, wide, given_luck_cancelled,

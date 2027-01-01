@@ -48,8 +48,15 @@ __all__ = [
     "ai_held_cards",
     "ai_sweep",
     "card_stats",
+    "duos_opponents",
     "duos_win_floors",
+    "game_modes",
+    "game_seats",
+    "game_sources",
+    "gate_counted_matchup",
+    "gate_matchups",
     "gate_needed",
+    "gate_uncounted_matchups",
     "jlards_purchase_kinds",
     "jlards_screen_min_decided",
     "load",
@@ -61,17 +68,77 @@ __all__ = [
     "load_sweep",
     "load_sweep_pass2",
     "load_sweep_suspects",
+    "source_filters",
     "sweep_faces",
 ]
 
-SEATS = ("p1", "p2")
-SOURCES = ("live", "dev")
-SOURCE_FILTERS = ("live", "dev", "all")
-MODES = ("bo1", "bo3", "random")
+# The game words the Rust owns, read off it so none is restated: the seats (`PlayerId` in
+# `catalog_types.rs`), the record sources and filters and the modes (`GameSource`, `SourceFilter` and
+# `GameMode` in `wire/stats.rs`), the gate matchups (`Matchup::as_str` and `gate_needed` in `gate.rs`)
+# and the Duos opponents (`DuosOpponent`'s `Display` in `duos.rs`). Each reader below parses its Rust
+# file at first use, so deleting or renaming a word there fails loudly here with the file and line.
+STATS_SOURCE_PATH = Path(__file__).resolve().parents[2] / "crates" / "engine" / "src" / "wire" / "stats.rs"
+SEATS_SOURCE_PATH = (
+    Path(__file__).resolve().parents[2] / "crates" / "engine" / "src" / "wire" / "catalog_types.rs"
+)
+DUOS_SOURCE_PATH = Path(__file__).resolve().parents[2] / "crates" / "ai" / "src" / "duos.rs"
+
+# Deliberately literal, not read off the Rust: `PILOT_FILTERS` is a loader-only filter set kept by task
+# exclusion (issue #10794), `BREAKDOWNS` is held to the Rust report by `test_card_stats.py`, and `WILSON_Z`
+# is a math constant (the engine's `STATS_INTERVAL_Z`), not a game list.
 PILOT_FILTERS = ("human", "ai", "unified")
 
 # R377's breakdowns, in column order.
 BREAKDOWNS = ("in_deck", "opening_hand", "going_first", "going_second", "played", "drawn_not_played", "not_drawn")
+
+
+def _string_union_words(text: str, enum: str, path: str | Path) -> tuple[str, ...]:
+    """The literals of a `string_union!` enum, in the Rust's order."""
+    block = re.search(rf"pub enum {enum} \{{(.*?)\n\}}", text, re.DOTALL)
+    if block is None:
+        raise ValueError(f"{path}: no {enum} words")
+    words = tuple(re.findall(r'"([^"]+)"', block[1]))
+    if not words:
+        raise ValueError(f"{path}: no {enum} words")
+    return words
+
+
+@functools.cache
+def game_seats(path: str | Path = SEATS_SOURCE_PATH) -> tuple[str, ...]:
+    """The seats (`PlayerId`'s literals), read off `catalog_types.rs`."""
+    return _string_union_words(Path(path).read_text(encoding="utf-8"), "PlayerId", path)
+
+
+@functools.cache
+def game_sources(path: str | Path = STATS_SOURCE_PATH) -> tuple[str, ...]:
+    """Every record source (`GameSource`'s literals), read off `wire/stats.rs`."""
+    return _string_union_words(Path(path).read_text(encoding="utf-8"), "GameSource", path)
+
+
+@functools.cache
+def source_filters(path: str | Path = STATS_SOURCE_PATH) -> tuple[str, ...]:
+    """Every source filter (`SourceFilter`'s literals, with its `all`), read off `wire/stats.rs`."""
+    return _string_union_words(Path(path).read_text(encoding="utf-8"), "SourceFilter", path)
+
+
+@functools.cache
+def game_modes(path: str | Path = STATS_SOURCE_PATH) -> tuple[str, ...]:
+    """Every game mode (`GameMode`'s literals), read off `wire/stats.rs`."""
+    return _string_union_words(Path(path).read_text(encoding="utf-8"), "GameMode", path)
+
+
+@functools.cache
+def duos_opponents(path: str | Path = DUOS_SOURCE_PATH) -> tuple[str, ...]:
+    """The Duos gate's opponents, read off `DuosOpponent`'s `Display` in `duos.rs`."""
+    text = Path(path).read_text(encoding="utf-8")
+    impl = re.search(r"impl std::fmt::Display for DuosOpponent \{(.*?)\n\}", text, re.DOTALL)
+    if impl is None:
+        raise ValueError(f"{path}: no DuosOpponent opponents")
+    opponents = tuple(re.findall(r'DuosOpponent::\w+ => "([^"]+)"', impl[1]))
+    if not opponents:
+        raise ValueError(f"{path}: no DuosOpponent opponents")
+    return opponents
+
 
 CATALOG_PATH = Path(__file__).resolve().parents[2] / "crates" / "cards" / "catalog.json"
 
@@ -197,7 +264,7 @@ def _read_record(record: dict, games: list[dict], seats: list[dict], seat_cards:
             "ai_generation": ai_generation,
         }
     )
-    for seat in SEATS:
+    for seat in game_seats():
         summary = game["seats"][seat]
         seats.append(
             {
@@ -1081,7 +1148,7 @@ def _duos_decision_row(seed: str, row: dict) -> dict:
 def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
     """The Duos gate's game lines (`cargo jackioh gate --duos`'s output, R6382000) as two tables.
 
-    `games` is one row per game: seed, opponent (`random` or `greedy`), subject (the AI team, `A` or `B`), won,
+    `games` is one row per game: seed, opponent (one of `duos_opponents()`), subject (the AI team, `A` or `B`), won,
     drawn, reason ("" for a game that never ended), actions, rejected, ai_rejected, fallbacks, sim_panics and
     decisions_cut (the AI team's decisions past the cap its line leaves out; 0 for a line that predates it),
     first_panic_seat and first_panic_message (the game's first caught search panic as its `firstSimPanic` writes
@@ -1152,15 +1219,33 @@ DUOS_FLOORS_SOURCE_PATH = AI_CONFIG_PATH
 
 
 @functools.cache
-def duos_win_floors(path: str | Path = DUOS_FLOORS_SOURCE_PATH) -> dict[str, float]:
-    """The Duos gate's win floors by opponent (`random`, `greedy`), read off `config.rs` so none is restated.
+def duos_win_floors(
+    path: str | Path = DUOS_FLOORS_SOURCE_PATH, duos_path: str | Path = DUOS_SOURCE_PATH
+) -> dict[str, float]:
+    """The Duos gate's win floors by opponent, read off `config.rs` and keyed by `duos_opponents`.
 
     A matchup passes the floor when its wins (a draw counts for nothing) are at least the floor's share of its
     games (`DuosGateReport::passes`).
     """
+    duos_text = Path(duos_path).read_text(encoding="utf-8")
+    win_floor = re.search(r"pub fn win_floor\(self\).*?match self \{(.*?)\n    \}", duos_text, re.DOTALL)
+    if win_floor is None:
+        raise ValueError(f"{duos_path}: no DuosOpponent win floors")
+    pairs = re.findall(r"DuosOpponent::(\w+) => (DUOS_GATE_\w+)", win_floor[1])
+    if not pairs:
+        raise ValueError(f"{duos_path}: no DuosOpponent win floors")
+    display = re.search(r"impl std::fmt::Display for DuosOpponent \{(.*?)\n\}", duos_text, re.DOTALL)
+    if display is None:
+        raise ValueError(f"{duos_path}: no DuosOpponent opponents")
+    literals = dict(re.findall(r'DuosOpponent::(\w+) => "([^"]+)"', display[1]))
     text = Path(path).read_text(encoding="utf-8")
     floors = {}
-    for opponent, name in (("random", "DUOS_GATE_WIN_FLOOR"), ("greedy", "DUOS_GATE_GREEDY_WIN_FLOOR")):
+    for variant, name in pairs:
+        opponent = literals.get(variant)
+        if opponent is None:
+            raise ValueError(f"{duos_path}: no DuosOpponent opponents")
+        if opponent not in duos_opponents(duos_path):
+            raise ValueError(f"{duos_path}: no DuosOpponent opponents")
         found = re.search(rf"^pub const {name}: f64 = (\d+(?:\.\d+)?);", text, re.MULTILINE)
         if found is None:
             raise ValueError(f"{path}: no {name}")
@@ -1304,8 +1389,8 @@ def _gate_decision_row(seed: str, row: dict) -> dict:
 def load_1v1_gate(paths: str | Path | Iterable[str | Path]) -> OneVOneGate:
     """The 1v1 gate's game lines (`cargo jackioh gate`'s output, R7024000) as two tables.
 
-    `games` is one row per game: seed, matchup (`ai-vs-random`, `ai-vs-greedy` or `hard-vs-easy`),
-    subject_seat (the seat the subject played, `p1` or `p2`), won (a draw counts for nothing, as the
+    `games` is one row per game: seed, matchup (one of `gate_matchups()`),
+    subject_seat (the seat the subject played, one of `game_seats()`), won (a draw counts for nothing, as the
     gate's `check_report_series` judges it), decisions, fallbacks, sim_panics and decision_rows_cut
     (the subject's decisions past the cap its line leaves out; 0 for a line that predates it),
     replay_hash and replay_errors (two of the counts the gate's verdict fails on; "" and 0 for a
@@ -1386,11 +1471,43 @@ def load_1v1_gate(paths: str | Path | Iterable[str | Path]) -> OneVOneGate:
 
 # `AI_GATE`'s win-rate shape (`crates/ai/src/gate.rs`), read off the Rust so none is restated.
 GATE_SOURCE_PATH = Path(__file__).resolve().parents[2] / "crates" / "ai" / "src" / "gate.rs"
-# The matchups a gate file may hold: the one whose wins count, and those that count none (R10153000: the
-# gate no longer plays `ai-vs-random`, whose older files still load, and holds `hard-vs-easy` to clean games).
-GATE_COUNTED = "ai-vs-greedy"
-GATE_UNCOUNTED = ("ai-vs-random", "hard-vs-easy")
-# The engine's `STATS_INTERVAL_Z`, which `wilson_interval` reads.
+
+
+@functools.cache
+def gate_matchups(path: str | Path = GATE_SOURCE_PATH) -> tuple[str, ...]:
+    """Every 1v1 gate matchup (`Matchup::as_str`), read off `gate.rs`."""
+    text = Path(path).read_text(encoding="utf-8")
+    impl = re.search(r"impl Matchup \{(.*?)\n\}", text, re.DOTALL)
+    if impl is None:
+        raise ValueError(f"{path}: no Matchup matchups")
+    matchups = tuple(re.findall(r'Matchup::\w+ => "([^"]+)"', impl[1]))
+    if not matchups:
+        raise ValueError(f"{path}: no Matchup matchups")
+    return matchups
+
+
+@functools.cache
+def gate_counted_matchup(path: str | Path = GATE_SOURCE_PATH) -> str:
+    """The one matchup whose wins count, read off `gate_needed` in `gate.rs` (R10153000)."""
+    text = Path(path).read_text(encoding="utf-8")
+    needed = re.search(r"fn gate_needed\(.*?Matchup::(\w+)", text, re.DOTALL)
+    if needed is None:
+        raise ValueError(f"{path}: no gate counted matchup")
+    found = re.search(rf'Matchup::{needed[1]} => "([^"]+)"', text)
+    if found is None:
+        raise ValueError(f"{path}: no gate counted matchup")
+    return found[1]
+
+
+@functools.cache
+def gate_uncounted_matchups(path: str | Path = GATE_SOURCE_PATH) -> tuple[str, ...]:
+    """Every matchup but the counted one, which counts no wins (R10153000)."""
+    counted = gate_counted_matchup(path)
+    return tuple(matchup for matchup in gate_matchups(path) if matchup != counted)
+
+
+# Deliberately literal, not read off the Rust: the engine's `STATS_INTERVAL_Z`, which `wilson_interval`
+# reads, is a math constant rather than a game list.
 WILSON_Z = 1.96
 
 
@@ -1434,17 +1551,19 @@ def _binomial_tail(games: int, rate: float, wins: int) -> float:
 def gate_needed(matchup: str, games: int, path: str | Path = GATE_SOURCE_PATH) -> int | None:
     """The wins the 1v1 gate needs of `games` games of `matchup` (`gate_needed` in `gate.rs`, SPEC §9.9).
 
-    None for `ai-vs-random` and `hard-vs-easy`, which count no wins (R10153000).
+    None for every matchup but the counted one (`gate_uncounted_matchups`), which counts no wins
+    (R10153000).
 
     Read off the Rust's `measured` and `false_alarm`: the most wins an AI at the low end of its
     measurement's 95% Wilson interval reaches in 1 - `false_alarm` of runs of that size (R8719000).
     A draw counts for nothing, so a matchup passes when its wins reach this count.
     """
     measured, false_alarm = _gate_thresholds(path)
-    if matchup in GATE_UNCOUNTED:
-        return None
-    if matchup != GATE_COUNTED:
-        raise ValueError(f"unknown matchup {matchup!r}: expected one of {sorted((GATE_COUNTED, *GATE_UNCOUNTED))}")
+    counted = gate_counted_matchup(path)
+    if matchup != counted:
+        if matchup in gate_uncounted_matchups(path):
+            return None
+        raise ValueError(f"unknown matchup {matchup!r}: expected one of {sorted(gate_matchups(path))}")
     rate = _wilson_low(*measured)
     needed = 0
     while needed < games and _binomial_tail(games, rate, needed + 1) >= 1.0 - false_alarm:
@@ -1637,7 +1756,7 @@ def _jlards_decision_row(row: dict, a_seat: str, here: str) -> dict:
     """One entry of a game row's `decisions` (R10634000), under the policy that made it."""
     if not isinstance(row, dict):
         raise ValueError(f"{here}: not a Jlards decision ({row!r})")
-    if row.get("seat") not in ("p1", "p2"):
+    if row.get("seat") not in game_seats():
         raise ValueError(f"{here} has no `seat`")
     for name in ("turn", "nodes", "determinizations", "simPanics"):
         value = row.get(name)
@@ -1841,14 +1960,14 @@ def card_stats(
     either has no games. The frame's `attrs` hold `games` (records read with at least one seat counted),
     `decks` (seats counted) and `filter` (the pilot it counted named).
     """
-    _one_of("source", source, SOURCE_FILTERS)
-    _one_of("mode", mode, MODES)
+    _one_of("source", source, source_filters())
+    _one_of("mode", mode, game_modes())
     if pilot is None:
         pilot = "unified"
     _one_of("pilot", pilot, PILOT_FILTERS)
 
     games = records.games
-    read = games["source"].isin(SOURCES if source == "all" else (source,))
+    read = games["source"].isin(game_sources() if source == "all" else (source,))
     if mode is not None:
         read &= games["mode"] == mode
     if patch is not None:

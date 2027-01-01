@@ -13,6 +13,7 @@ import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { forgetInvites, noteInvite, useInvites } from "../inbox/invites.ts";
 import { API_UNREACHABLE_MESSAGE } from "../net/api.ts";
 import { forgetGuest, keepGuest } from "../net/guest.ts";
+import { noteJlardsOpen } from "../net/jlardsOpen.ts";
 import { readRoomLink } from "../net/roomLink.ts";
 import { clearSession } from "../net/session.ts";
 import { navTestid } from "../routes/nav.tsx";
@@ -2152,9 +2153,63 @@ describe("a guest in the lobby (R10420003)", () => {
   it("R10420003 a host's change to a mode that needs an account is said, and Ready is off", async () => {
     serve([lobby({ you: "guest", settings: { format: "duel", mode: "bo3" } })]);
     showGuest();
-    expect(await screen.findByTestId(lobbyTestid.needsAccount, undefined, SLOW)).toHaveTextContent("This mode needs an account.");
+    expect(await screen.findByTestId(lobbyTestid.needsAccount, undefined, SLOW)).toHaveTextContent("Conquest needs an account. Ask the host for another mode.");
     expect(screen.getByTestId(lobbyTestid.ready)).toBeDisabled();
     expect(screen.getByTestId(lobbyTestid.leave)).toBeEnabled();
+  });
+
+  it("R10637001 a guest brings a ready-made deck or a random one to co-op and a 2v2", async () => {
+    for (const settings of [{ format: "coop", difficulty: "easy" }, { format: "2v2" }] as const) {
+      window.localStorage.setItem(COOP_DECK_KEY, "d-saved");
+      const server = serve([lobby({ you: "guest", settings })]);
+      showGuest();
+      const picker = await screen.findByTestId<HTMLSelectElement>(lobbyTestid.deckSelect, undefined, SLOW);
+      expect(screen.queryByTestId(lobbyTestid.needsAccount)).toBeNull();
+      expect([...picker.options].map((option) => option.value)).toEqual(["random", ...READY_DECKS.map((deck) => deck.id)]);
+      fireEvent.change(picker, { target: { value: "blitz" } });
+      await waitFor(() => {
+        expect(server.to("POST", `/api/lobbies/${CODE}/pick`).map((call) => call.body)).toEqual([{ readyDeck: "blitz" }]);
+      }, SLOW);
+      expect(window.localStorage.getItem(COOP_DECK_KEY), "an account's own deck stays remembered").toBe("d-saved");
+      await waitFor(() => {
+        expect(picker).toBeEnabled();
+      }, SLOW);
+      fireEvent.change(screen.getByTestId(lobbyTestid.deckSelect), { target: { value: "random" } });
+      await waitFor(() => {
+        expect(server.to("POST", `/api/lobbies/${CODE}/pick`)[1]?.body).toEqual({ random: true });
+      }, SLOW);
+      cleanup();
+    }
+  });
+
+  it("R10637001 a ready-made deck the server holds for a guest is not sent again with Ready", async () => {
+    const held = lobby({ you: "guest", settings: { format: "coop", difficulty: "easy" }, yourPick: { mode: "bo1", readyDeck: "blitz" } });
+    const server = serve([held]);
+    showGuest();
+    expect(await screen.findByTestId(lobbyTestid.deckSelect, undefined, SLOW)).toHaveValue("blitz");
+    fireEvent.click(screen.getByTestId(lobbyTestid.ready));
+    await waitFor(() => {
+      expect(server.to("POST", `/api/lobbies/${CODE}/ready`)).toHaveLength(1);
+    }, SLOW);
+    expect(server.to("POST", `/api/lobbies/${CODE}/pick`)).toHaveLength(0);
+  });
+
+  it("R10637000 a guest hosts and readies Jlore Jlards where it is open", async () => {
+    for (const open of [true, false]) {
+      noteJlardsOpen(open);
+      serve([lobby({ settings: { format: "duel", mode: "bo1" } })]);
+      showGuest();
+      const modes = await screen.findByTestId<HTMLSelectElement>(lobbyTestid.settings, undefined, SLOW);
+      expect([...modes.options].map((option) => option.value).sort()).toEqual(open ? ["bo1", "jlards", "random"] : ["bo1", "random"]);
+      cleanup();
+    }
+    const server = serve([lobby({ you: "guest", settings: { format: "duel", mode: "jlards" } })]);
+    showGuest();
+    fireEvent.click(await screen.findByTestId(lobbyTestid.ready, undefined, SLOW));
+    await waitFor(() => {
+      expect(server.to("POST", `/api/lobbies/${CODE}/pick`)[0]?.body).toEqual({ mode: "jlards" });
+    }, SLOW);
+    noteJlardsOpen(null);
   });
 
   it("R10420003 with a seat free, a guest has the link to send and no friends to ask", async () => {

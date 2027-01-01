@@ -78,7 +78,7 @@ import { askBattlegroundsOpen } from "../net/battlegrounds.ts";
 import { askJlardsOpen } from "../net/jlards.ts";
 import { useJlardsOpen } from "../net/jlardsOpen.ts";
 import { offeredMode, useOfferedModes } from "../net/queueModes.ts";
-import { GUEST_MODES, guestDecks } from "../lobby/guest.tsx";
+import { guestDecks, useGuestModes } from "../lobby/guest.tsx";
 import { useFoundNavigation } from "../net/useFoundNavigation.ts";
 import { LobbyPanel } from "../lobby/LobbyPanel.tsx";
 import { useMenuShell } from "../shell/context.ts";
@@ -719,7 +719,8 @@ function OnlinePlay({ token, me, start = null }: { token: string; me: MeResponse
   const modes = useOfferedModes();
   const guests = useGuestPlay(false);
   const cards = playCards({ signedIn: !guest, guests: guests || guest, dailyWaiting, battlegrounds: battlegroundsOpen, jlards: modes.includes("jlards") });
-  const casualModes = guest ? GUEST_MODES : modes;
+  const guestModes = useGuestModes();
+  const casualModes = guest ? guestModes : modes;
   // Casual keeps a mode of its own, so a game there moves neither the ranked pick nor its mark.
   const [casualPick, setCasualMode] = useState<QueueMode>("random");
   const casual = panel === "casual";
@@ -1076,7 +1077,7 @@ function OnlinePlay({ token, me, start = null }: { token: string; me: MeResponse
           actions={[]}
         >
           <LobbyPanel format="duel" mode={guest ? "bo1" : offeredMode(mode, modes)} />
-          {guest ? null : <LobbyPanel format="coop" />}
+          <LobbyPanel format="coop" />
         </Dialog>
       ) : null}
       {panel !== null && panel !== "lobby" ? (

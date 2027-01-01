@@ -1058,6 +1058,25 @@ describe("R3934000 a finished game whose moves are no longer kept", () => {
   });
 });
 
+it.each([
+  ["expired", () => serve(() => expiredGame()), "button-primary"],
+  ["failed to load", () => serve(dailyGame, () => refusal(404, "not_found", "No such game.")), null],
+  ["finished", () => serve(() => dailyGame({ view: baseView({ result: { winner: "p1", reason: "concede" } }), over: true, hasMove: false, legal: [], holds: [] })), null],
+] as const)("#10772 Back to daily games on a board that is %s keeps its look and goes to the list", async (_state, open, look) => {
+  open();
+  render(<DailyBoard matchId="g-1" />);
+
+  const back = await screen.findByTestId(dailyTestid.backToList, undefined, SLOW);
+  expect(back.textContent).toBe("Back to daily games");
+  expect(back).toHaveAttribute("data-route", "/daily");
+  expect(back.getAttribute("class")).toBe(look);
+
+  fireEvent.click(back);
+  await waitFor(() => {
+    expect(window.location.pathname).toBe("/daily");
+  });
+});
+
 describe("R4621000 a finished game whose opponent deleted their account", () => {
   const steps = foldedReplaySteps();
   const GONE = { profileId: "", username: "" };

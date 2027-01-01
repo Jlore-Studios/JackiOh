@@ -668,7 +668,7 @@ fn place_one(sink: &mut EngineSink<'_>, player: PlayerId, entry: &Placement) -> 
     };
     // R1081000, R3543000: a Flexible Unit stands in the backrow.
     let stands = row == Row::Backrow && crate::layers::is_flexible(&*sink.state, &card);
-    let lies = row == Row::Units && crate::layers::is_flexible_field_spell(&*sink.state, &card);
+    let lies = row == Row::Units && crate::layers::lies_flexibly(&*sink.state, &card);
     let placed = if stands {
         crate::zones::place_standing_on_field(&mut *sink.state, &mut card, slot, options)
     } else {

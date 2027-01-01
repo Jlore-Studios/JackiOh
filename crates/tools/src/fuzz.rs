@@ -7233,7 +7233,7 @@ pub(crate) mod tests {
                 let lawful = if own == jackioh_engine::Row::Units {
                     jackioh_engine::layers::is_flexible(state, card)
                 } else {
-                    jackioh_engine::layers::is_flexible_field_spell(state, card)
+                    jackioh_engine::layers::lies_flexibly(state, card)
                 };
                 if zone.row != own && !lawful {
                     return ReduceResult {

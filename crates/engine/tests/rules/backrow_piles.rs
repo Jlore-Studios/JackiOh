@@ -47,6 +47,7 @@ fn zone(row: Row, lane: i32) -> ZoneChoice {
         row,
         lane,
         player: None,
+        place: None,
     }
 }
 

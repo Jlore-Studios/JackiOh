@@ -788,6 +788,7 @@ mod r391_r3546000_tribute_a_giga {
                 row,
                 lane,
                 player: None,
+                place: None,
             }),
             x: None,
             embiggen: None,

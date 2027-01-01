@@ -1101,9 +1101,22 @@ pub fn prints_flexible_itself(def: &CardDef) -> bool {
 
 /// R10014000: a Field Spell that prints Flexible and still has it: any zone of its side takes it, and on a
 /// unit zone it lies, no Unit (R4665000).
-pub fn is_flexible_field_spell(state: &GameState, instance: &CardInstance) -> bool {
-    crate::faces::card_type_of_face(state, &instance.def_id, instance.radiant) == CardType::FieldSpell
-        && instance.set_as.is_none()
-        && crate::catalog::find_def(Some(state), &instance.def_id).is_some_and(prints_flexible_itself)
+///
+/// R10742011: or a Trap or Field Spell its controller's card with `flexes_backrow` gives Flexible.
+pub fn lies_flexibly(state: &GameState, instance: &CardInstance) -> bool {
+    if instance.set_as.is_some() {
+        return false;
+    }
+    let type_ = crate::faces::card_type_of_face(state, &instance.def_id, instance.radiant);
+    let prints = type_ == CardType::FieldSpell
+        && crate::catalog::find_def(Some(state), &instance.def_id).is_some_and(prints_flexible_itself);
+    (prints || (crate::catalog::BACKROW_TYPES.contains(&type_) && backrow_flexed(state, instance.controller)))
         && has_keyword(&read_view(state, instance).keywords, KeywordKind::Flexible)
+}
+
+/// R10742011: whether a card acting on `player`'s side declares `flexes_backrow`.
+fn backrow_flexed(state: &GameState, player: PlayerId) -> bool {
+    crate::damage::acting_texts_with(state, player, crate::texts::Feature::flexes_backrow)
+        .iter()
+        .any(|holder| crate::scripts::flags_of(state, holder).flexes_backrow == Some(true))
 }

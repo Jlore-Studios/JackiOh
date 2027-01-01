@@ -134,7 +134,7 @@ describe("R3729000 the Play hub's catalog", () => {
     expect(wasmCalls).toEqual([]);
   });
 
-  it("R10420005 while guest play is on a visitor sees every card, Casual first, and what needs an account is a way to sign in", () => {
+  it("R10420005 R10637000 while guest play is on a visitor sees every card, Casual first, and what needs an account is a way to sign in", () => {
     wasmCalls.length = 0;
     const visitor = playCards({ signedIn: false, guests: true, dailyWaiting: 0, battlegrounds: true, jlards: true });
     expect(wasmCalls, "the hub does not wait for the engine's module").toEqual([]);
@@ -145,7 +145,7 @@ describe("R3729000 the Play hub's catalog", () => {
     expect(online.indexOf("casual")).toBe(online.indexOf("random") + 1);
     expect(person.some((card) => card.needsAccount)).toBe(false);
     for (const card of visitor) {
-      const theirs = card.group === "solo" || ["casual", "battlegrounds", "lobby"].includes(card.id);
+      const theirs = card.group === "solo" || ["casual", "battlegrounds", "jlards", "lobby"].includes(card.id);
       expect(card.needsAccount === true, card.id).toBe(!theirs);
       if (!theirs) expect([card.needs, card.go, card.action], card.id).toEqual(["An account", "Sign in", { kind: "link", href: paths.login }]);
     }

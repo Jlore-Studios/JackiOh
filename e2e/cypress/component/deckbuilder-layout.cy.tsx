@@ -41,7 +41,7 @@ import { expectNoHorizontalOverflow, must } from "../../support/layout.ts";
 import { leftInEnglishForPortuguese, speakPortuguese } from "../../support/portuguese.ts";
 import { leftInEnglish, speakFrench } from "../../support/french.ts";
 import { expectRoomInStretched } from "../../support/room.ts";
-import { englishInTurkish, speakTurkish } from "../../support/turkish.ts";
+import { englishInTurkish, speakTurkish, speakTurkishWithNoRules } from "../../support/turkish.ts";
 import { eachPoolCard, poolSettled, revealPoolCard } from "../../support/pool.ts";
 import {
   INSPECT_CLOSE,
@@ -708,6 +708,36 @@ describe("R9598000 the deck builder in a longer language", () => {
       evidenceShot(`languages/tr-decks-${viewport.label}`, { capture: "viewport" });
     });
   }
+
+  // #10766: the two below hold for whichever card the pool deals first, which a balance pass changes.
+  it("R9598000 a card whose short form only English has ends its rules in dots in a longer language", () => {
+    const short = must(DECKABLE.find((def) => faceText(faceModel({ defId: def.id, def, radiant: false })).short), "a card with a short form");
+    cy.viewport(1280, 720);
+    mountWorkshop(FULL_DECKS, DECK_NAMES);
+    poolWindowed();
+    cy.get(".db-search").type(short.name);
+    cy.get(`${POOL_ITEMS}[data-card="${short.id}"] .card-text`).should("be.visible");
+    expectRoomInStretched(ts(WORKSHOP), speakStretched);
+    cy.get(`${POOL_ITEMS}[data-card="${short.id}"] .card-text`).should("be.visible").and("have.attr", "data-clamped", "true");
+  });
+
+  it("R9596000 the rules of a card with no Turkish words read in English, and the screen round them in Turkish", () => {
+    cy.viewport(1280, 720);
+    mountWorkshop(FULL_DECKS, DECK_NAMES);
+    poolWindowed();
+    expectRoomInStretched(ts(WORKSHOP), speakTurkishWithNoRules, englishInTurkish);
+    cy.get(POOL_ITEMS).should(($items) => {
+      const printed = $items.toArray().flatMap((item) => {
+        const text = item.querySelector(".cf-text-base")?.textContent ?? "";
+        return text === "" ? [] : [{ id: item.getAttribute("data-card") ?? "", text }];
+      });
+      expect(printed.length, "pool cards that print their rules").to.be.greaterThan(0);
+      for (const { id, text } of printed) {
+        const def = must(CATALOG[id], id);
+        expect(text, `${id}'s rules`).to.eq(faceText(faceModel({ defId: id, def, radiant: false })).shown.full);
+      }
+    });
+  });
 });
 
 // The shipped French files: French runs longer than English and is on.

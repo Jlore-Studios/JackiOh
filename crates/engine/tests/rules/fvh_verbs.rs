@@ -329,6 +329,7 @@ mod r5238002_plays_on_either_side {
                 row: Row::Units,
                 lane,
                 player: Some(side),
+                place: None,
             });
         }
         s.act(body, P1, "a play onto a chosen side")

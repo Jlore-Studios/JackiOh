@@ -56,7 +56,7 @@ const NO_STATUS: u16 = 1005;
 /// RFC 6455 policy violation: past the malformed budget (R835002).
 const CLOSE_POLICY_VIOLATED: u16 = 1008;
 
-pub(super) async fn settle() {
+pub(crate) async fn settle() {
     for _ in 0..SETTLE_YIELDS {
         tokio::task::yield_now().await;
     }
@@ -3369,6 +3369,56 @@ mod two_v_two {
         }
         let (status, _) = api(&v.app, "GET", &path, &v.outsider.token, Value::Null).await;
         assert_eq!(status, 404);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r10637003_a_concede_from_the_visitors_round_on_pays_the_people_and_never_the_visitor() {
+        use jackioh_server::db::store::ProfileStatus;
+        use jackioh_shared::config::VISITOR_GAME_PAYS_FROM_TURN;
+
+        for upto in [VISITOR_GAME_PAYS_FROM_TURN - 1, VISITOR_GAME_PAYS_FROM_TURN] {
+            let v = versus().await;
+            let clients = v.seat_all().await;
+            q!(v.app, profiles_set_status(&v.person(0).id, ProfileStatus::Pending));
+            for (n, client) in clients.iter().enumerate() {
+                let keep = keep_whole_hand(&last_view(client)).expect("a mulligan is owed");
+                act(client, &format!("m-{n}"), keep).await;
+            }
+            settle().await;
+            for turn in 0..upto * 4 {
+                if round_of(&last_view(&clients[0])) == upto {
+                    break;
+                }
+                for (n, client) in clients.iter().enumerate() {
+                    settle().await;
+                    if round_of(&last_view(client)) == upto {
+                        break;
+                    }
+                    let offered = legal(&last_view(client));
+                    let move_ = offered
+                        .iter()
+                        .find(|entry| is_duel(entry, "endTurn"))
+                        .or_else(|| offered.iter().find(|entry| is_duel(entry, "choose")));
+                    if let Some(move_) = move_ {
+                        act(client, &format!("e-{turn}-{n}"), move_.clone()).await;
+                    }
+                }
+                settle().await;
+            }
+            assert_eq!(round_of(&last_view(&clients[0])), upto);
+            v.team_b_concedes(&clients).await;
+            assert!(clients.iter().all(won_by_a));
+            for (slot, rate) in [0, JLORE_COOP_WIN, JLORE_COOP_LOSS, JLORE_COOP_LOSS].into_iter().enumerate()
+            {
+                let ledger = q!(v.app, economy_ledger_get(&v.person(slot).id));
+                let games = ledger.jlore.iter().filter(|grant| grant.reason == JloreReason::Game);
+                let paid: i64 = games.map(|grant| grant.delta).sum();
+                let owed = if upto < VISITOR_GAME_PAYS_FROM_TURN { 0 } else { i64::from(rate) };
+                assert_eq!(paid, owed, "{} at round {upto}", SEATS[slot]);
+                assert_eq!(ledger.jlore.is_empty(), owed == 0, "{} at round {upto}", SEATS[slot]);
+                assert_eq!(last_view(&clients[slot]).get("economy").is_some(), owed > 0, "{}", SEATS[slot]);
+            }
+        }
     }
 }
 

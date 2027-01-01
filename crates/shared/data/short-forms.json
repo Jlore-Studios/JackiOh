@@ -932,10 +932,10 @@
     },
     "vainglorious-196": {
       "base": {
-        "en": "Cry: Summon a Contraption on each side, +1 Durability.\nAura: You may play your Units and Field Spells as Scout Traps with Stack and Flexible."
+        "en": "Cry: 2 Contraptions, +1 Durability.\nAura: Units, Field Spells can be Scout Traps. Traps, Field Spells: Stack, Flexible, Two-Man-R."
       },
       "radiant": {
-        "en": "Cry: 2 Radiant Contraptions.\nAura: You may play your Units and Field Spells as Radiant Scout Traps, Stack, Flexible.\nActivate: Tribute this."
+        "en": "Cry: 2 Radiant Contraptions.\nAura: Units, Field Spells can be Radiant Scout Traps. Traps, Field Spells: Stack, Flexible, Two-Man-R.\nActivate: Tribute this."
       }
     },
     "vainglorious-199": {
@@ -997,6 +997,11 @@
       },
       "radiant": {
         "en": "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nAura: Has the effects of Boosting Session, Unbalanced 5-Stack, Unit Mastery and Skill Based Match Making."
+      }
+    },
+    "vainglorious-214": {
+      "radiant": {
+        "en": "Tradable\nAura: Your heals heal {healBonus}% more. A friendly Unit healed gains Rush and Windfury.\nActivate 2: Heal {heal}."
       }
     },
     "vainglorious-215": {
@@ -1156,6 +1161,7 @@
     "vainglorious-192 radiant",
     "vainglorious-193 base",
     "vainglorious-193 radiant",
+    "vainglorious-196 radiant",
     "vainglorious-200 base",
     "vainglorious-200 radiant",
     "vainglorious-212 base",

@@ -32,7 +32,7 @@ const DEVICES: &str = "/api/device-accounts";
 /// Every signed-in route a device account may reach, written out here so that opening one changes this test, and
 /// what the walk below is answered there: it names no lobby or match that exists and sends an empty body. One is not
 /// here: `POST /api/battlegrounds/queue` answers an empty body as the ranked queue (R10421000).
-const OPEN_TO_DEVICES: [(&str, &str, u16); 28] = [
+const OPEN_TO_DEVICES: [(&str, &str, u16); 33] = [
     ("GET", "/api/auth/me", 200),
     ("POST", "/api/queue", 200),
     ("DELETE", "/api/queue", 200),
@@ -46,6 +46,11 @@ const OPEN_TO_DEVICES: [(&str, &str, u16); 28] = [
     ("POST", "/api/lobbies/:code/pick", 404),
     ("POST", "/api/lobbies/:code/ready", 400),
     ("POST", "/api/lobbies/:code/start", 404),
+    ("POST", "/api/lobbies/:code/team", 404),
+    ("POST", "/api/lobbies/:code/move", 400),
+    ("GET", "/api/duos/live", 200),
+    ("POST", "/api/duos/matches/:matchId/again", 404),
+    ("GET", "/api/duos/matches/:matchId/again", 404),
     ("POST", "/api/matches/:matchId/rematch", 400),
     ("GET", "/api/matches/:matchId/rematch", 404),
     ("DELETE", "/api/battlegrounds/queue", 200),

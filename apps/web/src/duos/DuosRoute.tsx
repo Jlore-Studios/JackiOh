@@ -43,6 +43,7 @@ import { duelOf, teammateOf } from "./seats.ts";
 import { useDuosMatch, type DuosClockReading } from "./socket.ts";
 import { duosTestid } from "./testids.ts";
 import { messageOf } from "../net/errors.ts";
+import { isDeviceKey } from "../net/guest.ts";
 
 const DEV_ONLY = import.meta.env.MODE !== "production";
 
@@ -214,6 +215,9 @@ function usePlayAgain(matchId: string, reading: boolean): DuosPlayAgain {
 
 export function DuosRoute({ matchId, token }: { matchId: string; token: string }): ReactElement {
   const locale = useLocale();
+  // R10637002: a guest has no Friends page to go back to, and no replay.
+  const guest = isDeviceKey(token);
+  const home = guest ? paths.play : paths.together;
   const match = useDuosMatch({ matchId, token });
   // The shipped catalog's names (§9.4); a card it lacks shows its def id, never a guessed name.
   const lookup = useCatalogLookup();
@@ -312,7 +316,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
     // `locale`: words follow a language switch (#711).
     void locale;
     return {
-      back: <BackLink to={paths.together} label="Back to Friends" showSettings={false} />,
+      back: <BackLink to={home} label={guest ? "Back to Play" : "Back to Friends"} showSettings={false} />,
       status: (
         <>
           {t("Co-op match")} ·{" "}
@@ -335,19 +339,23 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
       ),
       clock: <RoundClock clock={clock} />,
       teammate: match.teammate === null ? null : { ...match.teammate, graceMs },
-      onLeave: () => {
-        navigate(paths.together);
-      },
-      leaveRoute: paths.together,
+      ...(guest
+        ? {}
+        : {
+            onLeave: () => {
+              navigate(paths.together);
+            },
+            leaveRoute: paths.together,
+            onWatchReplay: () => {
+              setWatching(true);
+            },
+          }),
       onMenu: () => {
         navigate(paths.play);
       },
-      onWatchReplay: () => {
-        setWatching(true);
-      },
       playAgain,
     };
-  }, [match.connection, match.full, match.connect, clock, graceMs, match.teammate, match.watchers, matchId, locale, playAgain],
+  }, [match.connection, match.full, match.connect, clock, graceMs, match.teammate, match.watchers, matchId, locale, playAgain, guest, home],
   );
 
   if (view === null) {
@@ -358,8 +366,8 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
             {t("This co-op match isn't available. It may have ended, or it may not be yours to join.")}
           </p>
           <div className="row">
-            <a className="button-primary" href={paths.together} onClick={followInApp(paths.together)}>
-              {t("Back to Friends")}
+            <a className="button-primary" href={home} onClick={followInApp(home)}>
+              {guest ? t("Back to Play") : t("Back to Friends")}
             </a>
           </div>
         </ShellPanel>
@@ -373,8 +381,8 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
             {t("This co-op match is no longer available. It closed before the board could load.")}
           </p>
           <div className="row">
-            <a className="button-primary" href={paths.together} onClick={followInApp(paths.together)}>
-              {t("Back to Friends")}
+            <a className="button-primary" href={home} onClick={followInApp(home)}>
+              {guest ? t("Back to Play") : t("Back to Friends")}
             </a>
           </div>
         </ShellPanel>
@@ -442,7 +450,9 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
             error={
               refusedWith === null
                 ? match.error
-                : t("{reason}. Head back to Friends.", { reason: connectionWords("refused") })
+                : guest
+                  ? t("{reason}. Head back to Play.", { reason: connectionWords("refused") })
+                  : t("{reason}. Head back to Friends.", { reason: connectionWords("refused") })
             }
           />
         </DuosChromeContext.Provider>
