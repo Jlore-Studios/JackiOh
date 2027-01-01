@@ -18788,7 +18788,7 @@
       }
     },
     "10681": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "audit_waits": "117c9405a30a33dc37da9ab06901379550e14cdd",
@@ -18818,7 +18818,7 @@
       "issue": 10668,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
@@ -18827,10 +18827,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "53117617438",
+      "run_id": "pending:cffda790-1798795383",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2027-01-01T09:11:43Z",
+      "started_at": "2027-01-01T09:23:38Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -46093,9 +46093,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T09:16:37Z",
+    "at": "2027-01-01T09:23:38Z",
     "url": "",
-    "what": "build #9974 on claude-8"
+    "what": "revise #10681 on claude-8"
   },
   "last_sweep": {
     "at": "2027-01-01T09:06:44Z",
