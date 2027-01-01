@@ -23176,6 +23176,13 @@
     "10781": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T16:07:16Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Not engine rules, AI, multi-crate design, migration, or ~40 files: one new check plus unit tests in crates/tools/src/battlegrounds/fuzz.rs."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
