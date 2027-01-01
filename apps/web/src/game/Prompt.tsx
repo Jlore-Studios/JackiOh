@@ -509,8 +509,10 @@ function filledModeText(
       face,
       card?.params,
     );
+  // R10803000: a past version may lack the number its card's name for the option has; its own word is named instead.
+  const label = fill(text.label);
   return {
-    label: fill(text.label),
+    label: /\{\w+\}/u.test(label) ? modeText(undefined, option).label : label,
     ...(text.detail === undefined ? {} : { detail: fill(text.detail) }),
   };
 }
@@ -583,17 +585,17 @@ function pickerForPending(
     const arrow = DIRECTIONS.find((d) => option.label === d || option.key === d || option.key.endsWith(`:${d}`));
     if (arrow !== undefined) base.arrow = arrow;
     // #2646, R2646000: a card's Choose one reads each option's words off that card (modeText.ts) when
-    // the view names the card asking. The label stays the engine's, which can carry a rolled number.
+    // the view names the card asking. The label stays the engine's, which can carry a rolled number, unless
+    // it is the option's own key (R10803000), which the card's words name.
     // R10005000: words the view itself carries win, their numbers already filled.
     if (pending.kind === "mode") {
       const selection = selectionForOption(option);
-      const detail =
-        option.text !== undefined
-          ? t(option.text)
-          : selection.pick === "mode"
-            ? filledModeText(lookup, pending.sourceDefId, selection.option, pending.sourceRadiant === true).detail
-            : undefined;
-      if (detail !== undefined) base.detail = detail;
+      if (selection.pick === "mode") {
+        const words = filledModeText(lookup, pending.sourceDefId, selection.option, pending.sourceRadiant === true);
+        if (option.label === selection.option && option.code !== true) base.label = words.label;
+        if (words.detail !== undefined) base.detail = words.detail;
+      }
+      if (option.text !== undefined) base.detail = t(option.text);
       // R831004: an option that names a set (#82 KY's Trial's first Discover) wears the set's mark (R503).
       if (option.defId === undefined && setMarkOf(option.label).kind !== "unknown") base.set = option.label;
     }
