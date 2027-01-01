@@ -457,6 +457,18 @@ describe("R9596000 every language's sentences meet the checks", () => {
       ["(?:a|pick a|only a) chase|^chase$", "jagdstück"],
       ["refresh(?:es)?(?! (?:[+−]|gives? 0))", "erneuer"],
       ["reload", "neu"],
+      ["(?:a|fewer|same) strikes?|(?<=(?:\\}|and|,) )strikes?|^strikes:.*", "fehlversuch"],
+      ["voided", "annulliert"],
+      ["claim(?:ed)?(?! to)", "abhol|abgeholt|abzuholen|hole .* ab"],
+      ["game figures", "partiezahlen"],
+      ["(?:its|default|the) looks?|^looks for.*", "look"],
+      ["exile(?= pile)|(?:your|enemy|either|from) exile", "verbannung(?!szone)"],
+      ["escaped? the universe", "aus dem universum"],
+      ["takes? (?:no |\\{damage\\} )?damage", "erleid"],
+      ["queued moves", "vorgemerkte"],
+      ["moves? (?:wasn't|may not|can't|couldn't)|a move|per move|next move", "spielz"],
+      ["Wagtoggle(?:'s)?", "wackelschalter"],
+      ["how to play(?! jackioh\\.)", "so (?:wird|spielt)"],
     ];
     // Names and art, where the English word is not the term.
     const names =
@@ -489,9 +501,30 @@ describe("R9596000 every language's sentences meet the checks", () => {
       ["the bar buys only a chase", "die Leiste kauft nur eine Jagdbeute"],
       ["A refresh costs {refresh}", "Neu laden kostet {refresh}"],
       ["Give it Taunt.", "Gib ihr Provokation."],
+      ["{strikes} strikes and it ends", "Bei {strikes} Fehlern ist Schluss"],
+      ["a Glitch voided it", "ein Glitch hat sie ungültig gemacht"],
+      ["it was claimed already", "sie wurde schon eingefordert"],
+      ["The game figures didn't load.", "Die Spielzahlen konnten nicht geladen werden."],
+      ["Default looks on the board", "Standardaussehen auf dem Spielfeld"],
+      ["Enemy exile", "Feindliche Verbannungszone"],
+      ["You take {damage} damage.", "Du nimmst {damage} Schaden."],
+      ["{min} to {max} days a move", "{min} bis {max} Tage pro Zug"],
+      ["Wagtoggle's roar", "Wagtoggles Gebrüll"],
+      ["How to play", "Spielweise"],
     ];
     expect(differ(bad), "a second word is caught").toHaveLength(bad.length);
     expect(differ(germanLines())).toEqual([]);
+  });
+
+  it("#10604 German gives a count no plural verb where the line has one form", () => {
+    // "1 warten auf dich": a line whose English has no singular of its own shows for 1 too.
+    const plural =
+      /\{(?:count|won|met)\}(?: von \{\w+\})? (?:\p{Lu}\p{L}+ )?(?:warten|haben|sind|werden|wurden|brauchen|bleiben|fehlen|kommen)(?!\p{L})/u;
+    const wrong = (words: Dictionary): string[] =>
+      Object.entries(words).flatMap(([key, text]) => (typeof text === "string" && plural.test(text) ? [key] : []));
+    const bad = ["Freunde, {count} warten auf dich", "{won} von {total} haben eine Partie gewonnen"];
+    expect(wrong(Object.fromEntries(bad.map((text) => [text, text]))), "each is caught").toEqual(bad);
+    expect(wrong(JSON.parse(readFileSync(join(HERE, "de.json"), "utf8")) as Dictionary)).toEqual([]);
   });
 
   it("#10604 German reads one sentence the same in both files", () => {
