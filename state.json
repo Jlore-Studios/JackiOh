@@ -25772,6 +25772,8 @@
       "suggestion": true
     },
     "10837": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T18:40:45Z",
@@ -25785,8 +25787,11 @@
         "trail": "s/README.md | cut -c1-200; echo; grep -n \\\"golden\\\\|^## \\\" docs/v0.3.0/SURFACE.md | cut -c1-200 | head -80\u2026\n- Bash: {\"command\": \"grep -n \\\"fn every_gate_shape_holds_a_golden_fixture\\\" -A100 crates/scans/tests/acceptance.rs | head -140\", \"description\": \"Read the gate-shape scan\"}\n- Bash: {\"command\": \"sed -n 15,68p crates/run/src/assault/attempt.rs; sed -n 95,155p crates/run/src/assault/attempt.rs; grep -n \\\"pub fn assault_day_seed\\\" -A30 crates/run/src/assault/day.rs; sed -n 660,686p\u2026\n- said: Next I'll write the record and replay code.\n- Bash: {\"command\": \"cat > /tmp/edit.py <<'EOF'\\nimport re\\ndef sub(path, old, new, count=1):\\n text = open(path).read()\\n assert text.count(old) >= 1, (path, old)\\n text = text.replace(old, new, count)\\n op\u2026\n- said: It builds. Next I'll find the lobby to pin, with a temporary probe that refolds each candidate with every random pool rotated.\n- Bash: {\"command\": \"cat >> crates/tools/src/golden.rs <<'EOF'\\n\\n#[cfg(test)]\\nmod zz_probe {\\n use super::*;\\n\\n #[test]\\n fn zz_probe_bg() {\\n register_all();\\n let mut found = 0;\\n for k in (1..=60u32).f\u2026\n- said: Lobby 1 qualifies: 3 seats, 381 steps, 41 KB, replays in about 32 ms and is unchanged with pools rotated. I'll remove the probe, record both fixtures and set the hashes.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/tools/src/golden.rs'\\nt=open(p).read()\\nt=t[:t.index('\\\\n#[cfg(test)]\\\\nmod zz_probe {')]\\nopen(p,'w').write(t)\\nEOF\\ngit diff --stat; cargo build --relea\u2026\n- said: Both fixtures record (the lobby is 381 steps; the Assault day is 40 steps ending `repelled` at level 20). Now the hashes and tests.\n- Bash: {\"command\": \"head -c 900 crates/tools/tests/fixtures/bg-golden.json; echo; grep -n \\\"derive.*Debug\\\" -B1 -A3 crates/engine/src/testkit/golden.rs | head; \\npython3 -I - <<'EOF'\\ndef sub(p, old, new):\\\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\ndef sub(p, old, new):\\n t=open(p).read(); assert old in t,(p,old); open(p,'w').write(t.replace(old,new,1))\\np='crates/tools/tests/golden.rs'\\nsub(p,'''//! folds the\u2026\n- said: All 38 golden integration tests pass, including byte-for-byte regeneration of both new fixtures (recorded with a release build, regenerated in debug). Next are the unit tests, then the docs.\n- Bash: {\"command\": \"cargo test -p jackioh-tools --bin jackioh golden:: 2>&1 | tail -70; cargo test -p jackioh-tools --bin jackioh battlegrounds::fuzz 2>&1 | tail -15\", \"description\": \"Run golden and BG fuzz\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/tools/src/golden.rs'\\nt=open(p).read()\\nold='assert_eq!(replay_assault(\\\"seed\\\", &game, &day).expect(\\\"replays\\\"), 40);'\\nassert old in t\\nt=t.replace(old\u2026\n- said: Unit tests pass (51 golden, 16 fuzz driver). Now the docs.\n- Bash: {\"command\": \"sed -n 64,65p crates/tools/README.md; sed -n 140,165p crates/tools/README.md\", \"description\": \"Read tools README golden rows\"}\n- Bash: {\"command\": \"sed -n 1253,1272p docs/v0.3.0/SURFACE.md; sed -n 140,165p docs/ADDING_CARDS.md\", \"description\": \"Read SURFACE \\u00a713 and ADDING_CARDS note\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\ndef sub(p, old, new):\\n t=open(p).read(); assert old in t,(p,old); open(p,'w').write(t.replace(old,new,1))\\np='crates/tools/README.md'\\nsub(p,\\\"and refused without \u2026\n- said: Scans pass (217), but the comment-density ceiling for a crate is over. Checking by how much.\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -20; cat comment-density.json | grep -B3 -A3 '\\\"crates/tools\\\"'\", \"description\": \"Run comment density check\", \"timeout\": 600000}\n- said: About 200 bytes over. I'll shorten my own comments, leaving the ceiling as it is.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\ndef sub(p, old, new):\\n t=open(p).read(); assert old in t,(p,old); open(p,'w').write(t.replace(old,new,1))\\np='crates/tools/src/golden.rs'\\nsub(p,'''//! `--bg-seed \u2026\n- Bash: {\"command\": \"cargo clippy --workspace --all-targets -- -D warnings 2>&1 | grep -E \\\"^error|^warning|Finished|-->\\\" | head -30; cargo jackioh spec check 2>&1 | tail -4; cargo jackioh patches check 2>&\u2026\n- said: Clippy, spec, patches and catalog checks pass. Next I'm checking what CI runs beyond these (classify, and mutation testing on changed lines).\n- Grep: {\"pattern\": \"mutants|classify --\", \"path\": \"/home/runner/work/_temp/work/item-10819/.github/workflows\", \"output_mode\": \"content\", \"head_limit\": 20}\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims 2>&1 | tail -15; which cargo-mutants; cargo mutants --version 2>&1 | head -2; cat scripts/mutants.sh\", \"description\": \"Run classify and\u2026\n- Bash: {\"command\": \"git diff crates/tools/src/golden.rs | head -420\", \"description\": \"Review golden.rs diff\"}\n- Bash: {\"command\": \"cargo build --release -p jackioh-tools 2>&1 | tail -1; J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; time $J golden check; cargo test -p jackioh-tools --test tree --test go\u2026\n- said: The whole no-file `golden check`, now 17 fixtures, takes about 1 s in release. Last step: the full suite of the one crate I touched, run in the background.\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nImplemented the plan in full (golden.rs, fuzz.rs lobby_file, assault_sim pub(crate), fixtures, hashes, tests, docs). BG_SEED=1.\\nGreen: golden i\u2026\n- said: The full `jackioh-tools` suite is running. I'll report when it finishes.\n- Bash: {\"command\": \"grep -E \\\"test result|panicked|^error|FAILED|^EXIT\\\" /tmp/tools-tests.log | head -30\", \"description\": \"Read tools test results\"}\n- Bash: {\"command\": \"sed -i 's/^Next: full `cargo test -p jackioh-tools`, then report. Nothing else open./Full `cargo test -p jackioh-tools` passed (EXIT 0). Done; report written. Nothing open./' .bot-notes.\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: golden check pins a Battlegrounds lobby and an Assault day\"} --> `golden check` now replays a saved Battlegrounds lobby and a saved Infinite Assault attempt alongside the existing fixtures, so a change to how either folds fails on the pull request. ## W\u2026"
       },
       "issue": 10819,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T20:24:45Z",
         "from_run": "53182176373",
         "gates": [
           {
@@ -25905,7 +25910,14 @@
         "source": "build",
         "until": "2027-01-01T20:52:59Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2027-01-01T20:22:59Z",
+      "run_id": "pending:23cb1b34-1798835037",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T20:24:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -49953,9 +49965,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T20:16:48Z",
+    "at": "2027-01-01T20:24:45Z",
     "url": "",
-    "what": "spot-check #10827 on claude-7"
+    "what": "review #10837 on claude-8"
   },
   "last_sweep": {
     "at": "2027-01-01T20:00:03Z",
