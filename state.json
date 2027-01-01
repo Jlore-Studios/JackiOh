@@ -16640,6 +16640,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-01T02:16:58Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-6` (claude, opus) rejected it: `crates/cards/languages/de.yaml:1658`: \"Summoning sickness\" has two German words, which breaks the issue's requirement that the same English term is the same Ger"
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 3
     },
