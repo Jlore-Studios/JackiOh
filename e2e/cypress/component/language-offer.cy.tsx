@@ -22,6 +22,9 @@ const VIEWPORTS = [
 /** The smallest a thumb's target may be. */
 const TARGET_PX = 44;
 
+/** The most two neighbors in the row stand apart (the row's gap is 16px). */
+const BESIDE_PX = 20;
+
 const CONTROLS = 'a[href], button, input, select, textarea, [role="button"]';
 
 const SCREENS: readonly { name: string; path: string; screen: () => ReactElement }[] = [
@@ -88,6 +91,8 @@ describe("R9600000 the offer covers no control", () => {
           expect(close.left, `the ✕ is right of the words ${where}`).to.be.at.least(words.right);
           expect(close.top, `the ✕ shares the words' line ${where}`).to.be.lessThan(words.bottom);
           expect(close.right, `the ✕ ends the row ${where}`).to.be.at.least(yes.right - 1);
+          // On a row of their own two buttons stand together, whatever width a screen gives its paragraphs.
+          if (yes.top < close.bottom) expect(close.left - yes.right, `Yes stands beside the ✕ ${where}`).to.be.within(0, BESIDE_PX);
         });
         cy.window({ log: false }).should((win) => {
           expect(win.innerWidth, "the viewport is the one asked for").to.eq(viewport.width);
