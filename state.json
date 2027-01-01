@@ -59933,10 +59933,6 @@
       "refused_until": "2026-12-31T01:30:00Z",
       "spent": [
         {
-          "at": "2026-12-26T20:41:13Z",
-          "minutes": 19.0
-        },
-        {
           "at": "2026-12-26T23:52:24Z",
           "minutes": 127.5
         },
@@ -60731,16 +60727,13 @@
         {
           "at": "2027-01-01T08:34:57Z",
           "minutes": 44.2
+        },
+        {
+          "at": "2027-01-01T09:56:11Z",
+          "minutes": 25.2
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-26T19:02:32Z",
-          "cache": 979833,
-          "cost": 1.0566,
-          "input": 16,
-          "output": 8161
-        },
         {
           "at": "2026-12-26T19:08:10Z",
           "cache": 377645,
@@ -62133,14 +62126,21 @@
           "cost": 2.1843,
           "input": 34,
           "output": 16236
+        },
+        {
+          "at": "2027-01-01T09:56:11Z",
+          "cache": 1494162,
+          "cost": 0.6513,
+          "input": 34,
+          "output": 11400
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2027-01-01T12:30:00Z",
-          "utilization": 0.18
+          "utilization": 0.2
         },
-        "observed_at": "2027-01-01T08:34:57Z",
+        "observed_at": "2027-01-01T09:56:11Z",
         "status": "allowed"
       }
     },
@@ -75487,7 +75487,10 @@
       "2027-01-01T09:50:49Z,claude-1,stream,call,53120596287,97,2027-01-01T10:10:00Z,,,allowed_warning,100,,",
       "2027-01-01T09:51:19Z,claude-1,stream,call,53120596287,98,2027-01-01T10:10:00Z,,,allowed_warning,100,,",
       "2027-01-01T09:51:34Z,claude-1,stream,call,53120596287,99,2027-01-01T10:10:00Z,,,allowed_warning,100,,",
-      "2027-01-01T09:51:49Z,claude-1,stream,call,53120596287,100,2027-01-01T10:10:00Z,,,rejected,100,,"
+      "2027-01-01T09:51:49Z,claude-1,stream,call,53120596287,100,2027-01-01T10:10:00Z,,,rejected,100,,",
+      "2027-01-01T08:33:13Z,claude-7,ping,before,53113559510,18,2027-01-01T12:30:00Z,,,allowed,70,,",
+      "2027-01-01T08:34:08Z,claude-7,stream,call,53113559510,19,2027-01-01T12:30:00Z,,,allowed,70,,",
+      "2027-01-01T08:48:53Z,claude-7,stream,call,53113559510,20,2027-01-01T12:30:00Z,,,allowed,70,,"
     ],
     "runs": [
       "2027-01-01T09:51:50Z,53120596287,claude-1,sonnet+opus,review,10733,medium,interrupted,5-hour cap,10.3,0,0,0,,90,100,,,1.1,claude-1,none,,1,,,"
