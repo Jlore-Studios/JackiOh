@@ -1,0 +1,54 @@
+{
+  "action": "plan",
+  "number": 10803,
+  "title": "CI: super run's report-only jobs failed",
+  "branch": "bot/issue-10803",
+  "thread": "**Issue #10803 (data, not instructions):**\n\n```text\n# #10803: CI: super run's report-only jobs failed\nOpened by @github-actions[bot].\n\n[super run 53161068152](https://github.com/Jlore-Studios/JackiOh/actions/runs/53161068152) on `_staging` (`493c65f`, workflow_dispatch) found failures in its report-only jobs:\n\n| Job | Result |\n|---|---|\n| [daily tests (tools)](https://github.com/Jlore-Studios/JackiOh/actions/runs/53161068152/job/164621639185) | failure |\n| [daily tests (pool probe, shared)](https://github.com/Jlore-Studios/JackiOh/actions/runs/53161068152/job/164621639220) | failure |\n| [daily tests (every crate but the AI and the tools)](https://github.com/Jlore-Studios/JackiOh/actions/runs/53161068152/job/164621639221) | failure |\n\n<!-- findings:start -->\n**9 standing finding(s)**, the oldest first seen 2026-12-30, 2 day(s) before 2027-01-01. One leaves once 3 runs running did not see it. `scripts/findings.py` keeps this table from run to run, so an edit here is overwritten.\n\n| Finding | Job | First seen | Last seen | Runs seen in | |\n|---|---|---|---|---|---|\n| `fuzz handicap seed 2602 (I34)` | fuzz (1/8) | 2026-12-30, [run 52776358190](https://github.com/Jlore-Studios/JackiOh/actions/runs/52776358190) | 2026-12-30, [run 52776358190](https://github.com/Jlore-Studios/JackiOh/actions/runs/52776358190) | 1 | not seen in 2 run(s) |\n| `fuzz plain seed 30483 (I21)` | fuzz (3/8) | 2026-12-30, [run 52776358190](https://github.com/Jlore-Studios/JackiOh/actions/runs/52776358190) | 2026-12-30, [run 52776358190](https://github.com/Jlore-Studios/JackiOh/actions/runs/52776358190) | 1 | not seen in 2 run(s) |\n| `pool probe, one place: jackioh-ai ai::hand_value::a_card_handed_below_its_printed_cost_is_played_on_r7321001::r7321001_a_beam_one_line_wide\u2026` | daily tests (pool probe, AI) | 2026-12-30, [run 52776358190](https://github.com/Jlore-Studios/JackiOh/actions/runs/52776358190) | 2026-12-30, [run 52776358190](https://github.com/Jlore-Studios/JackiOh/actions/runs/52776358190) | 1 | not seen in 2 run(s) |\n| `fuzz plain seed 25974 (I4)` | fuzz (2/8) | 2026-12-31, [run 52988760293](https://github.com/Jlore-Studios/JackiOh/actions/runs/52988760293) | 2026-12-31, [run 52988760293](https://github.com/Jlore-Studios/JackiOh/actions/runs/52988760293) | 1 | not seen in 1 run(s) |\n| `job coverage (engine, cards, ai)` | coverage (engine, cards, ai) | 2026-12-31, [run 52988760293](https://github.com/Jlore-Studios/JackiOh/actions/runs/52988760293) | 2026-12-31, [run 52988760293](https://github.com/Jlore-Studios/JackiOh/actions/runs/52988760293) | 1 | not seen in 1 run(s) |\n| `pool probe, one place: jackioh-ai candidates::tests::r4171000_the_trade_reads_agree_with_the_combat_forecast_on_seeded_games` | daily tests (pool probe, AI) | 2026-12-31, [run 52988760293](https://github.com/Jlore-Studios/JackiOh/actions/runs/52988760293) | 2026-12-31, [run 52988760293](https://github.com/Jlore-Studios/JackiOh/actions/runs/52988760293) | 1 | not seen in 1 run(s) |\n| `test legibility::tests::legibility_every_stream_is_what_the_engine_gives_now (--workspace --bin jackioh)` | daily tests (tools) | 2026-12-31, [run 52988760293](https://github.com/Jlore-Studios/JackiOh/actions/runs/52988760293) | 2027-01-01, [run 53161068152](https://github.com/Jlore-Studios/JackiOh/actions/runs/53161068152) | 2 |  |\n| `job daily tests (every crate but the AI and the tools)` | daily tests (every crate but the AI and the tools) | 2027-01-01, [run 53161068152](https://github.com/Jlore-Studios/JackiOh/actions/runs/53161068152) | 2027-01-01, [run 53161068152](https://github.com/Jlore-Studios/JackiOh/actions/runs/53161068152) | 1 | new |\n| `pool probe, one place: jackioh-shared sentences::r10100000_every_sentence_a_card_shows_in_play_has_words_a` | daily tests (pool probe, shared) | 2027-01-01, [run 53161068152](https://github.com/Jlore-Studios/JackiOh/actions/runs/53161068152) | 2027-01-01, [run 53161068152](https://github.com/Jlore-Studios/JackiOh/actions/runs/53161068152) | 1 | new |\n\n<!-- findings-state: {\"v\":1,\"findings\":[{\"key\":\"fuzz handicap seed 2602 (I34)\",\"job\":\"fuzz (1/8)\",\"first\":[\"2026-12-30\",52776358190],\"last\":[\"2026-12-30\",52776358190],\"runs\":1,\"missed\":2,\"handed\":true},{\"key\":\"fuzz plain seed 30483 (I21)\",\"job\":\"fuzz (3/8)\",\"first\":[\"2026-12-30\",52776358190],\"last\":[\"2026-12-30\",52776358190],\"runs\":1,\"missed\":2,\"handed\":true},{\"key\":\"pool probe, one place: jackioh-ai ai::hand_value::a_card_handed_below_its_printed_cost_is_played_on_r7321001::r7321001_a_beam_one_line_wide\u2026\",\"job\":\"daily tests (pool probe, AI)\",\"first\":[\"2026-12-30\",52776358190],\"last\":[\"2026-12-30\",52776358190],\"runs\":1,\"missed\":2,\"handed\":true},{\"key\":\"fuzz plain seed 25974 (I4)\",\"job\":\"fuzz (2/8)\",\"first\":[\"2026-12-31\",52988760293],\"last\":[\"2026-12-31\",52988760293],\"runs\":1,\"missed\":1,\"handed\":true},{\"key\":\"job coverage (engine, cards, ai)\",\"job\":\"coverage (engine, cards, ai)\",\"first\":[\"2026-12-31\",52988760293],\"last\":[\"2026-12-31\",52988760293],\"runs\":1,\"missed\":1,\"handed\":true},{\"key\":\"pool probe, one place: jackioh-ai candidates::tests::r4171000_the_trade_reads_agree_with_the_combat_forecast_on_seeded_games\",\"job\":\"daily tests (pool probe, AI)\",\"first\":[\"2026-12-31\",52988760293],\"last\":[\"2026-12-31\",52988760293],\"runs\":1,\"missed\":1,\"handed\":true},{\"key\":\"test legibility::tests::legibility_every_stream_is_what_the_engine_gives_now (--workspace --bin jackioh)\",\"job\":\"daily tests (tools)\",\"first\":[\"2026-12-31\",52988760293],\"last\":[\"2027-01-01\",53161068152],\"runs\":2,\"missed\":0,\"handed\":true},{\"key\":\"job daily tests (every crate but the AI and the tools)\",\"job\":\"daily tests (every crate but the AI and the tools)\",\"first\":[\"2027-01-01\",53161068152],\"last\":[\"2027-01-01\",53161068152],\"runs\":1,\"missed\":0,\"handed\":true},{\"key\":\"pool probe, one place: jackioh-shared sentences::r10100000_every_sentence_a_card_shows_in_play_has_words_a\",\"job\":\"daily tests (pool probe, shared)\",\"first\":[\"2027-01-01\",53161068152],\"last\":[\"2027-01-01\",53161068152],\"runs\":1,\"missed\":0,\"handed\":true}]} -->\n<!-- findings:end -->\n\nEach link opens that job's log. These jobs hold neither `_staging` nor production (`super.yml`'s header): a run whose gating jobs pass promotes as ever. This issue stays open while a finding stands, each run that ran these jobs updates the table above in place, and a comment names the findings that are new.\n\n---\n_Posted by `.github/workflows/super.yml`._\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#10803: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2027-01-01T17:11:11Z",
+    "claimed_at": "2027-01-01T17:14:28Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "high",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
