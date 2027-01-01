@@ -73260,6 +73260,10 @@
       "10771": {
         "at": "2027-01-01T13:59:57Z",
         "why": "Confirmed the shared hook drives the live titles (match.tsx:387) while DailyBoard.tsx:216-225 and DailyRoute.tsx:240-251 still hand-roll theirs, so unifying the last move-titles keeps words and R4039001 behavior unchanged."
+      },
+      "10772": {
+        "at": "2027-01-01T14:00:05Z",
+        "why": "Confirmed DailyBoard.tsx:102, :358 and :505 render the same back-to-daily-games button with identical test id, route and words, so one helper changes nothing players see."
       }
     },
     "auto_approved": [
