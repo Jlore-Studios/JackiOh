@@ -21320,15 +21320,6 @@
       "failures": 0,
       "feedback_since": "2027-01-01T16:10:10Z",
       "forced": false,
-      "handoff": {
-        "at": "2027-01-01T20:56:34Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nRevise pass 2 (#10735): all 9 findings held and are fixed, with their siblings found by sweeps; each has a check in language-data.test.ts (ITALIAN_TERMS, ITALIAN_LABELS, ITALIAN_BUTTONS, ITALIAN_SENSES, one-form counts).\nGaps: 0 interface, term and card sentences; 2001 card faces are the second half (out of scope).\nGreen: i18n vitest (i18n.test.ts timed out once under parallel load, passes alone), languageOffer, typecheck, eslint, export_card_text twice, shared, scans, clippy shared+tools, spec/patches/comments/catalog, fmt.\nLeft: nothing known. After a merge of main: `cargo jackioh translations --lang it` and the web typecheck.\n## Log\n- revise 2 done. After any later merge of main: run `cargo jackioh translations --lang it` and the web typecheck.\n- revise 3: fixed the 9 findings + swept siblings via /tmp scripts; next: test rows, regenerate it.json by export test twice, checks\n- revise 3 done: all checks green.\n",
-        "provider": "claude-1",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": ""
-      },
       "interruptions": 0,
       "issue": 10606,
       "kind": "review",
