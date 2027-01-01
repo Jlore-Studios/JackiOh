@@ -21975,6 +21975,13 @@
     "10744": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T07:32:59Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: a test-only change to one file, crates/run/src/assault/walk_tests.rs, with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
