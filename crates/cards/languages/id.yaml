@@ -1878,6 +1878,7 @@ sentences:
   "Both players have the same Valor.": "Kedua pemain punya Keberanian yang sama."
   "Your opponent has the most Valor.": "Lawanmu punya Keberanian terbanyak."
   "{seat} bought {card}": "{seat}: membeli {card}"
+  "{seat} took {value} {card}": "{seat}: mengambil {value} {card}"
   "The {card} pile is locked through turn {turn}": "Tumpukan {card} terkunci sampai akhir giliran {turn}"
   "{whose} Valor is {value}": "Keberanian {whose}: {value}"
   "{whose} Prophet is {value}": "Nubuat {whose}: {value}"

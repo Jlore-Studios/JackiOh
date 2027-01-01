@@ -855,6 +855,7 @@ sentences:
   "{seat} activated {card}": "{seat} ativou {card}"
   "{seat} added a card to hand": "{seat} adicionou uma carta à mão"
   "{seat} bought {card}": "{seat} adquiriu {card}"
+  "{seat} took {value} {card}": "{seat} pegou {value} {card}"
   "{seat} bought {card} for {credits} Credits": "{seat} comprou {card} por {credits} Créditos"
   "{seat} chose": "{seat} escolheu"
   "{seat} could not be made to discard": "{seat}: não houve como forçar o descarte"

@@ -1271,6 +1271,7 @@ sentences:
   "Both players have the same Valor.": "İki oyuncunun Yiğitliği eşit."
   "Your opponent has the most Valor.": "En çok Yiğitlik rakibinde."
   "{seat} bought {card}": "{seat}: {card} satın alındı"
+  "{seat} took {value} {card}": "{seat}: {value} {card} alındı"
   "The {card} pile is locked through turn {turn}": "{card} yığını {turn}. turun sonuna kadar kilitli"
   "{whose} Valor is {value}": "{whose}: Yiğitlik {value}"
   "{whose} Prophet is {value}": "{whose}: Kehanet {value}"
