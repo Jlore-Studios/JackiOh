@@ -72412,7 +72412,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10743": {
+        "at": "2027-01-01T06:46:53Z",
+        "why": "Jlards shop arithmetic has no whole-shop check: I8 only forges Buy listing (invariants.rs:5003-5019) while buys decrement left (shop.rs:100) and takes do (effects/jlards.rs:228), so the shadow check fits the existing Jlards wave."
+      }
+    },
     "auto_approved": [
       "2026-12-31T06:29:25Z",
       "2026-12-31T06:29:25Z",
