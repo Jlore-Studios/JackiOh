@@ -77265,7 +77265,8 @@
       "2027-01-01T17:36:55Z,53174175027,claude-8,opus,revise,10750,hard,interrupted,5-hour cap,0,0,0,0,,87,87,,,20.3,claude-6,none,other,0,,,",
       "2027-01-01T17:36:27Z,53174049466,claude-8,opus,review,10805,medium,reviewed,,0.6,6,4536,138536,0.4758,86,86,,,1.7,muse-3,none,,1,,,",
       "2027-01-01T17:38:05Z,53158478659,claude-3,opus,review,10787,hard,approved,,87.2,78,31717,4139818,4.0018,27,5,,,1.1,,none,,3,,,",
-      "2027-01-01T17:48:35Z,53175609679,claude-8,opus,revise,10750,hard,interrupted,5-hour cap,0,0,0,0,,87,87,,,32.2,claude-8,none,,0,,,"
+      "2027-01-01T17:48:35Z,53175609679,claude-8,opus,revise,10750,hard,interrupted,5-hour cap,0,0,0,0,,87,87,,,32.2,claude-8,none,,0,,,",
+      "2027-01-01T17:42:18Z,53172952794,muse-4,muse-spark-1.3-contributor,review,10806,medium,approved,,12.4,0,0,0,,,,,,1.5,,none,,1,,,"
     ]
   },
   "version": 1
