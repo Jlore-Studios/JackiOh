@@ -22638,6 +22638,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-01T11:45:33Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-7` (claude, opus) rejected it: `crates/server/src/social/watch.rs:410`: Refused hellos now cost more store statements than on main, which fails the issue's acceptance criterion 'no slower hell"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
