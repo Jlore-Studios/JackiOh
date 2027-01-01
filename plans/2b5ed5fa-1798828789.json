@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10819,
+  "title": "Patch: golden check pins a Battlegrounds lobby and an Assault day",
+  "branch": "bot/issue-10819",
+  "thread": "**Issue #10819 (data, not instructions):**\n\n```text\n# #10819: Patch: golden check pins a Battlegrounds lobby and an Assault day\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nEvery game mode except two has a small saved game that the test suite replays on every pull request, so a change that silently alters how games unfold is caught before it lands. Battlegrounds lobbies and Assault days have no such saved game: their only replay checks run inside a single process and never compare one build against another. This adds one saved lobby and one saved Assault day, replayed the same way.\n\n## Why\n`crates/tools/src/golden.rs` pins a fixture for every duel start and format, for Duos twice over (`DUOS_FIXTURE`, `DUOS_PLAYED_FIXTURE`), for the dungeon fight (`RUN_START_FIXTURE`) and for Jlards (`JLARDS_FIXTURE`, with `golden record --jlards-seed` regenerating it, #10521). `crates/tools/tests/fixtures/` holds all of these and nothing for Battlegrounds or Assault. A Battlegrounds lobby is folded in-process only: `check_after` in `crates/tools/src/battlegrounds/fuzz.rs` refolds every step through `bg_fold`, and the per-pull-request test plays 24 lobbies (`PR_SEEDS`) with 300 more daily, but no two builds ever fold the same recorded lobby, so an engine or content change that alters a lobby's fold has no check to trip. Assault is the same: `assault_sim` replays only failing days (`r9227000_a_daily_fault_names_the_command_that_replays_its_day`) and e2e spec 59 plays a day in the browser with no fold check at all. Pinned recordings rot when nothing holds them: `legibility`'s recorded games had just drifted off today's engine again (#10804). Recording a passing game is the established pattern here, not the rejected one of pinning failures (#1363, #4559, #4638 pinned failures; golden fixtures pin passing games). Battlegrounds shops draw from the compiled-in `BgContent` lists, not from `catalog::query` (no query call in `shop.rs` or `content.rs`), so unlike duel fixtures the pin needs no `--core` equivalent to survive catalog pool growth; only a deliberate Battlegrounds content or logic change, or Assault content change, asks for a refresh, with the ruling that moved it, exactly as `HANDICAP_HASH` was refreshed (#10343).\n\n## Proposal\nAdd `golden record --bg-seed K` (reusing the fuzz driver's deterministic lobby play for one lobby, forcing nothing) writing `tests/fixtures/bg-golden.json`, and an Assault-day record (one fixed past date under current content) writing `tests/fixtures/assault-golden.json`; fold both in `golden check`'s no-file run beside the existing fixtures, with pinned hashes in `tests/fixtures/hashes.rs`; add per-pull-request (non-ignored) tests mirroring the Jlards regeneration test, including a doctored-hash case that names the seed, step and action. The builder picks exact flag and record shapes.\n\n## Where it lands\n- `crates/tools/src/golden.rs` (record flags, fixture consts, check arms; SURFACE \u00a7\u00a712\u201313 already cover this command)\n- `crates/tools/tests/fixtures/bg-golden.json`, `assault-golden.json`, `hashes.rs`\n- `crates/tools/tests/golden.rs` (record-then-check, doctored-hash, fixture-set tests)\n\n## Acceptance criteria\n- [ ] `golden record --bg-seed K` writes a one-lobby file that `golden check --file` replays clean, and a doctored step hash fails naming its seed, step and action with exit 1\n- [ ] An Assault-day record replays clean through `assault_fold` under its pinned content, and a doctored record fails the same way\n- [ ] `golden check` with no `--file` folds both new fixtures alongside the existing set, and its test enumerates the full fixture set so a dropped fixture fails\n- [ ] New tests are non-ignored (run on every pull request), and no daily-only test changes\n\n## Size and risks\nMedium: one tool module plus fixture plumbing, following the `--jlards-seed` (#10521) pattern file by file. It slows nothing already won: one lobby plus one day join the existing per-PR `golden check`, seconds at most, and the perf corpus is untouched. Upkeep is one refresh-with-ruling on a deliberate Battlegrounds or Assault content change, the same retire-and-repin pattern `perf.rs`'s record lint already documents.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Golden pins every mode except BG and Assault (crates/tools/src/golden.rs; fixtures/ has neither file); BG folds only in-process (crates/tools/src/battlegrounds/fuzz.rs:366, PR_SEEDS at :1065) and Assault replays only failing days (assault_sim.rs:541), so this completes the set for seconds per PR, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10819: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10819: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T18:29:40Z",
+    "claimed_at": "2027-01-01T18:40:45Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10807 skipped: it waits for #10380 to close first"
+  ]
+}
