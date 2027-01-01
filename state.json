@@ -74960,6 +74960,10 @@
       "10813": {
         "at": "2027-01-01T18:01:02Z",
         "why": "Confirmed FieldBadges.tsx:73-120 and TableBadges.tsx:28-43 keep separate overflow stacks over shared keywordChips, BoardMarks and useMarkRoom; plan keeps placement and runs the layer-budget checks."
+      },
+      "10814": {
+        "at": "2027-01-01T18:01:07Z",
+        "why": "Confirmed the same ws-back button in DeckEditor.tsx:303, TrioEditor.tsx:121, ImportPanel.tsx:84 and TrioImportPanel.tsx:111 with the deck-only label variant; one WorkshopBack, no visual change."
       }
     },
     "auto_approved": [
