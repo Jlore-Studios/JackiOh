@@ -76449,6 +76449,10 @@
       "10851": {
         "at": "2027-01-01T22:54:13Z",
         "why": "PuzzlePlay.tsx:69-73 renders bare Back/Next for fight steps while the spectator stepper and the stats pager use Previous/Next, so the rename keeps testids and behavior and fixes the Back-means-leave confusion."
+      },
+      "10852": {
+        "at": "2027-01-01T22:54:18Z",
+        "why": "The same face-or-back ternary sits in BgCard.tsx:105, BgCard.tsx:150 and WatchedShop.tsx:55 while ShopScreen.tsx:36 already reuses HeldCard, so one shared face-picker removes the triplication with no visual change."
       }
     },
     "auto_approved": [
