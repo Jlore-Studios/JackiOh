@@ -21147,10 +21147,14 @@
         "approvals": [],
         "builder": "muse",
         "built_by": "muse-1",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "955ddffaa67686be05bf395ca6688184351af348",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "10736": {
