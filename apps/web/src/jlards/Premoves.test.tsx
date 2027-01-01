@@ -222,6 +222,44 @@ describe("JJ9 the queue on views of its own", () => {
     expect(note()).toHaveTextContent(/^Queue stopped after move 1, Play .+: a question opened\. 2 later moves were dropped\.$/u);
   });
 
+  /** p1's board once its turn has started with the play and the buy queued: the play is out, unanswered. */
+  function playOut() {
+    const onAction = vi.fn();
+    const { rerender } = render(table(game({ active: "p2" }, PREMOVES), onAction));
+    letRun();
+    press(testid.handCard("h1"));
+    press(LANE_3);
+    press(jlardsTestid.pile(COPPER));
+    const mine = game({ active: "p1", turn: 11 });
+    rerender(table(mine, onAction));
+    letRun();
+    expect(onAction.mock.calls).toEqual([[PREMOVES[0]]]);
+    const answered = (): void => {
+      rerender(table({ ...mine, events: [...mine.events, { type: "manaChanged", player: "p1", current: 1, max: 0 }] }, onAction));
+      letRun();
+    };
+    return { onAction, answered };
+  }
+
+  it("JJ9 taking back a move that is out takes what follows it, and its answer ends the queue", () => {
+    const { onAction, answered } = playOut();
+    press(jlardsTestid.premove(1));
+    expect(strip()).toHaveAttribute("data-count", "1");
+    answered();
+    expect(strip()).toBeNull();
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("JJ9 Clear with a move out gives the turn back at once, and its answer runs nothing more", () => {
+    const { onAction, answered } = playOut();
+    press(jlardsTestid.premoveClear);
+    expect(strip()).toBeNull();
+    press(jlardsTestid.pile(COPPER));
+    expect(onAction).toHaveBeenLastCalledWith(PREMOVES[1]);
+    answered();
+    expect(onAction).toHaveBeenCalledTimes(2);
+  });
+
   /** p1's board as p2 acts, with Copper queued: `views` arrive at once, and the first event's entry has ended. */
   function between(views: (theirs: PlayerView) => PlayerView[]) {
     setReducedMotion(false);

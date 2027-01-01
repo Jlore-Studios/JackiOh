@@ -34,6 +34,7 @@ import {
   retryCardSettingsPersist,
   writeCardSettings,
 } from "../cards/settings.ts";
+import { PICKED_EMOTES_STORAGE_KEY, readEmoteSlots, resetPickedEmotesForTests, writeEmoteSlots } from "../emotes/picked.ts";
 import { FX_SETTINGS_KEY } from "../fx/constants.ts";
 import { DEFAULT_FX_SETTINGS, getFxSettings, resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 import type { PlayerSettingsAccountCopy, PlayerSettingsGroup } from "../net/api.ts";
@@ -213,6 +214,7 @@ function newDevice(): void {
   resetAudioSettingsForTests();
   resetFxSettingsForTests();
   resetCosmeticsForTests();
+  resetPickedEmotesForTests();
 }
 
 beforeEach(() => {
@@ -223,6 +225,7 @@ beforeEach(() => {
   resetAudioSettingsForTests();
   resetFxSettingsForTests();
   resetCosmeticsForTests();
+  resetPickedEmotesForTests();
   __resetSettingsSyncForTests();
 });
 
@@ -239,6 +242,7 @@ afterEach(() => {
   resetAudioSettingsForTests();
   resetFxSettingsForTests();
   resetCosmeticsForTests();
+  resetPickedEmotesForTests();
 });
 
 describe("R634 loading: group by group, the newer side wins", () => {
@@ -516,6 +520,7 @@ describe("R8892000 a change is timed wherever it is made", () => {
     ["fx", FX_SETTINGS_KEY, { speed: 2 }, () => getFxSettings().speed, 2],
     ["cards", CARD_SETTINGS_KEY, { animatedFoil: false }, () => readCardSettings().animatedFoil, false],
     ["cosmetics", COSMETICS_SETTINGS_KEY, { foil: "foil-rainbow" }, () => readCosmetics().foil, "foil-rainbow"],
+    ["emotes", PICKED_EMOTES_STORAGE_KEY, { voice1: "oops" }, readEmoteSlots, { voice1: "oops" }],
   ];
 
   async function otherTabWrites(key: string | null, stored: unknown): Promise<void> {
@@ -545,6 +550,27 @@ describe("R8892000 a change is timed wherever it is made", () => {
       });
     }
   }
+
+  it("R634 a hand of emotes the server keeps out stays picked on this device and is not sent again", async () => {
+    const mine = { voice1: "greetings", voice2: "oops", voice3: "threaten", emoji1: "sob", emoji2: "yawn", emoji3: "laugh", emoji4: "angry", emoji5: "popcorn" };
+    const api = fakeApi();
+    // The server's `filter_emotes_group`: the stored hand, here none, at the time sent.
+    api.save.mockImplementation(async (_token: string, groups: Record<string, PlayerSettingsGroup>) => ({
+      groups: { emotes: { at: groups["emotes"]!.at, values: {} } },
+    }));
+    start(api);
+    await settleSyncs();
+
+    await pass(1_000);
+    writeEmoteSlots(mine);
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS);
+    await pass(SETTINGS_SYNC_DEBOUNCE_MS * 3);
+    await act(async () => void window.dispatchEvent(new Event("pagehide")));
+
+    expect(api.save).toHaveBeenCalledTimes(1);
+    expect(sentBy(api, 0)["emotes"]?.values).toEqual(mine);
+    expect(readEmoteSlots()).toEqual(mine);
+  });
 
   it("R8892000 another tab clearing the storage is no change here", async () => {
     record();

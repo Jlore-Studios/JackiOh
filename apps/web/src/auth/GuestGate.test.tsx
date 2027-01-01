@@ -200,6 +200,18 @@ describe("R10420000 a lobby's link opened with no account", () => {
     expect(made(server)).toHaveLength(0);
   });
 
+  it("R10420000 Play after another tab has made the guest plays as that guest and makes no second one", async () => {
+    const server = serve(new Set([KEY]));
+    await openLink();
+    await check.pass();
+    answer();
+    window.localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify({ key: KEY, termsVersion: TERMS_VERSION }));
+    play();
+    expect(await screen.findByTestId(lobbyTestid.enter, undefined, SLOW)).toBeEnabled();
+    expect(readGuest()?.key).toBe(KEY);
+    expect(made(server)).toHaveLength(0);
+  });
+
   it("R10420000 a guest the browser will not store plays in this page alone", async () => {
     const server = serve(new Set());
     await openLink();
@@ -227,6 +239,25 @@ describe("R10420000 a lobby's link opened with no account", () => {
     keys.delete(KEY);
     announceAccountChange();
     expect(await screen.findByTestId(guestTestid.screen, undefined, SLOW)).toBeInTheDocument();
+  });
+
+  it("R10420000 a guest who is in stays in when the server does not answer a later read", async () => {
+    keepGuest(KEY);
+    let down = false;
+    const server = serve(new Set([KEY]), ({ path }) => (down && path === "/api/auth/me" ? refusal(500, "internal", "no") : undefined));
+    at(LINK);
+    render(<App />);
+    await screen.findByTestId(lobbyTestid.enter, undefined, SLOW);
+    down = true;
+    const before = server.to("GET", "/api/auth/me").length;
+    announceAccountChange();
+    await waitFor(() => {
+      expect(server.to("GET", "/api/auth/me").length).toBeGreaterThan(before);
+    }, SLOW);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByTestId(lobbyTestid.enter)).toBeEnabled();
+    expect(screen.queryByTestId(guestTestid.error)).toBeNull();
+    expect(readGuest()?.key).toBe(KEY);
   });
 
   it("R10420000 a sign-in takes the device from its guest, and signing out does not bring it back", () => {

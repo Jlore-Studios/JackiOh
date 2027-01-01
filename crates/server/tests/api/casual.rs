@@ -457,6 +457,21 @@ async fn r10418001_no_ai_opponent_in_casual_while_guest_play_is_off() {
 }
 
 #[tokio::test]
+async fn r10418000_guest_play_turned_off_ends_a_waiting_visitors_ticket_and_keeps_a_persons() {
+    let mut app = app_on(true, false).await;
+    let guest = guest(&app, 1).await;
+    let ada = account(&app, 1, "Ada").await;
+    guest_queues(&app, &guest, ready("humans")).await;
+    queues(&app, &ada, random()).await;
+    assert!(waits(&app, &guest.id).await && waits(&app, &ada.id).await);
+    // As a server started again with the switch off finds the queue.
+    Arc::get_mut(&mut app).expect("no request is in flight").env.guest_play = false;
+    assert_eq!(sweep(&app).await, 0);
+    assert!(!waits(&app, &guest.id).await, "no socket would take the key");
+    assert!(waits(&app, &ada.id).await, "Casual is closed, and nothing ends a person's wait in it");
+}
+
+#[tokio::test]
 async fn r10418001_a_full_cap_leaves_the_device_account_waiting_and_the_person_queued() {
     let app = casual_app().await;
     let seated = fill_every_place(&app);
