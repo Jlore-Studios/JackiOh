@@ -1,5 +1,5 @@
 // #10770: the Jlards entries' warm starts all six chunks on mount, never while the browser
-// asks to save data — and a saver-mode entry still loads when first opened.
+// asks to save data. What a saver-mode board still draws is Game.jlardsSaver.test.tsx's.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -51,7 +51,7 @@ describe("#10770 warming the Jlards entries", () => {
     }
   });
 
-  it("#10770 saver on starts none of the six chunks, and an entry still loads on open", () => {
+  it("#10770 saver on warms none of the six chunks", () => {
     Object.defineProperty(navigator, "connection", { value: { saveData: true }, configurable: true });
     const loads = spyAllLoads();
     prefetchJlardsChunks();

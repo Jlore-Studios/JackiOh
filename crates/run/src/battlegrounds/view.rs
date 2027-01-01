@@ -9,7 +9,7 @@ use jackioh_engine::wire::{AttackHealth, Keyword, KeywordKind};
 use serde::{Deserialize, Serialize};
 
 use super::combat::{CombatInput, CombatResult, WarbandUnit};
-use super::content::{BgContent, BgEffect, BgTrigger};
+use super::content::{BG_TRIBES, BgContent, BgEffect, BgTrigger};
 use super::fights::grown_of;
 use super::glue::{is_nothing, ship_of};
 use super::offers::augments_left;
@@ -734,6 +734,8 @@ pub struct BgConstants {
     pub top_places: i32,
     /// What a random combat keyword can be.
     pub combat_keywords: Vec<KeywordKind>,
+    /// The five tribes, all in every game, and All: a Unit of every one (R9946000).
+    pub tribes: Vec<BgTribe>,
 }
 
 pub fn bg_constants() -> BgConstants {
@@ -768,5 +770,6 @@ pub fn bg_constants() -> BgConstants {
         starship_pieces: SKIRMISH_PIECES_LEAST,
         top_places: BG_TOP_PLACES,
         combat_keywords: skirmish_pool_keywords().iter().map(Keyword::kind).collect(),
+        tribes: BG_TRIBES.to_vec(),
     }
 }

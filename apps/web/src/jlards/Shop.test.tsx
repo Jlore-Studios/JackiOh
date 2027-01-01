@@ -2,7 +2,7 @@
 // the lists of its foot count what the view says.
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { useState, type ReactElement } from "react";
+import { useRef, useState, type ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ActionBody, PlayerView } from "@jackioh/shared";
@@ -11,6 +11,7 @@ import { fullBoardView, jlardsPile, jlardsView } from "../test/fixtures.ts";
 import { withCatalog } from "../test/board.tsx";
 import { boughtCards, deckCards, totalOf } from "./cardLists.ts";
 import { DockedShop, ShopSheet } from "./Shop.tsx";
+import { ShopToggle } from "./slots.tsx";
 import { jlardsTestid } from "./testids.ts";
 
 afterEach(cleanup);
@@ -121,10 +122,18 @@ describe("#10376 the lists of the shop's foot", () => {
 });
 
 describe("#10376 the shop's sheet", () => {
+  /** The button and the sheet together, as the board draws them. */
   function Sheet({ onAction }: { onAction: (action: ActionBody) => void }): ReactElement {
     const [open, setOpen] = useState(false);
+    const toggle = useRef<HTMLButtonElement>(null);
     const view = fullBoardView({ jlards: jlardsView() });
-    return withCatalog(<ShopSheet open={open} onOpenChange={setOpen} view={view} jlards={view.jlards ?? jlardsView()} legal={LEGAL} onAction={onAction} />);
+    const jlards = view.jlards ?? jlardsView();
+    return withCatalog(
+      <>
+        <ShopToggle ref={toggle} view={view} jlards={jlards} open={open} onOpenChange={setOpen} sheetId="sheet" />
+        {open ? <ShopSheet sheetId="sheet" toggle={toggle} onOpenChange={setOpen} view={view} jlards={jlards} legal={LEGAL} onAction={onAction} /> : null}
+      </>,
+    );
   }
 
   it("#10376 opens from a button that says the mana and Buys there are, and gives focus back when it closes", () => {

@@ -262,7 +262,7 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - **The unranked queue** ([[R10421000]]), while guest play is on, takes people with an account and visitors with none. It seats the longest waits whatever their ratings, and bots fill it as they fill the ranked one ([[R10421001]]). Its games move no rating, are in no statistics and pay nothing ([[R10421002]]).
 - **The rating** ([[R9257001]]) is the mode's own, by Glicko-2: a game is a win over every seat placed below and a loss to every seat above. The number is shown. A voided game and an unranked one move none.
 - **The ladder bots** also play each other, off screen, so their ratings move with nobody online ([[R9257002]]).
-- **The leaderboard** ([[R9257003]]) lists people and bots alike by rating, once they have played `RANK_PLACEMENT_GAMES` this season, and always shows your own row.
+- **The leaderboard** ([[R9257003]]) lists people and bots alike by rating, once they have played `RANK_PLACEMENT_GAMES` this season, and always shows your own row. It is read once for `LEADERBOARD_CACHE_TTL_SECONDS` ([[R10801000]]).
 - **Seasons** are the ladder's, with its soft reset, for bots too ([[R9257004]]).
 - It opens in production only with Terms that name it ([[R9257005]]).
 

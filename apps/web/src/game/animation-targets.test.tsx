@@ -192,6 +192,7 @@ function samplesFor(view: PlayerView): { [K in GameEventType]: Extract<GameEvent
     outcomeRolled: { type: "outcomeRolled", player: "p1", instanceId: unit, defId: "core-004", landed: "hit", outcomes: [] },
     unitMoved: { type: "unitMoved", instanceId: unit, player: "p1", row: "units", fromLane: 0, toLane: 1 },
     bought: { type: "bought", player: "p1", pile: "jlorejlards-001", instanceId: "m1", defId: "jlorejlards-001", radiant: false, price: 0 },
+    pileTaken: { type: "pileTaken", player: "p1", pile: "jlorejlards-002", defId: "jlorejlards-002", copies: 2 },
     valorChanged: { type: "valorChanged", player: "p1", amount: 2, total: 5 },
     prophetChanged: { type: "prophetChanged", player: "p1", amount: 1, total: 3 },
     buysChanged: { type: "buysChanged", player: "p1", buys: 2 },

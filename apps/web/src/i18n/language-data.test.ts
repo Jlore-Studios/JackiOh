@@ -1497,6 +1497,258 @@ describe("#9608 the cards in Traditional Chinese", () => {
   });
 });
 
+describe("#10602 Russian", () => {
+  const russian = JSON.parse(readFileSync(join(HERE, "ru.json"), "utf8")) as Dictionary;
+  const shared = JSON.parse(
+    readFileSync(join(HERE, "..", "..", "..", "..", "crates", "cards", "languages", "ru.json"), "utf8"),
+  ) as { sentences: Record<string, string>; cards: Record<string, { name: string }> };
+  const written = (entry: Entry): string[] => (typeof entry === "string" ? [entry] : Object.values(entry));
+  const lines = (dictionary: Dictionary): Array<[string, string]> =>
+    Object.entries(dictionary).flatMap(([key, entry]) => written(entry).map((text): [string, string] => [key, text]));
+  const ALL: Array<[string, string]> = [...lines(russian), ...lines(shared.sentences)];
+
+  it("#10602 Russian counts 1, 2, 5, 21 and 1.5 in their own forms", () => {
+    const { minuteSecondText: _clock, friendsOnlineWord: _none, ...others } = countWords;
+    const counted: Array<[string, (count: number) => string]> = [
+      ...Object.entries(others).flatMap(([name, word]): Array<[string, (count: number) => string]> =>
+        word.length === 1 ? [[name, word as (count: number) => string]] : [],
+      ),
+      ["cardsWord", (n) => countWords.cardsWord(n)],
+      ["cardsWord, dotted", (n) => countWords.cardsWord(n, { dot: true })],
+      ["pileCountWord", (n) => countWords.pileCountWord("Deck", n)],
+      ["pileLabelWord", (n) => countWords.pileLabelWord("Deck", n, undefined)],
+      ["turnEndsWord", (n) => countWords.turnEndsWord("you", n)],
+      ["reconnectGraceWord", (n) => countWords.reconnectGraceWord("opponent", n)],
+      ["plagueCounterWord", (n) => countWords.plagueCounterWord(n, null)],
+      ["changedCardsWord", (n) => countWords.changedCardsWord(n, "Alpha")],
+      ["daysAndTimeWord", (n) => countWords.daysAndTimeWord(n, "23:59:59")],
+    ];
+    expect(counted.length).toBeGreaterThan(40);
+    // 21 reads as 1 does, 22 as 2 and 25 as 5: a form missing from a plural key shows at 21.
+    const wrong = (dictionary: Dictionary): string[] =>
+      inLanguage("ru", dictionary, () =>
+        counted.flatMap(([name, word]) =>
+          [1, 2, 5].every((n) => word(20 + n) === word(n).replace(String(n), String(20 + n))) ? [] : [name],
+        ),
+      );
+    expect(wrong({ ...russian, "{count} cards": "{count} карт" }), "one form alone is caught").toContain("cardsWord");
+    expect(wrong(russian)).toEqual([]);
+    inLanguage("ru", russian, () => {
+      expect([1, 2, 5, 21, 1.5].map((n) => countWords.cardsWord(n))).toEqual(["1 карта", "2 карты", "5 карт", "21 карта", "карт: 1,5"]);
+      expect([1, 2, 5, 21].map((n) => countWords.decksWord(n))).toEqual(["1 колода", "2 колоды", "5 колод", "21 колода"]);
+    });
+
+    // A counted key whose noun follows its number in one plain string reads wrong at 21 or at 5.
+    const french = JSON.parse(readFileSync(join(HERE, "fr.json"), "utf8")) as Dictionary;
+    const plain = (dictionary: Dictionary): string[] =>
+      Object.entries(dictionary).flatMap(([key, entry]) =>
+        typeof french[key] === "object" && typeof entry === "string" && /\{\w+\} (?!из |ед\.|на |в |за )\p{Script=Cyrillic}/u.test(entry)
+          ? [key]
+          : [],
+      );
+    expect(plain({ "{count} decks": "{count} колод" })).toEqual(["{count} decks"]);
+    expect(plain(russian)).toEqual([]);
+    // `{key|one|many}` has two forms, which Russian's three don't fit.
+    expect(ALL.filter(([, text]) => /\{\w+\|/u.test(text))).toEqual([]);
+  });
+
+  it("#10602 Russian reads one sentence the same in both files", () => {
+    // The shared file holds one form, so a counted sentence's `other` is the one both hold.
+    const differ = (interfaceWords: Dictionary): string[] =>
+      Object.entries(shared.sentences).flatMap(([key, text]) => {
+        const entry = interfaceWords[key];
+        return entry === undefined || (typeof entry === "string" ? entry : entry.other) === text ? [] : [key];
+      });
+    expect(Object.keys(shared.sentences).filter((key) => key in russian).length).toBeGreaterThan(900);
+    expect(differ({ ...russian, Loss: "Проигрыш?" }), "one that differs is caught").toEqual(["Loss"]);
+    expect(differ(russian)).toEqual([]);
+  });
+
+  it("#10602 Russian agrees with nothing it cannot know", () => {
+    const names = Object.values(shared.cards).map(({ name }) => name);
+    const bad = (text: string): boolean =>
+      // "у вас" and "у противника" fill `{whose}`, so no possessive stands beside it.
+      /(?<!\p{L})(?:ваш\p{L}*|свой|свою|своей|своего) \{whose\}|\{whose\} (?:ваш\p{L}*|свой|свою|своей|своего)(?!\p{L})/iu.test(text) ||
+      // A filled type, tag or name arrives in the nominative with a gender nobody knows: no adjective agrees with it.
+      /\p{L}(?:ый|ий|ой|ая|яя|ое|ее|ые|ие|ую|юю|ого|его|ому|ему|ым|им|ых|их) \{(?:type|tag|tribe|what|name|card)\}/iu.test(text) ||
+      // `radiantName` is one fixed genitive, and the Radiant face is linked by it.
+      names.some((name) => text.includes(`Сияющ`) && text.includes(name));
+    expect(bad("{whose} ваша колода пуста")).toBe(true);
+    expect(bad("Ваш {whose} герой")).toBe(true);
+    expect(bad("Следующий {type} стоит меньше")).toBe(true);
+    expect(bad("Сияющая {name}")).toBe(true);
+    expect(bad("Следующая карта ({type}) стоит меньше")).toBe(false);
+    expect(ALL.filter(([, text]) => bad(text))).toEqual([]);
+  });
+
+  /** A capital "Вы" stands only where a sentence or a label opens. */
+  const capitalYou = (text: string): boolean =>
+    [...text.matchAll(/(?<!\p{L})(?:Вы|Вас|Вам|Вами|Ваш\p{L}*)(?!\p{L})/gu)].some(
+      (match) => !/(?:^|[.!?…:;]["»”)]?\s+|\n|[«(“"·—/|]\s*)$/u.test(text.slice(0, match.index)),
+    );
+
+  /** Lines that hold no Russian word on purpose, each with its reason. */
+  const ENGLISH: ReadonlySet<string> = new Set([
+    // Each language's own name for itself.
+    "English",
+    // Brands: the game, the studio and its currency, and the ladder's top rank.
+    "JackiOh",
+    "Jlore",
+    "{jlore} Jlore",
+    "{price} Jlore",
+    "Jlorious",
+    "Jlorious #{position}",
+    // Set names, which no language translates.
+    "Meditative+",
+    "Stinkyscape",
+    "Stinkyscape+",
+    "Stinkyscape++",
+    "Vainglorious",
+    "Vainglorious+",
+    "Jlore Jlards",
+    // A matchup's title, and a card tag, a pun and a person's name that the guide keeps in Latin letters.
+    "Felinors vs Humans",
+    "KY",
+    "J-lease",
+    "Bobby Barleymow",
+  ]);
+
+  it("#10602 Russian says вы in lower case and leaves no line in English", () => {
+    expect(capitalYou("Это Ваш ход")).toBe(true);
+    expect(capitalYou("Ваш ход. Вы готовы: Вы")).toBe(false);
+    expect(ALL.filter(([, text]) => capitalYou(text))).toEqual([]);
+    // "ты" is not how the player is spoken to.
+    expect(ALL.filter(([, text]) => /(?<!\p{L})(?:ты|тебя|тебе|твой|твоя|твои|твое)(?!\p{L})/iu.test(text))).toEqual([]);
+    const english = (dictionary: Dictionary): string[] =>
+      Object.entries(dictionary).flatMap(([key, entry]) =>
+        written(entry).some((text) => (text === key || !/\p{Script=Cyrillic}/u.test(text)) && /[A-Za-z]{2,}/u.test(text.replace(/\{[^{}]*\}/gu, "")))
+          ? [key]
+          : [],
+      );
+    expect(english({ "Sign out": "Sign out" })).toEqual(["Sign out"]);
+    const found = [...new Set([...english(russian), ...english(shared.sentences)])];
+    expect(found.filter((key) => !ENGLISH.has(key))).toEqual([]);
+    expect([...ENGLISH].filter((key) => !found.includes(key)), "a listed line that reads in Russian now").toEqual([]);
+  });
+
+  it("#10602 Russian spells neuter всё with ё, apart from the plural все", () => {
+    // Where "все" can only be "everything" or agree with a neuter singular.
+    const bare = (text: string): boolean =>
+      /(?<!\p{L})все(?=,? (?:что|чему)(?!\p{L})| (?:это|поле|здоровье|время|сразу|сложнее|работает|уже куплено|после|на красное|из этого|случайн\p{L}*|\p{L}+(?:ое|ее))(?!\p{L}))/iu.test(
+        text,
+      );
+    expect(bare("Это все, чему вы научились")).toBe(true);
+    expect(bare("Вернуть все поле")).toBe(true);
+    expect(bare("Все вражеские бойцы и все ее копии")).toBe(false);
+    expect(ALL.filter(([, text]) => bare(text))).toEqual([]);
+  });
+
+  it("#10602 Russian uses one word for one English term", () => {
+    const terms: Array<[RegExp, RegExp]> = [
+      [/\bMighty\b/u, /мощн/iu],
+      [/\bfeatured pack\b/iu, /избранн/iu],
+      [/\bfriend requests?\b/iu, /заяв/iu],
+      [/\bWarhero\b/u, /геро\p{L}+ войны/iu],
+      [/^First Charge$/u, /рывок/iu],
+      [/^Requests?( sent| \(\{count\}\))?$/u, /заяв/iu],
+      [/\bset tracks?\b/iu, /дорож/iu],
+      [/(?<!\{)\bladder\b/iu, /лестниц/iu],
+      [/\bfavorites?\b/iu, /любим/iu],
+      [/\bwin rates?\b/iu, /процент\p{L}* побед/iu],
+      [/\bProphet Shop\b/u, /магазин\p{L}* пророка/iu],
+      [/\bRush battles?\b/u, /гоночн/iu],
+      [/\bpatch notes\b/iu, /(?:описани\p{L}*|описании) патч/iu],
+      [/\bopening (?:hand|cards)\b/iu, /начальн/iu],
+      [/\bnerf/iu, /нерф/iu],
+      [/\bdeck builder\b/iu, /редактор\p{L}* колод/iu],
+      [/\bequip/iu, /экипир/iu],
+      // A leaderboard is a table: "The boards" is that sense.
+      [/\bboards?\b/iu, /пол[еяюи]|таблиц/iu],
+      [/\b(?:un)?locked\b/iu, /блокир/iu],
+      [/\bhost of\b|\bask the host\b/iu, /хост/iu],
+      [/\benemy's\b/iu, /враг|вражеск/iu],
+      [/\bcells?\b/iu, /клет/iu],
+      [/\bCN cards\b/u, /«Китай»/u],
+      [/\bmodifiers\b/iu, /модификатор/iu],
+      // A tavern's or a Unit's tier; the stats tier list ("Tier", "Тир") is another sense.
+      [/\bTier \{tier\}|\btier \{tier\}|\bTier \d|\btavern's tier\b|\bto tier\b/iu, /уров/iu],
+      [/\baugments?\b/iu, /аугментаци/iu],
+      [/(?<!\{)\bseed\b/iu, /сид/iu],
+      [/\bcontroller'?s?\b/iu, /управляющ/iu],
+      [/^Utility$/u, /вспомогательн/iu],
+    ];
+    const other = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([key, text]) => (terms.some(([english, word]) => english.test(key) && !word.test(text)) ? [key] : []));
+    expect(other([["Mighty", "Могучая"]])).toEqual(["Mighty"]);
+    expect(other([["Return to controller's hand", "Возвращается в руку хозяина"]])).toHaveLength(1);
+    expect(other(ALL)).toEqual([]);
+  });
+
+  it("#10602 Russian names no count where an option's English leaves it to the card", () => {
+    // `modeText.ts` names no number in these: the card's own may be more than one.
+    const open = [
+      "You exile the bottom of your deck.",
+      "Exile bottom",
+      "You discard at random from your hand.",
+      "They draw",
+      "Your opponent draws.",
+      "Your opponent discards at random from their hand.",
+      "Draw from your deck.",
+      "Gain mana this turn, draw and gain Credits.",
+    ];
+    const single = (dictionary: Dictionary): string[] =>
+      open.filter((key) => /(?<!\p{L})(?:карту|нижнюю)(?!\p{L})/u.test(String(dictionary[key])));
+    expect(single({ ...russian, "They draw": "Противник берет карту" })).toEqual(["They draw"]);
+    expect(open.filter((key) => russian[key] === undefined)).toEqual([]);
+    expect(single(russian)).toEqual([]);
+  });
+
+  it("#10602 Russian gives a card its own gains, and declines what a verb takes", () => {
+    // An option's "Gain +X" or "Gain “…”" is what the card itself gets, not the player.
+    const toPlayer = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([key, text]) => (/^Gain [+“]/u.test(key) && /(?<!\p{L})получите(?!\p{L})/iu.test(text) ? [key] : []));
+    expect(toPlayer([["Gain +{armor} Armor", "Получите +{armor} ед. брони"]])).toHaveLength(1);
+    expect(toPlayer(ALL)).toEqual([]);
+    // So is what a Unit's own text gains: stats or combat keywords, never gold.
+    const toUnit = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([key, text]) =>
+        /\bgain (?:\+|(?:\d+ )?random combat keywords?)/iu.test(key) && /(?<!\p{L})получите(?!\p{L})/iu.test(text) ? [key] : [],
+      );
+    expect(toUnit([["Cry: Gain 2 random combat keywords.", "Боевой клич: получите свойства: 2."]])).toHaveLength(1);
+    expect(toUnit(ALL)).toEqual([]);
+    // A verb's object is accusative, not the genitive plural of a count; a negated "может быть" takes the genitive.
+    const ungrammatical = (text: string): boolean =>
+      /(?:Превратите|Пометьте|Добавьте)[^.:;]* случайных [^.:;]*: \{/u.test(text) || /не может быть (?:две|три) /u.test(text);
+    expect(ungrammatical("Пометьте случайных карт в руке: {steal}")).toBe(true);
+    expect(ungrammatical("В тройке не может быть две одинаковые колоды.")).toBe(true);
+    expect(ALL.filter(([, text]) => ungrammatical(text))).toEqual([]);
+  });
+
+  /** The Latin words a Russian line may hold: names, brands, codes and a request's field names. */
+  const LATIN: ReadonlySet<string> = new Set([
+    "API", "Authenticator", "Authy", "Big", "Billy", "Bot", "Buff", "Claude", "Cloudflare", "ETHICS", "EX",
+    "Enter", "Felinors", "Fiender", "GIF", "Gary", "Goetzmann", "Google", "Humans", "ID", "JSON", "JackiOh",
+    "JavaScript", "Jazakus", "Jlards", "Jlockeed", "Jlore", "Jlorious", "KY", "Kwzka", "MELCHIOR", "MOUSE",
+    "Max", "Meditative", "Mindustrial", "Mr", "Mrow", "Oomen", "Password", "QR", "Roblox", "Shift",
+    "Shredder", "Silas", "Silly", "Space", "Stinkyscape", "Studios", "Tab", "Tatches", "Tempo", "Timmy",
+    "Tommy", "Vainglorious", "Vanilla", "XXX", "Yates", "Yile", "YileGPT", "Zoomerbin", "bo", "com", "deckId",
+    "deckIds", "example", "exe", "false", "fender", "gameNo", "iPad", "iPhone", "id", "leanNewest", "lease",
+    "mk", "mode", "name", "null", "portrait", "push", "random", "scopes", "stakes", "trioId", "true",
+    "username", "vs", "xxFreshJack",
+  ]);
+
+  it("#10602 Russian leaves no English word inside a Russian line by accident", () => {
+    const stray = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([, text]) =>
+        /\p{Script=Cyrillic}/u.test(text)
+          ? (text.replace(/\{[^{}]*\}/gu, "").match(/[A-Za-z]{2,}/gu) ?? []).filter((word) => !LATIN.has(word))
+          : [],
+      );
+    expect(stray([["", "жетонов Warhero"]])).toEqual(["Warhero"]);
+    expect([...new Set(stray(ALL))]).toEqual([]);
+  });
+});
+
 // #9671: Japanese's card file, read line beside English line. A card with no Japanese face, or one dropped because its
 // English changed, is left out: no pull request owes one (R9599000).
 const jaCards = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/languages/ja.json"), "utf8")) as {

@@ -752,6 +752,7 @@ sentences:
   "{whose} Credits are {value}": "Credits {whose}: {value}"
   "{seat} bought {card} for {credits} Credits": "{seat}: {card} für {credits} Credits gekauft"
   "{seat} bought {card}": "{seat}: {card} gekauft"
+  "{seat} took {value} {card}": "{seat}: {value}× {card} genommen"
   "The {card} pile is locked through turn {turn}": "Stapel {card} ist bis einschließlich Zug {turn} gesperrt"
   "{whose} Valor is {value}": "Tapferkeit {whose}: {value}"
   "{whose} Prophet is {value}": "Prophet {whose}: {value}"

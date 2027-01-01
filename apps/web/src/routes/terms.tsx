@@ -23,7 +23,10 @@ export const termsTestid = {
   updated: "terms-updated",
 } as const;
 
-export const TERMS_LAST_UPDATED = "2026-12-31";
+/** The Jlore Studios login's own terms (R10222000). */
+const JLORE_TERMS_URL = "https://account.jlorestudios.com/terms";
+
+export const TERMS_LAST_UPDATED = "2027-01-01";
 
 export default function TermsRoute(): ReactElement {
   const locale = useLocale();
@@ -45,6 +48,9 @@ export default function TermsRoute(): ReactElement {
             Privacy Policy
           </a>
           . You must be {MIN_ACCOUNT_AGE_YEARS} or older.
+        </p>
+        <p>
+          Your account is a Jlore Studios account, and <a href={JLORE_TERMS_URL}>its terms</a> are part of these.
         </p>
         <section aria-labelledby="terms-fair">
           <h2 className="section-heading" id="terms-fair">Play fair</h2>

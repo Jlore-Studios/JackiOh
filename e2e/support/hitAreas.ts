@@ -4,6 +4,8 @@
 
 import { COARSE_POINTER_QUERY, upTo } from "../../apps/web/src/breakpoints.ts";
 
+export { emulateTouch } from "./touch.ts";
+
 /** R2122000: the least a control's hit area spans in either dimension; index.css's `--hit-min`. */
 export const HIT_MIN_PX = 44;
 /** A box may fall this far short (a sub-pixel border, a rounded width) and still be at its mark. */
@@ -19,8 +21,6 @@ const EXEMPT = ":is(p, label) a, .card";
 const MEASURE_TIMEOUT = 10_000;
 /** R2122000's media, index.css's: where the bands are drawn. */
 export const HIT_AREA_MEDIA = `${COARSE_POINTER_QUERY}, ${upTo("phone")}`;
-/** An iPad's `navigator.maxTouchPoints`, for the touch the wider sizes emulate. */
-const TOUCH_POINTS = 5;
 
 type Box = { left: number; top: number; right: number; bottom: number };
 type Control = { el: Element; name: string; own: Box; shown: Box; hit: Box; taps: Box; exempt: boolean };
@@ -156,9 +156,4 @@ export function expectHitAreas(size: Readonly<{ width: number; height: number }>
     expect(win.matchMedia(HIT_AREA_MEDIA).matches, `${HIT_AREA_MEDIA} holds`).to.eq(true);
     expect(hitAreaProblems(win), "controls whose hit area falls short or covers another").to.deep.eq([]);
   });
-}
-
-/** A coarse pointer (and no hover) for every page until turned off: the wider sizes are held under a finger. */
-export function emulateTouch(enabled: boolean): void {
-  cy.then(() => Cypress.automation("remote:debugger:protocol", { command: "Emulation.setTouchEmulationEnabled", params: { enabled, maxTouchPoints: TOUCH_POINTS } }));
 }

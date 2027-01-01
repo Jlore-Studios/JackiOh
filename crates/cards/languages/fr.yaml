@@ -1292,6 +1292,7 @@ sentences:
   "You have the most Valor.": "Tu as le plus de Vaillance."
   "Your opponent has the most Valor.": "Ton adversaire a le plus de Vaillance."
   "{seat} bought {card}": "{seat} : {card} achetée"
+  "{seat} took {value} {card}": "{seat} : a pris {value} {card}"
   "{seat} has {current} mana": "{seat} : {current} mana"
   "{seat} have {current} mana": "{seat} : {current} mana"
   "{whose} Glory at {value} Valor is won": "La récompense de gloire {whose} à {value} de Vaillance est gagnée"

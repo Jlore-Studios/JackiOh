@@ -1,11 +1,11 @@
 //! `cargo jackioh golden check [--file <path> [--seed K]…]`, `cargo jackioh golden record --seeds A..B
 //! [--force ids] [--start S] [--format F] [--endings] --out <path>`, `cargo jackioh golden record --duos --out
-//! <path>` and `cargo jackioh golden record (--duos-seed | --jlards-seed) K --out <path>` (SURFACE §12, §13;
-//! part 23).
+//! <path>`, `cargo jackioh golden record (--duos-seed | --jlards-seed | --bg-seed) K --out <path>` and
+//! `cargo jackioh golden record --assault-date D --out <path>` (SURFACE §12, §13; part 23).
 //!
 //! `check` with no `--file` folds the hotseat fixture (`golden::HOTSEAT_HASH`) and each short pinned record of
-//! `tests/fixtures/*-golden.json`, one a kind of start, format, wave and channel (§13.7, #7646, #7751, #7930,
-//! #8559, #10521): each must replay identically and end on its `*_HASH`.
+//! `tests/fixtures/*-golden.json`, one a kind of start, format, wave, channel and mode (§13.7, #7646, #7751, #7930,
+//! #8559, #10521, #10819): each must replay identically and end on its `*_HASH`.
 //! `check --file <path>` replays a traces file against this build (`replay_game`, §13.3), checking each
 //! step's legal actions, hash, both seats' views and events, then the ending and length. A game's first
 //! mismatch names the seed, step, hash and action, and writes this build's canonical text to
@@ -23,6 +23,8 @@
 //! (R6369000), both built by the gate's own `GameSetup` so their streams are the gate's (#7332). `--endings`
 //! takes the gate's endings channel; `--duos-seed K` plays the Duos wave's seed K on Core decks (#8559).
 //! `golden bless` fails, pointing to `record`.
+//!
+//! `--bg-seed K` and `--assault-date D` write a `mode` line, which `check --file` replays by that mode's fold.
 
 use std::fmt;
 use std::fs;
@@ -32,6 +34,7 @@ use anyhow::{Context, Result, anyhow, bail};
 use clap::Subcommand;
 use rayon::prelude::*;
 use serde::Serialize;
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use jackioh_cards::{CATALOG, register_all};
@@ -51,7 +54,17 @@ use jackioh_engine::{
     PlayerId, SetName, Winner, begin_game, create_game, deckable, duos_fold, hash_state, made_by_a_rule,
     reduce,
 };
+use jackioh_run::assault::{
+    AssaultAction, AssaultDay, AssaultDeckSource, AssaultFile, AssaultPhase, AssaultRecord, AssaultSetup,
+    AssaultState,
+};
+use jackioh_run::battlegrounds::{
+    BgEntry, BgFile, BgPhase, BgSetup, BgState, bg_content, bg_create, bg_step,
+};
+use jackioh_run::{assault_create, assault_day, assault_fight_setup, assault_fold, assault_reduce};
 
+use crate::assault_sim::browser_content;
+use crate::battlegrounds::fuzz::lobby_file;
 use crate::duos_fuzz::{duos_options_dealt, play_duos_policy};
 use crate::fuzz::{
     BoardPools, ENDINGS_TERMINAL_REASONS, GameSetup, SHIPPED_FUZZ_POOL, SHIPPED_HANDICAP_POOL, SeedHandicap,
@@ -203,6 +216,34 @@ pub(crate) const JLARDS_SEED: u32 = 215;
 /// added to `DRAFT_POOL` or `PROPHET_POOL`, a pooled card's cost or rarity, or `JLARDS_EDITION`
 /// (`cargo jackioh golden record --jlards-seed K --out crates/tools/tests/fixtures/jlards-golden.json`).
 pub(crate) const JLARDS_HASH: &str = "0672e51f";
+
+/// The pinned Battlegrounds record: `golden record --bg-seed BG_SEED` (§18, #10819).
+const BG_FIXTURE: &str = include_str!("../tests/fixtures/bg-golden.json");
+
+/// `BG_FIXTURE`'s lobby: its fights may draw from random pools (R380), so one that folds alike with each rotated.
+pub(crate) const BG_SEED: u32 = 1;
+
+/// The state hash `BG_FIXTURE` ends on. Refresh both on a deliberate change to the fold, with its ruling.
+pub(crate) const BG_HASH: &str = "74c1650c";
+
+/// The pinned Assault record (IA6, #10819): a day's deal and an attempt winning every level, no duel played.
+const ASSAULT_FIXTURE: &str = include_str!("../tests/fixtures/assault-golden.json");
+
+/// The day `ASSAULT_FIXTURE` records: a Monday, whose date a week's deal is seeded by (R9498000).
+pub(crate) const ASSAULT_DATE: &str = "2026-11-23";
+
+/// The hash `ASSAULT_FIXTURE` ends on, refreshed as `BG_HASH` is.
+pub(crate) const ASSAULT_HASH: &str = "bfff4b3c";
+
+/// A mode record's `mode`: a line holding one is no `createGame` record.
+const BG_MODE: &str = "battlegrounds";
+const ASSAULT_MODE: &str = "assault";
+
+/// The turns every fight of a recorded Assault attempt is won in.
+const ASSAULT_RECORD_TURNS: i32 = 10;
+
+/// A recorded attempt's `AssaultFile.version`: the fold reads none (R4579002).
+const ASSAULT_RECORD_VERSION: &str = "golden";
 
 /// The co-op record's pinned setup, which `golden record --duos` plays: its seed, then a deck for each seat of
 /// `DUOS_SEATS`, `core-NNN` from `DUOS_RECORD_FIRST_CARD` on, `DUOS_RECORD_DECK_SIZE` cards a seat, in seat order.
@@ -497,6 +538,339 @@ fn check_jlards() -> Result<String, String> {
     check_start_text("jlards", JLARDS_FIXTURE, JLARDS_HASH, &["jlards"])
 }
 
+/// One step of a Battlegrounds or Assault record: the action, then the hash after it.
+#[derive(Serialize)]
+struct ModeStep<A> {
+    a: A,
+    s: String,
+}
+
+#[derive(Serialize)]
+struct BgLine {
+    mode: &'static str,
+    v: u32,
+    seed: String,
+    setup: BgSetup,
+    steps: Vec<ModeStep<BgEntry>>,
+    end: BgEnd,
+}
+
+#[derive(Serialize)]
+struct BgEnd {
+    phase: BgPhase,
+    round: i32,
+    places: Vec<Option<i32>>,
+}
+
+impl BgEnd {
+    fn of(state: &BgState) -> BgEnd {
+        BgEnd {
+            phase: state.phase,
+            round: state.round,
+            places: state.seats.iter().map(|seat| seat.place).collect(),
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct AssaultLine {
+    mode: &'static str,
+    v: u32,
+    seed: String,
+    setup: AssaultSetup,
+    record: AssaultRecord,
+    steps: Vec<ModeStep<AssaultAction>>,
+    end: AssaultEnd,
+}
+
+#[derive(Serialize)]
+struct AssaultEnd {
+    phase: AssaultPhase,
+    level: u8,
+    beaten: Vec<u8>,
+    turns: i32,
+}
+
+impl AssaultEnd {
+    fn of(state: &AssaultState) -> AssaultEnd {
+        AssaultEnd {
+            phase: state.phase,
+            level: state.level,
+            beaten: state.beaten.clone(),
+            turns: state.turns,
+        }
+    }
+}
+
+/// The text a Battlegrounds step's `s` hashes: the lobby's state.
+fn bg_text(state: &BgState) -> String {
+    serde_json::to_string(state).expect("a BgState serializes")
+}
+
+/// The text an Assault step's `s` hashes: the state and the setup of the fight it stands on, since the state holds
+/// none of the day's deal.
+fn assault_text(state: &AssaultState, day: &AssaultDay) -> String {
+    serde_json::to_string(&(state, assault_fight_setup(state, day))).expect("an attempt serializes")
+}
+
+/// Lobby `k` of the Battlegrounds fuzz driver as one record.
+fn bg_line(k: u32) -> Result<BgLine, String> {
+    let content = bg_content();
+    let BgFile { setup, steps } = lobby_file(&content, k)?;
+    let mut state = bg_create(&setup, &content)?;
+    let mut recorded = Vec::new();
+    for entry in steps {
+        state = bg_step(&state, &content, &entry)?;
+        recorded.push(ModeStep {
+            a: entry,
+            s: fnv1a32_utf16(&bg_text(&state)),
+        });
+    }
+    Ok(BgLine {
+        mode: BG_MODE,
+        v: FORMAT_VERSION,
+        seed: setup.seed.clone(),
+        setup,
+        steps: recorded,
+        end: BgEnd::of(&state),
+    })
+}
+
+/// The attempt `--assault-date` records, on the browser's content, with a Core deck and no duel played.
+fn assault_line(date: &str) -> Result<AssaultLine, String> {
+    let day = assault_day(date, &browser_content()?)?;
+    let setup = AssaultSetup {
+        date: date.to_string(),
+        deck: (1..=DECK_SIZE).map(|n| format!("core-{n:03}")).collect(),
+        source: AssaultDeckSource::Saved,
+        start_level: 1,
+        attempt: 1,
+    };
+    let record = AssaultRecord {
+        date: date.to_string(),
+        best: 0,
+        checkpoints: Vec::new(),
+        attempts: 0,
+        repelled_on: None,
+    };
+    let mut state = assault_create(&setup, &record, &day)?;
+    let mut steps = Vec::new();
+    while state.phase == AssaultPhase::Briefing {
+        let won = AssaultAction::FightOver {
+            won: true,
+            turns: ASSAULT_RECORD_TURNS,
+        };
+        for action in [AssaultAction::Fight, won] {
+            state = assault_reduce(&state, &day, &action)?;
+            steps.push(ModeStep {
+                a: action,
+                s: fnv1a32_utf16(&assault_text(&state, &day)),
+            });
+        }
+    }
+    Ok(AssaultLine {
+        mode: ASSAULT_MODE,
+        v: FORMAT_VERSION,
+        seed: day.seed.clone(),
+        setup,
+        record,
+        steps,
+        end: AssaultEnd::of(&state),
+    })
+}
+
+fn mode_mismatch(seed: &str, step: &str, which: &'static str, expected: &str, actual: &str) -> Box<Mismatch> {
+    Box::new(Mismatch {
+        seed: seed.to_string(),
+        step: step.to_string(),
+        which,
+        expected: expected.to_string(),
+        actual: actual.to_string(),
+        action: None,
+        text: None,
+        diff: None,
+    })
+}
+
+/// A mode record's mismatch: `Mismatch::report` without its TypeScript advice, since no TypeScript played these.
+fn mode_report(mismatch: &Mismatch) -> String {
+    let mut text = format!(
+        "seed {} step {}: `{}` expected {}, Rust has {}",
+        mismatch.seed, mismatch.step, mismatch.which, mismatch.expected, mismatch.actual
+    );
+    if let Some(action) = &mismatch.action {
+        text.push_str(&format!("\n    action: {action}"));
+    }
+    if let Some(diff) = &mismatch.diff {
+        text.push_str(&format!("\n    Rust side: {diff}"));
+    }
+    text
+}
+
+/// A record's `key`, or the mismatch naming why it is no such value.
+fn mode_field<T: DeserializeOwned>(seed: &str, value: &Value, key: &str) -> Result<T, Box<Mismatch>> {
+    serde_json::from_value(value[key].clone())
+        .map_err(|error| mode_mismatch(seed, "begin", "line", &format!("a {key}"), &error.to_string()))
+}
+
+/// Folds a record's `steps` through `apply`, which returns the text the step's `s` hashes, to the first step
+/// refused or hashing otherwise.
+fn replay_mode_steps<A: DeserializeOwned>(
+    seed: &str,
+    game: &Value,
+    mut apply: impl FnMut(&A) -> Result<String, String>,
+) -> Result<Vec<A>, Box<Mismatch>> {
+    let steps: Vec<Value> = mode_field(seed, game, "steps")?;
+    let mut actions = Vec::new();
+    for (n, line) in steps.iter().enumerate() {
+        let at = n.to_string();
+        let recorded = line["s"].as_str().unwrap_or("(no hash)");
+        let named = |mut mismatch: Box<Mismatch>| {
+            mismatch.action = Some(line["a"].to_string());
+            mismatch
+        };
+        let action: A = serde_json::from_value(line["a"].clone())
+            .map_err(|error| named(mode_mismatch(seed, &at, "line", "an action", &error.to_string())))?;
+        let text =
+            apply(&action).map_err(|error| named(mode_mismatch(seed, &at, "refused", "applied", &error)))?;
+        let hash = fnv1a32_utf16(&text);
+        if hash != recorded {
+            let mut mismatch = named(mode_mismatch(seed, &at, "s", recorded, &hash));
+            mismatch.text = Some(text);
+            return Err(mismatch);
+        }
+        actions.push(action);
+    }
+    Ok(actions)
+}
+
+/// The record's `end` against the replayed game's.
+fn same_end(seed: &str, game: &Value, end: &impl Serialize) -> Result<(), Box<Mismatch>> {
+    let end = serde_json::to_value(end).expect("an end serializes");
+    if game["end"] != end {
+        return Err(mode_mismatch(
+            seed,
+            "end",
+            "end",
+            &game["end"].to_string(),
+            &end.to_string(),
+        ));
+    }
+    Ok(())
+}
+
+fn replay_bg(seed: &str, game: &Value) -> Result<usize, Box<Mismatch>> {
+    let setup: BgSetup = mode_field(seed, game, "setup")?;
+    let content = bg_content();
+    let mut state = bg_create(&setup, &content)
+        .map_err(|error| mode_mismatch(seed, "begin", "refused", "a lobby", &error))?;
+    let actions = replay_mode_steps(seed, game, |entry: &BgEntry| {
+        state = bg_step(&state, &content, entry)?;
+        Ok(bg_text(&state))
+    })?;
+    same_end(seed, game, &BgEnd::of(&state))?;
+    Ok(actions.len())
+}
+
+/// An Assault record replayed on `day`, then folded as `assault_fold` folds its file, to the same state.
+fn replay_assault(seed: &str, game: &Value, day: &AssaultDay) -> Result<usize, Box<Mismatch>> {
+    let setup: AssaultSetup = mode_field(seed, game, "setup")?;
+    let record: AssaultRecord = mode_field(seed, game, "record")?;
+    let mut state = assault_create(&setup, &record, day)
+        .map_err(|error| mode_mismatch(seed, "begin", "refused", "an attempt", &error))?;
+    let actions = replay_mode_steps(seed, game, |action: &AssaultAction| {
+        state = assault_reduce(&state, day, action)?;
+        Ok(assault_text(&state, day))
+    })?;
+    same_end(seed, game, &AssaultEnd::of(&state))?;
+    let played = actions.len();
+    let file = AssaultFile {
+        version: ASSAULT_RECORD_VERSION.to_string(),
+        setup,
+        record,
+        actions,
+    };
+    match assault_fold(&file, day) {
+        Ok(folded) if folded == state => Ok(played),
+        Ok(folded) => Err(mode_mismatch(
+            seed,
+            "end",
+            "end",
+            &assault_text(&state, day),
+            &assault_text(&folded, day),
+        )),
+        Err(error) => Err(mode_mismatch(seed, "end", "refused", "a fold", &error)),
+    }
+}
+
+/// A line holding a `mode`, replayed by that mode's fold: its steps, or its first mismatch.
+fn replay_mode(seed: &str, game: &Value) -> Result<usize, Box<Mismatch>> {
+    match game["mode"].as_str() {
+        Some(BG_MODE) => replay_bg(seed, game),
+        Some(ASSAULT_MODE) => {
+            let setup: AssaultSetup = mode_field(seed, game, "setup")?;
+            let day = browser_content()
+                .and_then(|content| assault_day(&setup.date, &content))
+                .map_err(|error| mode_mismatch(seed, "begin", "refused", "a day", &error))?;
+            replay_assault(seed, game, &day)
+        }
+        _ => Err(mode_mismatch(
+            seed,
+            "begin",
+            "line",
+            "a mode golden check replays",
+            &game["mode"].to_string(),
+        )),
+    }
+}
+
+/// `check_start_text` for a `mode` record, which must be a finished game of that mode.
+pub(crate) fn check_mode_text(mode: &str, text: &str, pinned: &str) -> Result<String, String> {
+    let game: Value = serde_json::from_str(text.trim())
+        .map_err(|error| format!("the {mode} fixture is not one golden record line: {error}"))?;
+    let seed = game["seed"].as_str().unwrap_or("(no seed)").to_string();
+    if game["mode"].as_str() != Some(mode) {
+        return Err(format!(
+            "the {mode} fixture is not a record of that mode: seed {seed}"
+        ));
+    }
+    let steps = game["steps"].as_array().map_or(0, Vec::len);
+    let Some(last) = game["steps"].as_array().and_then(|steps| steps.last()) else {
+        return Err(format!("the {mode} fixture has no steps: seed {seed}"));
+    };
+    if let Err(mismatch) = replay_mode(&seed, &game) {
+        return Err(format!("the {mode} fixture diverges: {}", mode_report(&mismatch)));
+    }
+    let ended = match mode {
+        BG_MODE => game["end"]["phase"] == serde_json::json!(BgPhase::Over),
+        _ => [
+            AssaultPhase::Lost,
+            AssaultPhase::Repelled,
+            AssaultPhase::Abandoned,
+        ]
+        .iter()
+        .any(|phase| game["end"]["phase"] == serde_json::json!(phase)),
+    };
+    if !ended {
+        return Err(format!("the {mode} fixture is not a finished game: seed {seed}"));
+    }
+    let folded = last["s"].as_str().unwrap_or_default();
+    if folded != pinned {
+        return Err(format!(
+            "the {mode} fixture ends on {folded}, not {pinned}: seed {seed} after {steps} steps (SURFACE §13)"
+        ));
+    }
+    Ok(folded.to_string())
+}
+
+fn check_bg() -> Result<String, String> {
+    check_mode_text(BG_MODE, BG_FIXTURE, BG_HASH)
+}
+
+fn check_assault() -> Result<String, String> {
+    check_mode_text(ASSAULT_MODE, ASSAULT_FIXTURE, ASSAULT_HASH)
+}
+
 /// The start and format fixtures' outcomes, in the order `golden check` prints them.
 fn check_start_fixtures() -> [Result<String, String>; 8] {
     [
@@ -524,11 +898,13 @@ const START_FIXTURE_LABELS: [&str; 8] = [
 ];
 
 /// The fixtures folded after the start ones, by label.
-fn check_shape_fixtures() -> [(&'static str, Result<String, String>); 3] {
+fn check_shape_fixtures() -> [(&'static str, Result<String, String>); 5] {
     [
         ("duos-played", check_duos_played()),
         ("endings", check_endings()),
         ("jlards", check_jlards()),
+        ("battlegrounds", check_bg()),
+        ("assault", check_assault()),
     ]
 }
 
@@ -575,7 +951,8 @@ fn first_failure<'a>(fixtures: &[&'a Result<String, String>]) -> Option<&'a str>
 }
 
 /// `golden check [--file <path> [--seed K]…]`, `golden record --seeds A..B [--force ids] [--start S]
-/// [--format F] [--endings] --out <path>`, `golden record --duos | --duos-seed K | --jlards-seed K --out <path>`.
+/// [--format F] [--endings] --out <path>`, `golden record --duos | --duos-seed K | --jlards-seed K |
+/// --bg-seed K | --assault-date D --out <path>`.
 #[derive(clap::Args)]
 pub struct Args {
     #[command(subcommand)]
@@ -584,18 +961,18 @@ pub struct Args {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Fold the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, vainglorious, played co-op, endings and Jlards fixtures; with --file, replay a recorded traces file too; exit 1 on a divergence.
+    /// Fold the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, vainglorious, played co-op, endings, Jlards, Battlegrounds and Assault fixtures; with --file, replay a recorded traces file too; exit 1 on a divergence.
     Check(CheckArgs),
     /// Retired with the 240 committed golden games (#2578).
     #[command(hide = true)]
     Bless(RetiredArgs),
-    /// Record golden seeds with cards forced into both decks, or a Duos record, into another file.
+    /// Record golden seeds with cards forced into both decks, or a Duos, Jlards, Battlegrounds or Assault record.
     Record(RecordArgs),
 }
 
 #[derive(clap::Args)]
 struct CheckArgs {
-    /// The traces to replay, as `golden record` writes them; without it, the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, vainglorious, played co-op, endings and Jlards fixtures alone.
+    /// The traces to replay, as `golden record` writes them; without it, the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative, stinkyscape, vainglorious, played co-op, endings, Jlards, Battlegrounds and Assault fixtures alone.
     #[arg(long, value_name = "PATH")]
     file: Option<PathBuf>,
     /// Replay only this seed (a record's number, as `golden record --seeds` writes it); repeatable; needs --file, and fails if the file lacks it.
@@ -617,7 +994,7 @@ const BLESS_RETIRED: &str = "golden bless is retired with the 240 committed gold
 #[derive(clap::Args)]
 struct RecordArgs {
     /// The golden seeds to play, first..=last (each within 1–240).
-    #[arg(long, value_name = "A..B", required_unless_present_any = ["duos", "duos_seed", "jlards_seed"])]
+    #[arg(long, value_name = "A..B", required_unless_present_any = ["duos", "duos_seed", "jlards_seed", "bg_seed", "assault_date"])]
     seeds: Option<String>,
     /// Write the co-op fixture's pinned record (`tests/fixtures/duos-golden.json`).
     #[arg(long, conflicts_with_all = ["seeds", "force", "radiant", "core"])]
@@ -637,6 +1014,20 @@ struct RecordArgs {
         conflicts_with_all = ["seeds", "duos", "duos_seed", "force", "radiant", "core", "start", "format", "endings"]
     )]
     jlards_seed: Option<u32>,
+    /// Play lobby K of `battlegrounds fuzz`'s default seed, nothing forced, as one Battlegrounds record.
+    #[arg(
+        long = "bg-seed",
+        value_name = "K",
+        conflicts_with_all = ["seeds", "duos", "duos_seed", "jlards_seed", "assault_date", "force", "radiant", "core", "start", "format", "endings"]
+    )]
+    bg_seed: Option<u32>,
+    /// Record an Infinite Assault attempt on the day's deal, every level won, as one Assault record.
+    #[arg(
+        long = "assault-date",
+        value_name = "YYYY-MM-DD",
+        conflicts_with_all = ["seeds", "duos", "duos_seed", "jlards_seed", "force", "radiant", "core", "start", "format", "endings"]
+    )]
+    assault_date: Option<String>,
     /// Card ids to put into both decks; a token is forced through a card whose `refs` name it (R279).
     #[arg(long, value_name = "IDS", value_delimiter = ',')]
     force: Vec<String>,
@@ -755,7 +1146,8 @@ fn write_diff(mismatch: &mut Mismatch) {
     mismatch.diff = Some(written);
 }
 
-type Replayed = Result<usize, Box<Mismatch>>;
+/// A record's replayed steps, or the report of its first mismatch.
+type Replayed = Result<usize, String>;
 
 /// What replays one stalled record alone: its `--seed` when the line names a numeric one, else the whole file
 /// and the line to look for (never an invented seed).
@@ -821,17 +1213,8 @@ fn run_check(args: &CheckArgs) -> Result<()> {
                 Ok(game) => game,
                 Err(error) => {
                     let seed = format!("line-{}", index + 1);
-                    let outcome = Err(Box::new(Mismatch {
-                        seed,
-                        step: "begin".into(),
-                        which: "line",
-                        expected: "a JSON line".into(),
-                        actual: error.to_string(),
-                        action: None,
-                        text: None,
-                        diff: None,
-                    }));
-                    return Some((None, outcome));
+                    let mismatch = mode_mismatch(&seed, "begin", "line", "a JSON line", &error.to_string());
+                    return Some((None, Err(mismatch.report())));
                 }
             };
             let named = game["seed"].as_str();
@@ -839,10 +1222,17 @@ fn run_check(args: &CheckArgs) -> Result<()> {
             if !owned_seeds.is_empty() && !seed_number(&seed).is_some_and(|k| owned_seeds.contains(&k)) {
                 return None;
             }
-            let outcome = replay_game(&seed, &game).map_err(|mut mismatch| {
-                write_diff(&mut mismatch);
-                mismatch
-            });
+            let outcome = if game["mode"].is_null() {
+                replay_game(&seed, &game).map_err(|mut mismatch| {
+                    write_diff(&mut mismatch);
+                    mismatch.report()
+                })
+            } else {
+                replay_mode(&seed, &game).map_err(|mut mismatch| {
+                    write_diff(&mut mismatch);
+                    mode_report(&mismatch)
+                })
+            };
             Some((named.and_then(seed_number), outcome))
         },
     )
@@ -850,7 +1240,7 @@ fn run_check(args: &CheckArgs) -> Result<()> {
 
     let mut games = 0usize;
     let mut steps = 0usize;
-    let mut failures: Vec<Box<Mismatch>> = Vec::new();
+    let mut failures: Vec<String> = Vec::new();
     let mut missing = args.seeds.clone();
     missing.sort_unstable();
     missing.dedup();
@@ -859,7 +1249,7 @@ fn run_check(args: &CheckArgs) -> Result<()> {
         missing.retain(|k| Some(*k) != named);
         match outcome {
             Ok(n) => steps += n,
-            Err(mismatch) => failures.push(mismatch),
+            Err(report) => failures.push(report),
         }
     }
     if games == 0 {
@@ -871,7 +1261,7 @@ fn run_check(args: &CheckArgs) -> Result<()> {
     }
 
     for failure in &failures {
-        println!("{}", failure.report());
+        println!("{failure}");
     }
     let fixtures = args.seeds.is_empty().then(|| {
         (
@@ -1019,6 +1409,44 @@ fn run_record_jlards_seed(seed: u32, out: &Path) -> Result<()> {
     );
     if seed == JLARDS_SEED && folded != JLARDS_HASH {
         println!("note: JLARDS_HASH is {JLARDS_HASH}; refresh it in golden.rs if this change is deliberate");
+    }
+    Ok(())
+}
+
+/// `golden record --bg-seed K`: that lobby, one line.
+fn run_record_bg_seed(seed: u32, out: &Path) -> Result<()> {
+    let game = bg_line(seed).map_err(|error| anyhow!("lobby {seed}: {error}"))?;
+    let mut text = serde_json::to_string(&game)?;
+    text.push('\n');
+    fs::write(out, text).with_context(|| format!("writing {}", out.display()))?;
+    let folded = game.steps.last().map_or("", |step| step.s.as_str());
+    println!(
+        "golden record: wrote Battlegrounds lobby {seed}'s record ({} steps, ends on {folded}) to {}",
+        game.steps.len(),
+        out.display()
+    );
+    if seed == BG_SEED && folded != BG_HASH {
+        println!("note: BG_HASH is {BG_HASH}; refresh it in golden.rs if this change is deliberate");
+    }
+    Ok(())
+}
+
+/// `golden record --assault-date D`: that day's attempt, one line.
+fn run_record_assault_date(date: &str, out: &Path) -> Result<()> {
+    let game = assault_line(date).map_err(|error| anyhow!("assault day {date}: {error}"))?;
+    let mut text = serde_json::to_string(&game)?;
+    text.push('\n');
+    fs::write(out, text).with_context(|| format!("writing {}", out.display()))?;
+    let folded = game.steps.last().map_or("", |step| step.s.as_str());
+    println!(
+        "golden record: wrote {date}'s Assault record ({} steps, ends on {folded}) to {}",
+        game.steps.len(),
+        out.display()
+    );
+    if date == ASSAULT_DATE && folded != ASSAULT_HASH {
+        println!(
+            "note: ASSAULT_HASH is {ASSAULT_HASH}; refresh it in golden.rs if this change is deliberate"
+        );
     }
     Ok(())
 }
@@ -1611,10 +2039,16 @@ fn run_record(args: &RecordArgs) -> Result<()> {
     if let Some(seed) = args.jlards_seed {
         return run_record_jlards_seed(seed, &args.out);
     }
-    let range = args
-        .seeds
-        .as_deref()
-        .context("golden record needs --seeds A..B, --duos, --duos-seed K or --jlards-seed K")?;
+    if let Some(seed) = args.bg_seed {
+        return run_record_bg_seed(seed, &args.out);
+    }
+    if let Some(date) = &args.assault_date {
+        return run_record_assault_date(date, &args.out);
+    }
+    let range = args.seeds.as_deref().context(
+        "golden record needs --seeds A..B, --duos, --duos-seed K, --jlards-seed K, --bg-seed K or \
+             --assault-date D",
+    )?;
     let seeds = parse_seed_range(range)?;
     let start = Start {
         kind: args.start.unwrap_or_default(),
@@ -1673,7 +2107,7 @@ mod tests {
     }
 
     /// #7130: a no-file fixture that answers a pick from a random pool is moved by the next card that joins the
-    /// pool in any set (R380), whatever its decks hold. Folding all fifteen with every pool rotated, as the pool
+    /// pool in any set (R380), whatever its decks hold. Folding all seventeen with every pool rotated, as the pool
     /// probe does, holds them to records that no such card moves, in every pull request.
     #[test]
     fn every_no_file_fixture_folds_to_its_pinned_hash_with_every_pool_rotated() {
@@ -1696,6 +2130,70 @@ mod tests {
         assert_eq!(check_duos_played(), Ok(DUOS_PLAYED_HASH.to_string()));
         assert_eq!(check_endings(), Ok(ENDINGS_HASH.to_string()));
         assert_eq!(check_jlards(), Ok(JLARDS_HASH.to_string()));
+        assert_eq!(check_bg(), Ok(BG_HASH.to_string()));
+        assert_eq!(check_assault(), Ok(ASSAULT_HASH.to_string()));
+    }
+
+    /// The Assault state holds none of the day's deal, so each step's hash takes in the fight's setup.
+    #[test]
+    fn a_changed_assault_deal_moves_the_assault_hash() {
+        register_all();
+        let game: Value = serde_json::from_str(ASSAULT_FIXTURE.trim()).expect("the fixture");
+        let content = browser_content().expect("the browser's content");
+        let mut day = assault_day(ASSAULT_DATE, &content).expect("the day deals");
+        let replayed = replay_assault("seed", &game, &day).map_err(|mismatch| mode_report(&mismatch));
+        assert_eq!(replayed, Ok(40));
+        let changed = &mut day.levels[2].deck[0];
+        let other = if changed == "core-001" {
+            "core-002"
+        } else {
+            "core-001"
+        };
+        *changed = other.to_string();
+        let mismatch = replay_assault("seed", &game, &day).unwrap_err();
+        // Level 3's `fight`, after two levels of two steps each.
+        assert_eq!((mismatch.step.as_str(), mismatch.which), ("4", "s"));
+        assert_eq!(mismatch.action.as_deref(), Some(r#"{"kind":"fight"}"#));
+    }
+
+    #[test]
+    fn a_bg_record_with_a_refused_action_is_named_with_seed_step_and_action() {
+        register_all();
+        let mut game: Value = serde_json::from_str(BG_FIXTURE.trim()).expect("the fixture");
+        game["steps"][2]["a"]["step"] = serde_json::json!({"type": "seat", "seat": 99, "bot": null});
+        let action = game["steps"][2]["a"].to_string();
+        let error = check_mode_text(BG_MODE, &game.to_string(), BG_HASH).unwrap_err();
+        let named = format!("seed fuzz-{BG_SEED} step 2: `refused` expected applied, Rust has ");
+        assert!(error.contains(&named), "{error}");
+        assert!(error.contains(&format!("action: {action}")), "{error}");
+        assert!(!error.contains("TS side"), "{error}");
+    }
+
+    #[test]
+    fn a_mode_fixture_of_another_mode_cut_short_or_doctored_is_refused() {
+        register_all();
+        let seed = format!("seed fuzz-{BG_SEED}");
+        let error = check_mode_text(BG_MODE, BG_FIXTURE, "00000000").unwrap_err();
+        assert!(error.contains(&seed) && error.contains(BG_HASH), "{error}");
+        assert!(error.contains("not 00000000"), "{error}");
+        let error = check_mode_text(ASSAULT_MODE, BG_FIXTURE, BG_HASH).unwrap_err();
+        assert!(error.contains("not a record of that mode"), "{error}");
+        let mut game: Value = serde_json::from_str(ASSAULT_FIXTURE.trim()).expect("the fixture");
+        let mut ended = game.clone();
+        ended["end"]["turns"] = Value::from(0);
+        let error = check_mode_text(ASSAULT_MODE, &ended.to_string(), ASSAULT_HASH).unwrap_err();
+        assert!(error.contains("step end: `end` expected"), "{error}");
+        // The first two steps alone: a record of an attempt still running.
+        game["steps"].as_array_mut().expect("steps").truncate(2);
+        let last = game["steps"][1]["s"].as_str().expect("a hash").to_string();
+        game["end"] = serde_json::json!({"phase": "briefing", "level": 2, "beaten": [1], "turns": 10});
+        let error = check_mode_text(ASSAULT_MODE, &game.to_string(), &last).unwrap_err();
+        assert!(error.contains("not a finished game"), "{error}");
+        game["steps"] = serde_json::json!([]);
+        let error = check_mode_text(ASSAULT_MODE, &game.to_string(), &last).unwrap_err();
+        assert!(error.contains("has no steps"), "{error}");
+        let mismatch = replay_mode("seed", &serde_json::json!({"mode": "chess"})).unwrap_err();
+        assert_eq!((mismatch.which, mismatch.actual.as_str()), ("line", "\"chess\""));
     }
 
     #[test]

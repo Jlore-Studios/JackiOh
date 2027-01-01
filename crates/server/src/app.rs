@@ -67,6 +67,8 @@ pub struct App {
     pub queue_readout: api::queue::KeptReadout,
     /// R9581000: each ladder's leaderboard read, kept for `LEADERBOARD_CACHE_TTL_SECONDS`.
     pub leaderboards: api::ranked::KeptLadders,
+    /// R10801000: the Battlegrounds board's read, kept as long as a ladder's.
+    pub battlegrounds_boards: crate::battlegrounds::board::KeptBoards,
     /// R9573000: each queue's sweeps, one at a time.
     pub queue_sweeps: api::queue::QueueSweeps,
     pub battlegrounds_sweeps: api::queue::QueueSweeps<()>,
@@ -117,6 +119,8 @@ pub struct App {
     /// §17.8, R8356004: the puzzles' flag, permits, limiters and remembered serves.
     pub puzzles: crate::puzzles::PuzzleState,
     pub bg_puzzles: crate::battlegrounds::puzzles::BgPuzzleState,
+    /// R10380000: a browser spec closed Jlore Jlards, in end-to-end mode only.
+    pub jlards_closed: std::sync::atomic::AtomicBool,
     /// R10417000: making device accounts.
     pub device_accounts: DeviceAccounts,
     pub upgrade_scope: u64,
@@ -1874,6 +1878,13 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::None,
         h!(crate::battlegrounds::e2e::post_clocks),
     ),
+    // R10380000's switch, E2E mode only.
+    (
+        "POST",
+        crate::jlards::E2E_JLARDS_PATH,
+        AuthLevel::None,
+        h!(crate::jlards::post_open),
+    ),
     (
         "POST",
         "/api/client-errors",
@@ -1988,6 +1999,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         queue_presence: api::queue::QueuePresence::new(),
         queue_readout: api::queue::KeptReadout::default(),
         leaderboards: api::ranked::KeptLadders::default(),
+        battlegrounds_boards: crate::battlegrounds::board::KeptBoards::default(),
         queue_sweeps: api::queue::QueueSweeps::default(),
         battlegrounds_sweeps: api::queue::QueueSweeps::default(),
         rematch_offers: api::rematch::RematchOffers::default(),
@@ -2021,6 +2033,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
             crate::config::MS_PER_HOUR,
         ),
         puzzles: crate::puzzles::PuzzleState::new(puzzles_open, jackioh_run::puzzle::generate),
+        jlards_closed: std::sync::atomic::AtomicBool::new(false),
         bg_puzzles: crate::battlegrounds::puzzles::BgPuzzleState::new(Arc::new(
             jackioh_run::battlegrounds::bg_puzzle_generate,
         )),

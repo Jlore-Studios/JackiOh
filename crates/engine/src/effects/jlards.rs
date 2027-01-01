@@ -234,6 +234,15 @@ pub fn take_from_pile(args: TakeFromPileArgs) -> Effect {
             card.created = None;
             add_to_hand(&mut ctx.sink, &mut card);
         }
+        if taken > 0 {
+            // R10743000: the pile's outflow, so the fuzz holds the shop whole.
+            ctx.sink.events.push(GameEvent::PileTaken {
+                player,
+                pile: id.clone(),
+                def_id: def_id.clone(),
+                copies: taken,
+            });
+        }
         if !emptied || args.steal_the_rest != Some(true) {
             return;
         }

@@ -1222,6 +1222,7 @@ sentences:
   "Your opponent has the most Valor.": "相手の武勇が最も多い。"
   "{card} is in {holder} now": "{card}は今{holder}の中にいる"
   "{seat} bought {card}": "{seat}：{card}を買った"
+  "{seat} took {value} {card}": "{seat}：{card}を{value}枚取った"
   "{seat} has {current} mana": "{seat}：マナは{current}"
   "{seat} have {current} mana": "{seat}：マナは{current}"
   "{target} gained {attack} Attack": "{target}は攻撃力を{attack}得た"
