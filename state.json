@@ -46190,10 +46190,8 @@
     "what": "revise #10681 on claude-4"
   },
   "last_sweep": {
-    "at": "2027-01-01T08:14:47Z",
-    "notes": [
-      "#10711: approved and green, so its strikes are cleared"
-    ],
+    "at": "2027-01-01T08:21:59Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -46911,7 +46909,7 @@
     "53110499711": "2027-01-01T08:03:10Z",
     "53111029075": "2027-01-01T08:08:13Z"
   },
-  "loop_tick": "2027-01-01T08:14:47Z",
+  "loop_tick": "2027-01-01T08:21:59Z",
   "machine_disk": {
     "issue": null,
     "reading": {
