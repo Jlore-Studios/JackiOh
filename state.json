@@ -48968,16 +48968,27 @@
     "what": "review #10806 on claude-3"
   },
   "last_sweep": {
-    "at": "2027-01-01T17:49:03Z",
+    "at": "2027-01-01T18:06:35Z",
     "notes": [
-      "delivered revise #10750 on claude-8 (run 53175609679): interrupted",
-      "delivered review #10806 on muse-4 (run 53172952794): approved",
-      "delivered build #10802 on claude-6 (run 53171021637): built",
-      "delivered build #10799 on muse-2 (run 53170392267): built",
-      "started review #10809 on claude-6 (run 53176719680)",
-      "started review #10810 on muse-2 (run 53176832402)",
-      "started suggest on muse-4 (run 53176958847)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2027-01-01T18:30:00Z; it can start a build or a plan again in 30m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)"
+      "#10811 needs a plan",
+      "#10812 needs a plan",
+      "#10813 needs a plan",
+      "#10814 needs a plan",
+      "#10815: its own review goes to its final audit: `claude-7` is busy: its lanes are all taken",
+      "delivered revise #10737 on claude-3 (run 53178303585): built",
+      "delivered review #10809 on claude-6 (run 53176719680): approved",
+      "delivered build #10800 on muse-1 (run 53170512786): built",
+      "delivered build #10798 on claude-4 (run 53169098517): built",
+      "started review #10816 on muse-1 (run 53179706571)",
+      "started review #10817 on claude-4 (run 53179839425)",
+      "started review #10737 on claude-6 (run 53179969265)",
+      "started review #10806 on claude-3 (run 53180103731)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2027-01-01T18:30:00Z; it can start a build or a plan again in 4m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #10750 held for `claude-8` until 12:30 (5-hour usage is 87%, too close to its 85% cap to start a long run (it starts under 75%))",
+      "pruned 1 plan file(s) older than 7 days",
+      "#10814: typed it Task",
+      "#10813: typed it Task",
+      "#10812: typed it Task",
+      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (62 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -49700,7 +49711,7 @@
     "53179969265": "2027-01-01T18:23:02Z",
     "53180103731": "2027-01-01T18:24:07Z"
   },
-  "loop_tick": "2027-01-01T17:49:03Z",
+  "loop_tick": "2027-01-01T18:06:35Z",
   "machine_disk": {
     "issue": null,
     "reading": {
