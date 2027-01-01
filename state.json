@@ -46187,12 +46187,9 @@
     "what": "revise #10681 on claude-4"
   },
   "last_sweep": {
-    "at": "2027-01-01T08:02:05Z",
+    "at": "2027-01-01T08:14:47Z",
     "notes": [
-      "delivered review #10711 on claude-7 (run 53108340934): approved",
-      "delivered revise #10681 on claude-4 (run 53105020784): approved",
-      "started revise #10681 on claude-4 (run 53111029075)",
-      "nothing more to start: nothing is queued"
+      "#10711: approved and green, so its strikes are cleared"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -46911,7 +46908,7 @@
     "53110499711": "2027-01-01T08:03:10Z",
     "53111029075": "2027-01-01T08:08:13Z"
   },
-  "loop_tick": "2027-01-01T08:02:05Z",
+  "loop_tick": "2027-01-01T08:14:47Z",
   "machine_disk": {
     "issue": null,
     "reading": {
