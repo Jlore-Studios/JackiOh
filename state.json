@@ -70820,24 +70820,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10707": {
-        "at": "2027-01-01T02:12:31Z",
-        "why": "Confirmed GET /api/battlegrounds/stats marks public (stats.rs:108) yet isEdgeCachedRead misses it (routing.ts:146-155), so each fresh visit wakes the server for an identical answer."
-      },
-      "10708": {
-        "at": "2027-01-01T02:12:36Z",
-        "why": "Confirmed assert_in_none/mine use several transactions (lobby.rs:323-370,446-463) and the code admits the lost race refuses with in_lobby (lobby.rs:351-355), a spurious retry players hit."
-      },
-      "10709": {
-        "at": "2027-01-01T02:12:41Z",
-        "why": "Confirmed the watch hello asks two statements (watch.rs:447-459) while presence answers it in one exists-subquery read (store.rs:470-483), so keep the swap small with per-hello counts measured."
-      },
-      "10710": {
-        "at": "2027-01-01T02:12:46Z",
-        "why": "Confirmed the beat discards the RankedQueue sweep (queue.rs:1883) with no FailingStreak unlike matchmaker (queue.rs:1864-1874) and no battlegrounds.queue entry in FAILING_STEPS (alerts.rs:909-939)."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-31T02:22:42Z",
       "2026-12-31T02:22:42Z",
@@ -70901,7 +70884,11 @@
       "2027-01-01T00:00:56Z",
       "2027-01-01T01:08:44Z",
       "2027-01-01T01:08:44Z",
-      "2027-01-01T01:08:44Z"
+      "2027-01-01T01:08:44Z",
+      "2027-01-01T02:12:48Z",
+      "2027-01-01T02:12:48Z",
+      "2027-01-01T02:12:48Z",
+      "2027-01-01T02:12:48Z"
     ],
     "decided": [
       {
