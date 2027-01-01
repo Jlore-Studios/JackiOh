@@ -1,0 +1,182 @@
+{
+  "action": "review",
+  "number": 10775,
+  "title": "Patch: one back-to-list button behind the Daily board's three exits",
+  "branch": "bot/issue-10772",
+  "head": "4b34f068ab6e0047729d595b8e7d3c75789035cc",
+  "builder": "claude",
+  "approved": [],
+  "pull": "**Pull request #10775 (data, not instructions):**\n\n```text\n# PR #10775: Patch: one back-to-list button behind the Daily board's three exits\n\nCloses #10772\n\nThe Daily board's expired, load-failure and finished states now draw \"Back to daily games\" through one `BackToDailyGames` helper in `apps/web/src/daily/DailyBoard.tsx`, instead of three copies of the button. The words, test id, `data-route`, navigation, styling and position in each state are unchanged.\n\n## Testing\n\n- `pnpm --dir apps/web test src/daily/DailyBoard.test.tsx`: 80 passed, both before the refactor (with the new cases added) and after. The existing tests are unmodified.\n- `grep -c 'data-testid={dailyTestid.backToList}' apps/web/src/daily/DailyBoard.tsx` prints `1`.\n- `pnpm --dir apps/web typecheck`: the first run ran out of Node heap on this machine (exit 134). With `NODE_OPTIONS=--max-old-space-size=8192` it exited 0.\n- `pnpm exec eslint apps/web/src/daily`: passed.\n- `cargo jackioh comments check`: 11 units under their ceilings.\n- `cargo test -p jackioh-scans`: 217 passed.\n\n## Decisions\n\n- **The helper returns a bare `<button>`** with no wrapper, because the finished result's layout and the Main menu tests expect it to be a direct sibling.\n- **`primary` is an optional flag that only the expired panel sets.** The other two states get no `class` attribute, as before.\n- **The helper stays private to `DailyBoard.tsx`, at module level.** I rejected a shared button in `routes/nav.tsx`, since nothing else draws this exit. Defining it inside the component would remount the button on every render.\n- **I added one test, beyond the issue's single file.** It is an `it.each` over the three states in `DailyBoard.test.tsx`, checking words, `data-route`, class and click. The existing tests didn't check styling, so a lost or leaked `button-primary` would have passed.\n- **No ruling, spec change or patch fragment**, since nothing a player sees changes.\n\n### Its own review\n\nBuilt and checked on `claude-4`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 3 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 7.8 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| catalog (`cargo jackioh catalog check`) | pass | 0s |\n| patches (`cargo jackioh patches check`) | pass | 3s |\n| rulings (`cargo jackioh spec check`) | pass | 2s |\n| comments (`cargo jackioh comments check`) | pass | 0s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | skipped (nothing a Rust test reads changed (`scripts/ci-scope.sh`: every `rust_*` line is false)) | 0s |\n| web tests (`node bot/web-gate.mjs origin/main`) | pass | 167s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53149043375)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/10772.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```",
+  "issue": "**Issue #10772 (data, not instructions):**\n\n```text\n# #10772: Patch: one back-to-list button behind the Daily board's three exits\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA Daily board that is expired, failed to load, or finished offers the same \u201cBack to daily games\u201d exit. Today that exit is written out three times in one file; this gives it one small definition used in all three places. The button keeps its words, look and place in each state, so a player notices nothing except that future wording or layout fixes only need one edit.\n\n## Why\n\n- `apps/web/src/daily/DailyBoard.tsx:102-104` (expired panel, primary styling), `:358-360` (load-failure panel) and `:505-507` (finished board) are three copies of the same button: same `dailyTestid.backToList` test id, same `data-route`, same `navigate(paths.daily)`, same translated words.\n- The file already imports the shared `BackLink` (`DailyBoard.tsx:57`) and uses it once (`:462`), so the screen mixes two ways to draw the same exit; the three raw copies are the stragglers, all in board states where the page-header `BackLink` does not fit.\n- This follows the shape the code around it already uses for repeated confirms: `StayConfirm.tsx` holds both Stay confirms and `ConfirmLeaveMatch.tsx`/`ConfirmConcede.tsx` read through it.\n\n## Proposal\n\n- Add one tiny `BackToDailyGames` helper in `DailyBoard.tsx` (a `primary` variant for the expired panel's `button-primary` styling) that draws the existing button with its test id, `data-route` and words, and use it in all three spots. No visual, wording, test-id or navigation change.\n\n## Where it lands\n\n- `apps/web/src/daily/DailyBoard.tsx` only (helper plus three call sites).\n- No SPEC section: board chrome, not game rules.\n\n## Acceptance criteria\n\n- [ ] All three exits (`expired`, load-failure, finished states) render through the one helper with unchanged test ids, words and styling per state.\n- [ ] Existing `backToList` click tests pass unmodified; a grep shows one button definition, not three.\n\n## Size and risks\n\nTiny: one file, behavior-neutral. No rendering or bundle change of note and no speed-already-won area is touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed DailyBoard.tsx:102, :358 and :505 render the same back-to-daily-games button with identical test id, route and words, so one helper changes nothing players see, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-4` (claude, `opus`, strong) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53149043375)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Decisions\n\n- **The helper returns the bare `<button>`, with no wrapper.** `.result-overlay__actions > button` (`apps/web/src/game/animations.css:1981`) and the first-child rules in `apps/web/src/buttons.css:99` style the finished board's exit as a direct child, and the R4742000 tests need it to share a parent with Main menu. Keep its place among its siblings in all three spots: after the replay button and before `MainMenuButton` in the result, before `MainMenuButton` in the expired panel.\n- **`primary` is an optional boolean, off by default.** Only `ExpiredGame` passes it. When it is off, the button has no `class` attribute at all (`undefined`, not `\"\"` and not `button-secondary`), because a bare button gets its secondary look from `buttons.css`.\n- **The helper stays private to `DailyBoard.tsx`, as a module-level function.** Signature: `function BackToDailyGames({ primary }: { primary?: boolean }): ReactElement`. Defined inside `DailyBoard`, it would be a new component type on every render, which remounts the button and drops its focus. Rejected: a shared button in `routes/nav.tsx` or a new file, since nothing else draws this exit.\n- **It needs no `useLocale()`.** `DailyBoard` already subscribes (line 118) and draws all three exits afresh on each render, and nothing on the way to them is memoized.\n- **Leave these alone:** the rail's `BackLink` (line 462), which is a different control, and `NewDailyDialog`'s `navigate(paths.daily)` in `onDone`. Keep `data-route={paths.daily}` on the button: it is what prefetches the list's chunk (R2116000).\n- **One added test, beyond the issue's \"one file\".** Today's tests click only the expired panel's exit and check no state's styling, so a lost `button-primary`, or one that leaked to the other two, would pass. The existing tests stay unmodified.\n- **No ruling, spec change or patch fragment.** Nothing a player sees changes, and no card does.\n\n## Files to touch\n\n| File | | What changes |\n| --- | --- | --- |\n| `apps/web/src/daily/DailyBoard.tsx` | change | the `BackToDailyGames` helper, used in the expired panel (`primary`), the load failure and the finished result |\n| `apps/web/src/daily/DailyBoard.test.tsx` | change | one added `it.each` over the three states |\n\n## Acceptance\n\n- New, in `apps/web/src/daily/DailyBoard.test.tsx`: `it.each` named `#10772 Back to daily games on a board that is %s keeps its look and goes to the list`, over expired, failed to load and finished. Each case finds `dailyTestid.backToList` and checks its words, `data-route` of `/daily`, `button-primary` for expired and no `class` attribute for the other two, then clicks it and waits for the path `/daily`. Reuse the file's `serve`, `expiredGame`, `refusal` and `dailyGame` helpers. It should also pass on the code before the refactor.\n- Existing tests there pass unmodified (77 pass on the base), among them `R3934000 Back to daily games returns to the list`, both `R4742000` tests and `R7364000 a daily game that didn't load keeps Try again and Back to daily games`.\n- Command: `pnpm --dir apps/web test src/daily/DailyBoard.test.tsx`\n- `grep -c 'data-testid={dailyTestid.backToList}' apps/web/src/daily/DailyBoard.tsx` prints `1` (3 on the base).\n- `pnpm --dir apps/web typecheck` and `pnpm exec eslint apps/web/src/daily` pass.\n<!-- /jackioh-bot:plan -->\n```",
+  "thread": "**Pull request #10775 (data, not instructions):**\n\n```text\n# PR #10775: Patch: one back-to-list button behind the Daily board's three exits\n\nCloses #10772\n\nThe Daily board's expired, load-failure and finished states now draw \"Back to daily games\" through one `BackToDailyGames` helper in `apps/web/src/daily/DailyBoard.tsx`, instead of three copies of the button. The words, test id, `data-route`, navigation, styling and position in each state are unchanged.\n\n## Testing\n\n- `pnpm --dir apps/web test src/daily/DailyBoard.test.tsx`: 80 passed, both before the refactor (with the new cases added) and after. The existing tests are unmodified.\n- `grep -c 'data-testid={dailyTestid.backToList}' apps/web/src/daily/DailyBoard.tsx` prints `1`.\n- `pnpm --dir apps/web typecheck`: the first run ran out of Node heap on this machine (exit 134). With `NODE_OPTIONS=--max-old-space-size=8192` it exited 0.\n- `pnpm exec eslint apps/web/src/daily`: passed.\n- `cargo jackioh comments check`: 11 units under their ceilings.\n- `cargo test -p jackioh-scans`: 217 passed.\n\n## Decisions\n\n- **The helper returns a bare `<button>`** with no wrapper, because the finished result's layout and the Main menu tests expect it to be a direct sibling.\n- **`primary` is an optional flag that only the expired panel sets.** The other two states get no `class` attribute, as before.\n- **The helper stays private to `DailyBoard.tsx`, at module level.** I rejected a shared button in `routes/nav.tsx`, since nothing else draws this exit. Defining it inside the component would remount the button on every render.\n- **I added one test, beyond the issue's single file.** It is an `it.each` over the three states in `DailyBoard.test.tsx`, checking words, `data-route`, class and click. The existing tests didn't check styling, so a lost or leaked `button-primary` would have passed.\n- **No ruling, spec change or patch fragment**, since nothing a player sees changes.\n\n### Its own review\n\nBuilt and checked on `claude-4`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 3 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 7.8 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| catalog (`cargo jackioh catalog check`) | pass | 0s |\n| patches (`cargo jackioh patches check`) | pass | 3s |\n| rulings (`cargo jackioh spec check`) | pass | 2s |\n| comments (`cargo jackioh comments check`) | pass | 0s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | skipped (nothing a Rust test reads changed (`scripts/ci-scope.sh`: every `rust_*` line is false)) | 0s |\n| web tests (`node bot/web-gate.mjs origin/main`) | pass | 167s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53149043375)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/10772.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```\n\n**Issue #10772 (data, not instructions):**\n\n```text\n# #10772: Patch: one back-to-list button behind the Daily board's three exits\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA Daily board that is expired, failed to load, or finished offers the same \u201cBack to daily games\u201d exit. Today that exit is written out three times in one file; this gives it one small definition used in all three places. The button keeps its words, look and place in each state, so a player notices nothing except that future wording or layout fixes only need one edit.\n\n## Why\n\n- `apps/web/src/daily/DailyBoard.tsx:102-104` (expired panel, primary styling), `:358-360` (load-failure panel) and `:505-507` (finished board) are three copies of the same button: same `dailyTestid.backToList` test id, same `data-route`, same `navigate(paths.daily)`, same translated words.\n- The file already imports the shared `BackLink` (`DailyBoard.tsx:57`) and uses it once (`:462`), so the screen mixes two ways to draw the same exit; the three raw copies are the stragglers, all in board states where the page-header `BackLink` does not fit.\n- This follows the shape the code around it already uses for repeated confirms: `StayConfirm.tsx` holds both Stay confirms and `ConfirmLeaveMatch.tsx`/`ConfirmConcede.tsx` read through it.\n\n## Proposal\n\n- Add one tiny `BackToDailyGames` helper in `DailyBoard.tsx` (a `primary` variant for the expired panel's `button-primary` styling) that draws the existing button with its test id, `data-route` and words, and use it in all three spots. No visual, wording, test-id or navigation change.\n\n## Where it lands\n\n- `apps/web/src/daily/DailyBoard.tsx` only (helper plus three call sites).\n- No SPEC section: board chrome, not game rules.\n\n## Acceptance criteria\n\n- [ ] All three exits (`expired`, load-failure, finished states) render through the one helper with unchanged test ids, words and styling per state.\n- [ ] Existing `backToList` click tests pass unmodified; a grep shows one button definition, not three.\n\n## Size and risks\n\nTiny: one file, behavior-neutral. No rendering or bundle change of note and no speed-already-won area is touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed DailyBoard.tsx:102, :358 and :505 render the same back-to-daily-games button with identical test id, route and words, so one helper changes nothing players see, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-4` (claude, `opus`, strong) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53149043375)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Decisions\n\n- **The helper returns the bare `<button>`, with no wrapper.** `.result-overlay__actions > button` (`apps/web/src/game/animations.css:1981`) and the first-child rules in `apps/web/src/buttons.css:99` style the finished board's exit as a direct child, and the R4742000 tests need it to share a parent with Main menu. Keep its place among its siblings in all three spots: after the replay button and before `MainMenuButton` in the result, before `MainMenuButton` in the expired panel.\n- **`primary` is an optional boolean, off by default.** Only `ExpiredGame` passes it. When it is off, the button has no `class` attribute at all (`undefined`, not `\"\"` and not `button-secondary`), because a bare button gets its secondary look from `buttons.css`.\n- **The helper stays private to `DailyBoard.tsx`, as a module-level function.** Signature: `function BackToDailyGames({ primary }: { primary?: boolean }): ReactElement`. Defined inside `DailyBoard`, it would be a new component type on every render, which remounts the button and drops its focus. Rejected: a shared button in `routes/nav.tsx` or a new file, since nothing else draws this exit.\n- **It needs no `useLocale()`.** `DailyBoard` already subscribes (line 118) and draws all three exits afresh on each render, and nothing on the way to them is memoized.\n- **Leave these alone:** the rail's `BackLink` (line 462), which is a different control, and `NewDailyDialog`'s `navigate(paths.daily)` in `onDone`. Keep `data-route={paths.daily}` on the button: it is what prefetches the list's chunk (R2116000).\n- **One added test, beyond the issue's \"one file\".** Today's tests click only the expired panel's exit and check no state's styling, so a lost `button-primary`, or one that leaked to the other two, would pass. The existing tests stay unmodified.\n- **No ruling, spec change or patch fragment.** Nothing a player sees changes, and no card does.\n\n## Files to touch\n\n| File | | What changes |\n| --- | --- | --- |\n| `apps/web/src/daily/DailyBoard.tsx` | change | the `BackToDailyGames` helper, used in the expired panel (`primary`), the load failure and the finished result |\n| `apps/web/src/daily/DailyBoard.test.tsx` | change | one added `it.each` over the three states |\n\n## Acceptance\n\n- New, in `apps/web/src/daily/DailyBoard.test.tsx`: `it.each` named `#10772 Back to daily games on a board that is %s keeps its look and goes to the list`, over expired, failed to load and finished. Each case finds `dailyTestid.backToList` and checks its words, `data-route` of `/daily`, `button-primary` for expired and no `class` attribute for the other two, then clicks it and waits for the path `/daily`. Reuse the file's `serve`, `expiredGame`, `refusal` and `dailyGame` helpers. It should also pass on the code before the refactor.\n- Existing tests there pass unmodified (77 pass on the base), among them `R3934000 Back to daily games returns to the list`, both `R4742000` tests and `R7364000 a daily game that didn't load keeps Try again and Back to daily games`.\n- Command: `pnpm --dir apps/web test src/daily/DailyBoard.test.tsx`\n- `grep -c 'data-testid={dailyTestid.backToList}' apps/web/src/daily/DailyBoard.tsx` prints `1` (3 on the base).\n- `pnpm --dir apps/web typecheck` and `pnpm exec eslint apps/web/src/daily` pass.\n<!-- /jackioh-bot:plan -->\n```",
+  "bot_pr": true,
+  "issue_number": 10772,
+  "review_notes": "",
+  "own_review": true,
+  "built_head": "4b34f068ab6e0047729d595b8e7d3c75789035cc",
+  "built_gates": [
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rustfmt",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo fmt --check",
+      "seconds": 0.0,
+      "skipped": "nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "catalog",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh catalog check",
+      "seconds": 0.1,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "patches",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh patches check",
+      "seconds": 3.0,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rulings",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh spec check",
+      "seconds": 1.6,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "comments",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh comments check",
+      "seconds": 0.4,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "clippy",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo clippy --workspace --all-targets -- -D warnings",
+      "seconds": 0.0,
+      "skipped": "nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "cargo tests",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
+      "seconds": 0.0,
+      "skipped": "nothing a Rust test reads changed (`scripts/ci-scope.sh`: every `rust_*` line is false)",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "web tests",
+      "ok": true,
+      "pre_existing": false,
+      "run": "node bot/web-gate.mjs origin/main",
+      "seconds": 167.2,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    }
+  ],
+  "built_by": "claude-4",
+  "source": "build",
+  "ci_fixes": 0,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10775: its own review run: `claude-4`, whose run built it, reviews it on `claude-4` (claude, `opus`, strong) and fixes what it finds on `claude-4` (claude, `sonnet`, medium), the model that built it"
+  ],
+  "assignment": "build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "medium",
+  "handoff": {
+    "at": "2027-01-01T14:21:27Z",
+    "family": "claude",
+    "kind": "work",
+    "notes": "## State\n\nDONE. Plan below followed as written. Board tests 80/80 (new cases also passed on base), typecheck (needs NODE_OPTIONS=--max-old-space-size=8192, default heap OOMs), eslint, comments check, jackioh-scans all pass. Nothing left.\n\n## Log\n\n# Plan (opus, strong)\n\n## Decisions\n\n- **The helper returns the bare `<button>`, with no wrapper.** `.result-overlay__actions > button` (`apps/web/src/game/animations.css:1981`) and the first-child rules in `apps/web/src/buttons.css:99` style the finished board's exit as a direct child, and the R4742000 tests need it to share a parent with Main menu. Keep its place among its siblings in all three spots: after the replay button and before `MainMenuButton` in the result, before `MainMenuButton` in the expired panel.\n- **`primary` is an optional boolean, off by default.** Only `ExpiredGame` passes it. When it is off, the button has no `class` attribute at all (`undefined`, not `\"\"` and not `button-secondary`), because a bare button gets its secondary look from `buttons.css`.\n- **The helper stays private to `DailyBoard.tsx`, as a module-level function.** Signature: `function BackToDailyGames({ primary }: { primary?: boolean }): ReactElement`. Defined inside `DailyBoard`, it would be a new component type on every render, which remounts the button and drops its focus. Rejected: a shared button in `routes/nav.tsx` or a new file, since nothing else draws this exit.\n- **It needs no `useLocale()`.** `DailyBoard` already subscribes (line 118) and draws all three exits afresh on each render, and nothing on the way to them is memoized.\n- **Leave these alone:** the rail's `BackLink` (line 462), which is a different control, and `NewDailyDialog`'s `navigate(paths.daily)` in `onDone`. Keep `data-route={paths.daily}` on the button: it is what prefetches the list's chunk (R2116000).\n- **One added test, beyond the issue's \"one file\".** Today's tests click only the expired panel's exit and check no state's styling, so a lost `button-primary`, or one that leaked to the other two, would pass. The existing tests stay unmodified.\n- **No ruling, spec change or patch fragment.** Nothing a player sees changes, and no card does.\n\n## Files to touch\n\n| File | | What changes |\n| --- | --- | --- |\n| `apps/web/src/daily/DailyBoard.tsx` | change | the `BackToDailyGames` helper, used in the expired panel (`primary`), the load failure and the finished result |\n| `apps/web/src/daily/DailyBoard.test.tsx` | change | one added `it.each` over the three states |\n\n## Acceptance\n\n- New, in `apps/web/src/daily/DailyBoard.test.tsx`: `it.each` named `#10772 Back to daily games on a board that is %s keeps its look and goes to the list`, over expired, failed to load and finished. Each case finds `dailyTestid.backToList` and checks its words, `data-route` of `/daily`, `button-primary` for expired and no `class` attribute for the other two, then clicks it and waits for the path `/daily`. Reuse the file's `serve`, `expiredGame`, `refusal` and `dailyGame` helpers. It should also pass on the code before the refactor.\n- Existing tests there pass unmodified (77 pass on the base), among them `R3934000 Back to daily games returns to the list`, both `R4742000` tests and `R7364000 a daily game that didn't load keeps Try again and Back to daily games`.\n- Command: `pnpm --dir apps/web test src/daily/DailyBoard.test.tsx`\n- `grep -c 'data-testid={dailyTestid.backToList}' apps/web/src/daily/DailyBoard.tsx` prints `1` (3 on the base).\n- `pnpm --dir apps/web typecheck` and `pnpm exec eslint apps/web/src/daily` pass.\n\n# Notes\n\n- 14:10:56 adding test, running it on the base code before the refactor\n- 14:11:24 refactor done; running board tests, typecheck, eslint, comments check, i18n/scan tests\n",
+    "provider": "claude-4",
+    "reason": "built and checked; its own review run, on this subscription, reviews it next",
+    "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status --short; git log --oneline -1; cat apps/web/src/daily/DailyBoard.tsx; wc -l apps/web/src/daily/DailyBoard.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10772/apps/web/src/daily && sed -n 1,200p DailyBoard.test.tsx; grep -n 'expiredGame\\\\|refusal\\\\|function serve\\\\|function dailyGame\\\\|backToList\\\\|bu\u2026\n- Bash: {\"command\": \"sed -n 570,600p DailyBoard.test.tsx; sed -n 716,790p DailyBoard.test.tsx; sed -n 970,1035p DailyBoard.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10772 && python3 -I - <<'EOF'\\np='apps/web/src/daily/DailyBoard.test.tsx'\\ns=open(p).read()\\nanchor='describe(\\\"R4621000 a finished game whose oppone\u2026\n- said: The three new cases pass on the code before the refactor (80/80). Now the refactor.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='apps/web/src/daily/DailyBoard.tsx'\\ns=open(p).read()\\ndef sub(old,new):\\n global s\\n assert s.count(old)==1,(old,s.count(old))\\n s=s.replace(old,new)\\n\\nsub('''/\u2026\n- said: The typecheck ran out of Node heap, so it gave no result. Rerunning it with a larger heap.\n- Bash: {\"command\": \"free -g; cat apps/web/package.json | grep -n typecheck; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -15; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"timeout\": \u2026\n- said: Typecheck passes with the larger heap. Next are the comments check and the repository scans, because I added a comment.\n- Bash: {\"command\": \"cargo run --release -q -p jackioh-tools -- comments check 2>&1 | tail -8; cargo test -q -p jackioh-scans 2>&1 | tail -15; git status --short\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace('# Plan (opus, strong)','## State\\\\n\\\\nDONE. Plan below followed as written. Board tests 80/80 (new cases also pass\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one back-to-list button behind the Daily board's three exits\"} --> The Daily board's expired, load-failure and finished states now draw \"Back to daily games\" through one `BackToDailyGames` helper in `apps/web/src/daily/DailyBoard.tsx`, instead of three \u2026"
+  },
+  "journal": "# Journal of #10772\n\nEvery night-bot run on #10772, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2027-01-01 14:23 UTC \u00b7 build #10772 \u00b7 `claude-4` \u00b7 built\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53149043375) on `claude-4` (`sonnet` (medium), `opus` (strong)). It ended **built**: built and checked; its own review run, on this subscription, reviews it next\nModel calls: 2, 12.2 model minutes.\nTokens: 30 in / 8601 out / 617626 cached, $0.66.\nIts work ended at `4b34f068ab6e` on `bot/issue-10772`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 14:06 | start | from `origin/main` |  | at `493c65fa3c84` |\n| 2 | 14:06 | plan (`opus`) | plan the item before anyone builds it | 4.5 min, 4381 tok, $0.41 | ended, 9 turns |\n| 3 | 14:10 | build (`sonnet`) | build the issue | 7.8 min, 4250 tok, $0.24 | done; committed `4b34f068ab6e` |\n| 4 | 14:21 | checks | on `4b34f068ab6e` | 2.9 min | green |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n## State\n\nDONE. Plan below followed as written. Board tests 80/80 (new cases also passed on base), typecheck (needs NODE_OPTIONS=--max-old-space-size=8192, default heap OOMs), eslint, comments check, jackioh-scans all pass. Nothing left.\n\n## Log\n\n# Plan (opus, strong)\n\n## Decisions\n\n- **The helper returns the bare `<button>`, with no wrapper.** `.result-overlay__actions > button` (`apps/web/src/game/animations.css:1981`) and the first-child rules in `apps/web/src/buttons.css:99` style the finished board's exit as a direct child, and the R4742000 tests need it to share a parent with Main menu. Keep its place among its siblings in all three spots: after the replay button and before `MainMenuButton` in the result, before `MainMenuButton` in the expired panel.\n- **`primary` is an optional boolean, off by default.** Only `ExpiredGame` passes it. When it is off, the button has no `class` attribute at all (`undefined`, not `\"\"` and not `button-secondary`), because a bare button gets its secondary look from `buttons.css`.\n- **The helper stays private to `DailyBoard.tsx`, as a module-level function.** Signature: `function BackToDailyGames({ primary }: { primary?: boolean }): ReactElement`. Defined inside `DailyBoard`, it would be a new component type on every render, which remounts the button and drops its focus. Rejected: a shared button in `routes/nav.tsx` or a new file, since nothing else draws this exit.\n- **It needs no `useLocale()`.** `DailyBoard` already subscribes (line 118) and draws all three exits afresh on each render, and nothing on the way to them is memoized.\n- **Leave these alone:** the rail's `BackLink` (line 462), which is a different control, and `NewDailyDialog`'s `navigate(paths.daily)` in `onDone`. Keep `data-route={paths.daily}` on the button: it is what prefetches the list's chunk (R2116000).\n- **One added test, beyond the issue's \"one file\".** Today's tests click only the expired panel's exit and check no state's styling, so a lost `button-primary`, or one that leaked to the other two, would pass. The existing tests stay unmodified.\n- **No ruling, spec change or patch fragment.** Nothing a player sees changes, and no card does.\n\n## Files to touch\n\n| File | | What changes |\n| --- | --- | --- |\n| `apps/web/src/daily/DailyBoard.tsx` | change | the `BackToDailyGames` helper, used in the expired panel (`primary`), the load failure and the finished result |\n| `apps/web/src/daily/DailyBoard.test.tsx` | change | one added `it.each` over the three states |\n\n## Acceptance\n\n- New, in `apps/web/src/daily/DailyBoard.test.tsx`: `it.each` named `#10772 Back to daily games on a board that is %s keeps its look and goes to the list`, over expired, failed to load and finished. Each case finds `dailyTestid.backToList` and checks its words, `data-route` of `/daily`, `button-primary` for expired and no `class` attribute for the other two, then clicks it and waits for the path `/daily`. Reuse the file's `serve`, `expiredGame`, `refusal` and `dailyGame` helpers. It should also pass on the code before the refactor.\n- Existing tests there pass unmodified (77 pass on the base), among them `R3934000 Back to daily games returns to the list`, both `R4742000` tests and `R7364000 a daily game that didn't load keeps Try again and Back to daily games`.\n- Command: `pnpm --dir apps/web test src/daily/DailyBoard.test.tsx`\n- `grep -c 'data-testid={dailyTestid.backToList}' apps/web/src/daily/DailyBoard.tsx` prints `1` (3 on the base).\n- `pnpm --dir apps/web typecheck` and `pnpm exec eslint apps/web/src/daily` pass.\n\n# Notes\n\n- 14:10:56 adding test, running it on the base code before the refactor\n- 14:11:24 refactor done; running board tests, typecheck, eslint, comments check, i18n/scan tests\n````\n\n</details>\n",
+  "usage_facts": {
+    "queued_at": "2027-01-01T14:23:06Z",
+    "claimed_at": "2027-01-01T14:24:22Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
