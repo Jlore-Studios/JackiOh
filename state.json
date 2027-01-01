@@ -72517,20 +72517,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10754": {
-        "at": "2027-01-01T09:37:28Z",
-        "why": "Confirmed on main: duel screens have --save/--extend in crates/tools/src/arena.rs:144 while gate --duos (crates/tools/src/duos_gate.rs:34) and jlards-sim (crates/tools/src/jlards_sim.rs:51) take no such flags, so covering the two remaining multi-hour screens in one tools-only change is sound."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-31T06:52:15Z",
-      "2026-12-31T07:49:16Z",
-      "2026-12-31T07:49:16Z",
-      "2026-12-31T07:49:16Z",
-      "2026-12-31T09:35:09Z",
-      "2026-12-31T09:35:09Z",
-      "2026-12-31T09:35:09Z",
       "2026-12-31T09:42:46Z",
       "2026-12-31T09:42:46Z",
       "2026-12-31T09:42:46Z",
@@ -72589,7 +72577,8 @@
       "2027-01-01T06:12:44Z",
       "2027-01-01T06:47:05Z",
       "2027-01-01T06:47:05Z",
-      "2027-01-01T06:47:05Z"
+      "2027-01-01T06:47:05Z",
+      "2027-01-01T09:37:30Z"
     ],
     "decided": [
       {
