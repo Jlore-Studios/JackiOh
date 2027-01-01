@@ -23887,6 +23887,13 @@
     "10799": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T17:54:27Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard rule fires: single-app web-client refactor of ~8 files, no engine rules, AI, migration, cross-crate design, or 40-file scale."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
