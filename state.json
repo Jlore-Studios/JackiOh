@@ -22004,7 +22004,8 @@
     "10743": {
       "owner": "muse-4",
       "owner_since": "2027-01-01T06:46:50Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10744": {
       "owner": "muse-4",
@@ -72505,13 +72506,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T06:41:51Z",
-        "number": 7179,
-        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
         "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
@@ -73903,6 +73897,13 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2027-01-01T06:47:07Z",
+        "number": 10743,
+        "title": "Patch: the fuzz holds the Jlards shop whole, bought and taken copies against its piles",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
