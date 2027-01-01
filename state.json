@@ -47572,9 +47572,12 @@
     "what": "review #10774 on muse-3"
   },
   "last_sweep": {
-    "at": "2027-01-01T15:37:58Z",
+    "at": "2027-01-01T15:47:10Z",
     "notes": [
-      "CI on #10778: #10778: queued a CI fix"
+      "delivered revise #10774 on muse-3 (run 53158681309): built",
+      "started review #10774 on muse-3 (run 53161317911)",
+      "nothing more to start: nothing is queued",
+      "pruned 3 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -48296,7 +48299,7 @@
     "53160105030": "2027-01-01T15:39:21Z",
     "53161317911": "2027-01-01T15:49:37Z"
   },
-  "loop_tick": "2027-01-01T15:37:58Z",
+  "loop_tick": "2027-01-01T15:47:10Z",
   "machine_disk": {
     "issue": null,
     "reading": {
