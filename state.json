@@ -16803,10 +16803,16 @@
       "forced": false,
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-6",
       "owner_since": "2027-01-01T02:16:19Z",
       "owner_why": "it took it up",
+      "paused": {
+        "at": "2027-01-01T03:15:46Z",
+        "interrupt": "usage",
+        "provider": "claude-6"
+      },
       "pending_request": false,
       "planned_at": "2027-01-01T03:15:31Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
@@ -16815,11 +16821,13 @@
       "provider": "claude-6",
       "queued_at": "2027-01-01T02:13:38Z",
       "requested_by": "jgoetzmann",
+      "round_tier": "medium",
       "run_id": "53074621989",
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-01T02:16:19Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "10603": {
       "failures": 0,
