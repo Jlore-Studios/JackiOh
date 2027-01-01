@@ -22810,6 +22810,8 @@
     "10767": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -22817,15 +22819,24 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10759,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "Refused hellos now cost more store statements than on main, which fails the issue's acceptance criterion 'no slower hello', and the PR's claim that 'no hello got slower' is false because only allowed hellos were measured.",
+          "evidence": "On the base, watchable_in checks are_friends first, so a non-friend's hello costs one read (friends.get) and a self-watch costs none. The branch runs matches_may_watch, then duos_matches_may_watch, then are_friends, so a non-friend costs 3 reads and a self-watch costs 2. A friend's hello to a 1v1 that has finished, or that does not seat the friend, also regresses. The base stopped as soon as the matches row was found: finished was friends.get, blocks.between, matches.seats (3). The branch falls through a bare false to matches.mayWatch, duos.mayWatch, friends.get, blocks.between, battlegrounds.mayWatch (5), plus the run_as restamp to None. The bool return loses whether the 1v1 read refused or found no such row. Suggested fix: have matches_may_watch answer three ways from its one statement: allowed; refused (not friends, blocked, self, or a matches row exists but may not be watched); or no 1v1 row with the friendship standing. watchable_in returns None on refused, and goes on to the Duos and Battlegrounds reads only on the third answer, dropping the later are_friends call. That gives 1 read for a 1v1 allow, a stranger and a finished 1v1, 2 for Duos and 3 for Battlegrounds. BATTLEGROUNDS_WATCH_ROUND_TRIPS (9) in tests/store/round_trips.rs then drops and must be updated. Add call-log tests for a stranger's hello and a finished 1v1's hello, and correct the PR's measurement text.",
+          "severity": "blocking",
+          "where": "crates/server/src/social/watch.rs:410"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-7",
-      "queued_at": "2027-01-01T13:18:52Z",
+      "queued_at": "2027-01-01T13:27:53Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "53144475824",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2027-01-01T13:22:33Z",
       "stop_requested": false,
       "taken_asks": [],
