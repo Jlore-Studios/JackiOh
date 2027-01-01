@@ -79260,7 +79260,8 @@
       "2027-01-01T21:00:29Z,claude-6,ping,before,53198687517,63,2027-01-01T21:10:00Z,,,allowed,50,,"
     ],
     "runs": [
-      "2027-01-01T21:09:07Z,53199786201,claude-1,opus,review,10841,medium,reviewed,,0.5,6,2853,125052,0.405,9,10,,,6.7,muse-2,none,,1,,,"
+      "2027-01-01T21:09:07Z,53199786201,claude-1,opus,review,10841,medium,reviewed,,0.5,6,2853,125052,0.405,9,10,,,6.7,muse-2,none,,1,,,",
+      "2027-01-01T21:00:29Z,53198687517,claude-6,opus,revise,10761,hard,interrupted,5-hour cap,0,0,0,0,,63,63,,,0.8,claude-6,none,,0,,,"
     ]
   },
   "version": 1
