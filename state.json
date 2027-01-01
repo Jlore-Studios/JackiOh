@@ -70179,6 +70179,10 @@
       "10698": {
         "at": "2027-01-01T01:08:31Z",
         "why": "Confirmed crates/ai/tests/ai/jlards_gate.rs:24 asserts faults but never fallbacks, while crates/tools/src/gate.rs:835, crates/ai/src/duos.rs:831 and crates/tools/src/jlards_sim.rs:271 fail on fallbacks; one assertion on already-played games closes the last gap."
+      },
+      "10700": {
+        "at": "2027-01-01T01:08:42Z",
+        "why": "Confirmed load_jlards already keeps fallback and sim_panics (analysis/jackioh_records/__init__.py:1480) but notebook 03 Jlards cells report only faults, while its Duos/1v1 cells triage fallback and panic games; this adds only triage on existing fields."
       }
     },
     "auto_approved": [
