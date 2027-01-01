@@ -18843,7 +18843,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2027-01-01T08:08:02Z",
+      "feedback_since": "2027-01-01T09:23:38Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10668,
@@ -18860,11 +18860,11 @@
       "round_tier": "medium",
       "run_id": "53118880253",
       "runs_on": "ubuntu-latest",
-      "source": "conflict",
+      "source": "",
       "started_at": "2027-01-01T09:23:38Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [
           "claude"
