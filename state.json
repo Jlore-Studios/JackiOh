@@ -46159,9 +46159,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T09:15:09Z",
+    "at": "2027-01-01T09:15:53Z",
     "url": "",
-    "what": "review #10749 on claude-8"
+    "what": "suggestions (ai) on muse-2"
   },
   "last_sweep": {
     "at": "2027-01-01T09:06:44Z",
@@ -72633,6 +72633,27 @@
     ],
     "decided": [
       {
+        "at": "2026-12-14T06:41:51Z",
+        "number": 7179,
+        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:49:55Z",
+        "number": 7148,
+        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-14T01:36:13Z",
+        "number": 7145,
+        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -74010,30 +74031,15 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2027-01-01T06:47:07Z",
-        "number": 10743,
-        "title": "Patch: the fuzz holds the Jlards shop whole, bought and taken copies against its piles",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2027-01-01T06:47:16Z",
-        "number": 10744,
-        "title": "Patch: the Assault's seeded walks probe a negative-turns FightOver on a live fight",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
-      },
-      {
-        "at": "2027-01-01T07:23:34Z",
-        "number": 10745,
-        "title": "Patch: measure the Jlards premove listing behind the live view, and narrow it if it matters",
-        "verdict": "came to nothing",
-        "why": "its builder found that nothing needed changing"
       }
     ],
     "declined": [
+      {
+        "at": "2026-12-14T06:41:51Z",
+        "number": 7179,
+        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
+        "why": "closed unbuilt by a person (not planned)"
+      },
       {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
@@ -75227,22 +75233,26 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2027-01-01T07:23:34Z",
-        "number": 10745,
-        "title": "Patch: measure the Jlards premove listing behind the live view, and narrow it if it matters",
-        "why": "its builder found that nothing needed changing"
       }
     ],
-    "idle_since": "2027-01-01T06:41:15Z",
-    "last_area": "rules",
-    "last_run": "2027-01-01T06:26:05Z",
+    "idle_since": "2027-01-01T09:15:53Z",
+    "last_area": "ai",
+    "last_run": "2027-01-01T09:15:53Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2027-01-01T06:26:05Z",
+    "running": {
+      "1": {
+        "area": "ai",
+        "count": 4,
+        "last_run": "2027-01-01T09:15:53Z",
+        "provider": "muse-2",
+        "rejudge": [],
+        "run_id": "pending:cf086836-1798794923",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2027-01-01T09:15:53Z",
     "taken_asks": []
   },
   "usage": null,
