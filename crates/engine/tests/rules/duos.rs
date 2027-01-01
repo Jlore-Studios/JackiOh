@@ -2335,6 +2335,7 @@ mod b20_what_a_pass_does {
             card.heroic = Some(heroic::HeroicMemory {
                 unlucky: Some(2),
                 spelled: Some(true),
+                spelled_plays: Some(5),
                 options: Some(vec![heroic::MIGHTY.to_string()]),
                 mighty: Some(true),
                 forced: Some(true),

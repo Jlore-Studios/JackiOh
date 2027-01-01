@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState, type ReactElement } from "react";
 
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatDay, formatNumber, t, useLocale } from "../i18n/i18n.ts";
-import { navigate, paths } from "../net/navigate.ts";
+import { navigate, paths, puzzlesPath } from "../net/navigate.ts";
 import type { DailyPuzzleState, Puzzler, RatingMove } from "../net/puzzles.ts";
 import type { PracticeHost } from "../practice/host.ts";
 import { Plaque } from "../plaque/Plaque.tsx";
@@ -132,7 +132,7 @@ export function DailyScreen<P extends PlayedPuzzle, A extends { rating: RatingMo
   const heading = read.kind === "ready" ? formatDay(read.value.day) : day === null ? t("Today") : formatDay(day);
   return (
     <div className="app-shell tavern puzzles-screen one-screen" data-testid={puzzlesTestid.dailyScreen}>
-      <BackLink to={paths.puzzles} title={source.titled(t("Daily puzzle"))} />
+      <BackLink to={puzzlesPath(source.game)} title={source.titled(t("Daily puzzle"))} />
       <div className="one-screen__body one-screen__stack">
         <section className="panel puzzles-panel">
           <h2>{heading}</h2>

@@ -10,7 +10,7 @@ import type { GatedProps } from "../main.tsx";
 import { askBattlegroundsOpen } from "../net/battlegrounds.ts";
 import { useBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { useModeOpen } from "../net/modeOpen.ts";
-import { battlegroundsGameIdOf, battlegroundsLobbyCodeOf, paths, statsPath } from "../net/navigate.ts";
+import { battlegroundsGameIdOf, battlegroundsLobbyCodeOf, paths, puzzlesPath, statsPath } from "../net/navigate.ts";
 import { keepBattlegroundsLink } from "../net/roomLinkShare.ts";
 import { KeptAddress } from "../routes/KeptAddress.tsx";
 import { routeChunk } from "../routes/routeChunk.tsx";
@@ -72,6 +72,7 @@ export default function BattlegroundsRoutes({ path, signedIn, Gated, EngineGate,
     );
   }
   if (path === paths.battlegroundsStats) return <KeptAddress to={statsPath("battlegrounds")} />;
+  if (path === paths.battlegroundsPuzzles) return <KeptAddress to={puzzlesPath("battlegrounds")} />;
   if (path === paths.battlegroundsLeaderboard) return <Gated>{() => <leaderboard.Screen />}</Gated>;
   if (path === paths.battlegrounds && !signedIn) return <SignedOutDoor asGuest={asGuest} EngineGate={EngineGate} />;
   // R10421004: a lobby's link and a game are a guest's too, as a private lobby's and its match are.

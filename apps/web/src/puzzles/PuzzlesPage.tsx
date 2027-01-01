@@ -10,7 +10,7 @@ import { askBattlegroundsOpen } from "../net/battlegrounds.ts";
 import { useBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { useAccount, type Account } from "../net/gate.ts";
 import { useModeOpen } from "../net/modeOpen.ts";
-import { GAME_PARAM, paths, usePathname, useSearch } from "../net/navigate.ts";
+import { GAME_PARAM, paths, puzzlesPath, usePathname, useSearch } from "../net/navigate.ts";
 import type { Puzzler } from "../net/puzzles.ts";
 import { savingData } from "../net/saveData.ts";
 import type { PracticeHost } from "../practice/host.ts";
@@ -69,7 +69,7 @@ export default function PuzzlesPage({ hostFactory }: { hostFactory?: () => Pract
       if (mode.failure === null) return <Loading what="Loading your puzzles…" slow testId={puzzlesTestid.loading} skeleton="panel" />;
       return (
         <div className="app-shell tavern puzzles-screen one-screen">
-          <BackLink to={paths.puzzles} title={t("Puzzles")} />
+          <BackLink to={puzzlesPath(named)} title={t("Puzzles")} />
           <div className="one-screen__body one-screen__stack">
             <LoadFailed what={t("This page didn't load.")} failure={mode.failure} onRetry={mode.retry} retryTestId={puzzlesTestid.retry} />
           </div>
@@ -90,5 +90,5 @@ export default function PuzzlesPage({ hostFactory }: { hostFactory?: () => Pract
   if (path === paths.puzzlesBattle) return <BattleScreen key={who} who={who} search={search} hostFactory={hostFactory} />;
   if (path === paths.puzzlesHall) return <HallScreen key={who} who={who} search={search} hostFactory={hostFactory} />;
   if (path === paths.puzzlesLeaderboards) return <LeaderboardsScreen key={who} who={who} search={search} />;
-  return <Hub who={who} battlegrounds={mode.open === true} />;
+  return <Hub who={who} battlegrounds={mode.open === true} named={named} />;
 }

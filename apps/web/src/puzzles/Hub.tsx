@@ -84,11 +84,12 @@ function storedGame(): PuzzleGame {
   return readStoredJson<PuzzleGame>(PUZZLE_GAME_KEY, (parsed) => (parsed.game === "battlegrounds" ? "battlegrounds" : "cards"), () => "cards");
 }
 
-/** `battlegrounds`: the mode is open. Until it is known to be, the hub is the card game's alone. */
-export function Hub({ who, battlegrounds }: { who: Puzzler; battlegrounds: boolean }): ReactElement {
+/** `battlegrounds`: the mode is open. Until it is known to be, the hub is the card game's alone. `named`: whose side the
+ *  address asks for, the card game's being no ask, so the side last pressed opens. */
+export function Hub({ who, battlegrounds, named = "cards" }: { who: Puzzler; battlegrounds: boolean; named?: PuzzleGame }): ReactElement {
   useLocale();
   const [tier, setTier] = useState<PickedTier>(storedTier);
-  const [picked, setPicked] = useState<PuzzleGame>(storedGame);
+  const [picked, setPicked] = useState<PuzzleGame>(() => (named === "cards" ? storedGame() : named));
   const game = battlegrounds ? picked : "cards";
   const own = useRead(who === "account" ? "own" : null, getOwnPuzzles);
   const daily = useRead(`daily ${who}`, () => getDailyPuzzles(who, null));
@@ -153,6 +154,8 @@ export function Hub({ who, battlegrounds }: { who: Puzzler; battlegrounds: boole
                   onPick={() => {
                     setStored(PUZZLE_GAME_KEY, JSON.stringify({ game: side.game }));
                     setPicked(side.game);
+                    // The address asked for one side only, or Back from a puzzle would bring that one again.
+                    if (named !== "cards") navigate(paths.puzzles, { replace: true });
                   }}
                 />
               ))}

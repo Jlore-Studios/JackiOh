@@ -6,7 +6,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, act, budget_counter, decision_prices_at, every_card, register_cards};
+use super::support::{AI, HUMAN, every_card, register_cards};
 
 /// VG #22 Sorrow Blade: a 9/3 Field Spell, Animated on your turn; Choose one: First Strike and Rush, or Equip.
 const SORROW_BLADE: &str = "vainglorious-022";
@@ -18,7 +18,7 @@ const MONOCLE: &str = "vainglorious-026";
 const TENSION_BOW: &str = "vainglorious-028";
 /// VG #29 Serpent Mask: "Aura: Your Units have Lifesteal."
 const SERPENT_MASK: &str = "vainglorious-029";
-/// VG #30 Thieves Gloves: "Start of turn: Exile the cards beside this and replace each with a random Item."
+/// VG #30 Thieves Gloves: "Activate 1: Exile the cards beside this and replace each with a random Item."
 const GLOVES: &str = "vainglorious-030";
 const BLANK_FIELD_SPELL: &str = "stand-in (0) Field Spell";
 const LIB: &str = "stand-in (3) 3/3";
@@ -183,136 +183,29 @@ fn r7981004_hard_sets_serpent_mask_before_its_units_attack() {
     );
 }
 
-mod r7981005_thieves_gloves_is_priced_by_the_zone_it_takes {
-    use super::*;
-
-    /// The AI's backrow: a blank 0-cost Field Spell in `lane`, every other zone open; the Gloves in hand.
-    fn gloves_scene(lane: i32) -> GameState {
-        board(
-            "vg-power-gloves",
-            json!({
-                "hand": [GLOVES],
-                "mana": 3,
-                "backrow": [{ "def": BLANK_FIELD_SPELL, "faceUp": true, "lane": lane }],
-            }),
-            json!({ "hand": [LIB] }),
-        )
-    }
-
-    fn gloves_prices(state: &GameState) -> Vec<TurnHookPrice> {
-        turn_hook_prices(state, AI, &budget_counter())
-            .into_iter()
-            .filter(|entry| entry.def_id == GLOVES)
-            .collect()
-    }
-
-    #[test]
-    fn r7981005_a_hand_gloves_is_priced_in_each_zone_beside_a_taken_one() {
-        let lanes = |prices: &[TurnHookPrice]| prices.iter().map(|entry| entry.lane).collect::<Vec<_>>();
-        // The blank in the midlane: lanes 2 and 4 have it beside them; lanes 1 and 5 have nothing beside.
-        let prices = gloves_prices(&gloves_scene(3));
-        assert_eq!(lanes(&prices), vec![Some(2), Some(4)], "{prices:?}");
-        // At the edge: lane 4 alone. Priced in the first entry zone, lane 1, the Gloves read nothing here.
-        let prices = gloves_prices(&gloves_scene(5));
-        assert_eq!(lanes(&prices), vec![Some(4)], "{prices:?}");
-    }
-
-    #[test]
-    fn r7981005_a_lane_price_reaches_only_a_gloves_standing_in_that_lane() {
-        let scene = |lane: i32| {
-            board(
-                "vg-power-gloves-lane",
-                json!({
-                    "backrow": [
-                        { "def": GLOVES, "faceUp": true, "lane": lane },
-                        { "def": BLANK_FIELD_SPELL, "faceUp": true, "lane": 3 },
-                    ],
-                }),
-                json!({}),
-            )
-        };
-        let priced = |lane: i32| Prices {
-            turn_hooks: vec![TurnHookPrice {
-                def_id: GLOVES.to_string(),
-                radiant: false,
-                grants: Vec::new(),
-                controller: AI,
-                price: 10.0,
-                opponent_turn: 0.0,
-                later: Vec::new(),
-                priced_on: (0, AI),
-                lane: Some(lane),
-            }],
-            ..Prices::default()
-        };
-        let with = |state: &GameState, prices: &Prices| {
-            evaluate_priced(state, AI, NextSwing::Enemy, &AI_EVAL, prices)
-        };
-        let at_two = scene(2);
-        assert!(
-            with(&at_two, &priced(2)) > with(&at_two, Prices::NONE),
-            "its own lane's price is read"
-        );
-        assert_eq!(
-            with(&at_two, &priced(4)),
-            with(&at_two, Prices::NONE),
-            "another lane's price is not"
-        );
-    }
-
-    /// `state` after the AI sets the Gloves in backrow `lane`.
-    fn set_in(state: &GameState, lane: i32) -> GameState {
-        let gloves = instance_of(state, GLOVES);
-        let play = legal_actions(state, AI)
-            .into_iter()
-            .find(|action| {
-                matches!(action, ActionBody::Play { instance_id, zone: Some(zone), .. }
-                    if instance_id == &gloves && zone.row == Row::Backrow && zone.lane == lane)
-            })
-            .unwrap_or_else(|| panic!("the Gloves can be set in lane {lane}"));
-        act(state, AI, play)
-    }
-
-    #[test]
-    fn r7981005_a_set_gloves_reads_the_price_of_the_zone_it_took() {
-        // The blank at the edge: only lane 4 is beside it. Priced in the first entry zone, lane 1, as before,
-        // the two plays read alike; now the play beside the blank reads lane 4's price and the other none.
-        let state = gloves_scene(5);
-        let prices = decision_prices_at(&state, AI);
-        let beside = prices
-            .turn_hooks
-            .iter()
-            .find(|entry| entry.def_id == GLOVES)
-            .expect("lane 4 is priced");
-        assert_eq!(beside.lane, Some(4));
-        assert!(
-            beside.price != 0.0,
-            "the blank's exile and the Item's summon move the evaluation"
-        );
-        let eval = |state: &GameState| evaluate_priced(state, AI, NextSwing::Enemy, &AI_EVAL, &prices);
-        let gain = eval(&set_in(&state, 4)) - eval(&set_in(&state, 1));
-        assert_eq!(
-            gain.total_cmp(&0.0),
-            beside.price.total_cmp(&0.0),
-            "lane 4 reads its own price: {gain} for {beside:?}"
-        );
-    }
-
-    #[test]
-    fn r7981005_hard_sets_the_gloves_where_its_hook_is_worth_most() {
-        let state = gloves_scene(5);
-        let prices = gloves_prices(&state);
-        let beside = prices.first().expect("lane 4 is priced");
-        let gloves = instance_of(&state, GLOVES);
-        let turn = hard_turn(&state, "vg-power-gloves");
-        let zone = played(&turn, &gloves)
-            .flatten()
-            .unwrap_or_else(|| panic!("the Gloves is set: {:?}", turn.actions));
-        // The random Item's roll decides the sign: a 0-cost blank swapped for an Item worth more is a gain.
-        if beside.price > 0.0 {
-            assert_eq!(zone.lane, 4, "{zone:?}, {prices:?}");
-        } else {
-            assert_ne!(zone.lane, 4, "{zone:?}, {prices:?}");
-        }
-    }
+/// R10742006: with its Activate in reach, no list names it: the walk sets the Gloves beside a worthless card and uses it.
+#[test]
+fn r10742006_hard_sets_the_gloves_beside_a_blank_and_activates_it() {
+    let state = board(
+        "vg-power-gloves",
+        json!({
+            "hand": [GLOVES],
+            "mana": 3,
+            "backrow": [{ "def": BLANK_FIELD_SPELL, "faceUp": true, "lane": 3 }],
+        }),
+        json!({ "hand": [LIB] }),
+    );
+    let gloves = instance_of(&state, GLOVES);
+    let turn = hard_turn(&state, "vg-power-gloves");
+    let zone = played(&turn, &gloves)
+        .flatten()
+        .unwrap_or_else(|| panic!("the Gloves is set: {:?}", turn.actions));
+    assert!([2, 4].contains(&zone.lane), "beside the blank: {zone:?}");
+    assert!(
+        turn.actions.iter().any(
+            |action| matches!(&action.body, ActionBody::Activate { instance_id, .. } if *instance_id == gloves)
+        ),
+        "{:?}",
+        turn.actions
+    );
 }

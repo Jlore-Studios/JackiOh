@@ -110,6 +110,7 @@ export const bgTestid = {
   rules: "bg-how-to-play",
   toLeaderboard: "bg-door-leaderboard",
   toStats: "bg-door-stats",
+  toPuzzles: "bg-door-puzzles",
   /** `/battlegrounds/leaderboard` (#9263). */
   board: "bg-board",
   boardLoading: "bg-board-loading",

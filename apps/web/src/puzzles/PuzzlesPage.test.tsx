@@ -1363,6 +1363,22 @@ describe("R9974001 Battlegrounds' puzzles beside the card game's", () => {
     expect(here()).toBe("/puzzles/infinite?game=battlegrounds&tier=easy");
   });
 
+  it("R9974001 an address that names Battlegrounds opens its side, and Back from its puzzles names it again", async () => {
+    opened();
+    open("/puzzles?game=battlegrounds");
+    expect(await screen.findByTestId(puzzlesTestid.side("battlegrounds"))).toHaveAttribute("aria-pressed", "true");
+    for (const mode of [puzzlesTestid.infinite, puzzlesTestid.daily]) {
+      fireEvent.click(screen.getByTestId(mode));
+      fireEvent.click(await screen.findByTestId("nav-back"));
+      expect(here()).toBe("/puzzles?game=battlegrounds");
+      expect(await screen.findByTestId(puzzlesTestid.side("battlegrounds"))).toHaveAttribute("aria-pressed", "true");
+    }
+    expect(window.localStorage.getItem(PUZZLE_GAME_KEY), "a link is no press").toBeNull();
+    fireEvent.click(side("cards"));
+    expect(side("cards")).toHaveAttribute("aria-pressed", "true");
+    expect(here()).toBe("/puzzles");
+  });
+
   it("R9974001 is today's hub, with no Battlegrounds request, where the mode is closed", async () => {
     window.localStorage.setItem(PUZZLE_GAME_KEY, JSON.stringify({ game: "battlegrounds" }));
     const server = serve();

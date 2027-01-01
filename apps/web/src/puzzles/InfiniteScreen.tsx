@@ -5,7 +5,7 @@ import { useCallback, useState, type ReactElement } from "react";
 
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
-import { navigate, paths } from "../net/navigate.ts";
+import { navigate, paths, puzzlesPath } from "../net/navigate.ts";
 import type { Puzzler, RatingMove } from "../net/puzzles.ts";
 import type { PracticeHost } from "../practice/host.ts";
 import { BackLink } from "../routes/nav.tsx";
@@ -18,10 +18,6 @@ import { tierName } from "./words.ts";
 
 /** The server's answer when no puzzle of the tier is ready (R8356000). */
 const NONE_READY = 503;
-
-function toHub(): void {
-  navigate(paths.puzzles);
-}
 
 type InfiniteScreenProps<P extends PlayedPuzzle, A extends { rating: RatingMove | null }> = {
   source: PuzzleSource<P, A>;
@@ -49,7 +45,7 @@ export function InfiniteScreen<P extends PlayedPuzzle, A extends { rating: Ratin
         heading={source.titled(t("{tier} puzzle", { tier: tierName(tier) }))}
         ownRating={who === "guest" ? null : (rating ?? read.value.rating)}
         next={{ label: t("Next puzzle"), onClick: read.again, busy: read.busy }}
-        onLeave={toHub}
+        onLeave={() => navigate(puzzlesPath(source.game))}
         onAnswered={onAnswered}
         hostFactory={hostFactory}
       />
@@ -57,7 +53,7 @@ export function InfiniteScreen<P extends PlayedPuzzle, A extends { rating: Ratin
   }
   return (
     <div className="app-shell tavern puzzles-screen one-screen">
-      <BackLink to={paths.puzzles} title={source.titled(t("Infinite puzzles"))} />
+      <BackLink to={puzzlesPath(source.game)} title={source.titled(t("Infinite puzzles"))} />
       <section className="panel puzzles-panel one-screen__frame">
         <div className="one-screen__body one-screen__stack">
           <TierPicker tier={tier} onPick={(picked) => navigate(puzzlePath(paths.puzzlesInfinite, source.game, { tier: picked }), { replace: true })} />

@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #79 Arch Astrologist (R5865100, R380, R4, R80, R172).
+//! SPEC §8.16 VG #79 Arch Astrologist (R5865100, R380, R4, R80, R172; its earlier Cost R767000).
 //! M #49's Catalyst shape. Cry: add a random Other-Origins token of the pool's sets (R380), a full hand
 //! burning it (R4). Death: shuffle a VG #79.1 into its last controller's deck (R172), turned away at the cap
 //! (R80). Radiant passes Radiant.

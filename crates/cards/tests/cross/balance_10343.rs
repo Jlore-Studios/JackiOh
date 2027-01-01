@@ -132,7 +132,7 @@ fn issue_10343_the_new_numbers() {
         ("classicplus-065", "grapes", (2, 2)),
         ("classicplus-066", "grapes", (5, 5)),
         ("stinkyscape-155", "resources", (4, 4)),
-        ("core-039", "overload", (3, 3)),
+        ("core-039", "overload", (2, 2)),
     ] {
         assert_eq!(param_of(id, key), Some(want), "{id} {key}");
     }

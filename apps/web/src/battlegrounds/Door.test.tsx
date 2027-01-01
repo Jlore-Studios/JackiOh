@@ -20,6 +20,7 @@ import { forgetQueued, readWaiting, rememberQueued } from "../net/liveGame.ts";
 import { paths } from "../net/navigate.ts";
 import { commandActions } from "../routes/commandEntries.ts";
 import { playCards } from "../routes/playModes.ts";
+import { puzzlesTestid } from "../puzzles/testids.ts";
 import { playGroupTestid, playTestid } from "../routes/playTestids.ts";
 import { menuShellTestid } from "../shell/testids.ts";
 import { settle } from "../test/settle.ts";
@@ -73,8 +74,26 @@ afterEach(() => {
   at("/");
 });
 
+describe("R10668000 the mode's puzzles are the Puzzles tab's", () => {
+  it.each([
+    ["the door's link", null],
+    ["an old link", `${paths.battlegroundsPuzzles}?tier=easy`],
+  ])("%s leads to the Puzzles tab on the mode's side", async (_from, link) => {
+    const server = serve(true);
+    signIn();
+    at(link ?? paths.battlegrounds);
+    render(<App />);
+    if (link === null) fireEvent.click(await found(bgTestid.toPuzzles));
+    expect(await found(puzzlesTestid.side("battlegrounds"))).toHaveAttribute("aria-pressed", "true");
+    expect(window.location.pathname).toBe(paths.puzzles);
+    expect(new URLSearchParams(window.location.search).get("game")).toBe("battlegrounds");
+    // Only the tab's own screen plays one: none was fetched on the way.
+    expect(server.to("GET", "/api/battlegrounds/puzzles/next")).toEqual([]);
+  });
+});
+
 describe("R9262000 the mode shows only where the server says it is on", () => {
-  const PAGES = [paths.battlegrounds, paths.battlegroundsHowTo, paths.battlegroundsLeaderboard, paths.battlegroundsStats, paths.battlegroundsLobby("K7Q2XM"), paths.battlegroundsGame(GAME)];
+  const PAGES = [paths.battlegrounds, paths.battlegroundsHowTo, paths.battlegroundsPuzzles, paths.battlegroundsLeaderboard, paths.battlegroundsStats, paths.battlegroundsLobby("K7Q2XM"), paths.battlegroundsGame(GAME)];
 
   it.each([true, false])("R9262000 every address is a 404 while it is off, signed in: %s", async (signedIn) => {
     for (const path of PAGES) {
@@ -141,6 +160,7 @@ describe("R9262000 the mode shows only where the server says it is on", () => {
     expect(await found(bgTestid.door)).toHaveTextContent("You need an account");
     expect(screen.getByTestId(bgTestid.signIn)).toHaveAttribute("href", paths.login);
     expect(screen.queryByTestId(bgTestid.ranked)).toBeNull();
+    expect(screen.queryByTestId(bgTestid.toPuzzles)).toBeNull();
     expect(asked(server).map((call) => call.path)).toEqual(["/api/battlegrounds/constants"]);
   });
 

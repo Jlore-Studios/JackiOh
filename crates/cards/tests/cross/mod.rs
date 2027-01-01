@@ -123,6 +123,7 @@ pub mod after_resolution;
 pub mod aura_label;
 pub mod aura_table;
 pub mod balance_10343;
+pub mod balance_10742;
 pub mod balance_2521_a;
 pub mod balance_2521_b;
 pub mod balance_5382;

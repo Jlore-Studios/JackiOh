@@ -1,7 +1,7 @@
 // R9974000: a Battlegrounds puzzle on the mode's own screens, on the real module, with the crate's own two puzzles and a
 // stubbed server that judges them as the real one does.
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BgAction, BgPuzzle } from "@jackioh/run";
@@ -40,6 +40,21 @@ function version(): BgPuzzle["version"] {
 function puzzleOf(index: 0 | 1): { puzzle: BgPuzzle; log: BgAction[] } {
   const { puzzle, log } = cases[index] as unknown as { puzzle: Omit<BgPuzzle, "version">; log: BgAction[] };
   return { puzzle: { ...puzzle, version: version() }, log };
+}
+
+/** The second puzzle with the solver's side of its position changed. */
+function posed({ hand, board }: { hand: string[]; board?: string[] }): BgPuzzle {
+  const { puzzle } = puzzleOf(1);
+  const { position } = puzzle;
+  const row = board?.map((id) => ({ id }));
+  return { ...puzzle, position: { ...position, hand: hand.map((id) => ({ id })), solver: { ...position.solver, ...(row === undefined ? {} : { board: row }) } } };
+}
+
+/** The test id of the card with this id in `where`. */
+function cardIn(where: string, id: string): string {
+  const testId = screen.getByTestId(where).querySelector<HTMLElement>(`[data-card="${id}"]`)?.dataset["testid"];
+  if (testId === undefined) throw new Error(`no ${id} in ${where}`);
+  return testId;
 }
 
 function judged(puzzle: BgPuzzle, call: Call, over: Partial<BgAttemptAnswer> = {}): BgAttemptAnswer {
@@ -154,6 +169,72 @@ describe("R9974000 a Battlegrounds puzzle", () => {
     expect(offered()).toEqual(["bg-boulder-fist-ogre", "bg-a-wee-whelp"]);
     expect(screen.getByTestId(bgTestid.puzzleNextNone)).toBeInTheDocument();
     expect(screen.getByTestId(bgTestid.refresh)).toBeDisabled();
+  });
+
+  it("R9974000 names the enemy's hero, Health and tier, and each of their cards whole", async () => {
+    await open(puzzleOf(1).puzzle);
+    const enemy = within(screen.getByTestId(bgTestid.puzzleEnemy)).getByTestId(bgTestid.standing(1));
+    expect(enemy).toHaveTextContent("Mr. Vanilla");
+    expect(enemy).toHaveTextContent("20 Health");
+    expect(enemy).toHaveTextContent("Tier 2");
+    const names = [1, 2, 3].map((lane) => within(screen.getByTestId(bgTestid.puzzleEnemyCard("units", lane))).getByRole("button").getAttribute("aria-label") ?? "");
+    expect(names[0]).toMatch(/^A Wee Whelp, Tier \d, 2 Attack, 4 Health/u);
+    expect(names[1]).toMatch(/^Litter Runt, /u);
+    expect(names[2]).toMatch(/^A Wee Whelp, /u);
+    expect(screen.queryByTestId(bgTestid.puzzleEnemyCard("units", 4))).toBeNull();
+  });
+
+  it("R9974000 aims the hero power and a spell, sets a Trap, moves a Unit and sells one, each a move of the line sent", async () => {
+    const server = await open(posed({ hand: ["bg-fortify", "bg-explosive-trap"] }));
+    const [ogre, whelp] = [cardIn(bgTestid.zone("units", 1), "bg-boulder-fist-ogre"), cardIn(bgTestid.zone("units", 2), "bg-a-wee-whelp")];
+    const label = (card: string): string => within(screen.getByTestId(card)).getByRole("button").getAttribute("aria-label") ?? "";
+
+    press(bgTestid.power);
+    expect(screen.getByTestId(puzzlesTestid.undo), "aimed at nothing yet").toBeDisabled();
+    press(whelp);
+    expect(label(whelp)).toContain("5 Attack, 7 Health");
+
+    press(cardIn(bgTestid.hand, "bg-fortify"));
+    press(bgTestid.cast);
+    press(ogre);
+    expect(label(ogre)).toContain("4 Attack, 9 Health");
+
+    press(cardIn(bgTestid.hand, "bg-explosive-trap"));
+    press(bgTestid.zone("backrow", 2));
+    expect(cardIn(bgTestid.zone("backrow", 2), "bg-explosive-trap")).toBeTruthy();
+
+    press(ogre);
+    press(bgTestid.zone("units", 4));
+    expect(within(screen.getByTestId(bgTestid.zone("units", 4))).getByTestId(ogre)).toBeTruthy();
+
+    // Moved within its row it is still the chosen one, as in any shop: a press puts it down.
+    press(ogre);
+    press(whelp);
+    press(bgTestid.sell);
+    expect(screen.queryByTestId(whelp)).toBeNull();
+    expect(screen.queryByTestId(bgTestid.refusal)).toBeNull();
+    press(puzzlesTestid.submit);
+    await waitFor(() => {
+      expect(server.to("POST", `${BASE}/attempts`).map(({ body }) => (body as { log: BgAction[] }).log.length)).toEqual([5]);
+    });
+  });
+
+  it("R9974000 with every lane taken a spell is still cast, and a Unit is refused in the engine's words", async () => {
+    const full = ["bg-boulder-fist-ogre", "bg-a-wee-whelp", "bg-litter-runt", "bg-boulder-fist-ogre", "bg-a-wee-whelp"];
+    const puzzle = posed({ hand: ["bg-the-coin", "bg-spikey-steven"], board: full });
+    await open(puzzle);
+    press(cardIn(bgTestid.hand, "bg-the-coin"));
+    press(bgTestid.cast);
+    expect(screen.getByTestId(bgTestid.gold)).toHaveTextContent("10 gold");
+    press(puzzlesTestid.undo);
+
+    const steven = cardIn(bgTestid.hand, "bg-spikey-steven");
+    press(steven);
+    press(cardIn(bgTestid.zone("units", 1), "bg-boulder-fist-ogre"));
+    const refused = battlegrounds({ puzzleTurn: { puzzle, log: [{ type: "play", uid: Number(screen.getByTestId(steven).dataset["uid"]), lane: 1 }] } });
+    if (refused.answer !== "refused") throw new Error("taken");
+    expect(screen.getByTestId(bgTestid.refusal)).toHaveTextContent(refused.refusal.replace(/^action \d+: /u, ""));
+    expect(screen.getByTestId(puzzlesTestid.undo), "a refused move is no move").toBeDisabled();
   });
 
   it("R9974000 a solve plays its fight, then says so and moves the rating", async () => {

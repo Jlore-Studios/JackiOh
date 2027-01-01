@@ -20,7 +20,8 @@ use jackioh_engine::catalog::identity_of;
 use jackioh_engine::config::{
     BRITTLE_TICK, CALL_TO_CHAOS_RADIANT_EFFECTS, DRAW_EVERY_TURN, DRAWS_PER_TURN, DUOS_OWN_HEALTH,
     DURABILITY_SPENT_OUT, FATIGUE_DAMAGE, FIRST_GRADE, HAND_CAP_MAX, HERO_HEALTH, JADE_ASCEND_AT,
-    JADE_BEAUTY_AT, MAX_MANA, TUNE_HARMFUL_KEYWORDS, TUNE_STAT_TOTAL, TURN_CAP_PLAYER_TURNS, UNIT_ZONES,
+    JADE_BEAUTY_AT, JLARDS_HERO_HEALTH, MAX_MANA, TUNE_HARMFUL_KEYWORDS, TUNE_STAT_TOTAL,
+    TURN_CAP_PLAYER_TURNS, UNIT_ZONES,
 };
 use jackioh_engine::damage_rules::friendly_damage_taker;
 use jackioh_engine::discard_cast::casts_on_discard;
@@ -80,16 +81,16 @@ use crate::config::{
     AI_DISENCHANT_WATCH_DISENCHANTS, AI_ENTRENCH_LOCKED_KEY, AI_EVAL, AI_EVOLVE_PROBE_NODES,
     AI_FILLED_LOCK_SHARE, AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_HARMFUL_DRAWS,
     AI_HELD_EFFECT_CARDS, AI_HELD_EFFECT_FLAT_FIRINGS, AI_HELD_EFFECT_PROBE_NODES, AI_HELD_EFFECT_SAMPLES,
-    AI_INFINITE_LUCK_POINTS, AI_INFINITE_MANA_MIN_FREED, AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS,
-    AI_LANE_UNIT_HOOK_FIRINGS, AI_LANE_UNIT_HOOK_PROBE_NODES, AI_LANE_UNIT_HOOKS, AI_LIFT_STEP,
-    AI_LIFT_ZONES_KEY, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS,
-    AI_PLAY_TRIGGER_PROBE_NODES, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_QUEST_PROBE_NODES, AI_SEARCH,
-    AI_STANDING_FACE_DOWN_TURNS, AI_STAY_FIRING_PROBE_NODES, AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT,
-    AI_SUMMON_WATCH_STATS_KEY, AI_TAXED_PLAYS, AI_TRADED_BY_FIELD_CARDS, AI_TRADED_CLEAR_DISCARD_CASTS,
-    AI_TRADED_CLEAR_SMALL_HAND, AI_TRADED_CLEARS, AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_ENEMY_UNIT_PLAYS,
-    AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL,
-    AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_ANSWERS, AI_TURN_HOOK_PROBE_NODES, AI_UNPRICED_HELD_EFFECTS,
-    AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
+    AI_INFINITE_LUCK_POINTS, AI_INFINITE_MANA_MIN_FREED, AI_LANE_UNIT_HOOK_FIRINGS,
+    AI_LANE_UNIT_HOOK_PROBE_NODES, AI_LANE_UNIT_HOOKS, AI_LIFT_STEP, AI_LIFT_ZONES_KEY, AI_LOCKED_PLAYS,
+    AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PLAY_TRIGGER_PROBE_NODES,
+    AI_PROMPT_ACTIVATION_PROBE_NODES, AI_QUEST_PROBE_NODES, AI_SEARCH, AI_STANDING_FACE_DOWN_TURNS,
+    AI_STAY_FIRING_PROBE_NODES, AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_SUMMON_WATCH_STATS_KEY,
+    AI_TAXED_PLAYS, AI_TRADED_BY_FIELD_CARDS, AI_TRADED_CLEAR_DISCARD_CASTS, AI_TRADED_CLEAR_SMALL_HAND,
+    AI_TRADED_CLEARS, AI_TRADED_RESUMMON_MIN_COST, AI_TRADED_RESUMMONS, AI_TRAP_PROBE_ANSWERS,
+    AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES,
+    AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_ANSWERS, AI_TURN_HOOK_PROBE_NODES,
+    AI_UNPRICED_HELD_EFFECTS, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
 };
 use crate::config::{AI_BOUND_TURN_DISCOUNT, AI_TRAP_PROBE_OWN_PLAYS};
 use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
@@ -103,10 +104,12 @@ use crate::simulate::{
 use crate::types::NodeCounter;
 
 /// The life `player` started with, which anchors the hero value and `closing` (R964000): HERO_HEALTH in 1v1;
-/// in a Duos duel own HP (DUOS_OWN_HEALTH, §13.7) plus the team pool at its cap (§13.4). Public (§13.6).
+/// in Jlore Jlards JLARDS_HERO_HEALTH; in a Duos duel own HP (DUOS_OWN_HEALTH, §13.7) plus the team pool at
+/// its cap (§13.4). Public (§13.6).
 pub fn starting_life(state: &GameState, player: PlayerId) -> i32 {
     match state.players[player].duos {
         Some(life) => DUOS_OWN_HEALTH + life.pool_cap,
+        None if state.jlards.is_some() => JLARDS_HERO_HEALTH,
         None => HERO_HEALTH,
     }
 }
@@ -579,13 +582,9 @@ impl HullKeyed for TurnHookPrice {
     }
 }
 
-/// R7981005, R10126000: whether `def_id` is a card whose turn hook reads where it stands: the backrow zones
-/// beside it (`AI_LANE_HOOKS`) or the Units in its lane and beside it (`AI_LANE_UNIT_HOOKS`).
+/// R7981005, R10126000: whether `def_id` is a card whose turn hook reads where it stands: the Units in its lane and
+/// beside it (`AI_LANE_UNIT_HOOKS`).
 fn is_lane_hook(def_id: &str) -> bool {
-    AI_LANE_HOOKS.contains(&identity_of(def_id)) || is_lane_unit_hook(def_id)
-}
-
-fn is_lane_unit_hook(def_id: &str) -> bool {
     AI_LANE_UNIT_HOOKS.contains(&identity_of(def_id))
 }
 
@@ -2069,7 +2068,8 @@ pub(crate) fn next_turn_crystals(side: &PlayerState) -> i32 {
 pub fn dead_in_hand(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
     (own_cost(state, card).is_some_and(|cost| cost > next_turn_crystals(&state.players[seat]))
         || traded_by_field_cards(state, seat, card)
-        || unwanted_clear(state, seat, card))
+        || unwanted_clear(state, seat, card)
+        || unwanted_resummon(state, seat, card))
         && is_tradable(state, card)
 }
 
@@ -2085,6 +2085,14 @@ fn unwanted_clear(state: &GameState, seat: PlayerId, card: &CardInstance) -> boo
     others().count() > AI_TRADED_CLEAR_SMALL_HAND
         && others().filter(|held| casts_on_discard(state, held)).count() < AI_TRADED_CLEAR_DISCARD_CASTS
         && face_threat(state, seat.opponent()) < effective_life(state, seat)
+}
+
+/// R10742010: whether `card` is a resummon to give a Unit (`AI_TRADED_RESUMMONS`) and `seat` has none out worth it.
+fn unwanted_resummon(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
+    AI_TRADED_RESUMMONS.contains(&identity_of(&card.def_id))
+        && !active_units_of(state, seat)
+            .into_iter()
+            .any(|unit| printed_cost(state, unit) >= AI_TRADED_RESUMMON_MIN_COST)
 }
 
 /// R9131020: whether `card` is one the field cards tell `seat` to trade (`AI_TRADED_BY_FIELD_CARDS`): its own
@@ -5758,12 +5766,10 @@ fn probes_by_lane(world: &GameState, card: &CardInstance) -> bool {
 
 /// R7981005, R10126000: the nodes `AI_TURN_HOOK_PROBE_NODES` grows by for hand card `card`.
 fn lane_hook_nodes(world: &GameState, card: &CardInstance) -> usize {
-    if !probes_by_lane(world, card) {
-        0
-    } else if is_lane_unit_hook(&card.def_id) {
+    if probes_by_lane(world, card) {
         AI_LANE_UNIT_HOOK_PROBE_NODES
     } else {
-        AI_LANE_HOOK_PROBE_NODES
+        0
     }
 }
 
@@ -5777,9 +5783,8 @@ fn reaches_a_unit(world: &GameState, seat: PlayerId, lane: i32) -> bool {
 /// R7981005, R10126000: hand card `card` of `seat`'s whose turn hook reads where it stands (`is_lane_hook`),
 /// set in each open backrow zone of the seat's where that hook finds something and probed there as
 /// `spawned_turn_hook_probe` probes the first entry zone, each price keyed by its lane (`key` the card's own).
-/// For VG #30 Thieves Gloves that is a zone with a card beside it (R5865704), for S+ #40 Mender one that
-/// `reaches_a_unit`; any other zone is left unpriced, so the card reads no hook in it. Mender's is chained
-/// (`AI_LANE_UNIT_HOOK_FIRINGS`), as a heal leaves the next firing nothing to do; the Gloves' is not
+/// For S+ #40 Mender that is a zone that `reaches_a_unit`; any other zone is left unpriced, so the card reads no
+/// hook in it. It is chained (`AI_LANE_UNIT_HOOK_FIRINGS`), as a heal leaves the next firing nothing to do
 /// (R7391001). With whether the counter refused, which ends the walk.
 fn lane_hook_probes(
     world: &GameState,
@@ -5790,23 +5795,10 @@ fn lane_hook_probes(
     counter: &dyn NodeCounter,
 ) -> (Vec<TurnHookPrice>, bool) {
     let backrow = slots_of(seat, Row::Backrow);
-    let beside_taken = |slot: &jackioh_engine::ZoneSlot| {
-        backrow
-            .iter()
-            .any(|other| (other.lane - slot.lane).abs() == 1 && card_at(world, *other).is_some())
-    };
-    let reads_units = is_lane_unit_hook(&card.def_id);
-    let acts_in = |slot: &jackioh_engine::ZoneSlot| {
-        if reads_units {
-            reaches_a_unit(world, seat, slot.lane)
-        } else {
-            beside_taken(slot)
-        }
-    };
     let mut priced = Vec::new();
     for slot in backrow
         .iter()
-        .filter(|slot| is_open(world, **slot) && acts_in(slot))
+        .filter(|slot| is_open(world, **slot) && reaches_a_unit(world, seat, slot.lane))
     {
         let Some(placed) = spawn_at(world, seat, card, *slot, counter) else {
             return (priced, true);
@@ -5821,7 +5813,7 @@ fn lane_hook_probes(
             priced.push(TurnHookPrice {
                 price,
                 opponent_turn,
-                later: if reads_units && price != 0.0 {
+                later: if price != 0.0 {
                     chained_firings(
                         &placed,
                         seat,
