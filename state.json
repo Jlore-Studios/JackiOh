@@ -75959,7 +75959,8 @@
       "2027-01-01T12:53:25Z,claude-4,ping,before,53141086951,4,2027-01-01T17:30:00Z,,,allowed,70,,"
     ],
     "runs": [
-      "2027-01-01T12:40:43Z,53139491991,claude-4,opus,review,10737,medium,reviewed,,1.8,14,12336,914656,1.9676,0,4,,,3.5,claude-7,none,,1,,,"
+      "2027-01-01T12:40:43Z,53139491991,claude-4,opus,review,10737,medium,reviewed,,1.8,14,12336,914656,1.9676,0,4,,,3.5,claude-7,none,,1,,,",
+      "2027-01-01T12:53:44Z,53141086951,claude-4,sonnet+opus,revise,10737,medium,built,,0,0,0,0,,4,4,,,0.3,claude-4,none,,0,,,"
     ]
   },
   "version": 1
