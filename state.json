@@ -21103,11 +21103,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2027-01-01T03:59:24Z",
+        "at": "2027-01-01T05:10:05Z",
         "difficulty": "hard",
-        "provider": "claude-8",
+        "provider": "claude-1",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #10328, a hard change"
+        "why": "already rated difficulty:hard by the bot, which may not be lowered; by the rule's own lines it is only Vietnamese wording in two language files, their tests and a guide note"
       },
       "failures": 0,
       "forced": false,
