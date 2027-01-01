@@ -1,7 +1,10 @@
-//! `cargo jackioh battlegrounds fuzz --seeds N [--from M] [--seed X]`: lobbies of bots mixed with
-//! forged shop actions, holding every applied step to the log's fold (R9249000), the pool's wholeness
-//! (R9249001), singly awarded places (§18.9) and rival-view secrecy (R9249009), and every refusal to the
-//! mode's known wording. A failure prints a `reproduce:` line that replays its lobby, and any exits 1.
+//! `cargo jackioh battlegrounds fuzz --seeds N [--from M] [--seed X] [--units IDS] [--heroes IDS]`
+//! `[--augments IDS] [--backrow IDS] [--spells IDS]`: lobbies of bots mixed with forged shop actions,
+//! holding every applied step to the log's fold (R9249000), the pool's wholeness (R9249001), singly
+//! awarded places (§18.9) and rival-view secrecy (R9249009), and every refusal to the mode's known
+//! wording. A failure prints a `reproduce:` line that replays its lobby, and any exits 1. The forcing
+//! flags deal or pick the named content the way `battlegrounds sim`'s do, so a rotation can hold a
+//! changed id.
 //!
 //! Most steps are `bg_bot_leaning_step`'s, the rest forgeries: a stale-`Ready` round or phase, an action
 //! for the wrong phase, unknown card uids and ids, a replayed step, a stale round on `Refresh` or the hero
