@@ -74942,6 +74942,10 @@
       "10811": {
         "at": "2027-01-01T18:00:49Z",
         "why": "Confirmed PickDialog.tsx:35 reads \u201cSee the board\u201d while Prompt, Result, DuosBoard and PuzzleResult read \u201cView the board\u201d, both picks sharing that shell; one string plus its test."
+      },
+      "10812": {
+        "at": "2027-01-01T18:00:55Z",
+        "why": "Confirmed DeadlineCountdown.tsx:11-39 redraws the Time-left label plus minuteSecondText while PromptCountdown and SequenceCountdown share PromptClockWords; plan keeps each caller\u2019s element, testid and timing."
       }
     },
     "auto_approved": [
