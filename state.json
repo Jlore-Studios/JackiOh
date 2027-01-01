@@ -75481,6 +75481,9 @@
       "2027-01-01T09:51:19Z,claude-1,stream,call,53120596287,98,2027-01-01T10:10:00Z,,,allowed_warning,100,,",
       "2027-01-01T09:51:34Z,claude-1,stream,call,53120596287,99,2027-01-01T10:10:00Z,,,allowed_warning,100,,",
       "2027-01-01T09:51:49Z,claude-1,stream,call,53120596287,100,2027-01-01T10:10:00Z,,,rejected,100,,"
+    ],
+    "runs": [
+      "2027-01-01T09:51:50Z,53120596287,claude-1,sonnet+opus,review,10733,medium,interrupted,5-hour cap,10.3,0,0,0,,90,100,,,1.1,claude-1,none,,1,,,"
     ]
   },
   "version": 1
