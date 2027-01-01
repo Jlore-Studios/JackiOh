@@ -1565,8 +1565,9 @@ async fn pins_a_battlegrounds_start_whatever_its_people() {
     admin.close().await;
 }
 
-/// One Battlegrounds watch check, of the two a hello makes, its connection's release among them: 12 before #10709.
-const BATTLEGROUNDS_WATCH_ROUND_TRIPS: usize = 9;
+/// One Battlegrounds watch check, of the two a hello makes, its connection's release among them: 12 before
+/// #10709, 9 before #10759.
+const BATTLEGROUNDS_WATCH_ROUND_TRIPS: usize = 7;
 
 #[tokio::test]
 async fn pins_a_battlegrounds_watch_check() {

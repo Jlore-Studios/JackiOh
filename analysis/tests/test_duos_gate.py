@@ -7,7 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from jackioh_records import duos_win_floors, load_duos_gate
+from jackioh_records import (
+    DUOS_SOURCE_PATH,
+    duos_opponents,
+    duos_win_floors,
+    load_duos_gate,
+)
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 DUOS_GATE = FIXTURES / "duos-gate-small.jsonl"
@@ -414,3 +419,23 @@ def test_the_win_floors_are_read_off_the_rust(tmp_path):
     bare.write_text("pub const DUOS_GATE_WIN_FLOOR: f64 = 0.5;\n", encoding="utf-8")
     with pytest.raises(ValueError, match="no DUOS_GATE_GREEDY_WIN_FLOOR"):
         duos_win_floors(bare)
+
+
+def test_the_duos_opponents_are_read_off_the_rust(tmp_path):
+    assert duos_opponents() == ("random", "greedy")
+    assert tuple(duos_win_floors()) == duos_opponents()
+
+    text = DUOS_SOURCE_PATH.read_text(encoding="utf-8")
+    impl = re.search(r"impl std::fmt::Display for DuosOpponent \{(.*?)\n\}", text, re.DOTALL)
+    assert impl is not None, "duos.rs has no Display for DuosOpponent"
+    assert duos_opponents() == tuple(re.findall(r'DuosOpponent::\w+ => "([^"]+)"', impl[1]))
+    all_match = re.search(r"pub const ALL:[^=]*=\s*\[(.*?)\]", text, re.DOTALL)
+    assert all_match is not None, "duos.rs has no DuosOpponent ALL"
+    assert len(re.findall(r"DuosOpponent::\w+", all_match[1])) == len(duos_opponents())
+
+    bare = tmp_path / "duos.rs"
+    bare.write_text("pub const OTHER: u32 = 1;\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=re.escape(str(bare))):
+        duos_opponents(bare)
+    with pytest.raises(ValueError, match=re.escape(str(bare))):
+        duos_win_floors(duos_path=bare)

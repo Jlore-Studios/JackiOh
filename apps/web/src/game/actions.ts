@@ -43,7 +43,7 @@ import {
   type Highlight,
   type Side,
 } from "./contract.ts";
-import { placedRears, unitsShown } from "./twoMan.ts";
+import { backrowShown, placedRears, unitsShown } from "./twoMan.ts";
 
 type PlayBody = Extract<ActionBody, { type: "play" }>;
 type AttackBody = Extract<ActionBody, { type: "attack" }>;
@@ -62,10 +62,18 @@ export type PlagueChoice = PlagueSpend | "none";
 /** ME-ALTPLAY (R1040, R1044): face-up, or face-down as a Trap revealing at the chosen timing. */
 export type FaceDownChoice = RevealAt | "up";
 
+/** R10742011: how a card enters a zone where a Unit acts. */
+export type PlaceChoice = NonNullable<ZoneChoice["place"]>;
+
+/** The menu's order. */
+const PLACE_ORDER: readonly PlaceChoice[] = ["stack", "left", "right"];
+
 /** The R81 play-time choices (and an activation's), as the client accumulates them. */
 export type PlayBuild = {
   ability?: string;
   zone?: ZoneChoice;
+  /** R10742011: picked after the zone, where the engine lists more than one way into it. */
+  place?: PlaceChoice;
   x?: number;
   embiggen?: boolean;
   /** R1086: an Equip play onto the zone's host Unit. */
@@ -116,6 +124,7 @@ export type PlayNeed =
   | { kind: "ability"; min: number; max: number; abilities: string[] }
   | { kind: "faceDown"; min: number; max: number; options: FaceDownChoice[] }
   | { kind: "zone"; min: number; max: number; zones: ZoneChoice[] }
+  | { kind: "place"; min: number; max: number; options: PlaceChoice[] }
   | { kind: "x"; min: number; max: number; values: number[] }
   /** R5865551: `mighty` when every dearer candidate declares the Heroic `MIGHTY` alone: the dearer version is the card's Mighty one. */
   | { kind: "embiggen"; min: number; max: number; values: boolean[]; mighty?: true }
@@ -338,7 +347,7 @@ export function activationsOnField(view: PlayerView, instanceId: string): readon
     for (const pile of unitsShown(side)) {
       if (pile !== null && pile.instanceId === instanceId) return pile.activations ?? null;
     }
-    for (const slot of side.backrow) {
+    for (const slot of backrowShown(side)) {
       if (slot !== null && !slot.faceDown && slot.instanceId === instanceId) return slot.activations ?? null;
     }
   }
@@ -354,7 +363,7 @@ export function isLaunchedStarship(view: PlayerView, instanceId: string): boolea
     for (const pile of unitsShown(side)) {
       if (pile !== null && pile.instanceId === instanceId) return pile.starship?.launched !== undefined;
     }
-    for (const slot of side.backrow) {
+    for (const slot of backrowShown(side)) {
       if (slot !== null && !slot.faceDown && slot.instanceId === instanceId) return slot.unit?.starship?.launched !== undefined;
     }
   }
@@ -420,6 +429,7 @@ function matches(candidate: BuildBody, picked: Partial<PlayBuild>): boolean {
   if (picked.zone !== undefined) {
     if (fixed.zone === undefined || zoneKey(fixed.zone) !== zoneKey(picked.zone)) return false;
   }
+  if (picked.place !== undefined && fixed.zone?.place !== picked.place) return false;
   if (picked.x !== undefined && fixed.x !== undefined && fixed.x !== picked.x) return false;
   if (picked.embiggen !== undefined && fixed.embiggen !== undefined && fixed.embiggen !== picked.embiggen) {
     return false;
@@ -628,6 +638,12 @@ export function outstandingNeed(interaction: Interaction): PlayNeed | null {
     zoneKey,
   );
   if (zones.length > 1) return { kind: "zone", min: 1, max: 1, zones };
+
+  // R10742011: one zone a Two-Man card may enter more than one way asks which.
+  if (interaction.picked.place === undefined) {
+    const options = PLACE_ORDER.filter((place) => fields.some((c) => c.zone?.place === place));
+    if (options.length > 1) return { kind: "place", min: 1, max: 1, options };
+  }
 
   // R1086: one zone with both a plain and an Equip play asks which — Equip first.
   if (interaction.picked.equip === undefined) {
@@ -1011,7 +1027,7 @@ function hasBoardPlace(view: PlayerView, selection: Selection): boolean {
   if (selection.pick !== "instance") return false;
   const { instanceId } = selection;
   const hand = Array.isArray(view.you.hand) ? view.you.hand : [];
-  const table = [view.you, view.opponent].flatMap((side) => [...unitsShown(side), ...side.backrow]);
+  const table = [view.you, view.opponent].flatMap((side) => [...unitsShown(side), ...backrowShown(side)]);
   return (
     hand.some((card) => card.instanceId === instanceId) ||
     table.some((card) => card !== null && "instanceId" in card && card.instanceId === instanceId) ||

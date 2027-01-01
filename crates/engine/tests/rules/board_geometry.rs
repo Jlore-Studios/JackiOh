@@ -221,6 +221,7 @@ mod r3554000_black_hole {
                         row: Row::Units,
                         lane: 3,
                         player: None,
+                        place: None,
                     }),
                     x: None,
                     embiggen: None,

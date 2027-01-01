@@ -549,18 +549,16 @@ impl Bot<'_> {
             return Some(self.unit_gain(card) + self.stirred(BgTrigger::FriendPlayed, card) - price);
         }
         if let Some(entry) = self.content.backrow.get(id(card)) {
-            let free = self
-                .empty_slots()
-                .filter(|slot| self.may_set(card, *slot))
-                .count();
-            let waiting = |held: &&BgCardView| self.content.backrow.contains_key(id(held));
-            let held = self.own.hand.iter().filter(waiting).count();
-            let twin = self.own.hand.iter().any(|held| held.id == card.id);
-            // With no slot for it, it takes the weakest Field Spell's, which `replace_field` then sells.
-            let worth = if free == 0 && held == 0 {
+            let open = self.empty_slots().any(|slot| self.may_set(card, slot));
+            let waiting = |held: &BgCardView| self.content.backrow.contains_key(id(held));
+            // `set` runs before any buy, so a card left in hand fills none of these slots. With none open, it
+            // takes the weakest Field Spell's, which `replace_field` sells.
+            let worth = if open {
+                self.backrow_worth(entry)
+            } else if !self.own.hand.iter().any(waiting) {
                 self.over_field(card)?.0
             } else {
-                (free > held && !twin).then(|| self.backrow_worth(entry))?
+                return None;
             };
             return Some(worth + self.stirred(BgTrigger::Bought, card) - price);
         }
@@ -580,10 +578,10 @@ impl Bot<'_> {
         })
     }
 
-    /// With every lane taken, a gold short of a tavern spell, backrow card or hero power: the Unit it would miss least
-    /// pays, if that play is what it does next without the Unit and is still worth more than the Unit was.
+    /// A gold short of a tavern spell, backrow card or hero power: the Unit it would miss least pays, if that
+    /// play is what it does next without the Unit and is still worth more than the Unit was.
     fn sell_to_use(&self) -> Option<BgAction> {
-        if self.sold || self.empty_lanes() > 0 {
+        if self.sold {
             return None;
         }
         let (missed, unit) = self.least_missed(|_| true)?;

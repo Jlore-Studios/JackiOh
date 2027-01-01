@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 function open(): void {
-  render(<JlardsRoutes path="/jlards/practice" signedIn={false} Gated={() => null} EngineGate={({ children }) => <>{children}</>} NotFound={() => <p>no such page</p>} />);
+  render(<JlardsRoutes path="/jlards/practice" signedIn={false} Gated={() => null} EngineGate={({ children }) => <>{children}</>} NotFound={() => <p>no such page</p>} asGuest={() => <p>a guest</p>} />);
 }
 
 function answer(status: number, body: unknown): ReturnType<typeof vi.fn> {

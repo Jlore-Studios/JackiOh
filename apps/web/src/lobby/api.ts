@@ -37,8 +37,8 @@ export type LobbySeat = {
   random: boolean;
 };
 
-/** A co-op pick: a saved deck or a random one, with its lean (R924000). */
-export type CoopPick = { deckId: string } | { random: true; leanSet?: LeanPick };
+/** A co-op or a 2v2 pick: a saved deck, a ready-made one (R10637001) or a random one, with its lean (R924000). */
+export type CoopPick = { deckId: string } | { readyDeck: string } | { random: true; leanSet?: LeanPick };
 
 /** A 1v1 pick is the queue's choice, or a ready-made deck (R10418000), which is what a guest brings to a Best of 1. */
 export type LobbyPick = ModeChoice | { mode: "bo1"; readyDeck: string };

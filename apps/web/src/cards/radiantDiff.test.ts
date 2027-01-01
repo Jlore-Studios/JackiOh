@@ -102,9 +102,9 @@ describe("R277 the word diff", () => {
     // #73.1 Classic Golem's was one (less "Radiant", issue #4292) until issue #5700's Lucky 1 marked it. The
     // Infinite Assault (§8.13, #4601) adds five of the designer's: #36 Deepfake's, #86 Replica Hatchery's, #94 Batch
     // Monarch's and #189 Clone Vat's (less the copy's Brittle) and #166 Aegis Prime's (less "While you control
-    // another Taunt Unit,"). The held Felinors vs Humans (§8.14) adds seven of the designer's: #37 Old Grum's (less
+    // another Taunt Unit,"). The held Felinors vs Humans (§8.14) adds six of the designer's: #37 Old Grum's (less
     // Untributable), #85 and #86's Living potions (less the Tribute), #112.1 Recursion Module's (less its no-Cry line)
-    // and the reprints #143, #161 and #186 (less the copy's Brittle, as their originals); #115 Chaos Vending
+    // and the reprints #143 and #186 (less the copy's Brittle, as their originals; #161's was until issue #10742); #115 Chaos Vending
     // Machine's was one (less "Pay (2) to") until issue #5700's "Radiant" marked it. The held Vainglorious (§8.16, #5865)
     // adds two of the designer's: #4.1 Top Mobile Loser's (less "Legendary and") and #63 Kestrel's (less "Cry: Gain" and
     // "for a turn.", so its Evasive lasts), and the complete list's (R7758000) #129 and #130 ARAMs' (less Unlucky 2), #138 Big
@@ -131,7 +131,6 @@ describe("R277 the word diff", () => {
       "felinorsvshumans-086",
       "felinorsvshumans-112-1",
       "felinorsvshumans-143",
-      "felinorsvshumans-161",
       "felinorsvshumans-186",
       "vainglorious-004-1",
       "vainglorious-019",

@@ -75,6 +75,7 @@ import {
   zonesInBoardOrder,
   parseZoneKey,
   type FaceDownChoice,
+  type PlaceChoice,
   type Interaction,
   type PlagueChoice,
   type PlayBuild,
@@ -127,7 +128,7 @@ import { mightyLabel, modeText } from "./modeText.ts";
 import OpponentChoice from "./OpponentChoice.tsx";
 import { useWearerSeat } from "./wearer.ts";
 import "./prompt.css";
-import { placedRears, unitsShown } from "./twoMan.ts";
+import { backrowShown, placedRears, unitsShown } from "./twoMan.ts";
 
 export type PromptProps = {
   view: PlayerView;
@@ -384,7 +385,7 @@ function cardRefFor(view: PlayerView, instanceId: string): CardRef | null {
     for (const pile of unitsShown(side)) {
       if (pile !== null && pile.instanceId === instanceId) return refOf(pile);
     }
-    for (const slot of side.backrow) {
+    for (const slot of backrowShown(side)) {
       if (slot !== null && slot.faceDown === false && slot.instanceId === instanceId) return refOf(slot);
     }
     const piles = [Array.isArray(side.hand) ? side.hand : [], side.graveyard, side.exile];
@@ -962,6 +963,28 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
           const choice: FaceDownChoice | undefined =
             keys[0] === undefined ? undefined : (keys[0] as FaceDownChoice);
           return choice === undefined || !Object.hasOwn(labels, choice) ? {} : play({ faceDown: choice });
+        },
+      };
+    }
+    case "place": {
+      // R10742011: a Two-Man card played over a card that acts: on top of it, or beside it.
+      const names: Record<PlaceChoice, string> = { stack: t("Stack"), left: t("Place on the left"), right: t("Place on the right") };
+      const details: Record<PlaceChoice, string> = {
+        stack: t("It covers the card there."),
+        left: t("In front of the card there. Both act."),
+        right: t("Behind the card there. Both act."),
+      };
+      const played = playedRef(interaction, view);
+      return {
+        ...common,
+        chrome: "mode",
+        cards: true,
+        ...(played === null ? {} : { artSource: played.defId }),
+        title: t("Stack it, or place it on the left or right?"),
+        items: need.options.map((option) => ({ key: option, label: names[option], detail: details[option] })),
+        submit: (keys) => {
+          const choice = need.options.find((option) => option === keys[0]);
+          return choice === undefined ? {} : play({ place: choice });
         },
       };
     }

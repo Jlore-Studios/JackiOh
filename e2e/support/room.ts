@@ -3,6 +3,8 @@
 // some text is cut in English too, by design (a deck's name, a card's rules on the board).
 
 import sentences from "../../apps/web/src/i18n/zh-CN.json";
+import { CARD_TABLES } from "../../apps/web/src/cards/chinese.ts";
+import { getLocale } from "../../apps/web/src/i18n/i18n.ts";
 import { stretch } from "../../apps/web/src/test/stretched.ts";
 
 /** Past a clip's edge, in CSS pixels, before a text counts as cut: a rounded box and a letter's side bearing pass. */
@@ -81,6 +83,12 @@ function cutBy(text: Text, window: Window): Element | "hidden" | null {
   return cut;
 }
 
+/**
+ * The rules of a face that prints less than its text, which the card's preview prints whole (R1017000): they end in "…", and
+ * do so too in a language with no words of its own for the face's short form (R3941001).
+ */
+const ENDS_IN_DOTS = '.card-text[data-less="true"][data-clamped="true"]';
+
 function cross(a: Box, b: Box): boolean {
   return (
     Math.min(a.right, b.right) - Math.max(a.left, b.left) > CROSS_PX && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > CROSS_PX
@@ -139,6 +147,7 @@ export function roomProblems(root: Element): Map<string, string> {
     const cut = cutBy(text, window);
     if (cut === "hidden") continue;
     if (cut !== null) {
+      if (cut.matches(ENDS_IN_DOTS)) continue;
       add(`cut ${nameOf(text.element)}`, text.words);
       continue;
     }
@@ -157,9 +166,17 @@ export function roomProblems(root: Element): Map<string, string> {
   return problems;
 }
 
+/** Whether `element` is in the rules of a card the language in force has no words for, which read in English (R9596000). */
+function owedNothing(element: Element): boolean {
+  const id = element.closest(".card-text")?.closest("[data-card]")?.getAttribute("data-card") ?? "";
+  const words = CARD_TABLES[getLocale()]?.cards[id];
+  return id !== "" && words?.base === undefined && words?.radiant === undefined;
+}
+
 /** The sentences `root` still shows in English: a screen that never took the language up would have room for anything. */
 function unspoken(root: Element, untranslated: (words: string) => boolean): string[] {
   return textsIn(root)
+    .filter(({ element }) => !owedNothing(element))
     .map(({ words }) => words)
     .filter((words) => Object.hasOwn(sentences, words) && untranslated(words));
 }

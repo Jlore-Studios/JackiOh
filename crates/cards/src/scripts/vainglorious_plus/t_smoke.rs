@@ -1,6 +1,7 @@
 //! SPEC §8.19 VG+ T-smoke Smoke (R9663034, R10014001, R10343020, R10343023), with what #7 and #8 place Smokes
 //! with. Stack, Flexible, Brittle and Two-Man-L are catalog data: on a zone where a Unit acts it stands in front
-//! of that Unit, which acts still and which nothing can attack or damage (R10343023). Radiant, Brittle 5 (R276).
+//! of that Unit, which acts still and which nothing can attack or damage (R10343023), unless its player stacks it
+//! there (R10742011; `EARLIER_WAY_IN`'s replays are never asked). Radiant, Brittle 5 (R276).
 //! `script_before_10343` keeps its Activate, up and down its pile, for replays (R9663035, R638, R1829000,
 //! R767000), and `smoke_lanes` #8's older reading of a side's Smokes (R9663036).
 
@@ -25,6 +26,8 @@ fn ask(left: i32) -> Effect {
             def_id: ID.to_string(),
             prompt: prompt.to_string(),
             left,
+            keywords: Vec::new(),
+            own_side: false,
         });
         (asked.apply)(ctx);
     })
@@ -35,16 +38,24 @@ pub(crate) fn place_smokes(count: i32) -> Vec<Effect> {
     vec![ask(count)]
 }
 
+/// Whether a Smoke's placer is asked how it enters a Unit's zone (R10742011).
+pub(crate) const ASKS_WAY_IN: bool = true;
+/// R767000: before #10742 it always took its Two-Man side.
+pub(crate) const EARLIER_WAY_IN: bool = false;
+
 /// The step that places the Smoke asked for, then asks for the next.
-pub(crate) fn place_step(radiant: bool) -> Hook {
+pub(crate) fn place_step(radiant: bool, asks_way_in: bool) -> Hook {
     hook(move |ctx| {
-        vec![
-            place_on_chosen_zone(PlaceOnChosenZoneArgs {
-                def_id: ID.to_string(),
-                radiant,
-            }),
-            ask(left_to_place(ctx) - 1),
-        ]
+        let smoke = PlaceOnChosenZoneArgs {
+            def_id: ID.to_string(),
+            radiant,
+            keywords: Vec::new(),
+            own_side: false,
+        };
+        if asks_way_in && way_in_unasked(ctx, &smoke) {
+            return vec![ask_way_in(PLACE_STEP, smoke)];
+        }
+        vec![place_on_chosen_zone(smoke), ask(left_to_place(ctx) - 1)]
     })
 }
 

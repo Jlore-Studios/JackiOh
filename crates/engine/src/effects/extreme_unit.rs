@@ -20,6 +20,8 @@ use super::targets::{PlayerSpec, player_of};
 pub enum UnitExtreme {
     Cheapest,
     HighestAttack,
+    /// R10742014: no extreme: every Unit ties, so one is picked at random.
+    Any,
 }
 
 /// R4588001: the tied best Units on `player`'s side (R13), by current cost (R396) or shown Attack.
@@ -30,6 +32,7 @@ pub fn extreme_units_of(state: &GameState, player: PlayerId, extreme: UnitExtrem
             let score = match extreme {
                 UnitExtreme::Cheapest => -crate::mana::cost_now(state, unit),
                 UnitExtreme::HighestAttack => crate::layers::unit_view(state, unit).attack,
+                UnitExtreme::Any => 0,
             };
             (score, unit.clone())
         })

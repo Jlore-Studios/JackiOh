@@ -57,7 +57,7 @@ import {
 import { FX_FLAVOR_LIVE, FX_STARSHIP_FUSE_STAGGER_MS, FX_LUNGE_CONTACT_AT } from "../fx/constants.ts";
 import { isRecord } from "../wire/json.ts";
 import { prefersReducedMotion } from "../settings/motion.ts";
-import { unitsShown } from "./twoMan.ts";
+import { backrowShown, unitsShown } from "./twoMan.ts";
 
 /* Testids this table needs that `contract.ts` does not define */
 
@@ -137,7 +137,7 @@ export function locateInstance(view: PlayerView, instanceId: string): string | n
     for (const unit of unitsShown(sv)) {
       if (unit !== null && unit.instanceId === instanceId) return testid.card(instanceId);
     }
-    for (const slot of sv.backrow) {
+    for (const slot of backrowShown(sv)) {
       // One guard for an empty zone and a face-down card (#3490): a face-down card has no `instanceId`, so a
       // guard against it alone could never change the answer.
       if (slot?.faceDown === false && slot.instanceId === instanceId) {

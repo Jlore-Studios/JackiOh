@@ -47,6 +47,34 @@ pub fn element_of(state: &GameState, def_id: &str) -> CardElement {
     }
 }
 
+/// R10742016: a card's own, where a Feng Shui set one in hand.
+pub fn element_of_card(state: &GameState, card: &CardInstance) -> CardElement {
+    card.element.unwrap_or_else(|| element_of(state, &card.def_id))
+}
+
+/// R10742016: `player`'s judged hand cards, in hand order, each take the element the one before generates, from
+/// the player's last on (with none, the first keeps its own). Played in that order, every one is rewarded.
+pub fn align_hand(state: &mut GameState, player: PlayerId) {
+    let mut last = last_element(state, player);
+    for at in 0..state.players[player].hand.len() {
+        let card = &state.players[player].hand[at];
+        if !judged(state, card) {
+            continue;
+        }
+        let element = last.map_or_else(|| element_of_card(state, card), generated_by);
+        state.players[player].hand[at].element = Some(element);
+        last = Some(element);
+    }
+}
+
+fn generated_by(element: CardElement) -> CardElement {
+    let at = GENERATING_CYCLE
+        .iter()
+        .position(|known| *known == element)
+        .unwrap_or(0);
+    GENERATING_CYCLE[(at + 1) % GENERATING_CYCLE.len()]
+}
+
 /// R981: `None` for the same element, a reverse relation or a first play.
 pub fn reaction(last: Option<CardElement>, played: CardElement) -> Option<FengShuiOutcome> {
     let last = last?;
@@ -97,7 +125,7 @@ pub fn verdicts(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec
     if !judged(state, card) {
         return Vec::new();
     }
-    let Some(outcome) = reaction(last_element(state, player), element_of(state, &card.def_id)) else {
+    let Some(outcome) = reaction(last_element(state, player), element_of_card(state, card)) else {
         return Vec::new();
     };
     judges(state)
@@ -137,7 +165,7 @@ pub fn record_element(state: &mut GameState, player: PlayerId, card: &CardInstan
     if !judged(state, card) {
         return;
     }
-    let element = element_of(state, &card.def_id);
+    let element = element_of_card(state, card);
     if let Some(log) = state.players[player].game_log.as_mut() {
         log.last_element = Some(element);
     }
@@ -145,7 +173,7 @@ pub fn record_element(state: &mut GameState, player: PlayerId, card: &CardInstan
 
 /// R980: `Some` only while a Feng Shui acts (D14).
 pub fn shown_element(state: &GameState, judging: Judging, card: &CardInstance) -> Option<CardElement> {
-    judging.0.then(|| element_of(state, &card.def_id))
+    judging.0.then(|| element_of_card(state, card))
 }
 
 /// R980, #5136: whether any Feng Shui judges, asked once per view: `judges` is too slow per card.

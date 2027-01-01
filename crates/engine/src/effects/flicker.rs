@@ -31,7 +31,8 @@ pub fn flicker_card(sink: &mut EngineSink<'_>, card: &CardInstance) -> bool {
     let Zone::Field { player, row, lane } = card.zone.clone() else {
         return false;
     };
-    let was_animated = is_animated(sink.state, &card);
+    let lies = crate::zones::lies_on_unit_zone(sink.state, &card);
+    let was_animated = is_animated(sink.state, &card) && !lies;
     let carried = is_carried(sink.state, &card);
     let old_id = card.id.clone();
     if !flicker_in_place(sink.state, &card) {
@@ -39,7 +40,7 @@ pub fn flicker_card(sink: &mut EngineSink<'_>, card: &CardInstance) -> bool {
     }
     let mut card = find_instance(sink.state, &old_id).cloned().unwrap_or(card);
 
-    let face_down = row == Row::Backrow && !carried && lands_face_down(sink.state, &card, Row::Backrow);
+    let face_down = (row == Row::Backrow || lies) && !carried && lands_face_down(sink.state, &card);
     let former_id = if face_down {
         match fresh_face_down_id_in_place(sink.state, &old_id) {
             Some((former, fresh)) => {

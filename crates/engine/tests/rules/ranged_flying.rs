@@ -371,6 +371,7 @@ mod r1081000_flying_backrow {
             row: Row::Units,
             lane,
             player: None,
+            place: None,
         }
     }
 
@@ -379,6 +380,7 @@ mod r1081000_flying_backrow {
             row: Row::Backrow,
             lane,
             player: None,
+            place: None,
         }
     }
 

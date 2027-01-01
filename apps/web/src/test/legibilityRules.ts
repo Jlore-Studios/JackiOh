@@ -154,6 +154,8 @@ export function effectsLinked(checked: Checked): { wrong: string[]; found: numbe
       const at = indexOf(event);
       const node = nodes[at] ?? null;
       if (node === null || !isEffect(event)) continue;
+      // R8519001: a cast card's landing is its own move, in the entry that links its caster to its face.
+      if (event.type === "summoned" && entry.cast !== undefined && entry.cause?.instanceId === event.instanceId) continue;
       let to: string | null;
       let from: string | null;
       if (event.type === "cardPlayed" && entry.cast !== undefined) {
