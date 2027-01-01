@@ -18830,7 +18830,7 @@
       "action": "revise",
       "asks": [],
       "audit_tier": "",
-      "audit_waits": "6655eec13fd0c441f3f8302db989c84016c56c24",
+      "audit_waits": "3eb9ba2317d17bebe8b578af9a2f98dfd461518e",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -18862,7 +18862,7 @@
       "requeued": {
         "6655eec13fd0c441f3f8302db989c84016c56c24": "0ce71b48b069d09dff9a51d6a7280c71bbb5a00c"
       },
-      "review_floor": "",
+      "review_floor": "strong",
       "review_notes": "",
       "round_tier": "strong",
       "run_id": "53105793912",
