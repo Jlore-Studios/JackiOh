@@ -1487,3 +1487,4 @@ observed_at,subscription,source,during,run_id,util_5h,resets_5h,util_7d,resets_7
 2027-01-01T20:28:31Z,claude-7,ping,before,53195004380,16,2027-01-01T22:30:00Z,,,allowed,50,,
 2027-01-01T20:29:07Z,claude-7,stream,call,53195004380,17,2027-01-01T22:30:00Z,,,allowed,50,,
 2027-01-01T20:46:07Z,claude-7,stream,call,53195004380,18,2027-01-01T22:30:00Z,,,allowed,50,,
+2027-01-01T21:31:34Z,claude-8,ping,before,53202517867,28,2027-01-01T23:30:00Z,,,allowed,85,,
