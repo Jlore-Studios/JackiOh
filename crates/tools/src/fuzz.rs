@@ -997,8 +997,8 @@ pub const DAILY_JLARDS_MS_A_SEED: u64 = 170;
 /// The daily Battlegrounds wave's lobbies (§18, #10731), twenty times the merge queue's slice.
 pub const DAILY_BG_SEEDS: u32 = 4_000;
 
-/// One Battlegrounds lobby there.
-pub const DAILY_BG_MS_A_SEED: u64 = 110;
+/// One Battlegrounds lobby there: run 53142525656's `rust (fuzz slice 3/4)`, 140 ms, the slowest of 4 shards.
+pub const DAILY_BG_MS_A_SEED: u64 = 150;
 
 /// A shard's job's time before its first seed.
 pub const DAILY_SHARD_SETUP_MS: u64 = 120_000;
@@ -11232,9 +11232,10 @@ pub(crate) mod tests {
                 let caught = failures_py_pattern("BG_LOBBY")
                     .captures(first)
                     .unwrap_or_else(|| panic!("BG_LOBBY rejects the fault: {fault}"));
+                assert_eq!(&caught[1], "changed-bg", "{fault}");
                 assert_eq!(
                     first,
-                    format!("changed-bg-{}: {}", &caught[1], &caught[2]),
+                    format!("changed-bg-{}: {}", &caught[2], &caught[3]),
                     "{fault}"
                 );
             }
@@ -12055,7 +12056,7 @@ pub(crate) mod tests {
                 );
             }
             assert_eq!(
-                daily_plan(1_279, 2, 4, 127, 0).expect("four shards fit").lines(),
+                daily_plan(1_279, 2, 4, 128, 0).expect("four shards fit").lines(),
                 "from=4990\nseeds=4989\nduos_from=501\nduos_seeds=500\njlards_from=1001\njlards_seeds=1000\nbg_from=1001\nbg_seeds=1000\n"
             );
             assert_eq!(daily_shard("2/4").expect("k/K"), (2, 4));
@@ -12123,10 +12124,10 @@ pub(crate) mod tests {
         #[test]
         fn r6079000_a_shard_past_its_minutes_asks_for_the_shards_that_fit() {
             // 4,989 seeds at 1,270 ms, 500 Duos seeds at 1,700 ms, 1,000 Jlards seeds at 170 ms, 1,000
-            // Battlegrounds lobbies at 110 ms and the setup: 127 minutes, 125 without the lobbies.
-            assert_eq!(daily_shard_minutes(19_953, 4), 127);
-            assert!(daily_plan(1_279, 1, 4, 127, 0).is_ok());
-            let message = daily_plan(1_279, 1, 4, 126, 0).expect_err("126 minutes are one short");
+            // Battlegrounds lobbies at 150 ms and the setup: 128 minutes, 125 without the lobbies.
+            assert_eq!(daily_shard_minutes(19_953, 4), 128);
+            assert!(daily_plan(1_279, 1, 4, 128, 0).is_ok());
+            let message = daily_plan(1_279, 1, 4, 127, 0).expect_err("127 minutes are one short");
             for part in [
                 "1279 cards",
                 "19953 seeds",
@@ -12135,7 +12136,7 @@ pub(crate) mod tests {
                 "500 Duos seeds",
                 "1000 Jlards seeds",
                 "1000 Battlegrounds lobbies",
-                "about 127 minutes of its job's 126",
+                "about 128 minutes of its job's 127",
                 "Raise `fuzz` under [shards] in scripts/super-limits.toml (5 shards fit)",
             ] {
                 assert!(message.contains(part), "{part}: {message}");
@@ -12215,9 +12216,9 @@ pub(crate) mod tests {
 
         #[test]
         fn r9227000_the_week_moves_no_count_and_no_time_estimate() {
-            let refusal = |week| daily_plan(1_279, 2, 4, 126, week).expect_err("126 minutes are one short");
+            let refusal = |week| daily_plan(1_279, 2, 4, 127, week).expect_err("127 minutes are one short");
             for week in WEEKS {
-                let plan = daily_plan(1_279, 2, 4, 127, week).expect("four shards fit");
+                let plan = daily_plan(1_279, 2, 4, 128, week).expect("four shards fit");
                 assert_eq!(
                     (plan.seeds, plan.duos_seeds, plan.jlards_seeds, plan.bg_seeds),
                     (4_989, 500, 1_000, 1_000),
