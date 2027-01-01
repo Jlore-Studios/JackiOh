@@ -24511,9 +24511,11 @@
     "10810": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T17:04:41Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T17:48:39Z",
         "family": "muse",
@@ -24523,6 +24525,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one warm helper behind the lazy chunks' intent prefetches\"} -->\n- What changed: added `makeChunkPrefetch(chunk, { requireSession })` beside `routeChunk` in [routeChunk.tsx](/home/runner/work/_temp/work/item-10799/apps/web/src/routes/routeChunk.tsx), a factory owning one once-flag with the exact old gate order (flag, then `savingData()`, then `readSession() === nu\u2026\n- How it was tested: `vitest run` on the four touched files gives 13 passed (5 new plus the existing 3/3/2 wiring tests, which I left unchanged because they already assert the wiring contract). Neighboring suites (`InboxBell.test.tsx`, `FriendsButton.test.tsx`, `landingFan.test.ts`) give 115 passed. \u2026\n- Decisions I made: the helper is named `makeChunkPrefetch` to parallel the existing `prefetch*` names, and it takes a required `{ requireSession: boolean }` with no default so every future warm must choose; I rejected a shared module-level flag (it would couple the three warms) and a destructured `l\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10799 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10799/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10799,
       "kind": "review",
       "live": "reviewing",
