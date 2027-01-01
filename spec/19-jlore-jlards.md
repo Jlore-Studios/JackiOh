@@ -6,16 +6,34 @@ A game is of the mode when it is created with `jlards` (`CreateGameOptions.jlard
 
 | Constant | What it holds | Where |
 | --- | --- | --- |
-| `JLARDS_STARTING_COPPERS`, `JLARDS_STARTING_ACOLYTES` | The starting deck: 7 Copper and 3 Novice Acolyte | [[§19.1]] |
+| `JLARDS_EDITION` | The edition the shop's pools and rules were dealt under; another is refused: 1 | [[§19]] |
+| `JLARDS_COPPER_DEF_ID` | The starting deck's Copper: `jlorejlards-001` (JJ #1) | [[§19.1]] |
+| `JLARDS_ACOLYTE_DEF_ID` | The starting deck's Novice Acolyte: `jlorejlards-008` (JJ #8) | [[§19.1]] |
+| `JLARDS_STARTING_COPPERS` | The starting deck holds 7 Coppers | [[§19.1]] |
+| `JLARDS_STARTING_ACOLYTES` | The starting deck holds 3 Novice Acolytes | [[§19.1]] |
 | `JLARDS_HERO_HEALTH` | A hero's starting Health: 50 | [[§19.1]] |
 | `JLARDS_HAND` | The cards of a new hand: 5 | [[§19.1]] |
 | `JLARDS_BUYS_PER_TURN` | The Buys a turn has: 1 | [[§19.3]] |
+| `JLARDS_DRAFT_CHEAP_PILES` | The draft piles costing up to (2): 4 | [[§19.3]] |
+| `JLARDS_DRAFT_MIDDLING_PILES` | The draft piles costing (3) or (4): 4 | [[§19.3]] |
+| `JLARDS_DRAFT_DEAR_PILES` | The draft piles costing (5) or more: 2 | [[§19.3]] |
 | `JLARDS_DRAFT_PILES` | The draft piles of a shop: 10, 4 up to (2), 4 of (3) and (4), 2 of (5) and more | [[§19.3]] |
-| `JLARDS_DRAFT_OWN_MIN`, `JLARDS_DRAFT_UNIT_MIN`, `JLARDS_DRAFT_SPELL_MIN`, `JLARDS_DRAFT_PERMANENT_MIN` | Of those, at least 2 of the mode's own cards, 4 Units, 2 Spells and 1 Trap or Field Spell | [[§19.3]] |
-| `JLARDS_PROPHET_PILES` | The Prophet piles of a shop: 2, one at up to 5 Prophet and one dearer | [[§19.3]] |
-| `JLARDS_RADIANT_PRICE_MULTIPLIER`, `JLARDS_RADIANT_PRICE_STEP` | A Radiant copy's price: twice the pile's, and at least 3 more | [[§19.3]] |
+| `JLARDS_CHEAP_COST_MAX` | The most a cheap draft pile's card costs: (2) | [[§19.3]] |
+| `JLARDS_MIDDLING_COST_MAX` | The most a middling draft pile's card costs: (4) | [[§19.3]] |
+| `JLARDS_DRAFT_OWN_MIN` | Of those, at least 2 of the mode's own cards | [[§19.3]] |
+| `JLARDS_DRAFT_UNIT_MIN` | Of those, at least 4 Units | [[§19.3]] |
+| `JLARDS_DRAFT_SPELL_MIN` | Of those, at least 2 Spells | [[§19.3]] |
+| `JLARDS_DRAFT_PERMANENT_MIN` | Of those, at least 1 Trap, Field Trap or Field Spell | [[§19.3]] |
+| `JLARDS_PROPHET_PILES` | The Prophet piles of a shop: 2 | [[§19.3]] |
+| `JLARDS_PROPHET_LOW_PILES` | Of those, 1 costs up to 5 Prophet | [[§19.3]] |
+| `JLARDS_PROPHET_LOW_PRICE_MAX` | The most a low Prophet pile costs, in Prophet: 5 | [[§19.3]] |
+| `JLARDS_RADIANT_PRICE_MULTIPLIER` | A Radiant copy's price: twice the pile's | [[§19.3]] |
+| `JLARDS_RADIANT_PRICE_STEP` | A Radiant copy's price: at least 3 more than the pile's | [[§19.3]] |
+| `JLARDS_SHOP_STREAM` | The shop is dealt from the game's seed under this stream: `":jlards-shop"` | [[§19.3]] |
 | `JLARDS_GLORY_THRESHOLDS` | The Valor each reward is owed at: 25, 50 and 75 | [[§19.4]] |
-| `JLARDS_GLORY_DISCOVER_COST`, `JLARDS_GLORY_CHAOS_CASTS` | The first reward's cards cost (4); the last may cast 5 Calls to Chaos | [[§19.4]] |
+| `JLARDS_GLORY_DISCOVER_COST` | The first reward's cards cost (4) | [[§19.4]] |
+| `JLARDS_GLORY_PRIZES` | The second reward's prizes, Radiant the third's: `meditative-039-5` (Jade Beauty, M #39.5 token) and `stinkyscape-036` (Drone Core X, S #36) | [[§19.4]] |
+| `JLARDS_GLORY_CHAOS_CASTS` | The third reward's other choice: 5 random Calls to Chaos cast at once | [[§19.4]] |
 | `JLARDS_GOAL` | The Valor that wins: 100 | [[§19.5]] |
 
 ### 19.1 Setup and the turn
