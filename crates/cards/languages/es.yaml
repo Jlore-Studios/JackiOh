@@ -11161,9 +11161,9 @@ cards:
     base: "El sistema de rangos de Vainglorious afecta a las cartas. Tus Unidades suben {boost|rango|rangos} por ELOBOOST.\nAl final del turno: Nerfea tu Unidad de mayor rango y bájale el rango en 1. Potencia tus otras Unidades y súbeles el rango en 1."
     radiant: "El sistema de rangos de Vainglorious afecta a las cartas. Tus Unidades suben {boost|rango|rangos} por ELOBOOST.\nAl final del turno: Nerfea tu Unidad de mayor rango y bájale el rango en 1. Potencia tus otras Unidades {buffs|vez|veces} y súbeles el rango en 1."
   vainglorious-212:
-    from: "2ca064e0-b6261774"
+    from: "2ca064e0-bb910b29"
     name: "Sesión de eloboost"
-    base: "El sistema de rangos de Vainglorious afecta a las cartas. Tus Unidades suben {boost|rango|rangos} por ELOBOOST.\nAura: Recuerda el rango con ELOBOOST de la última carta que jugó cada jugador. Cuando un jugador juega una carta cuyo rango sin ELOBOOST es menor que ese, vuélvela Radiante.\nTu último rango, el último rango de tu oponente."
+    base: "El sistema de rangos de Vainglorious afecta a las cartas. Tus Unidades suben {boost|rango|rangos} por ELOBOOST.\nAura: Recuerda el rango con ELOBOOST de la última carta que jugó cada jugador. Cuando un jugador juega una carta cuyo rango sin ELOBOOST no es mayor que ese, vuélvela Radiante.\nTu último rango, el último rango de tu oponente."
     radiant: "El sistema de rangos de Vainglorious afecta a las cartas. Tus Unidades suben {boost|rango|rangos} por ELOBOOST.\nAura: Recuerda el rango con ELOBOOST de la última carta que jugó cada jugador. Cuando un jugador juega una carta cuyo rango sin ELOBOOST no es mayor que ese, vuélvela Radiante.\nTu último rango, el último rango de tu oponente."
     previews:
       "Your last rank": "Tu último rango"

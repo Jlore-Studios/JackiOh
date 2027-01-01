@@ -11146,9 +11146,9 @@ cards:
     base: "Kartu dipengaruhi sistem peringkat Vainglorious. Unitmu naik {boost} peringkat lewat BOOST.\nAkhir giliran: Nerf Unitmu yang berperingkat tertinggi dan turunkan peringkatnya sebesar 1. Buff Unitmu yang lain dan naikkan peringkatnya sebesar 1."
     radiant: "Kartu dipengaruhi sistem peringkat Vainglorious. Unitmu naik {boost} peringkat lewat BOOST.\nAkhir giliran: Nerf Unitmu yang berperingkat tertinggi dan turunkan peringkatnya sebesar 1. Buff Unitmu yang lain {buffs} kali dan naikkan peringkatnya sebesar 1."
   vainglorious-212:
-    from: "2ca064e0-b6261774"
+    from: "2ca064e0-bb910b29"
     name: "Sesi Boosting"
-    base: "Kartu dipengaruhi sistem peringkat Vainglorious. Unitmu naik {boost} peringkat lewat BOOST.\nAura: Mengingat peringkat BOOST dari kartu terakhir yang dimainkan tiap pemain. Saat pemain memainkan kartu yang peringkat tanpa BOOST-nya lebih rendah dari itu, jadikan Bercahaya.\nPeringkat terakhirmu, peringkat terakhir lawanmu."
+    base: "Kartu dipengaruhi sistem peringkat Vainglorious. Unitmu naik {boost} peringkat lewat BOOST.\nAura: Mengingat peringkat BOOST dari kartu terakhir yang dimainkan tiap pemain. Saat pemain memainkan kartu yang peringkat tanpa BOOST-nya tidak lebih tinggi dari itu, jadikan Bercahaya.\nPeringkat terakhirmu, peringkat terakhir lawanmu."
     radiant: "Kartu dipengaruhi sistem peringkat Vainglorious. Unitmu naik {boost} peringkat lewat BOOST.\nAura: Mengingat peringkat BOOST dari kartu terakhir yang dimainkan tiap pemain. Saat pemain memainkan kartu yang peringkat tanpa BOOST-nya tidak lebih tinggi dari itu, jadikan Bercahaya.\nPeringkat terakhirmu, peringkat terakhir lawanmu."
     previews:
       "Your last rank": "Peringkat terakhirmu"

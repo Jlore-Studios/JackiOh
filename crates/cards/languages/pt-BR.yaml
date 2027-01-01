@@ -11212,9 +11212,9 @@ cards:
     base: "As cartas são afetadas pelo sistema de patentes de Vainglorious. Suas Unidades são IMPULSIONADAS em {boost|patente|patentes}.\nNo fim do turno: Nerfe sua Unidade de maior patente e baixe a patente dela em 1. Fortaleça suas outras Unidades e suba a patente delas em 1."
     radiant: "As cartas são afetadas pelo sistema de patentes de Vainglorious. Suas Unidades são IMPULSIONADAS em {boost|patente|patentes}.\nNo fim do turno: Nerfe sua Unidade de maior patente e baixe a patente dela em 1. Fortaleça suas outras Unidades {buffs|vez|vezes} e suba a patente delas em 1."
   vainglorious-212:
-    from: "2ca064e0-b6261774"
+    from: "2ca064e0-bb910b29"
     name: "Sessão de Eloboost"
-    base: "As cartas são afetadas pelo sistema de patentes de Vainglorious. Suas Unidades são IMPULSIONADAS em {boost|patente|patentes}.\nAura: Lembra a patente IMPULSIONADA da última carta jogada por cada jogador. Quando um jogador jogar uma carta cuja patente sem impulso seja menor que ela, deixe a carta Radiante.\nSua última patente, a última patente do seu oponente."
+    base: "As cartas são afetadas pelo sistema de patentes de Vainglorious. Suas Unidades são IMPULSIONADAS em {boost|patente|patentes}.\nAura: Lembra a patente IMPULSIONADA da última carta jogada por cada jogador. Quando um jogador jogar uma carta cuja patente sem impulso não seja maior que ela, deixe a carta Radiante.\nSua última patente, a última patente do seu oponente."
     radiant: "As cartas são afetadas pelo sistema de patentes de Vainglorious. Suas Unidades são IMPULSIONADAS em {boost|patente|patentes}.\nAura: Lembra a patente IMPULSIONADA da última carta jogada por cada jogador. Quando um jogador jogar uma carta cuja patente sem impulso não seja maior que ela, deixe a carta Radiante.\nSua última patente, a última patente do seu oponente."
     previews:
       "Your last rank": "Sua última patente"
