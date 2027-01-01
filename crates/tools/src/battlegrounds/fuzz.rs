@@ -47,6 +47,9 @@ pub(crate) struct FuzzArgs {
     /// What the lobbies' seeds start with.
     #[arg(long, default_value = "fuzz")]
     pub(crate) seed: String,
+    /// The wave as one JSON object, with per-seed signatures the merge queue's slice judges.
+    #[arg(long)]
+    pub(crate) json: bool,
 }
 
 /// One played lobby: its step stream, and each refused step with what it was owed and its words.
@@ -120,37 +123,96 @@ pub(crate) fn run(args: &FuzzArgs) -> anyhow::Result<()> {
     jackioh_cards::register_all();
     let content = bg_content();
     let (played, faults) = play_wave(&content, args, bg_step);
-    for fault in &faults {
-        println!("{fault}");
+    if args.json {
+        println!("{}", serde_json::to_string_pretty(&wave_json(args, &faults))?);
+    } else {
+        for fault in &faults {
+            println!("{}", fault.display(&args.seed));
+        }
     }
     let applied: usize = played.iter().map(FuzzLobby::applied).sum();
     let refused: usize = played.iter().map(|lobby| lobby.refusals.len()).sum();
-    let faults = faults.len();
-    println!(
-        "battlegrounds fuzz: {} lobbies, {applied} steps applied, {refused} refused, {faults} faults",
-        args.seeds,
-    );
-    if faults > 0 {
-        anyhow::bail!("battlegrounds fuzz: {faults} faults");
+    let faults_count = faults.len();
+    if !args.json {
+        println!(
+            "battlegrounds fuzz: {} lobbies, {applied} steps applied, {refused} refused, {faults_count} faults",
+            args.seeds,
+        );
+    }
+    if faults_count > 0 {
+        anyhow::bail!("battlegrounds fuzz: {faults_count} faults");
     }
     Ok(())
 }
 
-/// The lobbies `args` names: those that held, and what each that did not prints, its `reproduce:` line last.
-fn play_wave(content: &BgContent, args: &FuzzArgs, stepper: Stepper) -> (Vec<FuzzLobby>, Vec<String>) {
-    let played: Vec<Result<FuzzLobby, String>> = (args.from..args.from + args.seeds)
+/// A lobby that did not hold: its number and the fault, without the `reproduce:` line the text
+/// report prints last.
+#[derive(Debug, PartialEq, Eq)]
+struct BgFault {
+    seed: u32,
+    message: String,
+}
+
+impl BgFault {
+    /// What the text report prints for this fault, its `reproduce:` line last.
+    fn display(&self, seed: &str) -> String {
+        format!(
+            "{}\n  reproduce: {}",
+            self.message,
+            reproduce_line(seed, self.seed)
+        )
+    }
+}
+
+/// A Battlegrounds failure's signature, blanked as the 1v1 and Duos waves' are (#6342); never empty.
+fn bg_signature(message: &str) -> String {
+    format!("[bg] {}", crate::fuzz::blank_message(message))
+}
+
+/// The driver step a fault names (`step N, ...` or `step N: ...`), if any.
+fn fault_step(message: &str) -> Option<usize> {
+    let at = message.find("step ")?.checked_add("step ".len())?;
+    let rest = &message[at..];
+    let digits = rest.chars().take_while(char::is_ascii_digit).count();
+    if digits == 0 {
+        return None;
+    }
+    rest[..digits].parse().ok()
+}
+
+/// `--json`: the wave as one object, mirroring the Duos wave's (`from`, `ran`, `passed`, `failures`)
+/// so the merge queue's slice judges it the same way. Each failure carries its lobby's number as
+/// `seed`, the fault as `message`, its `signature`, its `stage` and the driver `step` it names, if
+/// any. The top-level `seed` prefix with a failure's `seed` replays it:
+/// `--seed <prefix> --from <seed> --seeds 1`.
+fn wave_json(args: &FuzzArgs, faults: &[BgFault]) -> serde_json::Value {
+    serde_json::json!({
+        "from": args.from,
+        "ran": args.seeds,
+        "passed": args.seeds as usize - faults.len(),
+        "seed": args.seed,
+        "failures": faults.iter().map(|fault| serde_json::json!({
+            "seed": fault.seed,
+            "message": fault.message,
+            "signature": bg_signature(&fault.message),
+            "stage": "bg",
+            "step": fault_step(&fault.message),
+        })).collect::<Vec<_>>(),
+    })
+}
+
+/// The lobbies `args` names: those that held, and each that did not.
+fn play_wave(content: &BgContent, args: &FuzzArgs, stepper: Stepper) -> (Vec<FuzzLobby>, Vec<BgFault>) {
+    let played: Vec<(u32, Result<FuzzLobby, String>)> = (args.from..args.from + args.seeds)
         .into_par_iter()
-        .map(|index| {
-            play_lobby(content, &args.seed, index, stepper)
-                .map_err(|fault| format!("{fault}\n  reproduce: {}", reproduce_line(&args.seed, index)))
-        })
+        .map(|index| (index, play_lobby(content, &args.seed, index, stepper)))
         .collect();
     let mut held = Vec::new();
     let mut faults = Vec::new();
-    for lobby in played {
+    for (index, lobby) in played {
         match lobby {
             Ok(lobby) => held.push(lobby),
-            Err(fault) => faults.push(fault),
+            Err(message) => faults.push(BgFault { seed: index, message }),
         }
     }
     (held, faults)
@@ -833,9 +895,18 @@ mod tests {
         play_lobby(&content(), seed, index, bg_step).unwrap_or_else(|fault| panic!("{fault}"))
     }
 
-    fn wave(seed: &str, from: u32, seeds: u32, stepper: Stepper) -> (Vec<FuzzLobby>, Vec<String>) {
+    fn wave(seed: &str, from: u32, seeds: u32, stepper: Stepper) -> (Vec<FuzzLobby>, Vec<BgFault>) {
         let seed = seed.to_string();
-        play_wave(&content(), &FuzzArgs { seeds, from, seed }, stepper)
+        play_wave(
+            &content(),
+            &FuzzArgs {
+                seeds,
+                from,
+                seed,
+                json: false,
+            },
+            stepper,
+        )
     }
 
     /// The seed and the first lobby a fault's `reproduce:` line names.
@@ -865,7 +936,7 @@ mod tests {
 
     fn lobbies(seeds: u32) {
         let (played, faults) = wave("fuzz", 0, seeds, bg_step);
-        assert!(faults.is_empty(), "{}", faults.join("\n"));
+        assert!(faults.is_empty(), "{faults:?}");
         let applied: usize = played.iter().map(FuzzLobby::applied).sum();
         let refusals: Vec<&Refused> = played.iter().flat_map(|lobby| &lobby.refusals).collect();
         let refused = refusals.len();
@@ -1019,9 +1090,9 @@ mod tests {
         for (owed, stepper) in planted {
             let says = format!("a forged {owed:?} was not refused");
             let (_, faults) = wave("planted", 0, PR_SEEDS, stepper);
-            let fault = faults.iter().find(|fault| fault.contains(&says));
+            let fault = faults.iter().find(|fault| fault.message.contains(&says));
             let fault = fault.unwrap_or_else(|| panic!("no '{says}' in {faults:?}"));
-            let (seed, from) = reproduced(fault);
+            let (seed, from) = reproduced(&fault.display("planted"));
             assert_eq!(
                 wave(&seed, from, 1, stepper).1,
                 std::slice::from_ref(fault),
@@ -1049,9 +1120,9 @@ mod tests {
     fn planted(fault: Stepper, says: &str) {
         let (held, faults) = wave("planted", 0, 3, fault);
         assert_eq!((held.len(), faults.len()), (2, 1), "{faults:?}");
-        assert!(faults[0].starts_with("planted-1: "), "{}", faults[0]);
-        assert!(faults[0].contains(says), "{}", faults[0]);
-        let (seed, from) = reproduced(&faults[0]);
+        assert!(faults[0].message.starts_with("planted-1: "), "{:?}", faults[0]);
+        assert!(faults[0].message.contains(says), "{:?}", faults[0]);
+        let (seed, from) = reproduced(&faults[0].display("planted"));
         assert_eq!((seed.as_str(), from), ("planted", 1));
         assert_eq!(
             wave(&seed, from, 1, fault).1,
@@ -1092,5 +1163,59 @@ mod tests {
     #[ignore = "daily: 300 seeded random-action lobbies; fuzz_random_shops_hold_fold_pool_places_and_views keeps the invariants per pull request"]
     fn fuzz_daily_wave() {
         lobbies(DAILY_SEEDS);
+    }
+
+    #[test]
+    fn bg_failure_signature_blanks_lobby_and_step_numbers() {
+        let one = "fuzz-3: step 41: the pool is not whole: R9249001";
+        let two = "fuzz-97: step 5: the pool is not whole: R9249001";
+        let one_sig = bg_signature(one);
+        assert_eq!(one_sig, bg_signature(two), "one lobby's number is not its bug");
+        assert!(one_sig.starts_with("[bg] "), "{one_sig}");
+        assert!(one_sig.contains("the pool is not whole"), "{one_sig}");
+        assert!(
+            one_sig.contains("R9249001"),
+            "a ruling cite survives blanking: {one_sig}"
+        );
+        assert!(
+            !one_sig.contains("fuzz-3") && !one_sig.contains("step 41"),
+            "lobby and step numbers blank out: {one_sig}"
+        );
+    }
+
+    #[test]
+    fn bg_wave_json_lists_failures_with_signatures_the_slice_judges() {
+        let args = FuzzArgs {
+            seeds: 4,
+            from: 7,
+            seed: "fuzz".into(),
+            json: true,
+        };
+        let faults = vec![
+            BgFault {
+                seed: 8,
+                message: "fuzz-8: step 12: place 2 awarded twice".into(),
+            },
+            BgFault {
+                seed: 10,
+                message: "fuzz-10: its log folds to another state".into(),
+            },
+        ];
+        let json = wave_json(&args, &faults);
+        assert_eq!(json["from"], serde_json::json!(7));
+        assert_eq!(json["ran"], serde_json::json!(4));
+        assert_eq!(json["passed"], serde_json::json!(2));
+        let failures = json["failures"].as_array().expect("failures is an array");
+        assert_eq!(failures.len(), 2);
+        for (failure, fault) in failures.iter().zip(&faults) {
+            assert_eq!(failure["seed"], serde_json::json!(fault.seed));
+            assert_eq!(failure["message"], serde_json::json!(fault.message));
+            assert_eq!(failure["stage"], serde_json::json!("bg"));
+            let signature = failure["signature"].as_str().expect("a string signature");
+            assert!(!signature.is_empty(), "{failure}");
+            assert_eq!(signature, bg_signature(&fault.message), "{failure}");
+        }
+        assert_eq!(failures[0]["step"], serde_json::json!(12));
+        assert!(failures[1]["step"].is_null(), "no step named: {}", failures[1]);
     }
 }

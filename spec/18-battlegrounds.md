@@ -250,6 +250,7 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - Each player's cosmetics, on their cards, the tavern, the fight and the final screen ([[R9962000]], [[R9962002]]) (issue #9962).
 - Bots' games played every day on three of GitHub's runners (issue #9956): what they say together ([[R9956000]]), and one issue of what is broken ([[R9956001]]). They reach no statistics page.
 - Ten cards that beat a bigger warband by a trick, how often the smaller side wins ([[R9966000]]), and the bots that play them ([[R9966001]]) (issue #9966).
+- The fuzz wave (issue #10731): random-action lobbies with forged refusals among them, holding every step to the log's fold ([[R9249000]]), the pool's wholeness ([[R9249001]]), singly awarded places ([[§18.9]]) and rival-view secrecy ([[R9249009]]). It reports its failures with signatures like the other waves', and the merge queue plays its first seeds before they land, judging them against the base the same way.
 - The rules of puzzles and their judge ([[§18.15]], issue #9971), in the browser's module and on the server, and their solver and generator (issue #9972), as commands. No screen has them yet: the rest is issue #9970's parts.
 - The switch `BATTLEGROUNDS` ([[R9249050]]), on at both sites since the owner opened production ([[R10449000]]). The rest of the mode is issue #9248's parts.
 
