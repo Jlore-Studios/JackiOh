@@ -4491,6 +4491,11 @@
     "other": "{count} jours, {time}"
   },
   "{count} day per move": "{count} jour par coup",
+  "{count} move": "{count} coup",
+  "{count} moves": {
+    "one": "{count} coup",
+    "other": "{count} coups"
+  },
   "{count} days per move": {
     "one": "{count} jour par coup",
     "other": "{count} jours par coup"
