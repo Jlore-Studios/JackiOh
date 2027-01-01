@@ -3706,6 +3706,43 @@ pub async fn matches_seats(t: &mut PgTx<'_>, match_id: &str) -> Result<Option<Ma
     }))
 }
 
+/// B50 (#10759): `watchable_in`'s 1v1 checks as one statement: a live row seating the friend but not
+/// the viewer, friends with neither blocking the other. `is distinct from` keeps a deleted seat's
+/// null from turning the refusal into null; `least`/`greatest` match `friendships`' stored order,
+/// which no self-pair ever holds, and a non-uuid id answers false before Postgres would refuse it.
+pub async fn matches_may_watch(
+    t: &mut PgTx<'_>,
+    viewer: &str,
+    friend: &str,
+    match_id: &str,
+) -> Result<bool, StoreError> {
+    if ![viewer, friend, match_id].into_iter().all(is_uuid) {
+        return Ok(false);
+    }
+    run_as(t, Some(viewer)).await?;
+    let allowed: bool = sqlx::query_scalar(
+        "select exists (
+           select 1 from public.matches m
+            where m.id = $3::uuid and m.status = 'live'
+              and (m.p1_profile_id = $2::uuid or m.p2_profile_id = $2::uuid)
+              and $1::uuid is distinct from m.p1_profile_id
+              and $1::uuid is distinct from m.p2_profile_id
+              and exists (select 1 from public.friendships f
+                           where f.a = least($1::uuid, $2::uuid)
+                             and f.b = greatest($1::uuid, $2::uuid))
+              and not exists (select 1 from public.blocks k
+                               where (k.blocker = $1::uuid and k.blocked = $2::uuid)
+                                  or (k.blocker = $2::uuid and k.blocked = $1::uuid)))",
+    )
+    .bind(viewer)
+    .bind(friend)
+    .bind(match_id)
+    .fetch_one(&mut **t)
+    .await
+    .map_err(db_error)?;
+    Ok(allowed)
+}
+
 // Replays (R768)
 
 /// A deleted seat reads as the empty id (KNOWN DIVERGENCES, deleted accounts): a player keeps the replay

@@ -256,6 +256,21 @@ impl Tx<'_> {
         duos_dispatch!(self, matches_get(match_id))
     }
 
+    /// B50, R2881000 (#10759): whether `viewer` may watch `friend` in co-op `match_id`, as one read:
+    /// friends with neither blocking the other, a live game seating the friend (team B's people as
+    /// team A's, R3731002) but not the viewer, and no block either way between the viewer and the
+    /// friend's teammate. A block with anyone else stays ignorable, as #4685 decided. A self-watch, a
+    /// non-uuid id, an unknown or ended game, or a deleted seat answers false, as `watchable_in`'s
+    /// sequential reads do.
+    pub async fn duos_matches_may_watch(
+        &mut self,
+        viewer: &str,
+        friend: &str,
+        match_id: &str,
+    ) -> StoreResult<bool> {
+        duos_dispatch!(self, may_watch(viewer, friend, match_id))
+    }
+
     pub async fn duos_matches_live_for(&mut self, profile_id: &str) -> StoreResult<Option<String>> {
         duos_dispatch!(self, matches_live_for(profile_id))
     }
@@ -597,6 +612,56 @@ mod pg {
         row.as_ref().map(|row| match_of(&t.keys, row)).transpose()
     }
 
+    /// B50, R2881000 (#10759): `watchable_in`'s co-op checks as one statement. The teammate is the
+    /// friend's seat's pair (A1 ↔ A2, B1 ↔ B2) in seat order, as `DuosMatch::seat_of` finds it; a
+    /// deleted teammate seat is null and matches no block, as `blocks_between` answers it. `is
+    /// distinct from` keeps the AI team's null seats from turning the viewer check null.
+    pub async fn may_watch(
+        t: &mut PgTx<'_>,
+        viewer: &str,
+        friend: &str,
+        match_id: &str,
+    ) -> Result<bool, StoreError> {
+        if ![viewer, friend, match_id].into_iter().all(is_uuid) {
+            return Ok(false);
+        }
+        run_as(t, Some(viewer)).await?;
+        let allowed: bool = sqlx::query_scalar(
+            "select exists (
+               select 1 from public.duos_matches d
+                where d.id = $3::uuid and d.ended_at is null
+                  and (d.a1 = $2::uuid or d.a2 = $2::uuid or d.b1 = $2::uuid or d.b2 = $2::uuid)
+                  and $1::uuid is distinct from d.a1
+                  and $1::uuid is distinct from d.a2
+                  and $1::uuid is distinct from d.b1
+                  and $1::uuid is distinct from d.b2
+                  and exists (select 1 from public.friendships f
+                               where f.a = least($1::uuid, $2::uuid)
+                                 and f.b = greatest($1::uuid, $2::uuid))
+                  and not exists (select 1 from public.blocks k
+                                   where (k.blocker = $1::uuid and k.blocked = $2::uuid)
+                                      or (k.blocker = $2::uuid and k.blocked = $1::uuid))
+                  and not exists (
+                    select 1 from public.blocks k
+                     where (k.blocker = $1::uuid
+                            and k.blocked = case when d.a1 = $2::uuid then d.a2
+                                                 when d.a2 = $2::uuid then d.a1
+                                                 when d.b1 = $2::uuid then d.b2
+                                                 when d.b2 = $2::uuid then d.b1 end)
+                        or (k.blocked = $1::uuid
+                            and k.blocker = case when d.a1 = $2::uuid then d.a2
+                                                 when d.a2 = $2::uuid then d.a1
+                                                 when d.b1 = $2::uuid then d.b2
+                                                 when d.b2 = $2::uuid then d.b1 end)))",
+        )
+        .bind(viewer)
+        .bind(friend)
+        .bind(match_id)
+        .fetch_one(&mut **t)
+        .await?;
+        Ok(allowed)
+    }
+
     pub async fn matches_live_for(t: &mut PgTx<'_>, profile_id: &str) -> Result<Option<String>, StoreError> {
         run_as(t, Some(profile_id)).await?;
         if !is_uuid(profile_id) {
@@ -931,6 +996,59 @@ mod fake {
     pub fn matches_get(f: &mut FakeTx<'_>, match_id: &str) -> Result<Option<DuosMatch>, StoreError> {
         let tables = call(f, "duos.matches.get")?;
         Ok(tables.matches.iter().find(|row| row.id == match_id).cloned())
+    }
+
+    /// B50, R2881000 (#10759): `watchable_in`'s co-op checks as one call, judging the same seats the
+    /// sequential reads judge (`seat_of`, the teammate pair). A block with anyone but the teammate
+    /// stays ignorable, as #4685 decided.
+    pub fn may_watch(
+        f: &mut FakeTx<'_>,
+        viewer: &str,
+        friend: &str,
+        match_id: &str,
+    ) -> Result<bool, StoreError> {
+        crate::db::fake::call(f, "duos.mayWatch")?;
+        let tables = f.tables();
+        // No `is_uuid` guard, as `battlegrounds_may_watch`'s fake has none: a probe id matches no row.
+        if viewer == friend {
+            return Ok(false);
+        }
+        // `friendships` holds the pair least-first, which no self-pair ever is.
+        let (a, b) = if viewer < friend {
+            (viewer, friend)
+        } else {
+            (friend, viewer)
+        };
+        if !tables
+            .social
+            .friendships
+            .iter()
+            .any(|row| row.a == a && row.b == b)
+        {
+            return Ok(false);
+        }
+        let blocked =
+            |x: &str, y: &str| {
+                tables.social.blocks.iter().any(|row| {
+                    (row.blocker == x && row.blocked == y) || (row.blocker == y && row.blocked == x)
+                })
+            };
+        if blocked(viewer, friend) {
+            return Ok(false);
+        }
+        let Some(row) = tables.duos.matches.iter().find(|row| row.id == match_id) else {
+            return Ok(false);
+        };
+        if row.ended_at.is_some() {
+            return Ok(false);
+        }
+        let Some(seat) = row.seat_of(friend) else {
+            return Ok(false);
+        };
+        if row.seat_of(viewer).is_some() {
+            return Ok(false);
+        }
+        Ok(!blocked(viewer, row.profile_at(seat.teammate())))
     }
 
     pub fn matches_live_for(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Option<String>, StoreError> {

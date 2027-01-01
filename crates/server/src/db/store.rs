@@ -2298,6 +2298,19 @@ impl Tx<'_> {
         dispatch!(self, matches_seats(match_id))
     }
 
+    /// B50 (#10759): whether `viewer` may watch `friend` in 1v1 `match_id`, as one read: friends with
+    /// neither blocking the other, a live row seating the friend but not the viewer. A self-watch, a
+    /// non-uuid id, an unknown or unfinished row, or a deleted seat answers false, as `watchable_in`'s
+    /// sequential reads do.
+    pub async fn matches_may_watch(
+        &mut self,
+        viewer: &str,
+        friend: &str,
+        match_id: &str,
+    ) -> StoreResult<bool> {
+        dispatch!(self, matches_may_watch(viewer, friend, match_id))
+    }
+
     // replays (R768)
 
     /// A finished match with a result, whatever is left of its log.

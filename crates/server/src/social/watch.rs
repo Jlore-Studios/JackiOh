@@ -44,7 +44,7 @@ use crate::config::{
     SPECTATOR_EMOTE_COOLDOWN_MS, SPECTATOR_EMOTE_HAND_SIZE, SPECTATOR_EMOTE_WINDOW_MAX,
     SPECTATOR_EMOTE_WINDOW_MS,
 };
-use crate::db::store::{MatchPhase, MatchStatus, StoreError, Tx};
+use crate::db::store::{StoreError, Tx};
 use crate::duos::registry::{registry, registry_if_made};
 use crate::social::friends::are_friends;
 
@@ -394,45 +394,29 @@ fn revoke(
             .map_or(0, |games| games.revoke_watchers(in_battlegrounds))
 }
 
-/// B50's store checks, in one transaction: `viewer_id` and `friend_id` are friends with neither
-/// blocking the other; `match_id` is live, seats `friend_id` and not `viewer_id`. The match is a row
-/// of `matches` or else of `duos_matches`, and neither blocks the friend's teammate either (§13.6,
-/// R2881000).
+/// B50's store checks, in one transaction: a 1v1 row seating `friend_id` but not `viewer_id`, or
+/// else a co-op game (R2881000) seating the friend (team B's people as team A's are, R3731002) but
+/// not the viewer, whose teammate neither blocks, each judged with the friendship in one read
+/// (#10759). A Battlegrounds game still falls through to its own one read (R9939001), behind the
+/// friendship its check does not judge.
 async fn watchable_in(
     tx: &mut Tx<'_>,
     viewer_id: &str,
     friend_id: &str,
     match_id: &str,
 ) -> Result<Option<Watched>, StoreError> {
+    // The 1v1 seats are read first, as before: no 1v1 row judges a co-op game, and none judges a
+    // Battlegrounds one.
+    if tx.matches_may_watch(viewer_id, friend_id, match_id).await? {
+        return Ok(Some(Watched::Match));
+    }
+    if tx.duos_matches_may_watch(viewer_id, friend_id, match_id).await? {
+        return Ok(Some(Watched::Duos));
+    }
     if !are_friends(tx, viewer_id, friend_id).await? {
         return Ok(None);
     }
-    // `matches_seats` first: it reads any id, where `matches_get` is handed match ids only.
-    let Some(seats) = tx.matches_seats(match_id).await? else {
-        // R2881000: no 1v1 match; a co-op game, perhaps.
-        let Some(row) = tx.duos_matches_get(match_id).await? else {
-            return battlegrounds_watchable_in(tx, viewer_id, friend_id, match_id).await;
-        };
-        // R3731002: a 2v2's team B people may be watched as team A's are.
-        let Some(seat) = row.seat_of(friend_id) else {
-            return Ok(None);
-        };
-        if row.ended_at.is_some() || row.seat_of(viewer_id).is_some() {
-            return Ok(None);
-        }
-        let teammate = row.profile_at(seat.teammate());
-        let blocked = tx.blocks_between(viewer_id, teammate).await?;
-        return Ok((!blocked).then_some(Watched::Duos));
-    };
-    if seats.phase != MatchPhase::Live {
-        return Ok(None);
-    }
-    let Some(row) = tx.matches_get(match_id).await? else {
-        return Ok(None);
-    };
-    let seated = |id: &str| row.players.0 == id || row.players.1 == id;
-    let live = row.status == MatchStatus::Live && seated(friend_id) && !seated(viewer_id);
-    Ok(live.then_some(Watched::Match))
+    battlegrounds_watchable_in(tx, viewer_id, friend_id, match_id).await
 }
 
 /// R9939001, for two friends: `battlegrounds_may_watch`'s one read of the game, its seats and their blocks.

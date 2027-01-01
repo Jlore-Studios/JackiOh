@@ -1660,6 +1660,48 @@ pub fn matches_seats(f: &mut FakeTx<'_>, match_id: &str) -> Result<Option<MatchS
     }))
 }
 
+/// B50 (#10759): `watchable_in`'s 1v1 checks as one call: friends with neither blocking the other, a
+/// live row seating the friend but not the viewer. A self-watch answers false, as the friendship row
+/// (`a < b`) no self-pair ever holds does.
+pub fn matches_may_watch(
+    f: &mut FakeTx<'_>,
+    viewer: &str,
+    friend: &str,
+    match_id: &str,
+) -> Result<bool, StoreError> {
+    call(f, "matches.mayWatch")?;
+    let tables: &FakeTables = f.tables();
+    // No `is_uuid` guard, as `battlegrounds_may_watch`'s fake has none: a probe id matches no row.
+    if viewer == friend {
+        return Ok(false);
+    }
+    let (a, b) = friend_pair(viewer, friend);
+    if !tables
+        .social
+        .friendships
+        .iter()
+        .any(|row| row.a == a && row.b == b)
+    {
+        return Ok(false);
+    }
+    if tables
+        .social
+        .blocks
+        .iter()
+        .any(|row| joins(&row.blocker, &row.blocked, viewer, friend))
+    {
+        return Ok(false);
+    }
+    let Some(row) = tables.matches.iter().find(|row| row.id == match_id) else {
+        return Ok(false);
+    };
+    if row.status != MatchStatus::Live {
+        return Ok(false);
+    }
+    let seated = |id: &str| row.players.0 == id || row.players.1 == id;
+    Ok(seated(friend) && !seated(viewer))
+}
+
 /// R768: one finished match with a result, and its log's length.
 fn replay_row_in(tables: &FakeTables, row: &MatchRow) -> Option<ReplayRow> {
     if row.status != MatchStatus::Finished {

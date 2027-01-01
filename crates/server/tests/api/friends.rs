@@ -1183,6 +1183,46 @@ mod r9256005_a_friend_in_battlegrounds {
         assert_eq!(friend_entry(&listed, &cyd.id)["status"], "inMatch", "{listed}");
     }
 
+    /// #10759: a 1v1 hello's allow is one store call.
+    #[tokio::test]
+    async fn a_1v1_watch_hello_reads_in_one_store_call() {
+        let (app, [ada, bea, cyd]) = app_with_accounts(["Ada", "Bea", "Cyd"]).await;
+        befriend(&app, &ada, &bea).await;
+        let match_id = uuid(510);
+        start_live_match(&app, &match_id, &bea, &cyd, false).await;
+        let calls = record_store_calls(&app).await;
+
+        let hello = WatchHello { match_id: match_id.clone(), friend_id: bea.id.clone() };
+        let watched = may_watch(&app, &ada.id, &hello).await.expect("a check");
+
+        assert_eq!(watched, Some(Watched::Match));
+        let calls = calls.lock().expect("the call log");
+        let count = |name: &str| calls.iter().filter(|method| *method == name).count();
+        let legacy =
+            ["friends.get", "blocks.between", "matches.seats", "matches.get", "duos.matches.get"].map(count);
+        assert_eq!(legacy, [0, 0, 0, 0, 0], "{calls:?}");
+        assert_eq!(count("matches.mayWatch"), 1, "{calls:?}");
+    }
+
+    /// #10759: a Duos hello's allow is one decisive store call (past the 1v1 miss).
+    #[tokio::test]
+    async fn a_duos_watch_hello_reads_in_one_store_call() {
+        let (app, [ada, bea, gus]) = app_with_accounts(["Ada", "Bea", "Gus"]).await;
+        befriend(&app, &ada, &bea).await;
+        let match_id = duos_match(&app, &bea, &gus).await;
+        let calls = record_store_calls(&app).await;
+
+        let hello = WatchHello { match_id: match_id.clone(), friend_id: bea.id.clone() };
+        let watched = may_watch(&app, &ada.id, &hello).await.expect("a check");
+
+        assert_eq!(watched, Some(Watched::Duos));
+        let calls = calls.lock().expect("the call log");
+        let count = |name: &str| calls.iter().filter(|method| *method == name).count();
+        let legacy = ["friends.get", "blocks.between", "matches.seats", "duos.matches.get"].map(count);
+        assert_eq!(legacy, [0, 0, 0, 0], "{calls:?}");
+        assert_eq!(count("duos.mayWatch"), 1, "{calls:?}");
+    }
+
     #[tokio::test]
     async fn r9256005_the_friends_list_reads_battlegrounds_once_and_only_while_it_is_open() {
         for (app, expected) in [(empty_test_app().await, 1), (live_app().await, 0)] {
