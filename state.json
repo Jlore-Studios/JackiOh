@@ -74411,28 +74411,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10794": {
-        "at": "2027-01-01T16:46:21Z",
-        "why": "Confirmed the five loader lists restate Rust-owned words (analysis/jackioh_records/__init__.py:67-70) while four sibling readers already read off the Rust since merged PR 10704, so finishing the rule with cached readers is cheap and safe."
-      },
-      "10795": {
-        "at": "2027-01-01T16:46:26Z",
-        "why": "Confirmed only Hard-vs-Easy has a per-PR few-game test while Hard-vs-Medium and Medium-vs-Easy are daily-only (crates/ai/tests/ai/jlards_gate.rs:45-105), so two small mirrored tests fail fast for seconds of CI."
-      },
-      "10796": {
-        "at": "2027-01-01T16:46:33Z",
-        "why": "Confirmed unit_doomed 0.5 is the admitted unscreened start (crates/ai/src/config.rs:2416-2418) with scenes covering only its sibling, so one 400-game screen decided by edgeLow above 0 is the sound next step."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-31T15:31:20Z",
-      "2026-12-31T15:31:20Z",
-      "2026-12-31T15:31:20Z",
-      "2026-12-31T15:41:59Z",
-      "2026-12-31T16:28:41Z",
-      "2026-12-31T16:28:41Z",
-      "2026-12-31T16:28:41Z",
       "2026-12-31T17:29:29Z",
       "2026-12-31T17:29:29Z",
       "2026-12-31T17:30:39Z",
@@ -74480,7 +74460,10 @@
       "2027-01-01T14:00:07Z",
       "2027-01-01T14:28:07Z",
       "2027-01-01T14:56:48Z",
-      "2027-01-01T14:56:48Z"
+      "2027-01-01T14:56:48Z",
+      "2027-01-01T16:46:35Z",
+      "2027-01-01T16:46:35Z",
+      "2027-01-01T16:46:35Z"
     ],
     "decided": [
       {
