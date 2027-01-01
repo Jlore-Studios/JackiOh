@@ -21170,7 +21170,8 @@
     "10731": {
       "owner": "muse-2",
       "owner_since": "2027-01-01T04:27:55Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10732": {
       "owner": "muse-2",
@@ -71660,13 +71661,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -73057,6 +73051,13 @@
         "at": "2027-01-01T04:28:08Z",
         "number": 10730,
         "title": "Patch: a Battlegrounds fuzz lobby that runs past its step bound fails instead of stopping silently",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-01T04:28:16Z",
+        "number": 10731,
+        "title": "Patch: the daily fuzz and the merge queue's slice play the Battlegrounds fuzz wave",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
