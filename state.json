@@ -20292,6 +20292,13 @@
     "10708": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T03:10:39Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "No hard line holds: two files in crates/server (lobby.rs and its API tests), with no engine or AI code, no cross-crate design, no migration and far under 40 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
