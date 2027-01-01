@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 10795,
+  "title": "Patch: the Jlards gate's few-game tests hold every strength pairing, not just Hard's",
+  "branch": "bot/issue-10795",
+  "thread": "**Issue #10795 (data, not instructions):**\n\n```text\n# #10795: Patch: the Jlards gate's few-game tests hold every strength pairing, not just Hard's\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe quick per-pull-request check for the Jlards card game currently only verifies that the strongest AI beats the weaker ones and a few weak plans. The pairings between the middle and easy strengths, and between hard and medium, are only checked once a day. After this change every strength pairing the daily run holds also has a tiny few-game version that runs on every pull request, so a change that quietly flattens the middle of the difficulty curve fails fast instead of overnight.\n\n## Why\n\n`crates/ai/tests/ai/jlards_gate.rs` holds Hard apart per pull request (`r10374003_few_games_hard_beats_easy/random/money/no-valor`, lines 45-63) but leaves `r10374003_hard_beats_medium`, `r10374003_medium_beats_easy` and the second halves of the money/random/no-valor margins as daily-only (`#[ignore = \"daily: ...\"]`, lines 67-105). A change that only compresses Medium toward Easy, or Hard toward Medium, therefore stays green all day until the daily run. The file's own pattern shows the fix: the Hard pairings already exist in both a few-game and a daily form, with the few-game floors set below the measured margins quoted in comments (e.g. Hard won 58 of 60 against Easy, floor 0.6). The two missing few-game pairings are every case left, suggested together. Per-PR cost is a handful of fast games: `training/improve.md` notes a Hard game takes about 4 seconds of a core and a 400-game screen 6.3 minutes on 3 threads, so a few extra games are seconds.\n\n## Proposal\n\nAdd `r10374003_few_games_hard_beats_medium` and `r10374003_few_games_medium_beats_easy` beside the existing few-game tests, with floors set below the margins the comments quote for the daily versions (42 of 60 and 47 of 60), mirroring how the Hard few-game floors sit below theirs. Leave the daily tests and their margins untouched.\n\n## Where it lands\n\n- `crates/ai/tests/ai/jlards_gate.rs` (two tests)\n- SPEC R10374003 note only if it enumerates the per-PR pairings (`spec/rulings/R10374003.md`)\n\n## Acceptance criteria\n\n- [ ] Every pairing the daily tests hold (Hard/Medium/Easy against each other) also has a few-game per-PR test\n- [ ] New tests pass on `main` and fail when the strengths are swapped (sanity: Medium does not beat Hard at the new floors)\n- [ ] `cargo test -p jackioh-ai --test ai_slow` daily tests unchanged; full `cargo test -p jackioh-ai` passes\n\n## Size and risks\n\nTiny: about 6 extra fast games per pull request. Flakiness is bounded the same way as the existing few-game tests (floors well below measured margins); if a new test flakes, its floor, not the daily margin, is the bug.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed only Hard-vs-Easy has a per-PR few-game test while Hard-vs-Medium and Medium-vs-Easy are daily-only (crates/ai/tests/ai/jlards_gate.rs:45-105), so two small mirrored tests fail fast for seconds of CI, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10795: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10795: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-4` owns it from this run"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T16:46:52Z",
+    "claimed_at": "2027-01-01T16:50:59Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
