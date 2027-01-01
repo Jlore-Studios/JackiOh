@@ -74411,12 +74411,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10799": {
-        "at": "2027-01-01T17:00:43Z",
-        "why": "Confirmed the duplicated once-flag/save-data/swallow warms at inboxPanelChunk.ts:28-34 and equivalents plus the gateless jlardsChunks.ts:44-50 behind open #10770, with jlards left for PR #10774 so no overlap."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-31T17:29:29Z",
       "2026-12-31T17:29:29Z",
@@ -74470,7 +74465,8 @@
       "2027-01-01T16:46:35Z",
       "2027-01-01T16:46:35Z",
       "2027-01-01T16:48:12Z",
-      "2027-01-01T16:48:12Z"
+      "2027-01-01T16:48:12Z",
+      "2027-01-01T17:00:46Z"
     ],
     "decided": [
       {
