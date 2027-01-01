@@ -21112,7 +21112,7 @@
           }
         ],
         "head": "c08712dc742c04106c00137db9a139097340fa9a",
-        "interruptions": 1,
+        "interruptions": 0,
         "kind": "revise",
         "model": "sonnet",
         "provider": "claude-1",
