@@ -321,11 +321,10 @@ jobs:
   # The seeds today's pool needs (R6079000), each shard's share plain and then with the handicap
   # (fuzz-handicap.test.ts's rotation), as `--from` and `--seeds` ranges: a seed is its own game
   # whatever run it sits in, so the shards together play one wave of that size and its handicapped
-  # twin. Then the shard's share of the Duos co-op wave (`fuzz --duos`), which no pull request plays
-  # beyond the tools crate's three seeds, and of the Jlore Jlards wave (`fuzz --jlards`, #10624), of
-  # which the merge queue plays the first seeds alone. The binary under test says which seeds are this shard's
-  # (`fuzz --daily`, crates/tools/src/fuzz.rs "The daily run's size"): the size grows with the pool
-  # and no number here goes stale. The one limit left is this job's minutes: the plan fails, naming the
+  # twin. Then the shard's share of the Duos co-op wave (`fuzz --duos`) and of the Jlore Jlards wave
+  # (`fuzz --jlards`, #10624), of which the merge queue plays only the first seeds. The binary under
+  # test says which seeds are this shard's (`fuzz --daily`, crates/tools/src/fuzz.rs "The daily run's
+  # size"): the size grows with the pool and no number here goes stale. The one limit left is this job's minutes: the plan fails, naming the
   # count of shards that fits, when a shard would pass them, and the count is
   # scripts/super-limits.toml's.
   fuzz:
