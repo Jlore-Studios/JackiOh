@@ -4,7 +4,7 @@
 //   node bot/web-gate.mjs <base>          runs it for `<base>...HEAD` and the work tree
 //   node bot/web-gate.mjs --list <file>…  prints the tests a change to those files selects, one a line
 //
-// What it runs, and never less than `vitest run --changed <base>` but for the dictionary (below):
+// What it runs, and never less than `vitest run --changed <base>` but for a language's words (below):
 //   - each test whose module graph reaches a changed file, by Vitest's own `--changed` rule: every test when a file
 //     the Vitest configs or `src/test/setup.ts` import changed;
 //   - each test that names a changed file, for one it reads by its path (`readSheet("src/game/board.css")`), which
@@ -12,9 +12,9 @@
 //   - each test that walks the source tree, when a file the tree holds changed (WALKED).
 // A test that reads only a crate's or the spec's files by path runs beside those, never on its own: it would take the
 // module's whole build to read a file, and `--changed` never ran it.
-// A change to the Chinese dictionary (DICTIONARY) selects the tests that can read it: `i18n.ts` loads it only when a
-// test switches the language, so an English test's graph reaches it and its result cannot depend on it. By the graph,
-// every screen that calls `t()` ran, past the gate's time, and a gate that runs out of time has said nothing.
+// A change to a language's words (LANGUAGE_WORDS) selects the tests that can read a language: `i18n.ts` loads them only
+// when a test switches the language, so an English test's graph reaches them and its result cannot depend on them. By the
+// graph, every screen that calls `t()` ran, past the gate's time, and a gate that runs out of time has said nothing (#10756).
 //
 // The module costs more than most changes' tests (4 to 6 minutes when a crate changed), so it is built only for
 // tests to load. With none selected, a crate's change is compiled for the module's target unoptimized instead, which
@@ -32,7 +32,8 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const TESTS = "apps/web/src";
 const GLUE = join(ROOT, "apps/web/src/wasm/pkg/jackioh_wasm.js");
-export const DICTIONARY = "apps/web/src/i18n/zh-CN.json";
+/** Each language's two files: its sentences, and its card words (`src/i18n/languages.ts`). */
+export const LANGUAGE_WORDS = /^(apps\/web\/src\/i18n|crates\/cards\/languages)\/[\w-]+\.json$/;
 
 /** ci.yml's `web (left out)` runs these when their folder changes, and super.yml's `web-extra` daily. */
 export const LEFT_OUT = ["**/src/audio/**", "**/src/fx/**", "**/src/cards/art/convention.test.ts"];
@@ -44,8 +45,8 @@ const PROMOTE = /\/promote-(production|staging)\.test\.ts$/;
 const WALKS = /readdirSync\(|import\.meta\.glob\(|sourceFiles/;
 /** What those walk. */
 const WALKED = /^(apps|e2e|scripts|\.github)\//;
-/** A test that can load the dictionary says so: the locale's tag, what switches it, or Chinese it expects. */
-const READS_CHINESE = /zh|setLocale|LOCALES|language-|LanguageButton|[\u4e00-\u9fff]/i;
+/** A test that can load a language's words says so: what switches or loads one, where the choice is kept, or Chinese. */
+const READS_LANGUAGE = /zh|setLocale|LOCALE|language-|loadLanguage|LanguageButton|[\u4e00-\u9fff]/i;
 
 /** What decides how the module is built or bound, so compiling the crates alone would miss what breaks it. */
 const BUILDS_MODULE =
@@ -63,15 +64,15 @@ export function moduleStep(changed, tests) {
  */
 export function readersOf(changed, tests, helpers) {
   const walked = changed.some((file) => WALKED.test(file));
-  const chinese = changed.includes(DICTIONARY);
-  const chineseHelpers = [...helpers].filter(([, text]) => READS_CHINESE.test(text)).map(([file]) => quoted(basename(file)));
+  const language = changed.some((file) => LANGUAGE_WORDS.test(file));
+  const languageHelpers = [...helpers].filter(([, text]) => READS_LANGUAGE.test(text)).map(([file]) => quoted(basename(file)));
   const names = changed.map((file) => quoted(basename(file)));
   const picks = ([file, text]) => {
     const says = (patterns) => patterns.some((pattern) => pattern.test(text));
     return (
       says(names) ||
       (walked && WALKS.test(text) && !PROMOTE.test(file)) ||
-      (chinese && (READS_CHINESE.test(text) || says(chineseHelpers)))
+      (language && (READS_LANGUAGE.test(text) || says(languageHelpers)))
     );
   };
   return [...tests].filter(picks).map(([file]) => file);
@@ -136,8 +137,8 @@ async function graphTests(files) {
 /** The tests a change to `changed` can affect, sorted. */
 export async function selectTests(changed) {
   const { tests, helpers } = sources();
-  const graph = await graphTests(changed.filter((file) => file !== DICTIONARY));
-  const own = [...graph, ...readersOf(changed.filter((file) => WALKED.test(file)), tests, helpers)];
+  const graph = await graphTests(changed.filter((file) => !LANGUAGE_WORDS.test(file)));
+  const own = [...graph, ...readersOf(changed.filter((file) => WALKED.test(file) || LANGUAGE_WORDS.test(file)), tests, helpers)];
   const picked = new Set(own.length === 0 ? [] : [...own, ...readersOf(changed, tests, helpers)]);
   return [...picked].filter((file) => !LEFT_OUT_PATH.test(file)).sort();
 }

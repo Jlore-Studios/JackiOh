@@ -49,11 +49,16 @@ export async function enterQueue(ranked: boolean): Promise<void> {
   rememberQueued("battlegrounds");
 }
 
-/** The mode's other pages. The leaderboard needs an account, so a visitor is not sent there. */
+/** The mode's other pages. The puzzles and the leaderboard need an account, so a visitor is not sent there. */
 function Pages({ signedIn }: { signedIn: boolean }): ReactElement {
   const pages = [
     { to: paths.battlegroundsHowTo, name: t("How to play"), testid: bgTestid.howTo },
-    ...(signedIn ? [{ to: paths.battlegroundsLeaderboard, name: t("Leaderboard"), testid: bgTestid.toLeaderboard }] : []),
+    ...(signedIn
+      ? [
+          { to: paths.battlegroundsPuzzles, name: t("Puzzles"), testid: bgTestid.toPuzzles },
+          { to: paths.battlegroundsLeaderboard, name: t("Leaderboard"), testid: bgTestid.toLeaderboard },
+        ]
+      : []),
     { to: statsPath("battlegrounds"), name: t("Statistics"), testid: bgTestid.toStats },
   ];
   return (

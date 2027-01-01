@@ -396,6 +396,7 @@ fn r5865401_swap_hands_ends_the_mighty_progress_held_in_hand() {
             card.heroic = Some(heroic::HeroicMemory {
                 unlucky: Some(2),
                 spelled: Some(true),
+                spelled_plays: Some(5),
                 options: Some(vec![heroic::MIGHTY.to_string()]),
                 mighty: Some(true),
                 forced: Some(true),

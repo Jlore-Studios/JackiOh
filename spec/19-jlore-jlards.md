@@ -7,19 +7,20 @@ A game is of the mode when it is created with `jlards` (`CreateGameOptions.jlard
 | Constant | What it holds | Where |
 | --- | --- | --- |
 | `JLARDS_STARTING_COPPERS`, `JLARDS_STARTING_ACOLYTES` | The starting deck: 7 Copper and 3 Novice Acolyte | [[§19.1]] |
+| `JLARDS_HERO_HEALTH` | A hero's starting Health: 50 | [[§19.1]] |
 | `JLARDS_HAND` | The cards of a new hand: 5 | [[§19.1]] |
 | `JLARDS_BUYS_PER_TURN` | The Buys a turn has: 1 | [[§19.3]] |
 | `JLARDS_DRAFT_PILES` | The draft piles of a shop: 10, 4 up to (2), 4 of (3) and (4), 2 of (5) and more | [[§19.3]] |
 | `JLARDS_DRAFT_OWN_MIN`, `JLARDS_DRAFT_UNIT_MIN`, `JLARDS_DRAFT_SPELL_MIN`, `JLARDS_DRAFT_PERMANENT_MIN` | Of those, at least 2 of the mode's own cards, 4 Units, 2 Spells and 1 Trap or Field Spell | [[§19.3]] |
 | `JLARDS_PROPHET_PILES` | The Prophet piles of a shop: 2, one at up to 5 Prophet and one dearer | [[§19.3]] |
 | `JLARDS_RADIANT_PRICE_MULTIPLIER`, `JLARDS_RADIANT_PRICE_STEP` | A Radiant copy's price: twice the pile's, and at least 3 more | [[§19.3]] |
-| `JLARDS_GLORY_THRESHOLDS` | The Valor each reward is owed at: 10, 30 and 60 | [[§19.4]] |
+| `JLARDS_GLORY_THRESHOLDS` | The Valor each reward is owed at: 25, 50 and 75 | [[§19.4]] |
 | `JLARDS_GLORY_DISCOVER_COST`, `JLARDS_GLORY_CHAOS_CASTS` | The first reward's cards cost (4); the last may cast 5 Calls to Chaos | [[§19.4]] |
 | `JLARDS_GOAL` | The Valor that wins: 100 | [[§19.5]] |
 
 ### 19.1 Setup and the turn
 
-- **Setup.** Each player's deck is 7 Copper and 3 Novice Acolyte, shuffled. There is no mulligan. Each player draws 5 cards, Player 1 first, and a card that casts on draw is cast. Player 2 also gets The Coin. Player 1's turn starts.
+- **Setup.** Each hero has 50 Health, and what reads a hero's starting Health reads that ([[R10379000]]). Each player's deck is 7 Copper and 3 Novice Acolyte, shuffled. There is no mulligan. Each player draws 5 cards, Player 1 first, and a card that casts on draw is cast. Player 2 also gets The Coin. Player 1's turn starts.
 - **Turn start.** The duel's, but for two things: mana is not refreshed ([[§19.2]]) and no card is drawn. The Glory rewards owed are paid last, before the main phase ([[§19.4]]).
 - **Main phase.** The duel's, plus buying ([[§19.3]]).
 - **Turn end.** The duel's end of turn and cleanup, a Temporary card's discard among them. Then unspent mana and Buys are lost, the hand goes to the graveyard, and the player draws 5 new cards, which casts what casts on draw. The hand's leaving is no discard: nothing answers it. That new hand is the next turn's, so its mana, Valor and Buys are known to both players before the opponent plays ([[R10370003]]).
@@ -76,13 +77,13 @@ A pile's price is its card's printed cost, in mana; a Prophet pile's is its own,
 
 Valor and Prophet are counts beside each hero, public and never below 0. "Gain N Valor" and "Lose N Valor" change the first, "Invoke N" adds to the second, and only Prophet piles spend it.
 
-The first time a player's Valor reaches a threshold they are owed its reward, paid as their next turn starts. Losing Valor takes no reward back, and one is paid once ([[R10370004]]).
+The first time a player's Valor reaches a threshold they are owed its reward, paid as their next turn starts. Losing Valor takes no reward back, and one is paid once ([[R10370004]], [[R10379001]]).
 
 | Valor | Reward |
 | --- | --- |
-| 10 | Discover a card of the draft pool that costs (4). It goes to your hand and costs (0) this turn |
-| 30 | Choose Jade Beauty or Drone Core X, which summons the Drone Battleship. It goes to your hand and costs (0) this turn |
-| 60 | Choose Radiant Jade Beauty or Radiant Drone Core X, on the same terms, or have 5 random Calls to Chaos cast at once |
+| 25 | Discover a card of the draft pool that costs (4). It goes to your hand and costs (0) this turn |
+| 50 | Choose Jade Beauty or Drone Core X, which summons the Drone Battleship. It goes to your hand and costs (0) this turn |
+| 75 | Choose Radiant Jade Beauty or Radiant Drone Core X, on the same terms, or have 5 random Calls to Chaos cast at once |
 
 ### 19.5 How a game ends
 

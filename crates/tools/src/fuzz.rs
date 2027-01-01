@@ -11505,6 +11505,7 @@ pub(crate) mod tests {
                     decisions: Default::default(),
                     nodes: Default::default(),
                     most_nodes: Default::default(),
+                    came_round: 0,
                     decision_rows: Vec::new(),
                     fallbacks: 0,
                     faults: Vec::new(),

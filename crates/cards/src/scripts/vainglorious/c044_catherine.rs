@@ -283,6 +283,7 @@ mod tests {
         }
         assert!(s.card(&giant).frozen.is_none());
         assert!(s.card(&wall).frozen.is_some());
+        s.state_mut().players[P1].mana.current = 10;
         s.play(ID, json!({ "modes": [CAPTAIN] }));
         assert_eq!(armor(&s, &catherine(&s)), 1);
     }

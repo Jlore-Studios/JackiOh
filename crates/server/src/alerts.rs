@@ -535,7 +535,7 @@ pub fn meaning(event: &str) -> &'static str {
             "Old co-op logs and their replays stay past their retention."
         ),
         "puzzles.logs.purge.failing" => failing_step!(
-            "The puzzle log purge (R9094000), which empties the moves of puzzle attempts past `PUZZLE_LOG_RETENTION_DAYS`, is failing.",
+            "The puzzle log purge (R9094000), which empties the moves of puzzle attempts, Battlegrounds' too, past `PUZZLE_LOG_RETENTION_DAYS`, is failing.",
             "Nothing players see yet: old attempts' moves stay past their retention and the database keeps growing."
         ),
         "battlegrounds.purge.failing" => failing_step!(
@@ -579,8 +579,8 @@ pub fn meaning(event: &str) -> &'static str {
             "Nothing players see: the dev dashboard's Statistics tab stops updating, and yesterday's row may stay unfinished."
         ),
         "puzzles.pool.failing" => failing_step!(
-            "The puzzle pool (R8356003), which generates puzzles while a rating bucket of a tier holds fewer than `PUZZLE_POOL_LOW_WATER`, is failing.",
-            "Players may meet no new puzzle in a tier (`/api/puzzles/next` answers 503) once its pool runs dry."
+            "The puzzle pool (R8356003), which generates puzzles while a rating bucket of a tier holds fewer than `PUZZLE_POOL_LOW_WATER`, and Battlegrounds puzzles while a tier holds fewer than `PUZZLE_BG_POOL_TIER` (R9973000), is failing.",
+            "Players may meet no new puzzle in a tier (`/api/puzzles/next` or `/api/battlegrounds/puzzles/next` answers 503) once its pool runs dry."
         ),
         "puzzles.rush.failing" => failing_step!(
             "The Puzzle Rush sweeper (R8358002, R8359001), which settles the runs and the Rush battles left open past their deadline, is failing.",
