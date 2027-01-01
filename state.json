@@ -45253,8 +45253,10 @@
     "what": "review #10680 on claude-7"
   },
   "last_sweep": {
-    "at": "2027-01-01T03:45:10Z",
-    "notes": [],
+    "at": "2027-01-01T03:51:57Z",
+    "notes": [
+      "runner gate: started 1 of 1 waiting run(s) (run 53084827091 on bot/issue-9973, 35 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -45974,7 +45976,7 @@
     "53084527613": "2027-01-01T03:49:50Z",
     "53084957563": "2027-01-01T03:54:08Z"
   },
-  "loop_tick": "2027-01-01T03:45:10Z",
+  "loop_tick": "2027-01-01T03:51:57Z",
   "machine_disk": {
     "issue": null,
     "reading": {
