@@ -24115,6 +24115,13 @@
       "requested_by": "jgoetzmann",
       "stop_requested": false
     },
+    "10809": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2027-01-01T17:09:45Z",
+      "issue": 10802,
+      "kind": "revise"
+    },
     "8519": {
       "action": "build",
       "died": 0,
