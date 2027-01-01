@@ -37670,6 +37670,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-31T05:31:25Z",
       "stop_requested": false,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 3,
       "waiting_comment": 8231024816
