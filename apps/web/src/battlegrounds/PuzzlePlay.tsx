@@ -10,6 +10,7 @@ import type { ActionBody } from "@jackioh/shared";
 
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { CatalogContext } from "../game/catalog.ts";
+import { puzzleWinnerWord } from "../game/countWords.ts";
 import { BoardModeContext } from "../game/boardMode.ts";
 import Game from "../game/Game.tsx";
 import { LogStepsContext } from "../game/logSteps.ts";
@@ -17,6 +18,7 @@ import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { getBattlegroundsPuzzle, type BattlegroundsPuzzleTier } from "../net/battlegrounds.ts";
 import { paths } from "../net/navigate.ts";
 import { BackLink } from "../routes/nav.tsx";
+import { PAGE_TITLE_ID } from "../routes/PageTitle.tsx";
 import { useRead } from "../puzzles/useRead.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { battlegrounds } from "../wasm/index.ts";
@@ -64,7 +66,7 @@ function PuzzleWatch({ fight }: { fight: BgFightView }): ReactElement {
   if (shown === undefined) return <p data-testid={bgTestid.puzzleReplay}>{t("That fight won't play.")}</p>;
   return (
     <div data-testid={bgTestid.puzzleReplay} data-step={String(at)} data-steps={String(views.length)}>
-      <p>{t("Winner: {winner} · {attacks} attacks · {hash}.", { winner: fight.result.winner, attacks: formatNumber(fight.result.attacks), hash: fight.result.hash })}</p>
+      <p>{puzzleWinnerWord(fight.result.winner, fight.result.attacks, fight.result.hash)}</p>
       <p>{t("Step {at} of {steps}.", { at: formatNumber(at + 1), steps: formatNumber(views.length) })}</p>
       <BoardModeContext.Provider value="battlegrounds">
         <LogStepsContext.Provider value={{ views, at }}>
@@ -217,6 +219,7 @@ export default function PuzzlePlay({ tier }: { tier: BattlegroundsPuzzleTier }):
     <div className="app-shell tavern bg-pages one-screen" data-testid={bgTestid.puzzlePlay(tier)}>
       <BackLink to={paths.battlegroundsPuzzles} title={t("{tier} puzzle", { tier: name })} />
       <section className="panel one-screen__frame">
+        <div className="one-screen__body one-screen__stack" role="region" tabIndex={0} aria-labelledby={PAGE_TITLE_ID}>
         <p data-testid={bgTestid.puzzleGoal}>{puzzleGoalText(puzzle.goal)}</p>
         <p>{t("Round {round} · {gold} gold · {moves} moves.", { round: formatNumber(turn.round), gold: formatNumber(view.own.gold), moves: formatNumber(log.length) })}</p>
         {refusal === null ? null : <p data-testid={bgTestid.refusal}>{t(refusal)}</p>}
@@ -334,6 +337,7 @@ export default function PuzzlePlay({ tier }: { tier: BattlegroundsPuzzleTier }):
             )}
           </section>
         )}
+        </div>
       </section>
     </div>
   );

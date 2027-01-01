@@ -216,6 +216,14 @@ export function moreRatedBattlesWord(count: number): string {
   return count === 1 ? t("Play {count} more rated battle to be listed.", n) : t("Play {count} more rated battles to be listed.", n);
 }
 
+/** A Battlegrounds puzzle replay's result line (§18.15): "Winner: … · 1 attack · …", else "… attacks …". */
+export function puzzleWinnerWord(winner: string, attacks: number, hash: string): string {
+  const n = { winner, attacks: formatNumber(attacks), hash };
+  return attacks === 1
+    ? t("Winner: {winner} · {attacks} attack · {hash}.", n)
+    : t("Winner: {winner} · {attacks} attacks · {hash}.", n);
+}
+
 export function daysPerMoveWord(days: number): string {
   const n = { count: formatNumber(days) };
   return days === 1 ? t("{count} day per move", n) : t("{count} days per move", n);
