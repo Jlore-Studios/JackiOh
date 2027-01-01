@@ -32,11 +32,11 @@ use crate::config::{
 };
 use crate::db::store::{
     AccountActivation, ActionTimingRow, ActivateInput, ActivateResult, BatchFolded, BotDeck, BotRating,
-    BotRow, BotState, CardFiling, CardRows, CardRowsByKey, CollectionEntry, CollectionGrant, ConsentRow, Db,
-    DeckVersion, DeckVersionOutcome, EmoteEventRow, FacePatch, FavoriteCard, FoldedRecords, FrozenTrio,
-    FunStats, GameRecordQuery, InviteCluster, LastBoardEntry, LastBoardKind, LoadoutSample, MatchActionRow,
-    MatchCheckpointRow, MatchClocks, MatchPhase, MatchPortraits, MatchRow, MatchSeats, MatchSignalRow,
-    MatchStatus, NewBot, PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput,
+    BotRow, BotState, CardFiling, CardRows, CardRowsByKey, CollectionEntry, CollectionGrant, ConsentRow,
+    CountedGames, Db, DeckVersion, DeckVersionOutcome, EmoteEventRow, FacePatch, FavoriteCard, FoldedRecords,
+    FrozenTrio, FunStats, GameRecordQuery, InviteCluster, LastBoardEntry, LastBoardKind, LoadoutSample,
+    MatchActionRow, MatchCheckpointRow, MatchClocks, MatchPhase, MatchPortraits, MatchRow, MatchSeats,
+    MatchSignalRow, MatchStatus, NewBot, PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput,
     PlayerSettingsMergeOutcome, PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile,
     ProfileCreateInput, ProfileKind, ProfileRecord, ProfileStatus, PublicPlayerSummary, QueueMode,
     QueueReadout, RatedGameRow, RecentGame, ReplayCursor, ReplayListRow, ReplayPageOpen, ReplayRow,
@@ -168,6 +168,8 @@ pub struct FakeTables {
     pub game_records: Vec<GameRecord>,
     // R1044000, R1044001: each record id ever written, when, and whether folded.
     pub game_record_ledger: IndexMap<String, GameRecordLedgerRow>,
+    // R10638000's `public.uncounted_games`: each match left out of the card statistics, and why.
+    pub uncounted_games: IndexMap<String, String>,
     // R1715000: by id, why a row's detail does not read (an older format); only tests plant one.
     pub unreadable_game_records: IndexMap<String, String>,
     // R1044000: Postgres's three totals tables in one, copied only on a write (#8053).
@@ -3022,6 +3024,51 @@ pub fn game_records_fold_pending(f: &mut FakeTx<'_>, limit: usize) -> Result<Fol
     Ok(batch)
 }
 
+/// Whether the match has a game record, even an emptied one (R1044001).
+fn has_record(tables: &FakeTables, match_id: &str) -> bool {
+    tables.game_record_ledger.contains_key(match_id)
+        || tables.game_records.iter().any(|record| record.id == match_id)
+}
+
+/// R10638000: as `Tx::game_records_counted`.
+pub fn game_records_counted(
+    f: &mut FakeTx<'_>,
+    match_id: &str,
+    players: (&str, &str),
+    from: i64,
+    until: i64,
+) -> Result<CountedGames, StoreError> {
+    call(f, "gameRecords.counted")?;
+    let tables: &FakeTables = f.tables();
+    let mut counted = CountedGames::default();
+    for row in &tables.matches {
+        let ended = row.finished_at.is_some_and(|at| from <= at && at < until);
+        let over = ended && row.status == MatchStatus::Finished;
+        if !over || row.ranked == Some(true) || row.id == match_id || !has_record(tables, &row.id) {
+            continue;
+        }
+        let of = |id: &str| !id.is_empty() && (row.players.0 == id || row.players.1 == id);
+        let (first, second) = (of(players.0), of(players.1));
+        counted.pair += i64::from(first && second);
+        counted.first += i64::from(first);
+        counted.second += i64::from(second);
+    }
+    Ok(counted)
+}
+
+/// R10638000: as `Tx::game_records_leave_out`.
+pub fn game_records_leave_out(f: &mut FakeTx<'_>, match_id: &str, reason: &str) -> Result<(), StoreError> {
+    call(f, "gameRecords.leaveOut")?;
+    let left_out = &mut f.tables().uncounted_games;
+    left_out.entry(match_id.to_string()).or_insert(reason.to_string());
+    Ok(())
+}
+
+pub fn game_records_left_out(f: &mut FakeTx<'_>, match_id: &str) -> Result<bool, StoreError> {
+    call(f, "gameRecords.leftOut")?;
+    Ok(f.tables().uncounted_games.contains_key(match_id))
+}
+
 /// R1596000: as `Tx::game_records_unfiled`.
 pub fn game_records_unfiled(
     f: &mut FakeTx<'_>,
@@ -3045,8 +3092,8 @@ pub fn game_records_unfiled(
                     .match_actions
                     .iter()
                     .any(|logged| logged.match_id == row.id)
-                && !tables.game_record_ledger.contains_key(&row.id)
-                && !tables.game_records.iter().any(|record| record.id == row.id)
+                && !has_record(tables, &row.id)
+                && !tables.uncounted_games.contains_key(&row.id)
         })
         .filter_map(|row| row.finished_at.map(|at| (at, row.id.clone())))
         .collect();

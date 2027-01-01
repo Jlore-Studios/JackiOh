@@ -51,18 +51,18 @@ use crate::db::fake::to_public_player_summary;
 use crate::db::kind::{self, DatabaseKind, query_text};
 use crate::db::store::{
     AccountActivation, ActionTimingRow, ActivateInput, ActivateResult, BatchFolded, BotDeck, BotRating,
-    BotRow, BotState, CardFiling, CardRows, CollectionEntry, CollectionGrant, ConsentRow, DailyGameRow,
-    DailyInviteKind, DailyInviteRow, DailyInviteState, DailyNotifyRow, DeckVersion, DeckVersionOutcome,
-    EmoteEventRow, FacePatch, FoldedRecords, FrozenDeck, FrozenTrio, GameRecordQuery, InviteCluster,
-    LastBoardKind, LoadoutSample, MatchActionRow, MatchCheckpointRow, MatchClocks, MatchPortraits, MatchRow,
-    MatchSeats, MatchSignalRow, MeReads, NewBot, PlayTelemetry, PlayerSettingsGroup, PlayerSettingsLimits,
-    PlayerSettingsMergeInput, PlayerSettingsMergeOutcome, PlayerSettingsRow, PlayerStatsListOptions,
-    PlayerStatsRow, Profile, ProfileCreateInput, ProfileKind, ProfileRecord, ProfileStatus,
-    PublicPlayerSummary, PushSubRow, QueueMode, QueueReadout, RatedGameRow, RatedSide, RecentGame,
-    ReplayCursor, ReplayListRow, ReplayPageOpen, ReplayRow, ResultRow, RetentionPurgeInput,
-    RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding, SeatedProfile, SeriesRow,
-    SeriesSide, SignalOutcomeRow, StatsAnswerRow, StatsRows, StatsTotalsQuery, StoreError,
-    TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome,
+    BotRow, BotState, CardFiling, CardRows, CollectionEntry, CollectionGrant, ConsentRow, CountedGames,
+    DailyGameRow, DailyInviteKind, DailyInviteRow, DailyInviteState, DailyNotifyRow, DeckVersion,
+    DeckVersionOutcome, EmoteEventRow, FacePatch, FoldedRecords, FrozenDeck, FrozenTrio, GameRecordQuery,
+    InviteCluster, LastBoardKind, LoadoutSample, MatchActionRow, MatchCheckpointRow, MatchClocks,
+    MatchPortraits, MatchRow, MatchSeats, MatchSignalRow, MeReads, NewBot, PlayTelemetry,
+    PlayerSettingsGroup, PlayerSettingsLimits, PlayerSettingsMergeInput, PlayerSettingsMergeOutcome,
+    PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile, ProfileCreateInput, ProfileKind,
+    ProfileRecord, ProfileStatus, PublicPlayerSummary, PushSubRow, QueueMode, QueueReadout, RatedGameRow,
+    RatedSide, RecentGame, ReplayCursor, ReplayListRow, ReplayPageOpen, ReplayRow, ResultRow,
+    RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding,
+    SeatedProfile, SeriesRow, SeriesSide, SignalOutcomeRow, StatsAnswerRow, StatsRows, StatsTotalsQuery,
+    StoreError, TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome,
     TutorialHiddenChoice, TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow,
     UnreadableGameRecord, UpsertOutcome, UsernameClaim, UsernameClaimOutcome, add_card_total,
     deck_version_step, rollable,
@@ -5593,6 +5593,75 @@ pub async fn game_records_fold_pending(t: &mut PgTx<'_>, limit: usize) -> Result
     })
 }
 
+/// R10638000: as `Tx::game_records_counted`.
+pub async fn game_records_counted(
+    t: &mut PgTx<'_>,
+    match_id: &str,
+    players: (&str, &str),
+    from: i64,
+    until: i64,
+) -> Result<CountedGames, StoreError> {
+    run_as(t, None).await?;
+    // A null equals nobody, so a deleted account's blank counts nothing.
+    let id = |profile_id: &str| is_uuid(profile_id).then(|| profile_id.to_string());
+    let row = sqlx::query(concat!(
+        "select count(*) filter (where $2::uuid in (m.p1_profile_id, m.p2_profile_id)",
+        " and $3::uuid in (m.p1_profile_id, m.p2_profile_id)) as pair,",
+        " count(*) filter (where $2::uuid in (m.p1_profile_id, m.p2_profile_id)) as first,",
+        " count(*) filter (where $3::uuid in (m.p1_profile_id, m.p2_profile_id)) as second",
+        " from public.matches m",
+        " where m.status = 'over' and not m.ranked and m.id <> $1::uuid",
+        " and m.ended_at >= ",
+        ts!("$4"),
+        " and m.ended_at < ",
+        ts!("$5"),
+        " and (m.p1_profile_id in ($2::uuid, $3::uuid) or m.p2_profile_id in ($2::uuid, $3::uuid))",
+        " and exists (select 1 from public.game_records g where g.id = m.id::text)",
+    ))
+    .bind(match_id)
+    .bind(id(players.0))
+    .bind(id(players.1))
+    .bind(from)
+    .bind(until)
+    .fetch_one(&mut **t)
+    .await
+    .map_err(db_error)?;
+    Ok(CountedGames {
+        pair: get(&row, "pair")?,
+        first: get(&row, "first")?,
+        second: get(&row, "second")?,
+    })
+}
+
+/// R10638000: as `Tx::game_records_leave_out`.
+pub async fn game_records_leave_out(
+    t: &mut PgTx<'_>,
+    match_id: &str,
+    reason: &str,
+) -> Result<(), StoreError> {
+    run_as(t, None).await?;
+    sqlx::query(
+        "insert into public.uncounted_games (match_id, reason) values ($1::uuid, $2)
+         on conflict (match_id) do nothing",
+    )
+    .bind(match_id)
+    .bind(reason)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
+    Ok(())
+}
+
+pub async fn game_records_left_out(t: &mut PgTx<'_>, match_id: &str) -> Result<bool, StoreError> {
+    run_as(t, None).await?;
+    let found = sqlx::query("select 1 from public.uncounted_games where match_id = $1::uuid")
+        .bind(match_id)
+        .fetch_optional(&mut **t)
+        .await
+        .map_err(db_error)?;
+    Ok(found.is_some())
+}
+
 /// R1596000 (R768, R112, R1253000, R1044001): as `Tx::game_records_unfiled`.
 pub async fn game_records_unfiled(
     t: &mut PgTx<'_>,
@@ -5613,6 +5682,8 @@ pub async fn game_records_unfiled(
         " and exists (select 1 from public.results r where r.match_id = m.id)",
         " and exists (select 1 from public.match_actions a where a.match_id = m.id)",
         " and not exists (select 1 from public.game_records g where g.id = m.id::text)",
+        // R10638000: nor does one left out of the statistics.
+        " and not exists (select 1 from public.uncounted_games u where u.match_id = m.id)",
         " order by m.ended_at, m.id",
     ))
     .bind(ended_after)

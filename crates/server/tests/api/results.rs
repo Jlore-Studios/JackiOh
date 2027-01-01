@@ -1478,6 +1478,13 @@ mod one_fold_per_result {
 
             let records = fake_read(&app, |data| to_json(&data.tables.game_records)).await;
             let records = records.as_array().expect("a list");
+            if !ranked {
+                // R10638000: conceded too early to count.
+                assert!(records.is_empty(), "a match {kind} files nothing");
+                let left_out = fake_read(&app, |data| to_json(&data.tables.uncounted_games)).await;
+                assert_eq!(left_out, json!({ MATCH_ID: "early" }));
+                continue;
+            }
             assert_eq!(records.len(), 1, "a match {kind} files its game");
             assert_eq!(records[0]["game"]["reason"], "concede");
             let pilots = if bot {

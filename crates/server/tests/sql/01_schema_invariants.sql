@@ -111,7 +111,8 @@ declare
   -- jlore_accounts (0146, R10222001), the device_accounts of visitors with no sign-up (0148, R10417000), the
   -- guest_places visitors hold in games (0149, R10639000), the kept_bans of players who deleted their account
   -- (0150, R10222009), and Battlegrounds' puzzles' battlegrounds_puzzles, battlegrounds_puzzle_attempts and
-  -- battlegrounds_puzzle_profiles (0154, R9973000, R9973002).
+  -- battlegrounds_puzzle_profiles (0154, R9973000, R9973002), and the uncounted_games left out of the card
+  -- statistics (0155, R10638000).
   -- 0005, 0006, 0008, 0010, 0012, 0013, 0015, 0016, 0019, 0020, 0023, 0024, 0025, 0026, 0027, 0028,
   -- 0030, 0031, 0033, 0035, 0036, 0040, 0043, 0044, 0046, 0048, 0049, 0050, 0051, 0052, 0053, 0054,
   -- 0055, 0056, 0057, 0058, 0059, 0062, 0064, 0065, 0068, 0069, 0070, 0071, 0072, 0073, 0074, 0075,
@@ -139,7 +140,7 @@ declare
     'replay_shares', 'results', 'run_daily', 'rush_battle_challenges', 'rush_battles', 'rush_runs',
     'season_ranks', 'seasons', 'series', 'set_track_grants', 'set_tracks', 'stats_answers', 'stats_totals_generation',
     'terms_acceptances', 'tickets',
-    'trios', 'tutorial_progress', 'wallets'];
+    'trios', 'tutorial_progress', 'uncounted_games', 'wallets'];
   actual  text[];
   missing text[];
   extra   text[];

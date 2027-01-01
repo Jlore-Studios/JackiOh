@@ -361,7 +361,7 @@ pub const BIRTH_YEAR_EARLIEST: i32 = 1900;
 /// then the privacy policy's (`TERMS_LAST_UPDATED` in `terms.tsx`, `PRIVACY_LAST_UPDATED` in `privacy.tsx`,
 /// held to it by a web test); a change asks every account to agree again. R970001: a same-day second
 /// change adds a letter (`2026-10-15b`).
-pub const TERMS_VERSION: &str = "2026-12-31/2026-12-31b";
+pub const TERMS_VERSION: &str = "2026-12-31/2027-01-01";
 
 // ---- Activation (§9.4) ----
 
@@ -402,6 +402,16 @@ pub const PLAY_TELEMETRY_RETENTION_DAYS: i64 = 365;
 /// totals it was folded into (R1044000); id, source, mode, patch and time stay, so a second write of the
 /// game is still refused.
 pub const GAME_RECORD_RAW_RETENTION_DAYS: i64 = 7;
+/// R10638000: the unranked games one pair of players adds to the card statistics in a UTC day: a whole Conquest
+/// series. Both seats holding a card, the two add 6 games to it a day, so its win rate, which takes
+/// `CARD_STATS_MIN_SAMPLE` (20) games to be read, is four days' work for a pair alone.
+pub const STATS_GAMES_PER_PAIR_PER_DAY: i64 = 3;
+/// R10638000: the same for one visitor, whoever they play: a long evening's games, and half the 20 above.
+pub const STATS_GAMES_PER_VISITOR_PER_DAY: i64 = 10;
+const _: () = assert!(STATS_GAMES_PER_PAIR_PER_DAY < STATS_GAMES_PER_VISITOR_PER_DAY);
+/// R10638000: an unranked game that ended before this turn, both players' counted, stays out of them. No higher than
+/// the shortest game measured played out, for a higher floor would drop the fast wins and skew the rates.
+pub const STATS_COUNT_FROM_TURN: i64 = jackioh_shared::config::VISITOR_GAME_PAYS_FROM_TURN;
 /// R7865001: days a bot token's conduct row of one game (`bot_conduct`) is kept. Every judgement reads only
 /// a live token's rows, and no token lives past `BOT_TOKEN_MAX_DAYS`, so none is purged while it is read.
 pub const BOT_CONDUCT_RETENTION_DAYS: i64 = BOT_TOKEN_MAX_DAYS;

@@ -446,6 +446,9 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
       `<p>Your email and username, confirmation that you&rsquo;re ${String(MIN_ACCOUNT_AGE_YEARS)} or older, your ` +
         "decks, cards, matches and how you play, your friends, chats and shared replays, and technical info " +
         "like your IP address and browser.</p>" +
+        "<p>While you use JackiOh we also remember a hash of the IP address you were last on, to keep games " +
+        "between two players on one network out of the card statistics. It is never saved, and is forgotten " +
+        "about ten minutes after you stop playing.</p>" +
         "<p>If you play online without an account, we make one for your device: a random name like Guest#12, a " +
         "hash of the key your browser keeps (never the key itself), confirmation that you&rsquo;re " +
         `${String(MIN_ACCOUNT_AGE_YEARS)} or older, the Terms you agreed to, when it was made and last used, and ` +

@@ -24,7 +24,7 @@ export const privacyTestid = {
 } as const;
 
 /** The date the text below last changed, as the page shows it. */
-export const PRIVACY_LAST_UPDATED = "2026-12-31";
+export const PRIVACY_LAST_UPDATED = "2027-01-01";
 
 export default function PrivacyRoute(): ReactElement {
   const locale = useLocale();
@@ -53,6 +53,11 @@ export default function PrivacyRoute(): ReactElement {
             Your email and username, confirmation that you&rsquo;re {MIN_ACCOUNT_AGE_YEARS} or older, your decks,
             cards, matches and how you play, your friends, chats and shared replays, and technical info like your
             IP address and browser.
+          </p>
+          <p>
+            While you use JackiOh we also remember a hash of the IP address you were last on, to keep games between
+            two players on one network out of the card statistics. It is never saved, and is forgotten about ten
+            minutes after you stop playing.
           </p>
           <p>
             If you play online without an account, we make one for your device: a random name like Guest#12, a hash

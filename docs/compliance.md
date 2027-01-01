@@ -218,6 +218,12 @@ address. While a visitor (a device account, or a signed-up account not active ye
 keyed hash of their network and when they sat down, never the address, deleted within a reaper tick of the game's end
 (R10639000). The Privacy Policy says all of this (its "What we collect", "Who sees it" and "How long"); keep it true.
 
+For every account, one that signed up included, the server remembers the keyed hash of the network it was last heard
+from, to leave games between two players on one network out of the card statistics (R10638001, `networks.rs`). It is in
+memory only, never written to the database or a log, and dropped once the account is in no game and was last heard from
+10 minutes ago. `uncounted_games` keeps which matches were left out and why, and names no account. Storing the hash, or
+using it for anything else, changes the policy's words and `TERMS_VERSION` with them (section 4).
+
 ## 13. Cloudflare's check on a new account (R10423001)
 
 An account becomes active only once Cloudflare Turnstile says its owner is not a program. The Privacy Policy says that

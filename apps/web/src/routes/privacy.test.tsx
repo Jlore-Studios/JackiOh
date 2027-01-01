@@ -63,6 +63,8 @@ const AGREED_TEXT: Readonly<Record<string, string>> = {
   "2026-12-31/2026-12-31": "b29474851831ed00b747079ec4d33e3d3e30922c8b5913dc2f357b97c1a7e45b",
   // R10423000: Cloudflare checks a new account too.
   "2026-12-31/2026-12-31b": "d416bc236374fa5d847a69dcd2a89dcf0b2aa2fd1ada72073493432015b6e408",
+  // R10638001: the hash of the IP address an account was last on, remembered for the card statistics.
+  "2026-12-31/2027-01-01": "6e61a0fd582278fa1dbe110b680969510e09ef2a18f5c27c865c327a5467cab1",
 };
 
 /**
@@ -118,7 +120,7 @@ describe("the privacy policy", () => {
     const updated = screen.getByTestId(privacyTestid.updated);
     expect(updated).toHaveTextContent(`Last updated ${formatDay(PRIVACY_LAST_UPDATED)}`);
     expect(updated.querySelector("time")).toHaveAttribute("datetime", PRIVACY_LAST_UPDATED);
-    expect(PRIVACY_LAST_UPDATED).toBe("2026-12-31");
+    expect(PRIVACY_LAST_UPDATED).toBe("2027-01-01");
   });
 
   it("R757000 R3110000 both pages name the minimum age, and the policy keeps only confirmation of it", () => {
@@ -191,6 +193,13 @@ describe("the privacy policy", () => {
       `A device’s account is deleted ${String(DEVICE_ACCOUNT_UNUSED_DAYS)} days after it was last used. The matches it played stay, without its name.`,
     );
     expect(region("Children")).toHaveTextContent("The same goes for playing online without one.");
+  });
+
+  it("R10638001 the policy says why a hash of the last IP address is remembered, and for how long", () => {
+    render(<PrivacyRoute />);
+    expect(region("What we collect")).toHaveTextContent(
+      "While you use JackiOh we also remember a hash of the IP address you were last on, to keep games between two players on one network out of the card statistics. It is never saved, and is forgotten about ten minutes after you stop playing.",
+    );
   });
 
   it("R3110000 the policy does not sell, show ads or track, and says what Do Not Track does", () => {
