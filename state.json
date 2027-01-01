@@ -20423,6 +20423,7 @@
     "10716": {
       "action": "build",
       "asks": [],
+      "failures": 0,
       "file_wait": {
         "behind": [
           10733,
@@ -20472,7 +20473,9 @@
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
+      "pr": 10750,
       "provider": "claude-1",
+      "question": "",
       "round_tier": "strong",
       "run_id": "53096392699",
       "runs_on": "ubuntu-latest",
