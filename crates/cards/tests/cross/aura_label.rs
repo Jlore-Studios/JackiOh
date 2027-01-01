@@ -69,6 +69,8 @@ const AURA_FLAGS: &[&str] = &[
     // R9663010: VG+ #22.3 Vigor's taking of its friends' damage.
     "takesFriendlyDamage",
     "replacesPlays",
+    // R10742018: and the Stack, Flexible and Two-Man-R it gives its player's Traps and Field Spells.
+    "flexesBackrow",
     // R7769003: VG #120 Rivershop's Marketplace.
     "marketShape",
     // R9983001: PB #27 Weighted Coin's coins.

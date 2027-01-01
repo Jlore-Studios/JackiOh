@@ -3826,8 +3826,8 @@ meditative-040: # Feng Shui
     activate: A stone for luck.
   zh:
     name: 风水
-    base: "光环：每张牌都有一个元素：水、木、火、金或土；好风水受奖赏，坏风水受惩罚。\n战吼：将一张鸿运石置入你的手牌。\n你的上一个元素，你的对手的上一个元素。"
-    radiant: "光环：每张牌都有一个元素：水、木、火、金或土；好风水为你带来奖赏，坏风水为你的对手带来重罚。\n战吼：将一张光辉鸿运石置入你的手牌。\n你的上一个元素，你的对手的上一个元素。"
+    base: "光环：每张牌都有一个元素：水、木、火、金或土；好风水受奖赏，坏风水受惩罚。\n战吼：将一张鸿运石置入你的手牌，然后按良好的顺序赋予你的手牌元素。\n你的上一个元素，你的对手的上一个元素。"
+    radiant: "光环：每张牌都有一个元素：水、木、火、金或土；好风水为你带来奖赏，坏风水为你的对手带来重罚。\n战吼：将一张光辉鸿运石置入你的手牌，然后按良好的顺序赋予你的手牌元素。\n你的上一个元素，你的对手的上一个元素。"
     previews:
       Your last element: 你的上一个元素
       your opponent's last element: 你的对手的上一个元素
@@ -12543,8 +12543,8 @@ felinorsvshumans-161: # Plagiarized: Replica Hatchery
     cast: Hatchery warm. Copies soon.
   zh:
     name: 抄袭：复制孵化场
-    base: 回合结束时：召唤你费用最低的单位的一个复制。使其获得易碎{brittleGain}。
-    radiant: 回合结束时：召唤你费用最低的单位的一个复制。
+    base: "易碎4\n回合结束时：召唤一个随机友方单位的一个复制。使其获得易碎{brittleGain}。"
+    radiant: "易碎4\n回合结束时：召唤一个随机友方单位的一个复制。使其获得易碎{brittleGain}。"
 felinorsvshumans-162: # Plagiarized: Revenant Process
   flavour: It came back wrong last time. This time it came back with notes.
   voice:
@@ -12926,8 +12926,8 @@ stinkyscapeplusplus-003: # Starpiece Assembler mk5
     hurt: Production delays!
   zh:
     name: 星件组装器mk5
-    base: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为({cost})的非武器星舰部件，并让它攻击该单位。"
-    radiant: "星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为({cost})的非武器光辉星舰部件，并让它攻击该单位。"
+    base: "幸运2，星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为({cost})的非武器星舰部件，并让它攻击该单位。"
+    radiant: "幸运2，星舰部件\n激活：选择一个敌方单位。随机召唤一个法力值消耗为({cost})的非武器光辉星舰部件，并让它攻击该单位。"
 stinkyscapeplusplus-004: # Axnit Launcher
   flavour: Loaded with violet crystal and a strong opinion about who deserves it.
   voice:
@@ -14235,8 +14235,8 @@ vainglorious-079-1: # Arch Astrologist Prime
     death: Back to dust.
   zh:
     name: "大星象师·究极"
-    base: "战吼：弃掉你的手牌，并用随机异源牌将其填满。\n加码(+3)：它们的法力值消耗减少({discount})点。"
-    radiant: "战吼：弃掉你的手牌，并用随机光辉异源牌将其填满。\n加码(+3)：它们的法力值消耗减少({discount})点。"
+    base: "战吼：弃掉你的手牌，并用随机异源牌将其填满。\n加码(+1)：它们的法力值消耗减少({discount})点。"
+    radiant: "战吼：弃掉你的手牌，并用随机光辉异源牌将其填满。\n加码(+1)：它们的法力值消耗减少({discount})点。"
 vainglorious-080: # Yile, Mechanical Anomaly
   flavour: Every bug he finds becomes a feature.
   voice:
@@ -15531,8 +15531,8 @@ vainglorious-196: # Certified Throwcon
     cast: Throwing, but certified.
   zh:
     name: "认证送局大会"
-    base: "战吼：在此牌两侧各召唤一个奇巧装置，其耐久多1。\n光环：你可以将你的单位和场地法术作为具有堆叠和灵活的侦察陷阱打出。"
-    radiant: "战吼：在此牌两侧各召唤一个光辉奇巧装置，其耐久多1。\n光环：你可以将你的单位和场地法术作为具有堆叠和灵活的光辉侦察陷阱打出。\n激活：献祭这张牌。"
+    base: "战吼：在此牌两侧各召唤一个奇巧装置，其耐久多1。\n光环：你可以将你的单位和场地法术作为具有堆叠和灵活的侦察陷阱打出。你的陷阱和场地法术具有堆叠、灵活和双人-右。"
+    radiant: "战吼：在此牌两侧各召唤一个光辉奇巧装置，其耐久多1。\n光环：你可以将你的单位和场地法术作为具有堆叠和灵活的光辉侦察陷阱打出。你的陷阱和场地法术具有堆叠、灵活和双人-右。\n激活：献祭这张牌。"
 vainglorious-197: # Tempo Discard
   flavour: Lose a card, find a card, and call the whole mess efficiency.
   voice:
@@ -15692,8 +15692,8 @@ vainglorious-214: # Capacitor Plate
     cast: Charged.
   zh:
     name: "电容板甲"
-    base: "可交易\n光环：你的治疗效果多恢复{healBonus}%。你治疗的你的单位在本回合获得突袭。"
-    radiant: "可交易\n光环：你的治疗效果多恢复{healBonus}%。你治疗的你的单位在本回合获得突袭和风怒。"
+    base: "可交易\n光环：你的治疗效果多恢复{healBonus}%。你治疗的你的单位在本回合获得突袭。\n激活：为一个单位或英雄恢复{heal}点生命值。"
+    radiant: "可交易\n光环：你的治疗效果多恢复{healBonus}%。你治疗的你的单位在本回合获得突袭和风怒。\n激活2：为一个单位或英雄恢复{heal}点生命值。"
 vainglorious-215: # Frozen Through Time
   flavour: Three winters stand between you and the end of the world.
   voice:
@@ -15766,8 +15766,8 @@ vainglorious-216: # Superscout 2000
     cast: Superscout, deploy!
   zh:
     name: "超级侦察2000"
-    base: "耐久4\n激活2：选择召唤一个侦察地雷或一个侦察陷阱。"
-    radiant: "耐久4\n激活2：选择召唤一个光辉侦察地雷或一个光辉侦察陷阱。"
+    base: "耐久4\n激活2：选择召唤一个侦察地雷或一个侦察陷阱。它具有堆叠和双人-右。"
+    radiant: "耐久4\n激活2：选择召唤一个光辉侦察地雷或一个光辉侦察陷阱。它具有堆叠和双人-右。"
 vainglorious-217: # KY's Archive
   flavour: Every patch note ever written, filed away and lovingly misremembered.
   voice:

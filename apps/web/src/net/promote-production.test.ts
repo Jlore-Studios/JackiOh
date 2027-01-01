@@ -1343,7 +1343,8 @@ describe("the workflow", () => {
 
   it("checks out, and moves production, with the bot's token, which has the workflow scope", () => {
     const token = "${{ secrets.BOT_GITHUB_TOKEN || github.token }}";
-    expect(WORKFLOW).toContain(`          fetch-depth: 0\n          token: ${token}\n`);
+    expect(WORKFLOW).toContain(`          filter: blob:none\n          token: ${token}\n`);
+    expect(WORKFLOW).toContain(`          fetch-depth: 2147483647\n          token: ${token}\n`);
     expect(WORKFLOW).toContain(`          GH_TOKEN: \${{ github.token }}\n          PROMOTE_TOKEN: ${token}\n`);
   });
 

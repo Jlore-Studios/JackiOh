@@ -10,6 +10,7 @@ use jackioh_engine::damage::strike_raise;
 use jackioh_engine::damage_rules::friendly_damage_taker;
 use jackioh_engine::effects::PLAGUE_PLACEMENT_HOOK;
 use jackioh_engine::items::next_ramp_bonus;
+use jackioh_engine::scripts::flags_of;
 use jackioh_engine::{
     ActionBody, ActionType, AttackTarget, AuraTable, CardInstance, CardType, ConditionZone, CostOptions,
     FengShuiOutcome, GameState, Keyword, KeywordKind, PlayerId, Position, Row, Selection, SetAs, TurnLog,
@@ -25,8 +26,8 @@ use serde_json::Value;
 
 use crate::config::{
     AI_EVAL, AI_FREE_ACTIVATES_PER_TURN, AI_HELD_UNSUPPORTED, AI_HELD_WHILE_DOOMED, AI_LAST_RESORT,
-    AI_LAST_RESORT_DIRE_LIFE, AI_LAST_RESORT_REFILLED, AI_PLAYS_PER_TURN, AI_SAME_CARD_PLAYS_PER_TURN,
-    AI_SEARCH,
+    AI_LAST_RESORT_DIRE_LIFE, AI_LAST_RESORT_REFILLED, AI_PLAYED_ACROSS, AI_PLAYS_PER_TURN,
+    AI_SAME_CARD_PLAYS_PER_TURN, AI_SEARCH,
 };
 use crate::crits::{StrikeRead, crit_strike, strike_pierces_in};
 use crate::evaluate::{
@@ -57,6 +58,8 @@ fn zone_group_key(play: &ActionBody) -> ActionBody {
                     row: zone.row,
                     lane: -1,
                     player: zone.player,
+                    // R10742011: as is each way in.
+                    place: zone.place,
                 });
             }
             blanked
@@ -670,14 +673,14 @@ fn bridges(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
     {
         return false;
     }
-    let left = subsystems::feng_shui::element_of(state, &card.def_id);
+    let left = subsystems::feng_shui::element_of_card(state, card);
     state.players[seat].hand.iter().any(|next| {
         next.id != card.id
             && find_def(Some(state), &next.def_id).is_some()
             && subsystems::feng_shui::judged(state, next)
             && subsystems::feng_shui::reaction(
                 Some(left),
-                subsystems::feng_shui::element_of(state, &next.def_id),
+                subsystems::feng_shui::element_of_card(state, next),
             ) == Some(FengShuiOutcome::Positive)
     })
 }
@@ -1182,7 +1185,33 @@ fn hold_back(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<A
     let legal = hold_doomed(state, seat, legal);
     let legal = hold_last_resorts(state, seat, legal);
     let legal = hold_unsupported(state, seat, legal);
+    let legal = play_across(state, seat, legal);
     keep_castable(state, seat, &all, legal)
+}
+
+/// R10742019: `legal` less a play of `AI_PLAYED_ACROSS` on the seat's own side, of a face that may go across.
+fn play_across(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -> Vec<ActionBody> {
+    if !holds_any(state, seat, &AI_PLAYED_ACROSS) {
+        return legal;
+    }
+    legal
+        .into_iter()
+        .filter(|action| {
+            let at_home = play_zone(action).is_none_or(|zone| zone.player.is_none_or(|side| side == seat));
+            // As a Scout Trap (R10232002) it is no Treant.
+            let set = matches!(
+                action,
+                ActionBody::Play {
+                    face_down: Some(_),
+                    ..
+                }
+            );
+            !at_home
+                || set
+                || held_play(state, action, &AI_PLAYED_ACROSS)
+                    .is_none_or(|card| flags_of(state, card).plays_on_either_side != Some(true))
+        })
+        .collect()
 }
 
 /// R8583000: whether the mulligan sends back `card`, one of the cards it would keep (`kept`), as a hold of

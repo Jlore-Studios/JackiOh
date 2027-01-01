@@ -4,8 +4,8 @@
 use std::sync::Arc;
 
 use jackioh_engine::wire::{
-    DUOS_REASON_POOL_EMPTIED, DUOS_REASON_VOIDED, DuosOutcome, DuosResult, SHIPPED_SETS, SetName, Team,
-    newest_shipped_set,
+    DUOS_REASON_CONCEDE, DUOS_REASON_POOL_EMPTIED, DUOS_REASON_VOIDED, DuosOutcome, DuosResult, SHIPPED_SETS,
+    SetName, Team, newest_shipped_set,
 };
 use jackioh_engine::{Action, GameOverReason, PlayerId, Winner};
 use serde_json::{Value, json};
@@ -20,7 +20,7 @@ use jackioh_server::config::{
     JLORE_LADDER_LOSS, JLORE_LADDER_WIN, JLORE_UNRANKED_LOSS, JLORE_UNRANKED_WIN, MATCH_CEILING_MINUTES,
     SET_TRACK_FIRST_LEVEL, SET_TRACK_LEVELS, SET_TRACK_UNLOCK_LEVEL, XP_GAME_CAP,
 };
-use jackioh_server::db::store::{MatchActionRow, MatchRow, MatchSeat, ResultRow, StoreError};
+use jackioh_server::db::store::{MatchActionRow, MatchRow, MatchSeat, ProfileStatus, ResultRow, StoreError};
 use jackioh_server::duos::store::{DuosActionRow, DuosMatch};
 use jackioh_server::duos::{ceiling_draw, duos_game_jlore_caps, finish_match};
 use jackioh_server::economy::quests::{QuestGoal, pool, quest_interval_ms};
@@ -29,6 +29,7 @@ use jackioh_server::economy::store::{
     EconomyLedger, EconomyReason, InventoryEntry, InventoryItem, JloreGrant, JloreReason, QuestChange,
     QuestGrant, SetTrack, TrackGrant,
 };
+use jackioh_shared::config::VISITOR_GAME_PAYS_FROM_TURN;
 use jackioh_shared::economy::fleet::{FleetTrack, fleet_view};
 use jackioh_shared::economy::math::total_xp_for_level;
 use jackioh_shared::economy::track_rewards::reward_for_level;
@@ -1419,8 +1420,19 @@ mod coop {
 
     /// `finish`, answering what the write that landed paid each person, by seat (R3731003).
     async fn finish_paying(app: &App, result: &DuosResult, at: i64) -> Option<[Option<GameEconomy>; 4]> {
+        finish_at(app, result, VISITOR_GAME_PAYS_FROM_TURN, at).await
+    }
+
+    /// `finish_paying`, the game having ended in `round`.
+    async fn finish_at(
+        app: &App,
+        result: &DuosResult,
+        round: i64,
+        at: i64,
+    ) -> Option<[Option<GameEconomy>; 4]> {
         let mut t = app.db.begin(None).await.expect("a store transaction begins");
-        let landed = finish_match(&mut t, app, &coop_match(), result, at).await.expect("the match finishes");
+        let landed =
+            finish_match(&mut t, app, &coop_match(), result, round, at).await.expect("the match finishes");
         t.commit().await.expect("the store transaction commits");
         landed
     }
@@ -1552,6 +1564,59 @@ mod coop {
         assert_eq!(game_jlore_paid(&app, B).await, i64::from(JLORE_COOP_WIN), "B's own day is open");
         assert_eq!(newest_xp(&app, A).await, rewards::game_xp(GameMode::Coop, 3, true));
     }
+
+    /// A's account no longer active, so A is a visitor.
+    async fn coop_game_with_a_visitor() -> Arc<App> {
+        let app = coop_game().await;
+        store!(app, |t| t.profiles_set_status(A, ProfileStatus::Pending));
+        app
+    }
+
+    fn conceded() -> DuosResult {
+        DuosResult { reason: DUOS_REASON_CONCEDE.to_owned(), ..won_by(Team::B) }
+    }
+
+    #[tokio::test]
+    async fn r10637003_a_visitors_seat_is_paid_nothing_and_the_others_at_the_coop_rates() {
+        let app = coop_game_with_a_visitor().await;
+        let quest = hold_quest(&app, A, QuestGoal::AttackWithUnits).await;
+        let paid = finish_at(&app, &won_by(Team::A), 1, now_ms()).await.expect("this write landed");
+        assert_eq!(paid.each_ref().map(Option::is_some), [false, true, false, false]);
+        assert_eq!(game_jlore_paid(&app, A).await, 0);
+        assert_eq!((newest_xp(&app, A).await, quest_progress(&app, A, &quest).await), (0, 0));
+        assert_eq!(game_jlore_paid(&app, B).await, i64::from(JLORE_COOP_WIN));
+        assert_eq!(newest_xp(&app, B).await, rewards::game_xp(GameMode::Coop, 1, true));
+    }
+
+    #[tokio::test]
+    async fn r10637003_an_early_concede_with_a_visitor_pays_nobody() {
+        let from = VISITOR_GAME_PAYS_FROM_TURN;
+        for (round, pays) in [(0, 0), (from - 1, 0), (from, JLORE_COOP_LOSS)] {
+            let app = coop_game_with_a_visitor().await;
+            assert!(finish_at(&app, &conceded(), round, now_ms()).await.is_some());
+            assert_eq!(game_jlore_paid(&app, A).await, 0, "round {round}");
+            assert_eq!(game_jlore_paid(&app, B).await, i64::from(pays), "round {round}");
+        }
+        // Between two people it pays as it always has.
+        let app = coop_game().await;
+        assert!(finish_at(&app, &conceded(), 0, now_ms()).await.is_some());
+        for who in [A, B] {
+            assert_eq!(game_jlore_paid(&app, who).await, i64::from(JLORE_COOP_LOSS), "{who}");
+        }
+    }
+
+    #[tokio::test]
+    async fn r10637003_a_seat_a_visitor_left_unpaid_is_never_called_capped() {
+        for (result, capped) in [(won_by(Team::A), true), (conceded(), false)] {
+            let app = coop_game_with_a_visitor().await;
+            for who in [A, B] {
+                earlier_game_jlore(&app, who, JLORE_GAMES_DAILY_CAP, DAY_ZERO).await;
+            }
+            assert!(finish_at(&app, &result, 1, DAY_ZERO + HOUR).await.is_some());
+            let caps = duos_game_jlore_caps(&app, COOP_ID).await.expect("the caps are read");
+            assert_eq!(caps, [false, capped, false, false], "{result:?}");
+        }
+    }
 }
 
 // R10640000: a person's game against a visitor pays at practice's rates, and nothing when it is left early.
@@ -1562,7 +1627,6 @@ mod against_a_visitor {
     use jackioh_server::api::results::{Recorded, record_result_with_economy};
     use jackioh_server::config::{JLORE_PRACTICE_LOSS, JLORE_PRACTICE_WIN};
     use jackioh_server::economy::proficiency::counts_proficiency;
-    use jackioh_shared::config::VISITOR_GAME_PAYS_FROM_TURN;
     use jackioh_shared::economy::fleet::counts_fleet;
     use jackioh_shared::economy::rewards::visitor_game_mode;
 

@@ -269,7 +269,7 @@ describe("R277: a Radiant face prints its whole text and marks what differs from
     // issue #6510) and Core #79 Twinspell, whose Radiant face drops
     // "Then this goes to the graveyard." (R3044000), Stinkyscape+ #31, #72, #73 and #85 (§8.12) and
     // Classic+ #73.1 Classic Golem, less "Radiant" since issue #4292, and the Infinite Assault's #36, #86, #94,
-    // #166 and #189 (§8.13), and the held Felinors vs Humans' #37, #85, #86, #112.1, #115, #143, #161 and #186
+    // #166 and #189 (§8.13), and the held Felinors vs Humans' #37, #85, #86, #112.1, #115, #143 and #186
     // (§8.14), and the held Vainglorious' #4.1, #19, #63, #129, #130, #138 and #142 to #144 (§8.16), Puzzle Box's #22 and Jlore Jlards' #17 (radiantDiff.test.ts names each;
     // #149 Wildar's Radiant face adds "It costs (0)." (#2657), a mark, no deletion).
     const pureDeletions = new Set([
@@ -294,7 +294,6 @@ describe("R277: a Radiant face prints its whole text and marks what differs from
       "felinorsvshumans-086",
       "felinorsvshumans-112-1",
       "felinorsvshumans-143",
-      "felinorsvshumans-161",
       "felinorsvshumans-186",
       "infiniteassault-036",
       "infiniteassault-086",

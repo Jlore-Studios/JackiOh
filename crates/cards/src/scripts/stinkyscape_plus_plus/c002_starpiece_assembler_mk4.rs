@@ -12,7 +12,7 @@ const USES: i32 = 1;
 const PIECE_COST: i32 = 1;
 
 pub fn script() -> CardScripts {
-    starpiece_assembler::script(USES, PIECE_COST)
+    starpiece_assembler::script(USES, PIECE_COST, false)
 }
 
 #[cfg(test)]

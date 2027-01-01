@@ -21,7 +21,7 @@ use crate::rng::Rng;
 use crate::script::TargetCheckArgs;
 use crate::state::{CardInstance, EngineError, GameState, ModifierKind};
 use crate::wire::{
-    ActionBody, CardCost, CardType, FilterOf, FilterSide, KeywordKind, ModeDecl, Phase, PlagueSpend,
+    ActionBody, CardCost, CardType, FilterOf, FilterSide, KeywordKind, ModeDecl, Phase, PlaceAt, PlagueSpend,
     PlayerId, PromptKind, RevealAt, Row, Selection, Tag, TargetDecl, TargetFilter, Zone, ZoneChoice,
     opponent_of,
 };
@@ -411,6 +411,82 @@ pub fn plays_on_stack(state: &GameState, card: &CardInstance) -> bool {
     crate::layers::unit_has(state, card, KeywordKind::Stack)
 }
 
+/// R10742011: the ways a play of `card` may enter this zone, where a Unit acts: beside it on each side its
+/// Two-Man keywords name, in either row, and atop it where Stack goes. Empty: it enters as any other card does.
+pub fn placements_at(
+    state: &GameState,
+    card: &CardInstance,
+    slot: &ZoneSlot,
+    tributes: &[String],
+) -> Vec<PlaceAt> {
+    if card.set_as.is_some()
+        || !needs_zone(state, card)
+        || crate::giga::entry_size(state, card, row_for_card(state, card)).is_multi_zone()
+        || !crate::zones::pairs_at(state, *slot)
+        || !accepts_stack(state, slot)
+        || freed_by_tribute(state, slot, tributes)
+    {
+        return Vec::new();
+    }
+    let sides = crate::zones::two_man_sides(state, card);
+    if sides.is_empty() {
+        return Vec::new();
+    }
+    let mut out: Vec<PlaceAt> = sides.into_iter().map(PlaceAt::from).collect();
+    if stacks_at(state, card, slot) {
+        out.push(PlaceAt::Stack);
+    }
+    out
+}
+
+/// §6.2: whether Stack takes `card` onto this row's zones: its own row, or either for a Flexible one (R1081000,
+/// R10014000).
+fn stacks_at(state: &GameState, card: &CardInstance, slot: &ZoneSlot) -> bool {
+    plays_on_stack(state, card)
+        && (slot.row == row_for_card(state, card)
+            || if slot.row == Row::Backrow {
+                flies(state, card)
+            } else {
+                crate::layers::lies_flexibly(state, card)
+            })
+}
+
+/// R10742011: one `ZoneChoice` per way in where a zone offers more than one, else the zone alone.
+fn with_placements(
+    state: &GameState,
+    card: &CardInstance,
+    slots: Vec<ZoneSlot>,
+    tributes: &[String],
+    player: Option<PlayerId>,
+) -> Vec<ZoneChoice> {
+    slots
+        .into_iter()
+        .flat_map(|slot| {
+            let ways = placements_at(state, card, &slot, tributes);
+            let places = if ways.len() > 1 {
+                ways.into_iter().map(Some).collect()
+            } else {
+                vec![None]
+            };
+            places.into_iter().map(move |place| ZoneChoice {
+                row: slot.row,
+                lane: slot.lane,
+                player,
+                place,
+            })
+        })
+        .collect()
+}
+
+/// R10742011: this side's zones a Two-Man card may join, lane order, units then backrow.
+fn pair_zones(state: &GameState, side: PlayerId, card: &CardInstance, tributes: &[String]) -> Vec<ZoneSlot> {
+    BOTH_ROWS
+        .iter()
+        .flat_map(|row| crate::zones::slots_of(side, *row))
+        .filter(|slot| !placements_at(state, card, slot, tributes).is_empty())
+        .collect()
+}
+
 /// §3.2: occupied or not; never Locked, reserved for a dying Reborn unit (R64) or a backrow zone carrying a
 /// Unit (R446).
 fn accepts_stack(state: &GameState, slot: &ZoneSlot) -> bool {
@@ -439,10 +515,7 @@ fn flies(state: &GameState, card: &CardInstance) -> bool {
 
 /// R10014000: open or Tribute-freed, an occupied one under Stack.
 fn lies_in_unit_zone(state: &GameState, card: &CardInstance, slot: &ZoneSlot, tributes: &[String]) -> bool {
-    if slot.row != Row::Units
-        || !needs_zone(state, card)
-        || !crate::layers::is_flexible_field_spell(state, card)
-    {
+    if slot.row != Row::Units || !needs_zone(state, card) || !crate::layers::lies_flexibly(state, card) {
         return false;
     }
     if plays_on_stack(state, card) {
@@ -590,6 +663,7 @@ pub fn legal_equip_zones_for(
             row: slot.row,
             lane: slot.lane,
             player: None,
+            place: None,
         })
         .collect()
 }
@@ -646,6 +720,7 @@ fn legal_zones_unbound(
                 row: slot.row,
                 lane: slot.lane,
                 player: None,
+                place: None,
             })
             .collect();
     }
@@ -692,14 +767,13 @@ fn legal_zones_unbound(
                 .filter(|slot| lies_in_unit_zone(state, card, slot, tributes)),
         );
     }
-    slots
-        .into_iter()
-        .map(|slot| ZoneChoice {
-            row: slot.row,
-            lane: slot.lane,
-            player: None,
-        })
-        .collect()
+    // R10742011: then those it may only pair in.
+    for slot in pair_zones(state, player, card, tributes) {
+        if !slots.contains(&slot) {
+            slots.push(slot);
+        }
+    }
+    with_placements(state, card, slots, tributes, None)
 }
 
 /// R5238002 (FvH #42): may name an other-side zone, in hand; never a face-down set.
@@ -718,10 +792,8 @@ pub fn other_side_zones_for(state: &GameState, player: PlayerId, card: &CardInst
     }
     let side = crate::wire::opponent_of(player);
     let stack = plays_on_stack(state, card);
-    crate::zones::slots_of(side, row_for_card(state, card))
+    let mut slots: Vec<ZoneSlot> = crate::zones::slots_of(side, row_for_card(state, card))
         .into_iter()
-        // R7770005: its own lanes there too.
-        .filter(|slot| plays_in_lane(state, card, slot.lane))
         .filter(|slot| {
             if stack {
                 accepts_stack(state, slot)
@@ -729,12 +801,23 @@ pub fn other_side_zones_for(state: &GameState, player: PlayerId, card: &CardInst
                 crate::zones::is_open(state, *slot)
             }
         })
-        .map(|slot| ZoneChoice {
-            row: slot.row,
-            lane: slot.lane,
-            player: Some(side),
-        })
-        .collect()
+        .collect();
+    // R10742011: beside a Unit there too.
+    for slot in pair_zones(state, side, card, &[]) {
+        if !slots.contains(&slot) {
+            slots.push(slot);
+        }
+    }
+    // R7770005: its own lanes there too.
+    slots.retain(|slot| plays_in_lane(state, card, slot.lane));
+    with_placements(state, card, slots, &[], Some(side))
+}
+
+/// R10742011: whether `named` is one of `listed`; one that names no way in takes the zone's first.
+fn names_listed(listed: &[ZoneChoice], named: &ZoneChoice) -> bool {
+    listed
+        .iter()
+        .any(|zone| zone == named || (named.place.is_none() && ZoneChoice { place: None, ..*zone } == *named))
 }
 
 /// R5238002: only a plain play (no Equip or face-down set) into a listed zone passes.
@@ -753,10 +836,7 @@ fn refuse_other_side(
     }
     let stamped = stamped_with_embiggen(state, card, action.embiggen);
     let named = action.zone.as_ref();
-    if !other_side_zones_for(state, player, &stamped)
-        .iter()
-        .any(|zone| Some(zone) == named)
-    {
+    if !named.is_some_and(|zone| names_listed(&other_side_zones_for(state, player, &stamped), zone)) {
         return refuse("that zone on the other side is not open".to_string());
     }
     Ok(())
@@ -846,7 +926,7 @@ pub fn default_zone_for(
         return own;
     }
     // R10014000: open before Tribute-freed.
-    if row == Row::Backrow && crate::layers::is_flexible_field_spell(state, card) {
+    if row == Row::Backrow && crate::layers::lies_flexibly(state, card) {
         return crate::zones::first_free_zone(state, player, Row::Units).or_else(|| {
             crate::zones::slots_of(player, Row::Units)
                 .into_iter()
@@ -2512,6 +2592,7 @@ fn why_unplayable(
                 row: slot.row,
                 lane: slot.lane,
                 player: None,
+                place: None,
             })
             .or_else(|| legal_zones_for(state, player, &stamped, paid).into_iter().next())
             .map(|zone| (Some(zone), None))
@@ -2941,6 +3022,25 @@ fn refuse_zone(
         Size::One => {}
     }
 
+    // R10742011: beside or atop the Unit that acts there; unnamed, its Two-Man side.
+    let in_range = zone.lane >= 1 && zone.lane <= crate::zones::row_size(zone.row);
+    let ways = if in_range {
+        let slot = ZoneSlot {
+            player,
+            row: zone.row,
+            lane: zone.lane,
+        };
+        placements_at(state, card, &slot, tributes)
+    } else {
+        Vec::new()
+    };
+    match zone.place {
+        Some(place) if ways.contains(&place) => return Ok(()),
+        Some(_) => return refuse(format!("{name} cannot enter that {} zone that way", zone.row)),
+        None if !ways.is_empty() => return Ok(()),
+        None => {}
+    }
+
     // R446: a Unit may name a backrow zone whose card carries one (Classic+ #33, R653).
     if row == Row::Units && zone.row == Row::Backrow {
         if zone.lane < 1 || zone.lane > crate::zones::row_size(zone.row) {
@@ -2970,7 +3070,7 @@ fn refuse_zone(
         }
         return Ok(());
     }
-    if row == Row::Backrow && zone.row == Row::Units && crate::layers::is_flexible_field_spell(state, card) {
+    if row == Row::Backrow && zone.row == Row::Units && crate::layers::lies_flexibly(state, card) {
         let slot = ZoneSlot {
             player,
             row: zone.row,
@@ -3290,7 +3390,7 @@ fn why_face_down_refused(
         let form = crate::alt_play::face_down_form(state, card, reveal);
         let form = stamped_with_embiggen(state, &form, action.embiggen);
         let open = crate::alt_play::face_down_zones(state, player, &form, reveal);
-        if !open.contains(zone) {
+        if !names_listed(&open, zone) {
             return refuse("no free backrow zone".to_string());
         }
     }

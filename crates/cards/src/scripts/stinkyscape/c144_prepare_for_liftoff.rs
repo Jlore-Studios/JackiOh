@@ -112,6 +112,7 @@ mod tests {
                     row: Row::Backrow,
                     lane: 1,
                     player: None,
+                    place: None,
                 }),
                 x: None,
                 embiggen: None,
