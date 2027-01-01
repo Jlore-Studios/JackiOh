@@ -9448,11 +9448,11 @@
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "53048409350",
+            "run": "53060545655",
             "tier": "strong"
           }
         ],
-        "sha": "2f9e8aa49e20072c6303c39bb0902195ee0ce067",
+        "sha": "aa97e0067d5e2ac61c97309d357247a6eb0c8250",
         "tiers": {
           "claude": "strong"
         }
