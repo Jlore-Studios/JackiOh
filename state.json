@@ -50130,12 +50130,12 @@
     "what": "build #10812 on claude-3"
   },
   "last_sweep": {
-    "at": "2027-01-01T20:22:12Z",
+    "at": "2027-01-01T20:36:32Z",
     "notes": [
-      "#10830: `web (client build)` red in CI run 53188525130; its other early jobs have until 2027-01-01T20:25:25Z to report",
-      "#10836 needs a plan",
-      "#10836: typed it Feature",
-      "runner gate: started 1 of 3 waiting run(s) (run 53194481433 on bot/issue-10819, 15 job(s)); 2 wait for room (56 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#10817: `rust (test tools, wasm 3/3)` red in CI run 53192370337; its other early jobs have until 2027-01-01T20:38:31Z to report",
+      "delivered review #10837 on claude-8 (run 53194724173): approved",
+      "delivered review #10737 on claude-6 (run 53192769591): approved",
+      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (61 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -50857,7 +50857,7 @@
     "53196674517": "2027-01-01T20:41:11Z",
     "53196806795": "2027-01-01T20:42:19Z"
   },
-  "loop_tick": "2027-01-01T20:22:12Z",
+  "loop_tick": "2027-01-01T20:36:32Z",
   "machine_disk": {
     "issue": null,
     "reading": {
