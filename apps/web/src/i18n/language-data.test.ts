@@ -1419,11 +1419,47 @@ describe("#10602 Russian", () => {
       [/\b(?:un)?locked\b/iu, /блокир/iu],
       [/\bhost of\b|\bask the host\b/iu, /хост/iu],
       [/\benemy's\b/iu, /враг|вражеск/iu],
+      [/\bcells?\b/iu, /клет/iu],
+      [/\bCN cards\b/u, /«Китай»/u],
+      [/\bmodifiers\b/iu, /модификатор/iu],
     ];
     const other = (pairs: Array<[string, string]>): string[] =>
       pairs.flatMap(([key, text]) => (terms.some(([english, word]) => english.test(key) && !word.test(text)) ? [key] : []));
     expect(other([["Mighty", "Могучая"]])).toEqual(["Mighty"]);
     expect(other(ALL)).toEqual([]);
+  });
+
+  it("#10602 Russian names no count where an option's English leaves it to the card", () => {
+    // `modeText.ts` names no number in these: the card's own may be more than one.
+    const open = [
+      "You exile the bottom of your deck.",
+      "Exile bottom",
+      "You discard at random from your hand.",
+      "They draw",
+      "Your opponent draws.",
+      "Your opponent discards at random from their hand.",
+      "Draw from your deck.",
+      "Gain mana this turn, draw and gain Credits.",
+    ];
+    const single = (dictionary: Dictionary): string[] =>
+      open.filter((key) => /(?<!\p{L})(?:карту|нижнюю)(?!\p{L})/u.test(String(dictionary[key])));
+    expect(single({ ...russian, "They draw": "Противник берет карту" })).toEqual(["They draw"]);
+    expect(open.filter((key) => russian[key] === undefined)).toEqual([]);
+    expect(single(russian)).toEqual([]);
+  });
+
+  it("#10602 Russian gives a card its own gains, and declines what a verb takes", () => {
+    // An option's "Gain +X" or "Gain “…”" is what the card itself gets, not the player.
+    const toPlayer = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([key, text]) => (/^Gain [+“]/u.test(key) && /(?<!\p{L})получите(?!\p{L})/iu.test(text) ? [key] : []));
+    expect(toPlayer([["Gain +{armor} Armor", "Получите +{armor} ед. брони"]])).toHaveLength(1);
+    expect(toPlayer(ALL)).toEqual([]);
+    // A verb's object is accusative, not the genitive plural of a count; a negated "может быть" takes the genitive.
+    const ungrammatical = (text: string): boolean =>
+      /(?:Превратите|Пометьте|Добавьте)[^.:;]* случайных [^.:;]*: \{/u.test(text) || /не может быть (?:две|три) /u.test(text);
+    expect(ungrammatical("Пометьте случайных карт в руке: {steal}")).toBe(true);
+    expect(ungrammatical("В тройке не может быть две одинаковые колоды.")).toBe(true);
+    expect(ALL.filter(([, text]) => ungrammatical(text))).toEqual([]);
   });
 
   /** The Latin words a Russian line may hold: names, brands, codes and a request's field names. */
