@@ -2,9 +2,11 @@
 // the client does it, held to the three rules of test/legibilityRules.ts. A legibility regression found
 // later lands with a stream or a hand-built batch here that fails on it (e2e/README.md).
 
+import type { GameEvent } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";
 
 import { FX_SPEED_MAX, FX_SPEED_MIN } from "../fx/constants.ts";
+import { baseView, unit, withEvents } from "../test/fixtures.ts";
 import { legibilityStream, playBatch, streamNames } from "../test/legibilityClip.ts";
 import {
   BOUNDED,
@@ -69,6 +71,28 @@ describe("#8520 the animation plan stays legible", () => {
     const { wrong } = effectsLinked({ ...played, cues });
     expect(wrong.length).toBeGreaterThan(0);
     expect(wrong[0]).toMatch(naming("trap-chain", LINKED));
+  });
+
+  it("R8519001 a cast card that lands owes its caster's link to its face, and none to its zone", () => {
+    const play = { player: "p1", type: "cardPlayed" } as const;
+    const fresh: GameEvent[] = [
+      { ...play, instanceId: "s", defId: "core-010", costPaid: 3 },
+      { ...play, instanceId: "f", defId: "core-011", costPaid: 0 },
+      { type: "summoned", player: "p1", instanceId: "f", defId: "core-011", row: "backrow", lane: 2 },
+    ];
+    const by = { sourceId: "a", parent: 0, depth: 1 };
+    const view = baseView();
+    // The Unit "a" answers the play of "s" by casting "f".
+    const before = { ...view, you: { ...view.you, units: [unit("p1", { instanceId: "a" }), ...view.you.units.slice(1)] } };
+    const batch = { before, after: withEvents(before, fresh), fresh, causes: [{}, by, by] };
+    const cues = timeline(playBatch(batch).all);
+    const cast = cues.find(({ entry }) => entry.cast !== undefined)?.entry;
+    expect(cast?.events.map((event) => event.type)).toEqual(["cardPlayed", "summoned"]);
+    expect(effectsLinked({ name: "cast", batch, cues })).toEqual({ wrong: [], found: 1 });
+
+    const without = (drop: object): Checked => ({ name: "cast", batch, cues: cues.map((cue) => (cue.entry === cast ? { ...cue, entry: { ...cue.entry, ...drop } } : cue)) });
+    expect(effectsLinked(without({ cause: cast?.cause && { ...cast.cause, links: [] } })).wrong, "the caster's link is still owed").toHaveLength(1);
+    expect(effectsLinked(without({ cause: cast?.cause && { ...cast.cause, instanceId: "x" } })).wrong, "so is another card's landing").toHaveLength(1);
   });
 
   it("too many cues at once fails, naming the event and the rule", () => {
