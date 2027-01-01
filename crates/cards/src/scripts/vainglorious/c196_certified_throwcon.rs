@@ -4,12 +4,16 @@
 //! granted Durability 1 more (granted Durability sums, R5359004), Radiant on the Radiant face. Aura (engine
 //! I's `replacesPlays`, E32): each Unit or Field Spell its controller plays may be played as a #114 Scout
 //! Trap with Stack and Flexible (Radiant: a Radiant one), the player's choice since #10232 (R10232002) and every
-//! such play's before (`script_before_10232`). The Radiant face adds "Activate: Tribute
+//! such play's before (`script_before_10232`). A second Aura (R10742018) gives its controller's Traps and
+//! Field Spells Stack, Flexible and Two-Man-R, in hand, as they are played and on the field, so they go on unit
+//! zones too (`flexes_backrow`, R10742011); `script_before_10742` has none. The Radiant face adds "Activate: Tribute
 //! this", the cost Tributing it past Indestructible (R384).
 
 use jackioh_engine::giga::adjacent_slots;
 use jackioh_engine::prelude::*;
 use jackioh_engine::zones::is_open;
+
+use crate::query::BACKROW_TYPES;
 
 pub const ID: &str = "vainglorious-196";
 pub const CONTRAPTION: &str = "vainglorious-116";
@@ -57,6 +61,39 @@ fn tribute() -> ActivationDecl {
     }
 }
 
+/// R10742018.
+fn backrow_aura() -> AuraHook {
+    aura_hook(|a| {
+        let (state, controller) = (a.state, a.self_.controller);
+        vec![AuraEntry {
+            applies: Box::new(move |card: &CardInstance| {
+                let theirs = match card.zone {
+                    Zone::Field { .. } => card.controller == controller,
+                    Zone::Resolving { player } | Zone::Hand { player } => player == controller,
+                    _ => false,
+                };
+                theirs && BACKROW_TYPES.contains(&card_type_of_face(state, &card.def_id, card.radiant))
+            }),
+            mod_: StatMod {
+                keywords: Some(vec![Keyword::Stack, Keyword::Flexible, Keyword::TwoManR]),
+                ..StatMod::default()
+            },
+        }]
+    })
+}
+
+fn flexing(script: Script) -> Script {
+    let flags = script.static_flags.unwrap_or_default();
+    Script {
+        static_flags: Some(StaticFlags {
+            flexes_backrow: Some(true),
+            ..flags
+        }),
+        aura: Some(backrow_aura()),
+        ..script
+    }
+}
+
 fn throwcon(radiant: bool, beside: Beside, optional: bool) -> Script {
     let mut replacement = json!({
         "defId": SCOUT_TRAP,
@@ -87,6 +124,14 @@ pub(crate) fn throwcons(beside: Beside) -> CardScripts {
 
 pub fn script() -> CardScripts {
     CardScripts {
+        base: flexing(throwcon(false, adjacent_slots, true)),
+        radiant: flexing(throwcon(true, adjacent_slots, true)),
+    }
+}
+
+/// R767000: before #10742.
+pub fn script_before_10742() -> CardScripts {
+    CardScripts {
         base: throwcon(false, adjacent_slots, true),
         radiant: throwcon(true, adjacent_slots, true),
     }
@@ -99,7 +144,7 @@ pub fn script_before_10232() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{CONTRAPTION, ID, SCOUT_TRAP, script_before_10232};
+    use super::{CONTRAPTION, ID, SCOUT_TRAP, script_before_10232, script_before_10742};
     use crate::testing::*;
     use jackioh_engine::subsystems::activate::durability_left;
 
@@ -250,6 +295,54 @@ mod tests {
     #[test]
     fn radiant_its_controllers_unit_plays_become_radiant_scout_traps() {
         a_unit_it_plays_becomes_a_scout_trap(true);
+    }
+
+    /// The unit zones and ways in the engine lists for a face-up play of `def`.
+    fn unit_zone_ways(s: &Scenario, def: &str, lane: i32) -> usize {
+        plays_by_kind(s, def)
+            .1
+            .iter()
+            .filter(|action| {
+                matches!(action, ActionBody::Play { zone: Some(zone), .. } if zone.row == Row::Units && zone.lane == lane)
+            })
+            .count()
+    }
+
+    #[test]
+    fn r10742018_your_traps_and_field_spells_go_on_unit_zones_and_beside_your_units() {
+        let set = |radiant: bool| {
+            let mut s = crate::scenario(json!({
+                "seed": "certified-throwcon-flexes",
+                "p1": {
+                    "hand": [card_spec(ID, radiant), FIELD_SPELL, SCOUT_TRAP, UNIT],
+                    "field": [{ "def": UNIT, "lane": 1 }],
+                    "library": crate::filler(6),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FIELD_SPELL], "library": crate::filler(6), "mana": 10 },
+            }));
+            s.state_mut().players[P1].auto_end_turn = Some(false);
+            s.play(ID, json!({ "zone": 3 }));
+            s
+        };
+        for radiant in [false, true] {
+            let mut s = set(radiant);
+            for def in [FIELD_SPELL, SCOUT_TRAP] {
+                assert_eq!(unit_zone_ways(&s, def, 1), 2, "{def}: on top or at the right");
+                assert_eq!(unit_zone_ways(&s, def, 2), 1, "{def}: an open unit zone");
+                for keyword in [KeywordKind::Stack, KeywordKind::Flexible, KeywordKind::TwoManR] {
+                    assert!(unit_has(s.state(), &s.card(def).clone(), keyword), "{def}: {keyword:?}");
+                }
+            }
+            s.play(SCOUT_TRAP, json!({ "zone": 1, "row": "units", "place": "right" }));
+            let slot = ZoneSlot { player: P1, row: Row::Units, lane: 1 };
+            assert_eq!(jackioh_engine::zones::rears_at(s.state(), slot).len(), 1);
+            let theirs = s.hand(P2).into_iter().next().expect("their Field Spell");
+            assert!(!unit_has(s.state(), &theirs, KeywordKind::Flexible), "never the opponent's");
+        }
+        crate::under_kept(ID, script_before_10742(), || {
+            assert_eq!(unit_zone_ways(&set(false), FIELD_SPELL, 2), 0);
+        });
     }
 
     const FIELD_SPELL: &str = "stand-in (0) Field Spell";

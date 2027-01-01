@@ -580,10 +580,10 @@ impl Bot<'_> {
         })
     }
 
-    /// With every lane taken, a gold short of a tavern spell, backrow card or hero power: the Unit it would miss least
-    /// pays, if that play is what it does next without the Unit and is still worth more than the Unit was.
+    /// A gold short of a tavern spell, backrow card or hero power: the Unit it would miss least pays, if that
+    /// play is what it does next without the Unit and is still worth more than the Unit was.
     fn sell_to_use(&self) -> Option<BgAction> {
-        if self.sold || self.empty_lanes() > 0 {
+        if self.sold {
             return None;
         }
         let (missed, unit) = self.least_missed(|_| true)?;

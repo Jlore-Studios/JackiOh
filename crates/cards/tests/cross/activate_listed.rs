@@ -61,7 +61,7 @@ const CLONE_MACHINE: &str = "core-033";
 const LIVING_ARMOR_POTION: &str = "meditativeplus-012";
 const LIVING_HEALTH_POTION: &str = "meditativeplus-013";
 
-const ACTIVATE_CARDS: [&str; 191] = [
+const ACTIVATE_CARDS: [&str; 193] = [
     HEROIC_POWER,
     TWINSPELL,
     UNBIASED_IMMIGRATION,
@@ -205,6 +205,7 @@ const ACTIVATE_CARDS: [&str; 191] = [
     "vainglorious-019",
     "vainglorious-021",
     "vainglorious-025",
+    "vainglorious-030",
     "vainglorious-035",
     "vainglorious-040",
     "vainglorious-041",
@@ -251,6 +252,7 @@ const ACTIVATE_CARDS: [&str; 191] = [
     "vainglorious-200",
     "vainglorious-201",
     "vainglorious-202",
+    "vainglorious-214",
     "vainglorious-215-7",
     "vainglorious-216",
     "vaingloriousplus-001",

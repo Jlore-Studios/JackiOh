@@ -583,13 +583,18 @@ fn b5_red_narcor_s_mana_is_this_turn_s_and_leaves_the_max_where_it_was_even_past
 /// Every Faction costs (3): (2) until issue #9280, and ETHICS cost (1) from #3142 until #5888.
 const FACTION_COST: i32 = 3;
 
+/// Issue #10742: Golden Accord costs one less than the other four.
+fn faction_cost(id: &str) -> i32 {
+    if id == GOLDEN { FACTION_COST - 1 } else { FACTION_COST }
+}
+
 #[test]
-fn b6_r8851000_the_five_faction_cards_are_named_faction_colon_untagged_and_cost_3() {
+fn b6_r8851000_the_five_faction_cards_are_named_faction_colon_untagged_and_cost_3_golden_accord_2() {
     for (id, name, _) in FACTIONS {
         let def = card_def(id);
         assert_eq!(def.name, name, "{id}");
         assert!(def.tags.is_empty(), "{id}");
-        assert_eq!(query_cost(&def), FACTION_COST, "{id}");
+        assert_eq!(query_cost(&def), faction_cost(id), "{id}");
     }
 }
 
@@ -630,7 +635,7 @@ fn b6_each_faction_card_adds_two_of_its_cards_on_the_face_it_was_cast_on() {
 #[test]
 fn b6_a_faction_card_is_refused_one_mana_short_of_its_cost() {
     for (id, name, _) in FACTIONS {
-        let cost = FACTION_COST;
+        let cost = faction_cost(id);
         let mut s = game(json!({
             "p1": { "hand": [id, ANCHOR], "mana": cost - 1, "library": filler(3) },
             "p2": { "hand": [ANCHOR], "library": filler(3) },

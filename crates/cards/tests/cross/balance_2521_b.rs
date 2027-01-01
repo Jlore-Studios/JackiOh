@@ -688,7 +688,7 @@ fn memory_leak_into_lane_2(radiant: bool) -> Scenario {
     let mut s =
         board(&format!("b28-{radiant}"), json!({ "hand": [on(MEMORY_LEAK, radiant), VANILLA] }), json!({}));
     let leak = s.card(MEMORY_LEAK).clone();
-    let zone = ZoneChoice { row: Row::Backrow, lane: 2, player: None };
+    let zone = ZoneChoice { row: Row::Backrow, lane: 2, player: None, place: None };
     assert!(!is_locked(s.state(), slot(P1, Row::Backrow, 2)), "not Locked before");
     let play = s
         .plays_of(&leak)

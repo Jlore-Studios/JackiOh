@@ -21,7 +21,8 @@ export type RushPlay = {
   /** The run would not read, with none held. */
   failure: ReadFailure | null;
   retry: () => void;
-  sending: "no" | "sending" | "failed";
+  /** `undealt`: a guest's answer counted, and the next puzzle did not come (R10637004). */
+  sending: "no" | "sending" | "failed" | "undealt";
   /** How the last answer went. */
   last: "solved" | "strike" | null;
   send: (played: PuzzlePlayed) => void;

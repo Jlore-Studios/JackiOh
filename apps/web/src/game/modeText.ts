@@ -372,12 +372,12 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     mercyIsNotForgiveness: { label: "Mercy Is Not Forgiveness", detail: "Toxic {toxic} all enemies." },
     caressingMoonlight: { label: "Caressing Moonlight", detail: "Deal {damage} Pierce damage with Cleave to a Unit." },
     twilightTrill: { label: "Twilight Trill", detail: "Trigger your opponent's Toxic {times|time|times}." },
-    gentleButCruel: { label: "Gentle but Cruel", detail: "After another friendly Unit attacks, this attacks its target {attacks|time|times}." },
+    gentleButCruel: { label: "Gentle but Cruel", detail: "After another friendly Unit attacks, this attacks its target, up to {attacks|time|times} a turn." },
   },
   // VG #69 Yates: Heroic (R5865020), each option's words as printed; Mighty takes MIGHTY_TEXT (#8460).
   "vainglorious-069": {
     devastationFlail: { label: "Devastation Flail", detail: "Gain “Can attack Units {attacks|time|times} a turn. Attacking a hero ends its attacks this turn.”" },
-    wolfsMaw: { label: "Wolf's Maw", detail: "Gain “Activate: Pull an enemy Unit into Defense Position in front of this. Its Attack is 0 this turn.”" },
+    wolfsMaw: { label: "Wolf's Maw", detail: "Gain “Activate: Pull an enemy Unit into Defense Position in front of this and deal {mawDamage} Pierce damage to it. Its Attack is 0 this turn.”" },
     overwhelm: { label: "Overwhelm", detail: "Freeze all enemy Units and deal {damage} damage to them, {laneDamage} in this lane." },
     ironMandate: { label: "Iron Mandate", detail: "Gain “Activate: Two-Man with a friendly Unit. Usable once.”" },
     // Its Activate's two sides (R10343022).

@@ -1,11 +1,12 @@
 // Duos co-op routes (#936 S6) and the `/ws/duos` ping vocabulary (S8). Rule 7: no rule decided here;
-// refusals are the server's. No token (S8): `sessionRequest` reads the session at each call (R194).
+// refusals are the server's. No token (S8): `sessionRequest` reads the session at each call (R194), and
+// `playerRequest` a guest's key too, for what one reaches (R10637002).
 
 import type { LeanPick } from "@jackioh/shared";
 
 import type { DuosSeat } from "../wire/generated/DuosSeat.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";
-import { sessionRequest } from "./gate.ts";
+import { playerRequest, sessionRequest } from "./gate.ts";
 
 // Rooms and matches (S6)
 
@@ -19,7 +20,7 @@ export function joinDuosRoom(code: string, body: DuosDeckChoice): Promise<{ matc
 
 /** `GET /api/duos/live` (B42): the caller's live co-op match, or null. */
 export function getDuosLive(): Promise<{ matchId: string | null }> {
-  return sessionRequest<{ matchId: string | null }>("/api/duos/live");
+  return playerRequest<{ matchId: string | null }>("/api/duos/live");
 }
 
 /** `GET /api/duos/matches/:matchId/replay` (B41): the caller's seat's views; 404 to anyone else. */
@@ -41,14 +42,14 @@ export type DuosAgainStatus = {
 
 /** R2092000, with `leanSet` for a dealt seat (R924000, R2031000). */
 export function offerDuosAgain(matchId: string, lean: LeanPick | null): Promise<DuosAgainOffer> {
-  return sessionRequest<DuosAgainOffer>(`/api/duos/matches/${encodeURIComponent(matchId)}/again`, {
+  return playerRequest<DuosAgainOffer>(`/api/duos/matches/${encodeURIComponent(matchId)}/again`, {
     method: "POST",
     body: lean === null ? {} : { leanSet: lean },
   });
 }
 
 export function getDuosAgain(matchId: string): Promise<DuosAgainStatus> {
-  return sessionRequest<DuosAgainStatus>(`/api/duos/matches/${encodeURIComponent(matchId)}/again`);
+  return playerRequest<DuosAgainStatus>(`/api/duos/matches/${encodeURIComponent(matchId)}/again`);
 }
 
 // Pings (S6's socket frames, B39, B64): cosmetic, team-only, never in a view or the log

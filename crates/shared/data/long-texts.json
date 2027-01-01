@@ -605,10 +605,10 @@
     },
     "meditative-040": {
       "base": {
-        "en": "Aura: while this is on the field, every card has an element (水, 木, 火, 金 or 土), shown on it. Each face-up card either player plays is judged against the last card that player played. If the last card's element generates the new one (木→火→土→金→水→木), the new card becomes Radiant. If it overcomes the new one (木→土→水→火→金→木), the new card gets Brittle and, once it resolves, that player's hero takes damage. Otherwise, and on a player's first play, nothing happens. Traps and cards set face-down are not judged.\nCry: Add an Auspicious Rock to your hand.\nThis shows your last element and your opponent's last element."
+        "en": "Aura: while this is on the field, every card has an element (水, 木, 火, 金 or 土), shown on it. Each face-up card either player plays is judged against the last card that player played. If the last card's element generates the new one (木→火→土→金→水→木), the new card becomes Radiant. If it overcomes the new one (木→土→水→火→金→木), the new card gets Brittle and, once it resolves, that player's hero takes damage. Otherwise, and on a player's first play, nothing happens. Traps and cards set face-down are not judged.\nCry: Add an Auspicious Rock to your hand. Then each card in your hand, in order, gets the element that the one before it generates, the first going by the last card you played.\nThis shows your last element and your opponent's last element."
       },
       "radiant": {
-        "en": "Aura: while this is on the field, every card has an element (水, 木, 火, 金 or 土), shown on it. Each face-up card either player plays is judged against the last card that player played. If the last card's element generates the new one (木→火→土→金→水→木) and the player is you, the new card becomes Radiant. If it overcomes the new one (木→土→水→火→金→木) and the player is your opponent, the new card gets Brittle and, once it resolves, their hero takes heavy damage. Otherwise, and on a player's first play, nothing happens. Traps and cards set face-down are not judged.\nCry: Add a Radiant Auspicious Rock to your hand.\nThis shows your last element and your opponent's last element."
+        "en": "Aura: while this is on the field, every card has an element (水, 木, 火, 金 or 土), shown on it. Each face-up card either player plays is judged against the last card that player played. If the last card's element generates the new one (木→火→土→金→水→木) and the player is you, the new card becomes Radiant. If it overcomes the new one (木→土→水→火→金→木) and the player is your opponent, the new card gets Brittle and, once it resolves, their hero takes heavy damage. Otherwise, and on a player's first play, nothing happens. Traps and cards set face-down are not judged.\nCry: Add a Radiant Auspicious Rock to your hand. Then each card in your hand, in order, gets the element that the one before it generates, the first going by the last card you played.\nThis shows your last element and your opponent's last element."
       }
     },
     "meditative-041": {
@@ -1820,10 +1820,10 @@
     },
     "felinorsvshumans-161": {
       "base": {
-        "en": "At the end of each of your turns, summon a copy of your cheapest Unit on the field and give the copy Brittle {brittleGain}. A tie is broken at random. With no Unit, nothing happens."
+        "en": "At the end of each of your turns, summon a copy of one of your Units on the field, picked at random, and give the copy Brittle {brittleGain}. With no Unit, nothing happens."
       },
       "radiant": {
-        "en": "At the end of each of your turns, summon a copy of your cheapest Unit on the field. A tie is broken at random. With no Unit, nothing happens."
+        "en": "At the end of each of your turns, summon a copy of one of your Units on the field, picked at random, and give the copy Brittle {brittleGain}. With no Unit, nothing happens."
       }
     },
     "felinorsvshumans-164": {
@@ -2358,36 +2358,36 @@
     },
     "vaingloriousplus-007": {
       "base": {
-        "en": "Flashback, Ranged.\nCry: Place {smokes|Smoke|Smokes}, one at a time, each on any backrow zone, yours or your opponent's. On an occupied zone it covers the card there."
+        "en": "Flashback, Ranged.\nCry: Place {smokes|Smoke|Smokes}, one at a time, each on any backrow zone, yours or your opponent's. On a zone with a Unit you pick: it covers the Unit or stands to its left. On any other card it covers that card."
       },
       "radiant": {
-        "en": "Flashback, Ranged, Lifesteal.\nCry: Place {smokes|Radiant Smoke|Radiant Smokes}, one at a time, each on any backrow zone, yours or your opponent's. On an occupied zone it covers the card there."
+        "en": "Flashback, Ranged, Lifesteal.\nCry: Place {smokes|Radiant Smoke|Radiant Smokes}, one at a time, each on any backrow zone, yours or your opponent's. On a zone with a Unit you pick: it covers the Unit or stands to its left. On any other card it covers that card."
       }
     },
     "vaingloriousplus-008": {
       "base": {
-        "en": "Cry: Place {smokes|Smoke|Smokes}, one at a time, each on any unit or backrow zone, yours or your opponent's. On a zone with a Unit it stands to the Unit's left; on any other card it covers that card.\nAura: Your Unit that shares a zone with a Smoke has Frenzy. An enemy Unit that shares one has Burn {burn}, and has it again as soon as it triggers."
+        "en": "Cry: Place {smokes|Smoke|Smokes}, one at a time, each on any unit or backrow zone, yours or your opponent's. On a zone with a Unit you pick: it covers the Unit or stands to its left. On any other card it covers that card.\nAura: Your Unit that shares a zone with a Smoke has Frenzy. An enemy Unit that shares one has Burn {burn}, and has it again as soon as it triggers."
       }
     },
     "vaingloriousplus-010": {
       "base": {
-        "en": "Choose a Unit. It gains \"Death: Resummon this,\" which summons it again as it dies: the Unit that comes back no longer has it.\nEmbiggened (+2): The Unit that comes back has it again, every time."
+        "en": "Tradable.\nChoose a Unit. It gains \"Death: Resummon this,\" which summons it again as it dies: the Unit that comes back no longer has it.\nEmbiggened (+2): The Unit that comes back has it again, every time."
       },
       "radiant": {
-        "en": "Cleave: the Units beside the target gain it too.\nChoose a Unit. It gains \"Death: Resummon this,\" which summons it again as it dies: the Unit that comes back no longer has it.\nEmbiggened (+2): The Unit that comes back has it again, every time."
+        "en": "Tradable.\nCleave: the Units beside the target gain it too.\nChoose a Unit. It gains \"Death: Resummon this,\" which summons it again as it dies: the Unit that comes back no longer has it.\nEmbiggened (+2): The Unit that comes back has it again, every time."
       }
     },
     "vaingloriousplus-011": {
       "base": {
-        "en": "Ranged.\nEach time this deals damage, a Unit or hero that survives it gains that much Toxic.\nHeroic: As you play this, choose one of the four effects below. Once your cards have dealt damage {instances|time|times} this game, counting each target of each hit, this is Mighty and has all four.\nMercy Is Not Forgiveness: Give every enemy, the Units and the hero, Toxic {toxic}.\nCaressing Moonlight: Deal {damage} Pierce damage with Cleave to a Unit you choose: the Units beside it are hit too, and Armor stops none of it.\nTwilight Trill: The Toxic on every enemy deals its damage {times|time|times}, now.\nGentle but Cruel: After another Unit you control attacks, this attacks the same target {attacks|time|times}, if it is still there."
+        "en": "Ranged.\nEach time this deals damage, a Unit or hero that survives it gains that much Toxic.\nHeroic: As you play this, choose one of the four effects below. Once your cards have dealt damage {instances|time|times} this game, counting each target of each hit, this is Mighty and has all four.\nMercy Is Not Forgiveness: Give every enemy, the Units and the hero, Toxic {toxic}.\nCaressing Moonlight: Deal {damage} Pierce damage with Cleave to a Unit you choose: the Units beside it are hit too, and Armor stops none of it.\nTwilight Trill: The Toxic on every enemy deals its damage {times|time|times}, now.\nGentle but Cruel: After another Unit you control attacks, this attacks the same target, if it is still there, up to {attacks|time|times} a turn."
       }
     },
     "vaingloriousplus-012": {
       "base": {
-        "en": "Pierce.\nCry: Add a new Jafka to your hand.\nEach time this deals damage, a Unit or hero that survives it gains that much Burn.\nCry: Choose how much mana to spend, from 0 to {most}. Spending 0, 1, 2 or 3 deals 1, 3, 6 or 10 damage, split at random among all enemy Units."
+        "en": "Pierce.\nCry: Add a new Jafka to your hand.\nEach time this deals damage, a Unit or hero that survives it gains that much Burn.\nCry: Overload ({overload}): you have {overload} less mana next turn. Choose how much mana to spend, from 0 to {most}. Spending 0, 1, 2 or 3 deals 2, 4, 6 or 10 damage, split at random among all enemy Units."
       },
       "radiant": {
-        "en": "Pierce.\nCry: Add a new Radiant Jafka to your hand.\nEach time this deals damage, a Unit or hero that survives it gains that much Burn.\nCry: Choose how much mana to spend, from 0 to {most}. Spending 0, 1, 2 or 3 deals 2, 6, 12 or 20 damage, split at random among all enemy Units."
+        "en": "Pierce.\nCry: Add a new Radiant Jafka to your hand.\nEach time this deals damage, a Unit or hero that survives it gains that much Burn.\nCry: Overload ({overload}): you have {overload} less mana next turn. Choose how much mana to spend, from 0 to {most}. Spending 0, 1, 2 or 3 deals 4, 8, 12 or 20 damage, split at random among all enemy Units."
       }
     },
     "vaingloriousplus-013": {
@@ -2408,10 +2408,10 @@
     },
     "vaingloriousplus-015": {
       "base": {
-        "en": "Tribute 1, Flashback.\nCry: Shuffle {cards|random BUSTED card|random BUSTED cards} into your deck."
+        "en": "Tribute 1, Flashback, Poisonous.\nCry: Shuffle {cards|random BUSTED card|random BUSTED cards} into your deck."
       },
       "radiant": {
-        "en": "Tribute 1, Flashback.\nCry: Shuffle {cards|random Radiant BUSTED card|random Radiant BUSTED cards} into your deck."
+        "en": "Tribute 1, Flashback, Poisonous.\nCry: Shuffle {cards|random Radiant BUSTED card|random Radiant BUSTED cards} into your deck."
       }
     },
     "vaingloriousplus-016": {

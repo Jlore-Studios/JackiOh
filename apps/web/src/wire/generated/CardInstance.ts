@@ -2,6 +2,7 @@
 import type { AttackHealth } from "./AttackHealth";
 import type { AttackRamp } from "./AttackRamp";
 import type { BrittleCounter } from "./BrittleCounter";
+import type { CardElement } from "./CardElement";
 import type { CardType } from "./CardType";
 import type { ContainedUntil } from "./ContainedUntil";
 import type { Counters } from "./Counters";
@@ -194,6 +195,11 @@ flashbackSpent?: true,
  * every zone, R78, R766 and a copy, not a Transform.
  */
 chinese?: true, 
+/**
+ * R10742016: the element a Feng Shui set in its player's hand, in place of its index's (R980), until it leaves
+ * the field or changes form.
+ */
+element?: CardElement, 
 /**
  * MD-B6, R943 (ME-CREATED): minted in-game, not dealt. Public only where the viewer may read the card;
  * survives every zone, R78 and R766.

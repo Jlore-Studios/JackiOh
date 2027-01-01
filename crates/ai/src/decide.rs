@@ -23,16 +23,18 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::subsystems::ky_competition::worked_answer;
+use jackioh_engine::subsystems::quests::quest_memory_of;
 use jackioh_engine::{
     ANSWER_STOP_KEY, Action, ActionBody, CardInstance, GameState, PLAYER_IDS, PlayerId, PromptKind,
-    PromptOption, Rng, active_units_of, held_still, mulligan_prompt_for, reduce_unpiloted,
+    PromptOption, Rng, active_units_of, held_still, identity_of, legal_actions, mulligan_prompt_for,
+    reduce_unpiloted,
 };
 
 use crate::candidates::{candidate_actions, lethal_candidate_actions};
 use crate::config::{
     AI_EVAL, AI_FINALIST_RESERVE_DIVISOR, AI_KY_COMPETITION_ACCURACY, AI_KY_COMPETITION_RADIANT_ACCURACY,
     AI_KY_TEST_ACCURACY, AI_LOST_EXTRA_WORLDS, AI_MULLIGAN, AI_MULLIGAN_CURVE, AI_PRICING_SHARE_DIVISOR,
-    AI_REPLY, AI_SEARCH, AI_STYLE_EXACT, AI_WON_SCORE_SHARE, AI_WRAP_UP_SHARE,
+    AI_QUESTS_SEEN_THROUGH, AI_REPLY, AI_SEARCH, AI_STYLE_EXACT, AI_WON_SCORE_SHARE, AI_WRAP_UP_SHARE,
 };
 use crate::determinize::{DetGround, DeterminizeOptions, det_ground, determinize_on};
 use crate::evaluate::{
@@ -649,6 +651,49 @@ pub fn search_world(mut world: GameState, seat: PlayerId) -> GameState {
     world
 }
 
+/// R10742009: `planned`, or, where it ends the turn with a quest of `AI_QUESTS_SEEN_THROUGH` on `seat`'s field whose
+/// next goal a hand card it can play meets, that play. So the seat has played what it wanted to first.
+fn seen_through(state: &GameState, seat: PlayerId, planned: Plan) -> Plan {
+    if planned.action != ActionBody::EndTurn {
+        return planned;
+    }
+    let side = &state.players[seat];
+    let awaited: Vec<&str> = side
+        .backrow
+        .iter()
+        .flatten()
+        .filter_map(|card| {
+            let (_, goals) = AI_QUESTS_SEEN_THROUGH
+                .iter()
+                .find(|(quest, _)| *quest == identity_of(&card.def_id))?;
+            let line = quest_memory_of(card)?;
+            goals
+                .iter()
+                .find(|(goal, _)| {
+                    line.active.iter().any(|id| id == goal) && !line.met.iter().any(|id| id == goal)
+                })
+                .map(|(_, step)| *step)
+        })
+        .collect();
+    if awaited.is_empty() {
+        return planned;
+    }
+    let step = legal_actions(state, seat).into_iter().find(|action| {
+        matches!(action, ActionBody::Play { instance_id, .. }
+        if side.hand.iter().any(|card| {
+            card.id == *instance_id && awaited.contains(&identity_of(&card.def_id))
+        }))
+    });
+    match step {
+        Some(step) => Plan {
+            line: vec![step.clone()],
+            action: step,
+            ..planned
+        },
+        None => planned,
+    }
+}
+
 /// What a caller asks of a decision beside its budget and style.
 #[derive(Clone, Copy, Debug)]
 struct Asked {
@@ -1250,7 +1295,8 @@ fn decide_checked(
     let mut scratch = Scratch::default();
 
     let outcome = catch_unwind(AssertUnwindSafe(|| {
-        plan(state, seat, style, options, &counter, &mut scratch, asked)
+        let planned = plan(state, seat, style, options, &counter, &mut scratch, asked);
+        seen_through(state, seat, planned)
     }));
 
     let stats = |counter: &CountingNodeCounter, score: f64, stopped_by: Option<StoppedBy>| SearchStats {
@@ -1795,6 +1841,7 @@ mod tests {
                 row: Row::Units,
                 lane,
                 player: None,
+                place: None,
             }),
             x: None,
             embiggen: None,

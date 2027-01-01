@@ -688,13 +688,9 @@
       }
     },
     "vainglorious-054": {
-      "base": {
-        "en": "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your deck.\nCry: Add {notes} random Notes.",
-        "zh": "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的牌库。\n战吼：置入{notes}张随机音符。"
-      },
       "radiant": {
-        "en": "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your deck.\nCry: Add 4 ({setCost}) Cost Notes.",
-        "zh": "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的牌库。\n战吼：置入4张法力值消耗为({setCost})的音符。"
+        "en": "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your deck.\nCry: Add both Notes, Radiant, for ({setCost}).",
+        "zh": "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的牌库。\n战吼：置入两种光辉音符各一张，法力值消耗为({setCost})。"
       }
     },
     "vainglorious-061": {
@@ -704,10 +700,10 @@
     },
     "vainglorious-069": {
       "base": {
-        "en": "Heroic: Devastation Flail, Wolf's Maw, Overwhelm or Iron Mandate.\nMighty once you play a card holding M, O, U, S and E."
+        "en": "Heroic: Devastation Flail, Wolf's Maw, Overwhelm or Iron Mandate.\nMighty once you play {plays|card|cards} holding M, O, U, S and E."
       },
       "radiant": {
-        "en": "Heroic: Devastation Flail, Wolf's Maw, Overwhelm or Iron Mandate.\nMighty once either player plays a card holding M, O, U, S and E."
+        "en": "Heroic: Devastation Flail, Wolf's Maw, Overwhelm or Iron Mandate.\nMighty once either player plays {plays|card|cards} holding M, O, U, S and E."
       }
     },
     "vainglorious-070": {
@@ -936,10 +932,10 @@
     },
     "vainglorious-196": {
       "base": {
-        "en": "Cry: Summon a Contraption on each side, +1 Durability.\nAura: You may play your Units and Field Spells as Scout Traps with Stack and Flexible."
+        "en": "Cry: 2 Contraptions, +1 Durability.\nAura: Units, Field Spells can be Scout Traps. Traps, Field Spells: Stack, Flexible, Two-Man-R."
       },
       "radiant": {
-        "en": "Cry: 2 Radiant Contraptions.\nAura: You may play your Units and Field Spells as Radiant Scout Traps, Stack, Flexible.\nActivate: Tribute this."
+        "en": "Cry: 2 Radiant Contraptions.\nAura: Units, Field Spells can be Radiant Scout Traps. Traps, Field Spells: Stack, Flexible, Two-Man-R.\nActivate: Tribute this."
       }
     },
     "vainglorious-199": {
@@ -989,7 +985,7 @@
     },
     "vainglorious-212": {
       "base": {
-        "en": "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nAura: Cards whose unboosted rank is below their player's last BOOSTED rank become Radiant."
+        "en": "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nAura: Cards whose unboosted rank isn't above their player's last BOOSTED rank become Radiant."
       },
       "radiant": {
         "en": "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nAura: Cards whose unboosted rank isn't above their player's last BOOSTED rank become Radiant."
@@ -1001,6 +997,11 @@
       },
       "radiant": {
         "en": "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nAura: Has the effects of Boosting Session, Unbalanced 5-Stack, Unit Mastery and Skill Based Match Making."
+      }
+    },
+    "vainglorious-214": {
+      "radiant": {
+        "en": "Tradable\nAura: Your heals heal {healBonus}% more. A friendly Unit healed gains Rush and Windfury.\nActivate 2: Heal {heal}."
       }
     },
     "vainglorious-215": {
@@ -1076,10 +1077,10 @@
     },
     "vaingloriousplus-012": {
       "base": {
-        "en": "Pierce\nDisciple of Jafka.\nDamage Burns.\nCry: Spend 0 to {most} mana: 1, 3, 6 or 10 damage, split among enemy Units."
+        "en": "Pierce. Damage Burns.\nCry: Overload ({overload}). Spend 0 to {most} mana: 2, 4, 6 or 10 damage, split among enemy Units."
       },
       "radiant": {
-        "en": "Pierce\nDisciple of Jafka.\nDamage Burns.\nCry: Spend 0 to {most} mana: 2, 6, 12 or 20 damage, split among enemy Units."
+        "en": "Pierce. Damage Burns.\nCry: Overload ({overload}). Spend 0 to {most} mana: 4, 8, 12 or 20 damage, split among enemy Units."
       }
     },
     "vaingloriousplus-021": {
@@ -1160,6 +1161,7 @@
     "vainglorious-192 radiant",
     "vainglorious-193 base",
     "vainglorious-193 radiant",
+    "vainglorious-196 radiant",
     "vainglorious-200 base",
     "vainglorious-200 radiant",
     "vainglorious-212 base",

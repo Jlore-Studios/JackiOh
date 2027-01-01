@@ -15,8 +15,10 @@ function readCoopDeck(): string | null {
   return raw !== null && raw.length > 0 ? raw : null;
 }
 
-/** A refusal costs nothing, since remembering is a convenience. */
+/** A refusal costs nothing, since remembering is a convenience. A ready-made deck is a guest's, and not kept: what is
+ * remembered names an account's saved deck. */
 export function rememberCoopPick(pick: CoopPick): void {
+  if ("readyDeck" in pick) return;
   setStored(COOP_DECK_KEY, "random" in pick ? RANDOM : pick.deckId);
 }
 

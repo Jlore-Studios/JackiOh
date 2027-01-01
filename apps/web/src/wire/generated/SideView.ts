@@ -14,6 +14,7 @@ import type { RevealedHandCard } from "./RevealedHandCard";
 import type { Row } from "./Row";
 import type { RowFlags } from "./RowFlags";
 import type { SecretView } from "./SecretView";
+import type { SetInUnitsView } from "./SetInUnitsView";
 import type { SetName } from "./SetName";
 import type { StarscapeView } from "./StarscapeView";
 import type { UnitView } from "./UnitView";
@@ -47,6 +48,11 @@ resolving: Array<CardView>, units: Array<UnitView | null>, backrow: Array<Backro
  * B5 E21, R446: the Unit on each backrow carrier, by lane, public, neither attacking nor attacked.
  */
 carried?: Array<UnitView | null>, 
+/**
+ * R10742012: the face-down Traps lying on unit zones, by lane. A zone one tops reads empty in `units`, and
+ * one behind a Unit is not among its `rears`; then those behind a Unit in the backrow.
+ */
+setInUnits?: Array<SetInUnitsView>, 
 /**
  * R1143: this seat's hand size once an effect set one (Meditative #79), public; else `HAND_CAP`.
  */

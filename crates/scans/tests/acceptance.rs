@@ -12717,7 +12717,6 @@ const MEMORY_WITH_NO_PREVIEW: &[(&str, &str)] = &[
         "vainglorious/c054_viola.rs",
         "its keywords and its list of Notes show it",
     ),
-    ("vainglorious/c069_yates.rs", "its Activate button goes with it"),
     (
         "vainglorious/c080_3_mechanic_break_v1.rs",
         "its face prints the one effect",
@@ -13088,7 +13087,7 @@ fn r9455000_the_scan_finds_a_raw_ai_list_lookup() {
         "a && !AI_FLAT_HELD_EFFECTS.contains(&resume.def_id.as_str())",
         "AI_SEARCH\n        .activation_line_def_ids\n        .contains(&played.def_id.as_str())",
         "seat && (AI_SEARCH.discount_def_ids.contains(&def_id))",
-        "config::AI_LANE_HOOKS.contains(&def_id)",
+        "config::AI_LANE_UNIT_HOOKS.contains(&def_id)",
         "card.def_id == AI_DEAL_CARD",
         "AI_ALTERNATE_EFFECT != resume.def_id",
         "card.def_id == config::GLITCH_DEF_ID\n        || other",

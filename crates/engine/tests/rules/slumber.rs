@@ -735,6 +735,7 @@ mod r3039000_an_awakened_card_is_never_dormant_again {
                 row: Row::Units,
                 lane,
                 player: None,
+                place: None,
             }),
             x: None,
             embiggen: None,

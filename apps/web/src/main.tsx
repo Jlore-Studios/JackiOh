@@ -881,7 +881,7 @@ export function App(): ReactElement {
     const duosId = duosIdOf(path);
     if (duosId !== null) {
       return (
-        <Gated key={path} engine>
+        <Gated key={path} engine guests="resume">
           {(account) => (
             <EngineGate>
               <DuosRoute key={sessionKeyOf(account.token)} matchId={duosId} token={account.token} />
@@ -906,7 +906,19 @@ export function App(): ReactElement {
     }
 
     // #10376: as Battlegrounds', a missing page while the server has the mode closed.
-    if (isJlardsPath(path)) return <JlardsRoutes key={path} path={path} signedIn={signedIn} Gated={Gated} EngineGate={EngineGate} NotFound={NotFound} />;
+    if (isJlardsPath(path)) {
+      return (
+        <JlardsRoutes
+          key={path}
+          path={path}
+          signedIn={signedIn}
+          Gated={Gated}
+          EngineGate={EngineGate}
+          NotFound={NotFound}
+          asGuest={guestGate(t("Online play didn't load."))}
+        />
+      );
+    }
 
     if (path === paths.hotseat) {
       if (HotseatRoute === null) return <NotFound path={path} />;

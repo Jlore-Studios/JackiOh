@@ -3,7 +3,7 @@
 // queues, seats and rates; a refusal is shown in its words. The wait itself is the shell's: its banner counts and
 // cancels it (`shell/QueueBanner.tsx`) and `useQueueFollow` takes the player to the game from any screen, this one too.
 
-import { useEffect, useEffectEvent, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from "react";
 
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
@@ -19,6 +19,7 @@ import { queueEnded, rememberQueued, useWaiting } from "../net/liveGame.ts";
 import { navigate, paths, statsPath } from "../net/navigate.ts";
 import { ArrowIcon } from "../routes/ArrowIcon.tsx";
 import { BackLink, followInApp } from "../routes/nav.tsx";
+import { useOnce } from "../routes/useOnce.ts";
 import { usePolled } from "../together/session.ts";
 import { bgConstants } from "./content.ts";
 import { bgTestid } from "./testids.ts";
@@ -59,11 +60,16 @@ function Panel({ title, testid, children }: { title: string; testid: string; chi
   );
 }
 
-/** The mode's other pages. The leaderboard needs an account, so a visitor is not sent there. */
+/** The mode's other pages. The puzzles and the leaderboard need an account, so a visitor is not sent there. */
 function Pages({ signedIn }: { signedIn: boolean }): ReactElement {
   const pages = [
     { to: paths.battlegroundsHowTo, name: t("How to play"), testid: bgTestid.howTo },
-    ...(signedIn ? [{ to: paths.battlegroundsLeaderboard, name: t("Leaderboard"), testid: bgTestid.toLeaderboard }] : []),
+    ...(signedIn
+      ? [
+          { to: paths.battlegroundsPuzzles, name: t("Puzzles"), testid: bgTestid.toPuzzles },
+          { to: paths.battlegroundsLeaderboard, name: t("Leaderboard"), testid: bgTestid.toLeaderboard },
+        ]
+      : []),
     { to: statsPath("battlegrounds"), name: t("Statistics"), testid: bgTestid.toStats },
   ];
   return (
@@ -265,17 +271,6 @@ function Custom({ onAsk, atOnce = false }: { onAsk?: (() => void) | undefined; a
 
 /** What a visitor pressed, done once they are in; `look` is a device whose guest is there already. */
 export type DoorStart = "look" | "unranked" | "create";
-
-/** `work` once, as the screen opens. */
-function useOnce(wanted: boolean, work: () => void): void {
-  const done = useRef(false);
-  const run = useEffectEvent(work);
-  useEffect(() => {
-    if (!wanted || done.current) return;
-    done.current = true;
-    run();
-  }, [wanted]);
-}
 
 /** `onAsk`: the visitor has no account yet, and nothing is read. */
 function Ways({ guest, start, onAsk }: { guest: boolean; start?: DoorStart | undefined; onAsk?: ((start: DoorStart) => void) | undefined }): ReactElement {
