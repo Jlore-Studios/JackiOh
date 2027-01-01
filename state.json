@@ -24210,6 +24210,13 @@
     "10801": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T18:56:45Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "No hard line holds: only crates/server and its spec notes change, about 12 files, with no engine or AI code, no migration and no design across crates."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
