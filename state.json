@@ -21014,16 +21014,12 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "",
-        "built_by": "",
-        "rejections": [
-          "claude"
-        ],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
         "reviews": [],
-        "sha": "87d4ab0e22339af8504d47c4f0133918b5994d86",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "dcc04cecae46a9e590ef3168ea94f989c0809434",
+        "tiers": {}
       },
       "waiting_comment": 8278376210
     },
