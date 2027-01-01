@@ -16,9 +16,17 @@ use jackioh_engine::{CreateGameOptions, create_game};
 /// asked for are filled.
 pub(crate) const CARD_SCAN_BLOCK: usize = 400;
 
-/// The most `<seed>:<n>` shops a `--cards` run reads: a draft pile is held by about one shop in
-/// twenty, so this still fills a 400-game screen on one of them.
-pub(crate) const CARD_SCAN_MAX: usize = 16_000;
+/// The `<seed>:<n>` shops a `--cards` run may read for each game asked for. The rarest card is held
+/// by about one shop in 43, so this is over twice what filling the run takes.
+pub(crate) const CARD_SCAN_PER_GAME: usize = 100;
+
+/// The fewest shops a `--cards` run may read, so a short run still finds a rare card.
+pub(crate) const CARD_SCAN_MIN: usize = 16_000;
+
+/// The most `<seed>:<n>` shops a `--cards` run of `games` games reads.
+pub(crate) fn card_scan_max(games: usize) -> usize {
+    games.saturating_mul(CARD_SCAN_PER_GAME).max(CARD_SCAN_MIN)
+}
 
 /// What one Jlards game's shop can hold under `seed`: its piles, the starting deck, and any card no
 /// pile sells that one of those names in its `refs` (Cursed Pig, which the witches make). Creating
@@ -133,20 +141,23 @@ pub(crate) fn select_card_games(
     let mut unique = ids.to_vec();
     unique.sort();
     unique.dedup();
-    let mut shops: Vec<(usize, IndexSet<String>)> = Vec::new();
-    let mut picked = Vec::new();
-    while picked.len() < games && shops.len() < max_scanned {
-        let block = CARD_SCAN_BLOCK.min(max_scanned - shops.len());
-        shops.extend(shops_in(seed, shops.len(), block));
-        picked = rotation_seeds(&shops, &unique, games, games);
+    // Only a shop holding a named id can be picked, so only those are kept.
+    let mut holding: Vec<(usize, IndexSet<String>)> = Vec::new();
+    let mut scanned = 0;
+    while holding.len() < games && scanned < max_scanned {
+        let block = CARD_SCAN_BLOCK.min(max_scanned - scanned);
+        let shops = shops_in(seed, scanned, block).into_iter();
+        holding.extend(shops.filter(|(_, held)| unique.iter().any(|id| held.contains(id))));
+        scanned += block;
     }
+    let picked = rotation_seeds(&holding, &unique, games, games);
     let unheld = unique
         .into_iter()
-        .filter(|id| !shops.iter().any(|(_, held)| held.contains(id)))
+        .filter(|id| !holding.iter().any(|(_, held)| held.contains(id)))
         .collect();
     CardSelection {
         picked,
-        scanned: shops.len(),
+        scanned,
         unheld,
     }
 }

@@ -11,7 +11,7 @@
 //!
 //! `--cards IDS` plays only the games whose shops hold a named id, instead of the `--from` run: the forced
 //! screen for a change confined to one card's shop behavior (training/improve.md, the Jlards screen). An id
-//! no searched shop holds refuses the run before any game plays.
+//! no searched shop holds, or fewer holding shops than `--games`, refuses the run before any game plays.
 //!
 //! A refusal, a panic or a decision that fell back is a fault: the run prints it and exits 1.
 //!
@@ -242,7 +242,6 @@ struct PlannedGame {
 /// The games to play, and for a `--cards` run how many `<seed>:<n>` shops were searched. A card run
 /// plays the searched shops holding a named id in ascending order, renumbered from 0, so the same
 /// `--seed --cards --games` pairs game by game across builds (`jlards-compare` joins on `seed`).
-/// An id no searched shop holds refuses the run before any game plays.
 fn planned_games(args: &Args) -> anyhow::Result<(Vec<PlannedGame>, usize)> {
     if args.cards.is_empty() {
         return Ok((
@@ -260,18 +259,9 @@ fn planned_games(args: &Args) -> anyhow::Result<(Vec<PlannedGame>, usize)> {
         &args.seed,
         &args.cards,
         args.games,
-        crate::jlards_shops::CARD_SCAN_MAX,
+        crate::jlards_shops::card_scan_max(args.games),
     );
-    if !selection.unheld.is_empty() {
-        bail!(
-            "--cards {}: no searched shop under --seed {} holds {}; searched {} shops (indices 0..{})",
-            args.cards.join(","),
-            args.seed,
-            selection.unheld.join(", "),
-            selection.scanned,
-            selection.scanned,
-        );
-    }
+    check_selection(args, &selection)?;
     Ok((
         selection
             .picked
@@ -285,6 +275,33 @@ fn planned_games(args: &Args) -> anyhow::Result<(Vec<PlannedGame>, usize)> {
             .collect(),
         selection.scanned,
     ))
+}
+
+/// Refuses a card run no searched shop can play as asked: an id none holds, or fewer holding shops
+/// than `--games`, since a screen's size is decided in advance.
+fn check_selection(args: &Args, selection: &crate::jlards_shops::CardSelection) -> anyhow::Result<()> {
+    let searched = format!(
+        "searched {} shops (indices 0..{})",
+        selection.scanned, selection.scanned
+    );
+    if !selection.unheld.is_empty() {
+        bail!(
+            "--cards {}: no searched shop under --seed {} holds {}; {searched}",
+            args.cards.join(","),
+            args.seed,
+            selection.unheld.join(", "),
+        );
+    }
+    if selection.picked.len() < args.games {
+        bail!(
+            "--cards {}: asked for {} games, but only {} shops under --seed {} hold one; {searched}",
+            args.cards.join(","),
+            args.games,
+            selection.picked.len(),
+            args.seed,
+        );
+    }
+    Ok(())
 }
 
 /// The command replaying a faulted game. A plain run's game sits at its own index, so `--from`
@@ -959,6 +976,27 @@ mod tests {
         );
         assert!(picked.picked.is_empty());
         assert_eq!(picked.unheld, [missing]);
+    }
+
+    #[test]
+    fn cards_refuses_a_search_that_fills_fewer_games_than_asked() {
+        let mut short = args(5);
+        short.cards = vec!["jlorejlards-001".to_string()];
+        // Every shop holds it, so a three-shop window fills three of the five games.
+        let select = |games| crate::jlards_shops::select_card_games(&short.seed, &short.cards, games, 3);
+        let error = check_selection(&short, &select(5)).expect_err("a short run must refuse");
+        for needed in ["asked for 5 games", "only 3 shops", "searched 3 shops"] {
+            assert!(error.to_string().contains(needed), "{error:#}");
+        }
+        check_selection(&args(3), &select(3)).expect("a filled run plays");
+    }
+
+    #[test]
+    fn cards_scan_limit_grows_with_the_games_asked_for() {
+        use crate::jlards_shops::{CARD_SCAN_MIN, CARD_SCAN_PER_GAME, card_scan_max};
+        assert_eq!(card_scan_max(2), CARD_SCAN_MIN);
+        assert_eq!(card_scan_max(400), 400 * CARD_SCAN_PER_GAME);
+        assert_eq!(card_scan_max(800), 800 * CARD_SCAN_PER_GAME);
     }
 
     #[test]
