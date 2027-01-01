@@ -44,17 +44,20 @@ function serve(answer: BgPuzzle): StubServer {
   return stubServer((call) => {
     if (call.path === "/api/auth/me") return { status: 200, body: meBody({ battlegroundsOpen: true }) };
     if (call.path === "/api/battlegrounds/constants") return { status: 200, body: { open: true } };
-    if (call.path === "/api/battlegrounds/puzzles") return { status: 200, body: { puzzle: answer } };
+    if (call.path === "/api/battlegrounds/puzzles/next") {
+      return { status: 200, body: { puzzle: { id: "p", tier: "easy", rating: 1000, puzzle: answer }, rating: 1500 } };
+    }
     return undefined;
   });
 }
 
-async function open(answer: BgPuzzle): Promise<void> {
-  serve(answer);
+async function open(answer: BgPuzzle): Promise<StubServer> {
+  const server = serve(answer);
   signIn();
   at(`${paths.battlegroundsPuzzles}?tier=easy`);
   render(<App />);
   await screen.findByTestId(bgTestid.puzzleGoal, undefined, SLOW);
+  return server;
 }
 
 const got = (testId: string): HTMLElement => screen.getByTestId(testId);
@@ -272,6 +275,14 @@ describe("the Battlegrounds puzzle turn", () => {
     expect(got(bgTestid.puzzleReplay).dataset["step"]).toBe("0");
   });
 
+  it("R10668000 the puzzle is Infinite's, and Submit sends no attempt", async () => {
+    const server = await open(puzzle());
+    tap(bgTestid.puzzleSubmit);
+    await screen.findByTestId(bgTestid.puzzleVerdict, undefined, SLOW);
+    expect(server.to("GET", "/api/battlegrounds/puzzles/next").map((call) => call.query.get("tier"))).toEqual(["easy"]);
+    expect(server.calls.filter((call) => call.method !== "GET" && call.path.startsWith("/api/battlegrounds/"))).toEqual([]);
+  });
+
   it("says why a puzzle of other cards is not played", async () => {
     const other = puzzle();
     serve({ ...other, version: { ...other.version, content: "another" } });
@@ -299,6 +310,6 @@ describe("the Battlegrounds puzzle turn", () => {
     at(`${paths.battlegroundsPuzzles}?tier=easy`);
     render(<App />);
     await waitFor(() => expect(window.location.pathname).toBe(paths.login), SLOW);
-    expect(server.to("GET", "/api/battlegrounds/puzzles")).toEqual([]);
+    expect(server.to("GET", "/api/battlegrounds/puzzles/next")).toEqual([]);
   });
 });

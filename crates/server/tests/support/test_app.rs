@@ -157,7 +157,7 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
             jackioh_server::config::MS_PER_HOUR,
         ),
         puzzles: jackioh_server::puzzles::PuzzleState::new(puzzles_open, refuse_puzzle),
-        battlegrounds_puzzles: jackioh_server::battlegrounds::puzzles::BgPuzzles::new(refuse_bg_puzzle),
+        bg_puzzles: jackioh_server::battlegrounds::puzzles::BgPuzzleState::new(Arc::new(refuse_bg_puzzle)),
         device_accounts: jackioh_server::device_accounts::DeviceAccounts::new(
             jackioh_server::device_accounts::turnstile::Checker::cloudflare(
                 options.turnstile_url.unwrap_or_else(|| "http://127.0.0.1:1".to_string()),
@@ -223,6 +223,7 @@ fn refuse_puzzle(_: &str, _: Tier, _: GoalFamily, _: &str) -> Result<Generated, 
     Err(Refused { reason: TEST_PUZZLE_REFUSAL.to_string(), candidates: 0, nodes: 0, dropped: Vec::new() })
 }
 
+/// R9973000: `refuse_puzzle` for Battlegrounds puzzles, whose generator takes seconds to minutes.
 fn refuse_bg_puzzle(_: &str, _: Tier, _: &BgContent) -> Result<BgGenerated, BgPuzzleRefused> {
     Err(BgPuzzleRefused { reason: TEST_PUZZLE_REFUSAL.to_string(), lobbies: 0, steps: 0, fights: 0 })
 }

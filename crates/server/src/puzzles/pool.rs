@@ -10,21 +10,25 @@
 //! R9576000: live play comes first. The pass ends, before its next seed, while a match is being played or more
 //! than a few requests have just arrived, and it rests after each seed for a multiple of the time it took.
 //!
-//! R10668000: before its pass the loop makes this process's Battlegrounds puzzles (`battlegrounds/puzzles.rs`).
+//! R9973000: while Battlegrounds is open too, a turn of the loop also makes its Daily puzzles and stocks its pool
+//! (`battlegrounds::puzzles::pool`).
 
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use jackioh_run::puzzle::{Generated, GoalFamily, Refused, Tier, band};
 use serde_json::json;
 
-use super::{PuzzleRow, daily};
+use super::PuzzleRow;
+use super::daily::{self, CardDaily};
 use crate::actor::engine;
 use crate::admin::peaks::games_in_memory;
 use crate::api::http::{lock, log_info};
 use crate::app::{App, now_ms};
 use crate::battlegrounds;
+use crate::battlegrounds::puzzles::daily::BgDaily;
 use crate::config::{
     PUZZLE_GENERATE_CONCURRENCY, PUZZLE_GENERATE_PER_PASS, PUZZLE_GENERATE_REST_TIMES,
     PUZZLE_POOL_BUCKET_WIDTH, PUZZLE_POOL_LOW_WATER, PUZZLE_POOL_PASS_MS, PUZZLE_POOL_QUIET_MS,
@@ -39,6 +43,30 @@ pub type Generator = fn(&str, Tier, GoalFamily, &str) -> Result<Generated, Refus
 /// The tiers the pool stocks, each in every pass. The Hall of Fame's are chosen, not generated.
 pub const POOL_TIERS: [Tier; 3] = [Tier::Easy, Tier::Medium, Tier::Hard];
 
+/// R9411000: the tiers marked for a pool's next pass, in `POOL_TIERS`' order.
+#[derive(Default)]
+pub(crate) struct Wanted([AtomicBool; POOL_TIERS.len()]);
+
+impl Wanted {
+    fn of(&self, tier: Tier) -> Option<&AtomicBool> {
+        let at = POOL_TIERS.iter().position(|pooled| *pooled == tier)?;
+        self.0.get(at)
+    }
+
+    /// Marks `tier`, an account having few of its puzzles left.
+    pub(crate) fn mark(&self, tier: Tier) {
+        if let Some(mark) = self.of(tier) {
+            mark.store(true, Ordering::Relaxed);
+        }
+    }
+
+    /// Whether `tier` was marked, the mark cleared.
+    pub(crate) fn take(&self, tier: Tier) -> bool {
+        self.of(tier)
+            .is_some_and(|mark| mark.swap(false, Ordering::Relaxed))
+    }
+}
+
 /// The supervised loop (`puzzles.pool`), on the app's own generator (`PuzzleState::new`).
 pub async fn run_pool(app: Arc<App>) {
     let generator = app.puzzles.pool_generator;
@@ -48,17 +76,19 @@ pub async fn run_pool(app: Arc<App>) {
 pub async fn run_pool_with(app: Arc<App>, generator: Generator) {
     let mut passes = FailingStreak::new("puzzles.pool");
     loop {
-        if !app.env.e2e {
-            let open = app.puzzles.is_open();
-            if open {
-                // R9092000: waited for, never run alongside the pass.
-                daily::make_today(&app).await;
+        if app.puzzles.is_open() && !app.env.e2e {
+            // R9092000: waited for, never run alongside the pass.
+            daily::make_today::<CardDaily>(&app).await;
+            let battlegrounds = battlegrounds::is_open(&app);
+            if battlegrounds {
+                daily::make_today::<BgDaily>(&app).await;
             }
-            // R10668000: before the pass, which a short pool makes long; here, so one seed runs at a time.
-            battlegrounds::puzzles::stock(&app).await;
-            if open {
-                let _ = passes.track(pass(&app, generator).await);
+            let mut passed = pass(&app, generator).await.map(|_| ());
+            if battlegrounds {
+                // R9973000: run whatever the pass before it came to; the turn is failing when either is.
+                passed = passed.and(battlegrounds::puzzles::pool::pass(&app).await.map(|_| ()));
             }
+            let _ = passes.track(passed);
         }
         tokio::time::sleep(Duration::from_millis(PUZZLE_POOL_PASS_MS)).await;
     }
@@ -119,7 +149,7 @@ pub async fn pass(app: &Arc<App>, generator: Generator) -> StoreResult<PassRepor
         // R9411000: taken once the tier's read has succeeded and before its seeds run, so a failed read
         // keeps the mark and one set while they run is the next pass's. Taken of a short tier too, so it
         // starts no second pass.
-        let wanted = app.puzzles.take_wanted(tier);
+        let wanted = app.puzzles.wanted.take(tier);
         if !short && !wanted {
             continue;
         }
@@ -138,7 +168,7 @@ pub async fn pass(app: &Arc<App>, generator: Generator) -> StoreResult<PassRepor
             // its mark (R9411000).
             if busy(app) {
                 if wanted {
-                    app.puzzles.want_tier(tier);
+                    app.puzzles.wanted.mark(tier);
                 }
                 return Ok(report);
             }

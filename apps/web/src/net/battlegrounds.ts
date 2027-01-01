@@ -102,14 +102,15 @@ export function getBattlegroundsGame(gameId: string): Promise<BgOwnGame> {
   return playerRequest<BgOwnGame>(`/api/battlegrounds/games/${encodeURIComponent(gameId)}`);
 }
 
-// Puzzles (§18.15): practice, so no rating comes back and nothing is stored.
+// Puzzles (§18.15): Infinite's, played as practice, so no attempt is sent (R10668000).
 
 /** The tiers the server generates. */
 export type BattlegroundsPuzzleTier = "easy" | "medium" | "hard";
 
-/** `GET /api/battlegrounds/puzzles?tier=`: the puzzle alone, never its answer. */
-export function getBattlegroundsPuzzle(tier: BattlegroundsPuzzleTier): Promise<{ puzzle: BgPuzzle }> {
-  return sessionRequest<{ puzzle: BgPuzzle }>(`/api/battlegrounds/puzzles?tier=${tier}`);
+/** `GET /api/battlegrounds/puzzles/next?tier=`: the puzzle, never its answer (R9973002); 503 when none is ready. */
+export async function getBattlegroundsPuzzle(tier: BattlegroundsPuzzleTier): Promise<BgPuzzle> {
+  const next = await sessionRequest<{ puzzle: { puzzle: BgPuzzle } }>(`/api/battlegrounds/puzzles/next?tier=${tier}`);
+  return next.puzzle.puzzle;
 }
 
 // Custom lobbies (R9258000), a guest's too (R10421003) but for the invites

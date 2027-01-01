@@ -1,4 +1,4 @@
-// `/battlegrounds/puzzles` (§18.15): a generated puzzle a tier: Easy, Medium and Hard. Rule 7: the tiers,
+// `/battlegrounds/puzzles` (§18.15): a puzzle a tier from the server's pool: Easy, Medium and Hard. Rule 7: the tiers,
 // the goals and every figure are the server's; the answers stay beside the puzzles on the server and never
 // cross to this screen.
 
@@ -62,7 +62,7 @@ function Tile({ tier }: { tier: BattlegroundsPuzzleTier }): ReactElement {
         testId={bgTestid.puzzleFailed}
       />
     );
-  const { puzzle } = read.value;
+  const puzzle = read.value;
   const to = `${paths.battlegroundsPuzzles}?tier=${tier}`;
   return (
     <section className="panel" aria-label={t("{tier} puzzle", { tier: name })} data-testid={bgTestid.puzzleTile(tier)}>

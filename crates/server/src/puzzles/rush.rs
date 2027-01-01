@@ -15,6 +15,7 @@ use std::time::Duration;
 
 use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::Action;
+use jackioh_run::config::PUZZLE_LOG_MAX_ACTIONS;
 use jackioh_run::puzzle::{Puzzle, Tier, Verdict, band, puzzle_rush_seed};
 use serde::{Deserialize, Serialize};
 
@@ -513,7 +514,7 @@ pub async fn post_submit(app: &Arc<App>, req: Req) -> ApiResult {
     )?;
     let request: SubmitRequest = serde_json::from_value(req.body.clone())
         .map_err(|error| bad_request(format!("that is not a Puzzle Rush answer: {error}")))?;
-    ensure_log_fits(&request.log)?;
+    ensure_log_fits(&request.log, PUZZLE_LOG_MAX_ACTIONS)?;
     let (run, held) = own_run(app, &req, &profile, true).await?;
     if run.finished_at.is_some() {
         return Err(over());

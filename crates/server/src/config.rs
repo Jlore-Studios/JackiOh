@@ -1363,9 +1363,6 @@ pub const BG_HISTORY_PAGE: usize = 20;
 pub const BG_STATS_PUBLISH_GAMES: i64 = 25;
 /// R9259003: how many more people's seats a row of them needs to move with the others.
 pub const BG_STATS_PUBLISH_SEATS: i64 = 20;
-/// R10668000: the seeds a process tries for a tier's Battlegrounds puzzle. Most make one, so a tier that spends them
-/// all has a fault, and stays without.
-pub const BG_PUZZLE_SEED_TRIES: u32 = 20;
 
 // ---- The collection economy (SPEC §14) ----
 // PUBLIC: the client reads prices, pity counters, bars, tracks and quests from these, so every one is
@@ -1798,13 +1795,19 @@ pub const PUZZLE_MIN_MS_PER_ACTION: i64 = 400;
 /// R8356001: the (account, puzzle) serves this server remembers, to time an attempt by its own clock.
 pub const PUZZLE_SERVED_MEMORY_MAX: usize = 20_000;
 /// R9315000: the stored puzzles that passed the serve check this server remembers, the oldest dropped: it
-/// holds three tiers of `PUZZLE_POOL_TIER_MAX` and the Dailies' besides. A pool grown past that for players
+/// holds three tiers of `PUZZLE_POOL_TIER_MAX`, three of `PUZZLE_BG_POOL_TIER` and the Dailies' besides. A pool grown past that for players
 /// running out (R9411000) drops some, which are checked again.
 pub const PUZZLE_CHECKED_MEMORY_MAX: usize = 2_000;
 /// R8356002: a player's puzzle rating before their first rated attempt, the ladder's start. PUBLIC.
 pub const PUZZLE_PLAYER_START_RATING: f64 = RATING_START;
 /// R8356002: a new puzzle's deviation, around the rating its generator gave it.
 pub const PUZZLE_START_DEVIATION: f64 = RATING_DEVIATION_START;
+
+/// R9973000: the Battlegrounds puzzles a tier's pool holds before the loop stops making more, a strawman: a seed takes
+/// seconds to a minute, and the pick takes the nearest rating however far off, so no rating bucket is kept.
+pub const PUZZLE_BG_POOL_TIER: i64 = 60;
+/// R9973000: the seeds one pass runs for a tier of Battlegrounds puzzles that is short or marked, a strawman.
+pub const PUZZLE_BG_GENERATE_PER_PASS: usize = 2;
 
 // ---- The Daily puzzle (SPEC §17.10, #8357) ----
 

@@ -7,17 +7,15 @@ use std::time::Duration;
 
 use jackioh_engine::PlayerId;
 use jackioh_engine::wire::{ActionBody, DuosActionBody, DuosSeat};
-use jackioh_run::battlegrounds::{BgContent, BgGenerated, BgPuzzleRefused};
 use jackioh_run::config::{BG_SEATS_MAX, SOLVER_NODES_EASY};
 use jackioh_run::puzzle::{Generated, GoalFamily, Proof, RatingFeatures, Refused, Tier, band, solve_puzzle};
 use jackioh_server::api::http::ApiError;
 use jackioh_server::app::{App, run_to_end, serve_until};
-use jackioh_server::battlegrounds::puzzles::BgPuzzles;
-use jackioh_server::battlegrounds::{self, Player, start_game};
+use jackioh_server::battlegrounds::{Player, start_game};
 use jackioh_server::config::{
-    BG_PUZZLE_SEED_TRIES, BG_TAKEOVER_STRENGTH, PUZZLE_DAILY_TRIES, PUZZLE_GENERATE_PER_PASS,
-    PUZZLE_GENERATE_REST_TIMES, PUZZLE_POOL_BUCKET_WIDTH, PUZZLE_POOL_LOW_WATER, PUZZLE_POOL_PASS_MS,
-    PUZZLE_POOL_QUIET_MS, PUZZLE_POOL_QUIET_REQUESTS_MAX, PUZZLE_POOL_TIER_MAX,
+    BG_TAKEOVER_STRENGTH, PUZZLE_DAILY_TRIES, PUZZLE_GENERATE_PER_PASS, PUZZLE_GENERATE_REST_TIMES,
+    PUZZLE_POOL_BUCKET_WIDTH, PUZZLE_POOL_LOW_WATER, PUZZLE_POOL_PASS_MS, PUZZLE_POOL_QUIET_MS,
+    PUZZLE_POOL_QUIET_REQUESTS_MAX, PUZZLE_POOL_TIER_MAX,
 };
 use jackioh_server::db::store::StoreError;
 use jackioh_server::puzzles::PuzzleKind;
@@ -712,49 +710,4 @@ async fn r9576000_a_mark_outlives_a_pass_cut_short() {
     conceded_match(&app, "m-mark").await;
     assert_eq!(made_by_a_pass(&app).await, PUZZLE_GENERATE_PER_PASS);
     assert_eq!(made_by_a_pass(&app).await, 0);
-}
-
-static BG_SEEDS: Mutex<Vec<(String, tokio::time::Instant)>> = Mutex::new(Vec::new());
-
-/// Notes each seed and its start, takes `SEED_TAKES` of the paused clock and makes nothing.
-fn bg_refused(seed: &str, _tier: Tier, _content: &BgContent) -> Result<BgGenerated, BgPuzzleRefused> {
-    BG_SEEDS.lock().expect("the seeds").push((seed.to_string(), tokio::time::Instant::now()));
-    tokio::runtime::Handle::current().block_on(tokio::time::advance(SEED_TAKES));
-    Err(BgPuzzleRefused { reason: "no puzzle".to_string(), lobbies: 1, steps: 0, fights: 0 })
-}
-
-/// The loop makes none while the server is busy, rests after each seed, and never tries one twice.
-#[tokio::test(start_paused = true)]
-async fn r10668000_the_pool_loop_tries_each_seed_once_on_a_quiet_server() {
-    let mut app = Arc::try_unwrap(live_app().await).unwrap_or_else(|_| panic!("the only reference"));
-    app.env.battlegrounds = true;
-    app.battlegrounds_puzzles = BgPuzzles::new(bg_refused);
-    let app = Arc::new(app);
-    let seeds = || BG_SEEDS.lock().expect("the seeds").clone();
-
-    requests(&app, PUZZLE_POOL_QUIET_REQUESTS_MAX + 1).await;
-    battlegrounds::puzzles::stock(&app).await;
-    assert_eq!(seeds(), [], "a busy server");
-
-    let looping = tokio::spawn(run_pool_with(Arc::clone(&app), stub));
-    let whole = POOL_TIERS.len() * BG_PUZZLE_SEED_TRIES as usize;
-    for _ in 0..MAX_PASSES {
-        if seeds().len() >= whole {
-            break;
-        }
-        one_pass_later().await;
-    }
-    for _ in 0..3 {
-        one_pass_later().await;
-    }
-    looping.abort();
-    let tried = seeds();
-    assert_eq!(tried.len(), whole, "a tier out of seeds is left alone");
-    let mut apart: Vec<&String> = tried.iter().map(|(seed, _)| seed).collect();
-    apart.sort();
-    apart.dedup();
-    assert_eq!(apart.len(), whole, "{tried:?}");
-    for pair in tried.windows(2) {
-        assert!(pair[1].1 - pair[0].1 >= SEED_TAKES * (1 + PUZZLE_GENERATE_REST_TIMES), "{pair:?}");
-    }
 }

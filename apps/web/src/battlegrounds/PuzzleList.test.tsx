@@ -36,11 +36,16 @@ function puzzle(over: Partial<BgPuzzle> = {}): BgPuzzle {
   } as BgPuzzle;
 }
 
+/** `next`'s answer (R9973002): the puzzle under its id, tier and rating, and the caller's rating. */
+function next(): { puzzle: { id: string; tier: string; rating: number; puzzle: BgPuzzle }; rating: number } {
+  return { puzzle: { id: "p", tier: "easy", rating: 1000, puzzle: puzzle() }, rating: 1500 };
+}
+
 function serve(answer: (tier: string | null) => Reply): StubServer {
   return stubServer((call: Call) => {
     if (call.path === "/api/auth/me") return { status: 200, body: meBody({ battlegroundsOpen: true }) };
     if (call.path === "/api/battlegrounds/constants") return { status: 200, body: { open: true } };
-    if (call.path === "/api/battlegrounds/puzzles") return answer(call.query.get("tier"));
+    if (call.path === "/api/battlegrounds/puzzles/next") return answer(call.query.get("tier"));
     return undefined;
   });
 }
@@ -73,7 +78,7 @@ describe("the Battlegrounds puzzle list", () => {
     const seen: string[] = [];
     const server = serve((tier) => {
       seen.push(tier ?? "?");
-      return { status: 200, body: { puzzle: puzzle() } };
+      return { status: 200, body: next() };
     });
     open(server);
     for (const tier of TIERS) {
@@ -82,17 +87,17 @@ describe("the Battlegrounds puzzle list", () => {
       expect(tile).toHaveTextContent("Win every fight.");
     }
     expect(seen.sort()).toEqual(["easy", "hard", "medium"]);
-    expect(server.to("GET", "/api/battlegrounds/puzzles").map((call) => call.query.get("tier")).sort()).toEqual([
+    expect(server.to("GET", "/api/battlegrounds/puzzles/next").map((call) => call.query.get("tier")).sort()).toEqual([
       "easy",
       "hard",
       "medium",
     ]);
   });
 
-  it("carries no answer: each payload is the puzzle alone", async () => {
+  it("carries no answer: no payload's puzzle holds one", async () => {
     const bodies: unknown[] = [];
     const server = serve((tier) => {
-      const body = { puzzle: puzzle() };
+      const body = next();
       bodies.push(body);
       expect(tier).not.toBeNull();
       return { status: 200, body };
@@ -101,8 +106,7 @@ describe("the Battlegrounds puzzle list", () => {
     await screen.findByTestId(bgTestid.puzzleTile("easy"), undefined, SLOW);
     await waitFor(() => expect(bodies.length).toBe(3), SLOW);
     for (const body of bodies) {
-      expect(Object.keys(body as Record<string, unknown>)).toEqual(["puzzle"]);
-      const held = (body as { puzzle: Record<string, unknown> }).puzzle;
+      const held = (body as ReturnType<typeof next>).puzzle.puzzle as unknown as Record<string, unknown>;
       for (const key of ["solution", "told", "lessons", "why", "proof"]) {
         expect(held[key], key).toBeUndefined();
       }
@@ -113,7 +117,7 @@ describe("the Battlegrounds puzzle list", () => {
     let down = true;
     const server = serve((tier) => {
       if (down && tier === "medium") return { status: 503, body: { error: { code: "unavailable", message: "No puzzle is ready." } } };
-      return { status: 200, body: { puzzle: puzzle() } };
+      return { status: 200, body: next() };
     });
     open(server);
     await screen.findByTestId(bgTestid.puzzleFailed, undefined, SLOW);
@@ -123,10 +127,10 @@ describe("the Battlegrounds puzzle list", () => {
   });
 
   it("signed out, it asks for an account and reads no puzzle", async () => {
-    const server = serve(() => ({ status: 200, body: { puzzle: puzzle() } }));
+    const server = serve(() => ({ status: 200, body: next() }));
     at(paths.battlegroundsPuzzles);
     render(<App />);
     await waitFor(() => expect(window.location.pathname).toBe(paths.login), SLOW);
-    expect(server.to("GET", "/api/battlegrounds/puzzles")).toEqual([]);
+    expect(server.to("GET", "/api/battlegrounds/puzzles/next")).toEqual([]);
   });
 });

@@ -176,5 +176,5 @@ export default function PuzzlePlay({ tier }: { tier: BattlegroundsPuzzleTier }):
       />
     );
   }
-  return <PuzzleTable puzzle={read.value.puzzle} tier={tier} />;
+  return <PuzzleTable puzzle={read.value} tier={tier} />;
 }
