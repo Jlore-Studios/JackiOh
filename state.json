@@ -72152,20 +72152,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10738": {
-        "at": "2027-01-01T06:12:31Z",
-        "why": "sell_to_use returns None with an empty lane at crates/run/src/battlegrounds/bot.rs:586, so a 1-gold-short spell or power sale has no action; the bridge stays under BG_BOT_LOOK and is sim-measured."
-      },
-      "10739": {
-        "at": "2027-01-01T06:12:37Z",
-        "why": "check_view only caps rival results at crates/tools/src/battlegrounds/fuzz.rs:866 while bg_view promises the tail slice at crates/run/src/battlegrounds/view.rs:410-415; one added comparison in the existing PR wave catches first-three regressions."
-      },
-      "10740": {
-        "at": "2027-01-01T06:12:42Z",
-        "why": "AugmentPick.tsx:24-38 and FindPick.tsx:39-49 duplicate the same Dialog shell while HeroPick.tsx:31 stays a full page, so one PickDialog piece is a behaviour-neutral dedup."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-31T06:29:25Z",
       "2026-12-31T06:29:25Z",
@@ -72228,7 +72215,10 @@
       "2027-01-01T02:48:39Z",
       "2027-01-01T02:52:08Z",
       "2027-01-01T04:28:06Z",
-      "2027-01-01T04:28:06Z"
+      "2027-01-01T04:28:06Z",
+      "2027-01-01T06:12:44Z",
+      "2027-01-01T06:12:44Z",
+      "2027-01-01T06:12:44Z"
     ],
     "decided": [
       {
