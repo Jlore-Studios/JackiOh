@@ -1,0 +1,17 @@
+{
+  "title": "Patch: one warm helper behind the lazy chunks' intent prefetches",
+  "sources": "#10799",
+  "notes": "One warm helper behind the lazy chunks intent prefetches (R2116000): makeChunkPrefetch in routeChunk.tsx owns the once-flag, save-data gate, optional session gate and failure swallow; inbox, Friends-drawer and card-detail warms delegate to it. No catalog, play, wording or rule change.",
+  "player": {
+    "title": "Card previews still open as before",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Card details still open as before when previewed."
+    ]
+  },
+  "cards": [],
+  "visual": true
+}

@@ -239,6 +239,24 @@ describe("#3727 the Daily screen", () => {
     expect(currentTitleFor(paths.play)).not.toContain("轮到你了");
   });
 
+  it("#10771 the tab follows a waiting-count change without a remount", async () => {
+    const world: World = { list: list(), dailyWaiting: 2 };
+    serve(world);
+    render(<DailyRoute />);
+    await waitFor(() => {
+      expect(document.title).toBe("Your move (2) · JackiOh");
+    }, SLOW);
+
+    world.list = { ...list(), games: [game("soon", { hasMove: true, theirMove: false })], waiting: 1 };
+    world.dailyWaiting = 1;
+    act(() => {
+      reloadSocial();
+    });
+    await waitFor(() => {
+      expect(document.title).toBe("Your move (1) · JackiOh");
+    }, SLOW);
+  });
+
   it("#6913 leaving the screen with games waiting gives the next path its own title", async () => {
     serve({ list: list(), dailyWaiting: 2 });
     const { unmount } = render(<DailyRoute />);

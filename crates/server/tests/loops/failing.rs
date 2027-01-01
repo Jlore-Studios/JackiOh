@@ -18,10 +18,11 @@ use jackioh_server::actor::clock::initial_clocks;
 use jackioh_server::api::{queue, results, retention, series};
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{
-    CHALLENGE_SWEEP_INTERVAL_SECONDS, DAILY_SWEEP_MINUTES, IDEMPOTENCY_KEY_TTL_HOURS, LOOP_FAILING_ALERT_MS,
-    LOOP_FAILING_ALERT_PASSES, MATCH_CEILING_MINUTES, MATCH_CEILING_MS, MATCH_REAPER_INTERVAL_SECONDS,
-    MATCHMAKER_SWEEP_INTERVAL_SECONDS, MS_PER_SECOND, RETENTION_PURGE_INTERVAL_SECONDS,
-    ROUTE_FAILING_ALERT_COUNT, ROUTE_FAILING_ALERT_MS, SERIES_SWEEP_INTERVAL_SECONDS,
+    BOT_POOL_REFRESH_INTERVAL_SECONDS, CHALLENGE_SWEEP_INTERVAL_SECONDS, DAILY_SWEEP_MINUTES,
+    IDEMPOTENCY_KEY_TTL_HOURS, LOOP_FAILING_ALERT_MS, LOOP_FAILING_ALERT_PASSES, MATCH_CEILING_MINUTES,
+    MATCH_CEILING_MS, MATCH_REAPER_INTERVAL_SECONDS, MATCHMAKER_SWEEP_INTERVAL_SECONDS, MS_PER_SECOND,
+    RETENTION_PURGE_INTERVAL_SECONDS, ROUTE_FAILING_ALERT_COUNT, ROUTE_FAILING_ALERT_MS,
+    SERIES_SWEEP_INTERVAL_SECONDS,
 };
 use jackioh_server::db::store::{MatchRow, StoreError};
 use jackioh_server::duos::store::{DuosActionRow, DuosMatch};
@@ -776,4 +777,54 @@ async fn a_refusal_never_counts_and_ends_a_run() {
         assert_eq!(get_tutorial(&app, &ana.token).await, 500);
     }
     assert_eq!(route_alerts(&logs), 0);
+}
+
+/// R1454: the bot pool runs its first refresh at once, then hourly. Failing `bots.list`, its first store
+/// call, fails every pass without entering the win-rate retry path, so the streak alerts on its third
+/// pass like every other loop's.
+#[tokio::test(start_paused = true)]
+async fn the_bot_pool_alerts_once_while_refresh_keeps_failing_and_again_after_a_recovery() {
+    let logs = record_logs();
+    let app = empty_test_app().await;
+    let interval = ms(BOT_POOL_REFRESH_INTERVAL_SECONDS);
+    let alerting = alerting_pass(interval);
+    fail_on(&app, "bots.list", "the bot pool cannot be read").await;
+    let pool = tokio::spawn(jackioh_server::bots::pool::run_bot_pool(app.clone()));
+
+    let passes = alerting + 5;
+    assert_eq!(
+        alerts_after_each_pass(&logs, "bots.pool.failing", interval / 2, interval, passes).await,
+        expected_alerts(alerting, passes)
+    );
+    let alerts = logs.named("bots.pool.failing");
+    assert!(
+        alerts[0].data["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("the bot pool cannot be read")),
+        "{:?}",
+        alerts[0]
+    );
+    assert_eq!(failing_alerts(&logs), ["bots.pool.failing"], "no other step alerts");
+    assert_eq!(
+        logs.named("bots.pool.failed").len(),
+        usize::try_from(passes).expect("a count"),
+        "every failed pass keeps its warning"
+    );
+
+    stop_failing(&app).await;
+    sleep_settled(interval).await;
+    let recovered = logs.named("bots.pool.recovered");
+    assert_eq!(recovered.len(), 1);
+    assert_eq!(recovered[0].level, "info");
+    sleep_settled(3 * interval).await;
+    assert_eq!(logs.named("bots.pool.recovered").len(), 1);
+
+    fail_on(&app, "bots.list", "the bot pool cannot be read").await;
+    let passes = alerting + 2;
+    assert_eq!(
+        alerts_after_each_pass(&logs, "bots.pool.failing", interval, interval, passes).await,
+        expected_alerts(alerting, passes)
+    );
+    assert_eq!(logs.named("bots.pool.failing").len(), 2);
+    pool.abort();
 }
