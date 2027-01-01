@@ -78302,7 +78302,7 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2027-01-01T18:51:59Z",
+    "idle_since": null,
     "last_area": "tests",
     "last_run": "2027-01-01T17:58:38Z",
     "provider": null,
