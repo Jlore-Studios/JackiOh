@@ -21029,36 +21029,32 @@
     "10724": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2027-01-01T02:53:08Z",
+      "feedback_since": "2027-01-01T04:07:40Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10718,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "On a phone (max-width 600px) the new gap span with data-break does not break the line in the watched tavern. It absorbs all the free space in the single row, pushing the Units flush against the left border and the wares flush against the right, where they used to stand centred together.",
-          "evidence": "apps/web/src/battlegrounds/spectator.css:117-126 deliberately sets `.bg-shop--watched .bg-tavern { flex-wrap: nowrap }` at max-width 600px ('The tavern in one row, over the whole width: two would leave the smallest phone cards nobody can read'). The shop's rule at shopRow.css:89-93 still gives `.bg-tavern__gap[data-break=\"true\"]` flex-basis 100%, and nothing in spectator.css resets it. I measured this in headless Chromium on a static page using the repository's spacing.css, shopRow.css and spectator.css, with a 370px wide, 90px tall tavern. 1 Unit + 1 ware: before, cells at 118-189 and 193-252 (centred); with the span, 0-71 and 311-370 with a 232px gap span between them. 3 Units + 1 ware: before, 44 to 326; with the span, the Units start at 0, the ware ends at 370, and the gap span is 83px. All of them stay on one line. Any tavern with 1 to 4 Units and a ware is affected. Suggested fix: keep the span and its data-break, and in spectator.css's max-width 600px block add `.bg-shop--watched .bg-tavern__gap[data-break=\"true\"] { flex-basis: auto; height: auto; margin-block-end: 0; }`, so the row stays single and centred. Do not remove the nowrap: it is there so cards stay readable on the smallest phone, and the spectator component spec measures card widths. Add a check that fails without the reset, such as a stylesheet assertion in the style of HandRow.test.tsx's handRules() or a case in e2e/cypress/component/battlegrounds-spectator.cy.tsx. Record that the watched phone tavern stays on one row, contrary to the issue's premise.",
-          "severity": "blocking",
-          "where": "apps/web/src/battlegrounds/WatchedShop.tsx:150"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-3",
+      "question": "",
       "queued_at": "2027-01-01T04:06:41Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "53086343301",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2027-01-01T04:07:40Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
