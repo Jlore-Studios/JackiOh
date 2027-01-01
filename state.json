@@ -22967,18 +22967,19 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2027-01-01T16:22:22Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "53166588637",
+      "run_id": "pending:40e178ae-1798822986",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 2000,
-      "started_at": "2027-01-01T16:33:00Z",
+      "started_at": "2027-01-01T17:03:47Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -48026,9 +48027,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T16:53:57Z",
+    "at": "2027-01-01T17:03:47Z",
     "url": "",
-    "what": "build #10798 on claude-4"
+    "what": "spot-check #10774 on claude-6"
   },
   "last_sweep": {
     "at": "2027-01-01T16:41:56Z",
@@ -74454,7 +74455,15 @@
         "n": 2000,
         "pr": 10774,
         "queued_at": "2027-01-01T17:01:26Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:40e178ae-1798822986",
         "sha": "091ec0a976b17f668f35ea51b2a5a59ea0bd6a63",
+        "started_at": "2027-01-01T17:03:47Z",
         "status": "queued",
         "title": "Patch: the Jlards entries' warm respects Save-Data, as every other prefetch does",
         "tries": 0
