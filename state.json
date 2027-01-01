@@ -26253,9 +26253,11 @@
         "by": "`claude` (strong)",
         "sha": "e15c85f926d31ee96e94ea7f243a8af20e399c90"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T20:41:01Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T21:04:28Z",
         "family": "claude",
@@ -26265,6 +26267,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status --short; git grep -n \\\"See the board\\\"; git grep -n '\\\"View the board\\\"' -- apps/web/src/i18n\"}\n- Bash: {\"command\": \"sed -i 's/t(\\\"See the board\\\")/t(\\\"View the board\\\")/' apps/web/src/battlegrounds/PickDialog.tsx\\nsed -i '1052s/toBe(\\\"See the board\\\")/toBe(\\\"View the board\\\")/' apps/web/src/battlegrou\u2026\n- Bash: {\"command\": \"printf '## State\\\\nDone: plan built as written; 407 tests pass (screens + i18n); no \\\"See the board\\\" left. Nothing left to do.\\\\n\\\\n## Log\\\\n- Edited 13 files, ran screens.test.tsx and \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds pick dialogs close by View the board, as every other dialog does\"} --> Both Battlegrounds picks, augment and find, now name their close \"View the board\", as the other screens do. I also removed the `\"See the board\"` entry from all 11 `\u2026"
       },
+      "interruptions": 0,
       "issue": 10811,
       "kind": "review",
       "live": "reviewing",
