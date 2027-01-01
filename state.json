@@ -21113,7 +21113,8 @@
     "10735": {
       "action": "review",
       "asks": [],
-      "audit_tier": "",
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -21130,19 +21131,74 @@
       },
       "interruptions": 0,
       "issue": 10606,
-      "kind": "review",
-      "last_findings": [],
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The two Italian files translate the same English sentence differently 289 times, so the interface and the faces or log say different things for one key, which breaks the task's 'same English term is the same Italian term everywhere'.",
+          "evidence": "I compared every string key held by both apps/web/src/i18n/it.json and crates/cards/languages/it.json `sentences`: 289 of 946 differ. The same count is fr 0, tr 0, pt-BR 0, es 1, ko 1, zh-TW 1, th 2, vi 2, id 3, ja 4. Examples (interface | shared): 'Tradable' Scambiabile | Commerciabile; 'Draws' Pesche | Pescate; 'Enemy side' Lato nemico | Parte nemica; 'copies' copie | esemplari; 'that prompt' quella richiesta | quella finestra; 'Next refresh' ricarica | rinnovo; 'gaining mana' ottenere | guadagnare; 'Nerfing' Nerfare | Indebolire; 'random' casuale | a caso. Fix: choose one wording per key and put it in both files.",
+          "severity": "blocking",
+          "where": "crates/cards/languages/it.yaml:sentences"
+        },
+        {
+          "claim": "The plan's Italian check that shared sentences agree across both files was not written, and nothing in the change mentions dropping it, so the 289 mismatches pass the suite.",
+          "evidence": "The plan's row for this file asks for 'cross-file agreement of shared sentences'. French has it at line 356 ('#9672 French reads one sentence the same in both files\u2026') and Turkish at line 774. The four added Italian tests (lines 440, 453, 503, 533) never compare the two files. Add the equivalent of French's `differ` for Italian.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/language-data.test.ts:440"
+        },
+        {
+          "claim": "Token and Counter are both 'Segnalino', so a summoned Unit and a marker share one word in the game's rules text.",
+          "evidence": "The guide gives Token = Segnalino (line 667), Jade Counter = Segnalino di Giada and Plague Counter = Segnalino Peste (lines 793-794). it.json has 'Burn Counters' => 'Segnalini Bruciatura' (line 370) beside 'Summon a Rush Token' => 'Evoca un Segnalino Assalto'. The tutorial says 'un Segnalino \u00e8 un'Unit\u00e0 creata da una carta' (line 3937) and then 'I segnalini pagano quella parte del prezzo' (line 4067) for Plague Counters. Spanish (Ficha/Contador) and French (Jeton/Marqueur) keep them apart. Fix: give Token its own word, for example 'Pedina', in the guide, it.yaml (types, rarities, tags, tagsShort, tokenType, sentences) and it.json.",
+          "severity": "blocking",
+          "where": "docs/i18n.md:667"
+        },
+        {
+          "claim": "Card names are left in English by accident inside Italian sentences, some of them where the same file translates that name elsewhere.",
+          "evidence": "'Dice of Doom' => 'Dadi del Destino' (line 6476) but 'Arte completa: Dice of Doom' (line 3376) and 'Aggiungi API Key Fishing e Dice of Doom alla tua mano'. 'Roll Lock: Top' => 'Blocco Ruolo: Top' but 'Aggiungi Roll Lock: Top alla tua mano\u2026' (line 5465, ten such lines). 'Rush Token Farm' => 'Fattoria di Segnalini Assalto' but 'Gioca Legacy: Rush Token Farm o Extra Rations' (line 4014). 'The Mother Pancake' and 'In Too Deep' do the same in their art lines. Comparing with fr.json, about 39 names in 101 sentences stay English where French translates them, including Chosen by the Sun, Explosive Runes, Knife Juggler, Boulder Fist Ogre, Gary the Gambler, League of Losers and Felinor Flagbearer. Most have no name entry in it.yaml `cards`, though the plan requires a name-only entry for each name in an interface sentence.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/it.json:4014"
+        },
+        {
+          "claim": "The required glossary table with a reason for each word Hearthstone does not settle, and the list of lines kept in English on purpose, are not delivered anywhere.",
+          "evidence": "Issue #10606 'Done when' asks for both. The pull request body has neither and still says it.json holds 2200 of 6592 keys with translation 'still ahead', though the file now has every zh-CN key. docs/i18n.md adds the `it` column without reasons, and 'What Italian taught' (line 401) explains only a few words, such as Burn, round and the tavern spell. Nothing explains Frenzy=Impeto, Quickdraw=Estrazione Veloce, Roll-Lock=Blocco Ruolo, Deft, Flicker, Float or Token. About 140 entries equal their English and none is listed as intentional. Put both in the report or body, or in the guide.",
+          "severity": "blocking",
+          "where": "task"
+        },
+        {
+          "claim": "Several rows marked H (Hearthstone's word) do not use Hearthstone's Italian word, which the task asks for.",
+          "evidence": "From my knowledge of the Italian client, not checked online: Discover is 'Rinvieni', but the guide and it.yaml:284 say 'Scoperta' and the text says 'Scopri' (about 190 lines across both files). Weapon Durability is 'Integrit\u00e0', not 'Durabilit\u00e0' (line 696). Tradeable is 'Scambiabile', which it.json:1551 uses, while the guide (line 709) and it.yaml:194, 247 and 1767 say 'Commerciabile'. Fix the guide first, then both files.",
+          "severity": "blocking",
+          "where": "docs/i18n.md:773"
+        },
+        {
+          "claim": "Terms drift inside it.json itself, so one English term has two or three Italian words on the screens.",
+          "evidence": "'set' is 'edizione' in 'Filter by set' and '{set} set' but 'set' in 39 other lines. 'mode' is 'modalit\u00e0' in 'All modes' but 'modo' in '{name} takes no mode choices' and 'Quella sfida \u00e8 per un altro modo'. 'trios' is 'trio' in 3 lines and 'trii' in 4. 'lobby' is 'lobby' in 54 lines but 'salone' at line 1494. 'random' is 'casuale' in 111 lines and 'a caso' in 35. 'Health' is 'salute' in 64 and 'Salute' in 8, so lines read 'lo stesso Attacco e salute'. GIGA is 'Colossali' in one line and 'GIGA' in 'Un Segnalino Assalto \u00e8 evocato GIGA'. Mighty is 'Possente' in the guide (line 738) but 'Poderoso' in it.json:77 and it.yaml.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/it.json:1494"
+        },
+        {
+          "claim": "Shared sentences put a masculine plural possessive against a filled-in {what}, which the guide's new Italian section forbids, and the new test's pattern misses it.",
+          "evidence": "it.yaml:1866 and 1953-1956 read 'I tuoi {what} costano ({n})\u2026', wrong for any feminine noun such as Magie, Unit\u00e0 or carte. docs/i18n.md 'What Italian taught' asks for brackets after a written noun, and it.json has the correct 'Le tue carte ({what}) costano ({n})'. The test at language-data.test.ts:453 only matches `(?:tuo|tua|prossimo|prossima) \\{what\\}`, so 'tuoi {what}' passes. Fix the lines and add tuoi, tue, prossimi and prossime to that pattern.",
+          "severity": "blocking",
+          "where": "crates/cards/languages/it.yaml:1953"
+        },
+        {
+          "claim": "Some player-facing Italian is misspelled or ungrammatical.",
+          "evidence": "it.yaml:353 'Dannegia anche le Unit\u00e0 adiacenti' (should be 'Danneggia'), which is the rule text of Cleave. it.json:478 'le Unit\u00e0 qui sono Silenzio finch\u00e9 dura' says the Units 'are Silence'; another line has 'sono in Silenzio', and French and Spanish use the participle. it.json:5197 'I cosmetici che si solo guadagnano' is not grammatical (e.g. 'che si possono solo guadagnare'). it.json:6694-6695 'ha solo pi\u00f9 1 Attacco' is a regionalism for 'ha solo 1 Attacco rimasto'.",
+          "severity": "blocking",
+          "where": "apps/web/src/i18n/it.json:478"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
-      "queued_at": "2027-01-01T13:42:54Z",
+      "queued_at": "2027-01-01T13:50:38Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
       "run_id": "53146845934",
       "runs_on": "ubuntu-latest",
-      "source": "",
+      "source": "cross-review",
       "started_at": "2027-01-01T13:44:03Z",
       "stop_requested": false,
       "taken_asks": [],
