@@ -10176,7 +10176,7 @@
       "started_at": "2027-01-01T09:59:10Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 2
     },
     "10381": {
       "owner": "muse-2",
