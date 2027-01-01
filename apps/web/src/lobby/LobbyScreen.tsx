@@ -72,7 +72,7 @@ import {
 import { LOBBY_COUNTDOWN_TICK_MS } from "./config.ts";
 import { takeInviteRefusal } from "./inviteRefusal.ts";
 import { canStart, deckWords, lobbyTeamOf, moveTargetOf, otherTeamHasRoom, seatsOf, type SeatShown } from "./seats.ts";
-import { GUEST_MODES, GuestNeedsAccount, guestDecks, opensToGuests, seatDeckName } from "./guest.tsx";
+import { GuestNeedsAccount, guestDecks, opensToGuests, seatDeckName, useGuestModes } from "./guest.tsx";
 import { InviteList, LobbyCode, useLobbyRead, type LobbySource } from "./shared.tsx";
 import { lobbyTestid } from "./testids.ts";
 import { coopStartingDeck, rememberCoopPick } from "./coopDeck.ts";
@@ -526,7 +526,8 @@ function Settings({
 }): ReactElement {
   const id = useId();
   const modes = useOfferedModes();
-  const offered = guest ? GUEST_MODES : modes;
+  const guestModes = useGuestModes();
+  const offered = guest ? guestModes : modes;
   const host = view.you === "host";
   // R3731000: a 2v2 has nothing to set.
   if (view.settings.format === "2v2") {
@@ -645,18 +646,17 @@ function startingPick(view: LobbyView, data: LobbyData | null): LocalPick {
 
 /**
  * The request a local pick sends: the queue's choice in a duel, a co-op room's in co-op and a 2v2 (R3731000). A
- * `guest` brings a ready-made deck, or a random one, and nothing to another mode (R10419000).
+ * `guest` brings a ready-made deck where an account brings a saved one, and nothing to Conquest (R10419000, R10637001).
  */
 function pickBody(view: LobbyView, pick: LocalPick, data: LobbyData | null, guest: boolean): LobbyPick | CoopPick | null {
   if (view.settings.format !== "duel") {
     if (pick.random || pick.deckId === null) return pick.lean === null ? { random: true } : { random: true, leanSet: pick.lean };
-    return { deckId: pick.deckId };
+    return guest ? { readyDeck: pick.deckId } : { deckId: pick.deckId };
   }
   const deck = data?.decks.find((each) => each.id === pick.deckId) ?? null;
   const trio = data?.trios.find((each) => each.id === pick.trioId) ?? null;
-  if (guest && view.settings.mode !== "random") {
-    return view.settings.mode === "bo1" && deck !== null ? { mode: "bo1", readyDeck: deck.id } : null;
-  }
+  if (guest && !opensToGuests(view.settings.mode)) return null;
+  if (guest && view.settings.mode === "bo1") return deck === null ? null : { mode: "bo1", readyDeck: deck.id };
   // R6371000: a lean outside the lobby's format is left out; the lobby's format itself is the host's setting, not the pick's.
   return choiceOf(view.settings.mode, deck?.id ?? null, trio?.id ?? null, leanInFormat(pick.lean, cardFormatOf(view)));
 }
@@ -678,6 +678,7 @@ function samePick(view: LobbyView, body: LobbyPick | CoopPick): boolean {
   const sent = view.yourPick;
   if (sent === null) return false;
   if ("random" in body) return sent.mode === "random" && (sent.leanSet ?? null) === (body.leanSet ?? null);
+  if ("readyDeck" in body) return "readyDeck" in sent && sent.readyDeck === body.readyDeck;
   if ("deckId" in body && !("mode" in body)) return "deckId" in sent && sent.deckId === body.deckId;
   return JSON.stringify(sent) === JSON.stringify(body);
 }
@@ -771,7 +772,7 @@ function YourDeck({
       {guest && !opensToGuests(duelMode) ? (
         // R10419000: the host changed the mode with the guest seated; they cannot pick, and may leave.
         <p className="lobby-note" data-testid={lobbyTestid.needsAccount}>
-          {t("This mode needs an account. Ask the host for Best of 1 or All random.")}
+          {t("Conquest needs an account. Ask the host for another mode.")}
         </p>
       ) : duelMode === "bo3" ? (
         <select

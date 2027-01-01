@@ -1416,6 +1416,8 @@ lobby/LobbyScreen.tsx    /lobby/:code (R3730000 to R3730006, R3731000): a privat
 net/guestPlay.ts         R10420004: whether the server has guest play on, from the account read or a signed-out screen's own
 net/casualGame.ts        R10420006: this device's count of a guest's Casual games, for the result's line
 lobby/guest.tsx          R10420003: a guest's ready-made decks in the lobby, and what needs an account
+routes/useOnce.ts        one action as a screen opens: what a visitor pressed before they had a guest account
+puzzles/useGuestRush.ts  R10637004: a guest's Puzzle Rush, which the page keeps and the server only deals
 auth/GuestGate.tsx       R10420000: what `Gated`'s `guests` hands a visitor with no session to, on /lobby/:code and in the
                          game it starts: the device's guest (net/guest.ts) if it has one, else auth/GuestScreen.tsx
                          (R10420001, R10420002), else the sign-in, while the server has guest play off. The one place
@@ -1794,7 +1796,7 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
 - The mode shows only where the server has it open: `net/jlardsOpen.ts` keeps the last answer (`/api/auth/me`'s `jlardsOpen`, or
   `/api/jlards/constants`), as `battlegroundsOpen.ts` does (R10378000). Elsewhere its pages are missing ones, and no menu names it; a dev
   or e2e build always has the game against the AI. `net/queueModes.ts` says which modes a lobby or a challenge may offer now.
-- `Door.tsx` is `/jlards`: ranked, the way to the AI, a private lobby (`lobby/LobbyPanel.tsx`), and the ways to `HowToPlay.tsx` and the
+- `Door.tsx` is `/jlards`: ranked, or unranked for a visitor while guest play is on (`SignedOutDoor`, R10637000), the way to the AI, a private lobby (`lobby/LobbyPanel.tsx`), and the ways to `HowToPlay.tsx` and the
   leaderboard's `?ladder=jlards`. It queues as Battlegrounds' door does and leaves the wait to the shell. `HowToPlay.tsx` types no
   number: each is a `JLARDS_*` constant of `@jackioh/engine/config`.
 - `/jlards/practice` is `routes/practice.tsx` with `page="jlards"`: the same worker, save, replays and claim, started by
@@ -2112,7 +2114,7 @@ The language button (`src/i18n/LanguageButton.tsx`) stays only until the device 
 
 Room for a language (R9598000). `src/fonts.css` gives each `[lang]` its font stacks and its line rules: `--line-floor`, the least line height its marks need, and `--word-break` and `--line-break`. A new `line-height` under 1.5 on words the client prints is written `max(<number>, var(--line-floor, 0))` (`src/typescale.test.ts` fails on one that is not), and a part of the page in another language than the page's carries its `lang`; a card's comes from `flaggedLang` (`cards/model.ts`), or from `FlaggedName` (`cards/FlaggedName.tsx`) for its name inside a sentence. `src/test/stretched.ts` is a made-up language about 35% longer than English, and `e2e/support/room.ts` `expectRoomInStretched` draws a screen in English and then in it and fails on any words that are newly cut, spilled or over others, and on any left in English. A screen whose labels change belongs in one of its specs (`languages`, `deckbuilder-layout` and `shop-screen`).
 
-A first-time English reader is offered their country's language (R9600000). `net/languageOffer.ts` decides when (nothing chosen, the browser's best match English, English shown and no other language owed, off the live screens), asks the Worker's `GET /api/country` once after the first paint (`net/countryPath.ts`; the dev server and `vite preview` have no such route, so nothing is offered there), and loads the row (`src/i18n/LanguageOffer.tsx`) with its countries and words (`offerTable.ts`) only when there is something to offer. `MenuShell`'s status row draws it, after the live game and the queue search. The words are not `t()`'s: their language is not loaded yet. Yes or No thanks is kept in `localStorage["jackioh.locale.offerAnswered"]`, which settings' reset leaves.
+A first-time English reader is offered their country's language (R9600000). `net/languageOffer.ts` decides when (nothing chosen, the browser's best match English, English shown and no other language owed, off the live screens), asks the Worker's `GET /api/country` once after the first paint (`net/countryPath.ts`; the dev server and `vite preview` have no such route, so nothing is offered there), and loads the row (`src/i18n/LanguageOffer.tsx`) with its countries and words (`offerTable.ts`) only when there is something to offer. `MenuShell`'s status row draws it, after the live game and the queue search. The words are not `t()`'s: their language is not loaded yet. Yes or the ✕ is kept in `localStorage["jackioh.locale.offerAnswered"]`, which settings' reset leaves.
 
 A language can also come with the address (R9232000): `/zh-cn/…` opens in Chinese whatever the device chose and saves nothing. `net/navigate.ts` reads the path without the prefix, so no screen learns of it (`currentPath`, `plainPathOf`), and `net/addressLanguage.ts`, which `main.tsx` calls at boot, drops the prefix in place when the language becomes another one. `net/head.ts` `alternatesFor` names each pair in `hreflang`, for `static-pages.ts` and for `writeHead`.
 

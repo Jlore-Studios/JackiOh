@@ -1841,6 +1841,7 @@ mod tests {
                 row: Row::Units,
                 lane,
                 player: None,
+                place: None,
             }),
             x: None,
             embiggen: None,

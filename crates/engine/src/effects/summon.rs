@@ -25,8 +25,8 @@ use crate::script::{Effect, EffectContext, EffectPart};
 use crate::state::{CardInstance, GameState, SetAs, Slumber, find_instance, find_instance_mut, new_instance};
 use crate::stays::exit_mark;
 use crate::wire::{
-    AttackHealth, CardType, CostRange, GameEvent, Keyword, OneOrMany, PlayerId, RevealAt, Row, SetName, Tag,
-    Zone, ZoneName,
+    AttackHealth, CardDef, CardType, CostRange, GameEvent, Keyword, OneOrMany, PlayerId, RevealAt, Row,
+    SetName, Tag, Zone, ZoneName,
 };
 use crate::zones::{
     PlaceOnFieldOptions, ZoneSlot, fill_backrow_zones, fill_board_zones, first_entry_zone,
@@ -75,6 +75,9 @@ pub struct SummonPlacement {
     /// §3.2: a Stack card may top an occupied unit zone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stack: Option<bool>,
+    /// R10742011: how it enters a zone where a Unit acts, picked; else as its keywords say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub place: Option<crate::wire::PlaceAt>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
     /// §7: the Bread Token's "Armor X".
@@ -217,6 +220,7 @@ impl SummonArgs {
             set_cloaked: self.set_cloaked,
             exile_below: self.exile_below,
             giga: self.giga,
+            place: None,
             arrives_with: self.arrives_with.clone(),
             enters_evolved: None,
             dormant_turns: self.dormant_turns,
@@ -372,15 +376,14 @@ fn entry_zone(
 fn summon_flies(state: &GameState, card: &CardInstance) -> bool {
     match card_type_of(state, card) {
         CardType::Unit => crate::layers::is_flexible(state, card),
-        CardType::FieldSpell => crate::layers::is_flexible_field_spell(state, card),
+        CardType::FieldSpell => crate::layers::lies_flexibly(state, card),
         _ => false,
     }
 }
 
 /// The type's row, or the unit row for a Flexible Field Spell given a lane (R10014000).
 fn fresh_row(state: &GameState, probe: &CardInstance, at: &SummonPlacement) -> Option<Row> {
-    if at.unit_row == Some(true) && at.lane.is_some() && crate::layers::is_flexible_field_spell(state, probe)
-    {
+    if at.unit_row == Some(true) && at.lane.is_some() && crate::layers::lies_flexibly(state, probe) {
         return Some(Row::Units);
     }
     row_of(card_type_of(state, probe))
@@ -437,7 +440,9 @@ fn summon_onto(
     let options = PlaceOnFieldOptions {
         stack: Some(at.stack == Some(true)),
     };
-    let placed = if stands {
+    let placed = if let Some(place) = at.place {
+        crate::zones::place_as(ctx.state, card, *slot, options, place)
+    } else if stands {
         place_standing_on_field(ctx.state, card, slot, options)
     } else {
         place_on_field(ctx.state, card, slot, options)
@@ -768,7 +773,7 @@ fn summon_existing(
     let mut moving = card.clone();
     remove_from_any_zone(ctx.state, &mut moving);
     // R227: a Trap a Recruit sets takes a fresh id, as a face-down play, so its public id never names it.
-    let former_id = if lands_face_down(ctx.state, &moving, slot.row) {
+    let former_id = if lands_face_down(ctx.state, &moving) {
         Some(fresh_face_down_id(ctx.state, &mut moving))
     } else {
         None
@@ -1218,6 +1223,9 @@ pub struct SummonRandomWithArgs {
     /// R5239001 (FvH #97): Dormant for this many controller turns (R3541002); absent or 0 is awake.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dormant_turns: Option<i32>,
+    /// R10742015 (S++ #3): rolled again once per Lucky of the running card, the highest printed Attack kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lucky_attack: Option<bool>,
 }
 
 /// §6.3 Summon from a random pool (#67, #95): one `rng.pick` over `query` (§10.7, §5.1, R387) in `apply`,
@@ -1279,9 +1287,12 @@ pub fn summon_random_with(with: SummonRandomWithArgs) -> Effect {
             return;
         }
 
-        let Some(def_id) =
-            pick_generated_unique(ctx.sink.rng, &pool, None, &mut ctx.draw_tally).map(|def| def.id.clone())
-        else {
+        let lucky = match ctx.self_.as_ref() {
+            Some(me) if with.lucky_attack == Some(true) => crate::query::lucky_on(&*ctx.sink.state, me),
+            _ => 0,
+        };
+        let radiant = at.radiant == Some(true);
+        let Some(def_id) = pick_by_attack(ctx.sink.rng, &pool, &mut ctx.draw_tally, lucky, radiant) else {
             return;
         };
         // R3570006: keywords after landing, as `summon`'s rider.
@@ -1289,6 +1300,44 @@ pub fn summon_random_with(with: SummonRandomWithArgs) -> Effect {
             grant_summon_keywords(ctx, &made, with.keywords.clone().unwrap_or_default());
         }
     })
+}
+
+/// R10742015: one draw, and with Lucky that many more from the same pool, keeping the first with the highest
+/// printed Attack (below 0, the lowest: R5236020). Only the kept one is tallied.
+fn pick_by_attack(
+    rng: &mut crate::rng::Rng,
+    pool: &[&CardDef],
+    tally: &mut crate::catalog::DrawTally,
+    lucky: i32,
+    radiant: bool,
+) -> Option<String> {
+    if lucky == 0 {
+        return pick_generated_unique(rng, pool, None, tally).map(|def| def.id.clone());
+    }
+    let seen = tally.clone();
+    let attack = |def: &CardDef| {
+        if radiant {
+            def.radiant.attack
+        } else {
+            def.base.attack
+        }
+    };
+    let kept = rng.lucky(
+        lucky,
+        |rng| {
+            pick_generated_unique(rng, pool, None, &mut seen.clone()).map(|def| (def.id.clone(), attack(def)))
+        },
+        |kept, next| {
+            if next.as_ref().map(|roll| roll.1) > kept.as_ref().map(|roll| roll.1) {
+                next
+            } else {
+                kept
+            }
+        },
+    );
+    let (def_id, _) = kept?;
+    crate::catalog::record_draw(tally, &def_id);
+    Some(def_id)
 }
 
 /// What a Recruit asks of a library card beyond "a permanent" (§6.3).

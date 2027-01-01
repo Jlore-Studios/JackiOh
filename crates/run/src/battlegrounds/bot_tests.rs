@@ -344,6 +344,43 @@ fn a_bot_sells_its_weakest_for_a_backrow_card() {
     sells_then_plays(&plays(&mut lobby, BEST), token, field);
 }
 
+/// Seat 0 with one empty lane, `STRONG` short of one, and a token: the lobby and the token.
+fn three_and_a_token(seed: &str, tier: i32, gold: i32) -> (Lobby, u32) {
+    let mut lobby = bare(seed, tier, gold);
+    for (id, lane) in STRONG.into_iter().take(BG_LANES - 2).zip(1..) {
+        lobby.field(0, id, lane);
+    }
+    let token = lobby.field(0, "bg-sheep-token", (BG_LANES - 1) as i32);
+    (lobby, token)
+}
+
+#[test]
+fn a_bot_with_an_empty_lane_sells_for_a_tavern_spell() {
+    let id = "bg-book-of-stats";
+    let (mut lobby, token) = three_and_a_token("sells-spell-open", 6, 2);
+    let entry = lobby.content.spells.get_mut(id).expect("a spell");
+    entry.price = 3;
+    entry.rules = vec![serde_json::from_value(feast("cast")).expect("a rule")];
+    let spell = lobby.with(|table| {
+        let card = table.take(0, id);
+        let uid = card.uid;
+        table.seat_mut(0).shop.spell = Some(card);
+        uid
+    });
+    sells_then_plays(&plays(&mut lobby, BEST), token, spell);
+}
+
+#[test]
+fn a_bot_with_an_empty_lane_sells_for_a_hero_power() {
+    let (mut lobby, token) = three_and_a_token("sells-power-open", 6, 2);
+    let hero = lobby.content.heroes.get_mut(QUIET_HERO).expect("a hero");
+    hero.power.price = Some(3);
+    hero.power.rules = vec![serde_json::from_value(feast("power")).expect("a rule")];
+    let power = lobby.power(None);
+    let done = plays(&mut lobby, BEST);
+    assert_eq!(done[..2], [BgAction::Sell { uid: token }, power], "{done:?}");
+}
+
 /// What the power is good for is the Unit that would pay for it.
 #[test]
 fn a_bot_keeps_the_unit_its_power_needs() {
