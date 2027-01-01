@@ -16,64 +16,41 @@
 
 use anyhow::{Result, anyhow};
 use rayon::prelude::*;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 use jackioh_ai::{
-    AiOptions, DUOS_GATE_BUDGET, DUOS_GATE_GAMES_SMOKE, DUOS_GATE_MAX_DECISION_MS, DUOS_GATE_SERIES,
-    DuosDecision, DuosDecisionRow, DuosGateGame, DuosGateReport, DuosOpponent, duos_decision,
-    duos_gate_game_with_hook, duos_gate_report,
+    AI_SKILL_MAX, AiOptions, DUOS_GATE_BUDGET, DUOS_GATE_GAMES_SMOKE, DUOS_GATE_MAX_DECISION_MS,
+    DUOS_GATE_SERIES, DuosDecision, DuosDecisionRow, DuosGateGame, DuosGateReport, DuosOpponent,
+    duos_decision, duos_gate_game_with_hook, duos_gate_report,
 };
 use jackioh_engine::duos::DuosState;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::DuosSeat;
 
+use crate::fork_screen::{FORK_SAVE_VERSION, SaveHeader};
 use crate::gate::{JudgedRun, MS_PER_SECOND, literal, time_with_yardstick};
+use crate::paired_save::{PairedScreen, SavedGame, play_saved};
 
-pub fn run(games: Option<usize>) -> Result<()> {
+pub fn run(games: Option<usize>, save: Option<&Path>, extend: Option<&Path>) -> Result<()> {
     jackioh_cards::register_all();
     let games = games.unwrap_or(DUOS_GATE_GAMES_SMOKE);
-    let numbers: Vec<usize> = (1..=games).collect();
     let mut failures: Vec<String> = Vec::new();
-    for opponent in DuosOpponent::ALL {
-        let played: Vec<TimedGame> = numbers
-            .par_iter()
-            .map(|&n| play_timed_game(n, opponent))
-            .collect();
-        for game in &played {
-            println!(
-                "[gate duos] {}",
-                serde_json::to_string(game).unwrap_or_else(|error| format!("<{error}>"))
-            );
+    if let Some(save) = save {
+        let played = saved_games(games, save, extend, &play_timed_game)?;
+        for (opponent, played) in DuosOpponent::ALL.into_iter().zip(&played) {
+            failures.extend(report_matchup(opponent, played));
         }
-        let plain: Vec<DuosGateGame> = played.iter().map(|game| game.game.clone()).collect();
-        let report = TimedReport::from_report(duos_gate_report(opponent, &plain), &played);
-        println!(
-            "[gate duos] {}",
-            serde_json::to_string(&report).unwrap_or_else(|error| format!("<{error}>"))
-        );
-        if let Err(error) = verdict(&report.report, &plain) {
-            failures.push(error.to_string());
-        }
-        let slowest = slowest_candidate(&played);
-        if let Some(slow) = slowest {
-            match slowest_position_line(slow) {
-                Ok(line) => eprintln!("[gate duos-slowest-position] {line}"),
-                Err(error) => failures.push(format!(
-                    "the Duos gate failed on time: the slowest position: {error:#}"
-                )),
-            }
-        }
-        match retimed_slowest(slowest) {
-            Ok(retimed) => {
-                if let Err(error) = timing_verdict(retimed.as_ref()) {
-                    failures.push(error.to_string());
-                }
-            }
-            Err(error) => failures.push(format!(
-                "the Duos gate failed on time: re-timing the slowest AI-team decision: {error:#}"
-            )),
+    } else {
+        let numbers: Vec<usize> = (1..=games).collect();
+        for opponent in DuosOpponent::ALL {
+            let played: Vec<TimedGame> = numbers
+                .par_iter()
+                .map(|&n| play_timed_game(n, opponent))
+                .collect();
+            failures.extend(report_matchup(opponent, &played));
         }
     }
     if failures.is_empty() {
@@ -81,6 +58,147 @@ pub fn run(games: Option<usize>) -> Result<()> {
     } else {
         Err(anyhow!(failures.join("\n")))
     }
+}
+
+/// A matchup's stdout: a line for each game, then its report's.
+fn matchup_lines(played: &[TimedGame], report: &TimedReport) -> Vec<String> {
+    let line = |json: serde_json::Result<String>| {
+        format!(
+            "[gate duos] {}",
+            json.unwrap_or_else(|error| format!("<{error}>"))
+        )
+    };
+    let games = played.iter().map(|game| line(serde_json::to_string(game)));
+    games.chain([line(serde_json::to_string(report))]).collect()
+}
+
+/// Prints a matchup's games, report and slowest position, and returns what fails the gate.
+fn report_matchup(opponent: DuosOpponent, played: &[TimedGame]) -> Vec<String> {
+    let mut failures: Vec<String> = Vec::new();
+    let plain: Vec<DuosGateGame> = played.iter().map(|game| game.game.clone()).collect();
+    let report = TimedReport::from_report(duos_gate_report(opponent, &plain), played);
+    for line in matchup_lines(played, &report) {
+        println!("{line}");
+    }
+    if let Err(error) = verdict(&report.report, &plain) {
+        failures.push(error.to_string());
+    }
+    let slowest = slowest_candidate(played);
+    if let Some(slow) = slowest {
+        match slowest_position_line(slow) {
+            Ok(line) => eprintln!("[gate duos-slowest-position] {line}"),
+            Err(error) => failures.push(format!(
+                "the Duos gate failed on time: the slowest position: {error:#}"
+            )),
+        }
+    }
+    match retimed_slowest(slowest) {
+        Ok(retimed) => {
+            if let Err(error) = timing_verdict(retimed.as_ref()) {
+                failures.push(error.to_string());
+            }
+        }
+        Err(error) => failures.push(format!(
+            "the Duos gate failed on time: re-timing the slowest AI-team decision: {error:#}"
+        )),
+    }
+    failures
+}
+
+/// `duos-compare`'s score of a game for the AI team: win 1, draw 0.5, else 0 (`reason: null` is 0).
+pub(crate) fn score_of(won: bool, drawn: bool) -> f64 {
+    if won {
+        1.0
+    } else if drawn {
+        0.5
+    } else {
+        0.0
+    }
+}
+
+/// R4607000: a save file's game: its line, and the slowest decision's position the line leaves out, so a
+/// resumed run re-times it without playing the game again.
+#[derive(Serialize, Deserialize)]
+struct SavedDuosGame {
+    line: TimedGame,
+    slowest: Option<SlowDuosDecision>,
+}
+
+impl SavedGame for SavedDuosGame {
+    fn seed(&self) -> &str {
+        &self.line.game.seed
+    }
+
+    fn score(&self) -> f64 {
+        score_of(self.line.game.won, self.line.game.drawn)
+    }
+
+    fn identity(&self) -> String {
+        let game = &self.line.game;
+        format!(
+            "{}: won {}, drawn {}, {} after {} actions",
+            game.seed,
+            game.won,
+            game.drawn,
+            game.reason.as_deref().unwrap_or("unfinished"),
+            game.actions
+        )
+    }
+}
+
+/// R4607000: the save file's header. The gate's agents and series are constants, so its labels are too.
+fn save_header(games: usize, extend: bool) -> Result<SaveHeader> {
+    Ok(SaveHeader {
+        v: FORK_SAVE_VERSION,
+        screen: "duos".to_string(),
+        set: DUOS_GATE_SERIES.to_string(),
+        seed: String::new(),
+        games: i32::try_from(games)?,
+        extend,
+        paired: false,
+        a_skill: AI_SKILL_MAX,
+        b_skill: AI_SKILL_MAX,
+        format: None,
+        budget: DUOS_GATE_BUDGET,
+        fork_rollouts: 0,
+        fork_max_per_game: 0,
+        catalog: jackioh_cards::catalog_version().to_string(),
+        a_label: "duos-ai".to_string(),
+        b_label: "duos-opponents".to_string(),
+        a_info: None,
+        b_info: None,
+    })
+}
+
+/// R4607000, R4319000: each matchup's games in order, in `DuosOpponent::ALL`'s, `play` playing those `save`
+/// does not hold. The file numbers a deal's games one after another, a matchup each.
+fn saved_games(
+    games: usize,
+    save: &Path,
+    extend: Option<&Path>,
+    play: &(dyn Fn(usize, DuosOpponent) -> TimedGame + Sync),
+) -> Result<Vec<Vec<TimedGame>>> {
+    let matchups = DuosOpponent::ALL.len();
+    let screen = PairedScreen {
+        save,
+        header: save_header(games, extend.is_some())?,
+        other: extend,
+        matchups: i32::try_from(matchups)?,
+    };
+    let run = play_saved(&screen, &|number| {
+        let at = usize::try_from(number - 1)?;
+        let mut line = play(at / matchups + 1, DuosOpponent::ALL[at % matchups]);
+        let slowest = line.slowest.take();
+        Ok(SavedDuosGame { line, slowest })
+    })?;
+    let mut played: Vec<Vec<TimedGame>> = vec![Vec::new(); matchups];
+    for (at, saved) in run.games.into_iter().enumerate() {
+        played[at % matchups].push(TimedGame {
+            slowest: saved.slowest,
+            ..saved.line
+        });
+    }
+    Ok(played)
 }
 
 thread_local! {
@@ -94,7 +212,7 @@ thread_local! {
 }
 
 /// R6833000: the slowest decision's replay data; only the longest is kept.
-#[derive(Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 struct SlowDuosDecision {
     state: DuosState,
     seat: DuosSeat,
@@ -166,7 +284,7 @@ fn slowest(timings: &[Duration]) -> Option<(usize, Duration)> {
 
 /// R6654000: one gate game with its timing, flattened for `analysis/`;
 /// only the re-timed slowest reaches a verdict (R6833000).
-#[derive(Serialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 struct TimedGame {
     #[serde(flatten)]
@@ -473,12 +591,15 @@ fn listed(items: &[String]) -> String {
 mod tests {
 
     use super::*;
+    use crate::arena::SCREEN_MAX_GAMES;
+    use crate::paired_save::TestSaves;
     use jackioh_ai::{
         DUOS_GATE_GREEDY_WIN_FLOOR, DUOS_GATE_MAX_DECISION_ROWS, DUOS_GATE_WIN_FLOOR, DecisionReason,
         DuosDecisionRow, DuosSimPanic, DuosThrownError, SearchStats,
     };
     use jackioh_engine::ActionBody;
     use jackioh_engine::wire::{DuosActionBody, DuosSeat, Team};
+    use std::sync::Mutex;
 
     fn game(n: usize, won: bool) -> DuosGateGame {
         DuosGateGame {
@@ -995,5 +1116,122 @@ mod tests {
         assert_eq!(empty.slowest_decision_ms, None);
         assert_eq!(empty.slowest_decision_seed, None);
         assert_eq!(empty.mean_decision_ms, None);
+    }
+
+    /// A fake game: a win unless `lost`.
+    fn fake(n: usize, opponent: DuosOpponent, lost: bool) -> TimedGame {
+        let plain = DuosGateGame {
+            seed: opponent.seed(DUOS_GATE_SERIES, n),
+            opponent,
+            ..game(n, !lost)
+        };
+        TimedGame::from_game(plain, &[Duration::from_micros(1_000 + n as u64)], &[row(0)])
+    }
+
+    /// Everything the gate prints of `played` and re-times.
+    fn printed(played: &[Vec<TimedGame>]) -> Vec<String> {
+        let mut lines = Vec::new();
+        for (opponent, played) in DuosOpponent::ALL.into_iter().zip(played) {
+            let plain: Vec<DuosGateGame> = played.iter().map(|game| game.game.clone()).collect();
+            let report = TimedReport::from_report(duos_gate_report(opponent, &plain), played);
+            lines.extend(matchup_lines(played, &report));
+            let slow = slowest_candidate(played).expect("every fake game timed a decision");
+            lines.push(slowest_position_line(slow).expect("the position serializes"));
+        }
+        lines
+    }
+
+    #[test]
+    fn duos_save_resumes_a_cut_run_and_prints_what_the_uncut_one_does() {
+        jackioh_cards::register_all();
+        let saves = TestSaves::new("duos-resume");
+        let save = saves.path("run.save");
+        let calls = Mutex::new(Vec::new());
+        let real = play_timed_game(1, DuosOpponent::Random);
+        let real_slowest = real.slowest.clone().expect("a real game times a decision");
+        let play = |n: usize, opponent: DuosOpponent| {
+            calls.lock().expect("no play panicked").push((opponent, n));
+            if (n, opponent) == (1, DuosOpponent::Random) {
+                return real.clone();
+            }
+            let mut timed = fake(n, opponent, n == 2);
+            timed.slowest = Some(SlowDuosDecision {
+                seed: timed.game.seed.clone(),
+                ..real_slowest.clone()
+            });
+            timed
+        };
+        let played = saved_games(3, &save, None, &play).expect("a fresh run plays");
+        let (kept, position) = (&played[0][0], |slow: &SlowDuosDecision| {
+            slowest_position_line(slow).expect("the position serializes")
+        });
+        assert_eq!(kept.game.replay_hash, real.game.replay_hash);
+        assert_eq!(kept.game.decisions.len(), real.game.decisions.len());
+        let kept_slowest = kept.slowest.as_ref().expect("its slowest decision is kept");
+        assert_eq!(position(kept_slowest), position(&real_slowest));
+        let uncut = printed(&played);
+        assert_eq!(std::mem::take(&mut *calls.lock().expect("calls")).len(), 6);
+        assert_eq!(uncut.len(), 10, "3 games, a report and a position a matchup");
+
+        // A finished save plays nothing.
+        let again = printed(&saved_games(3, &save, None, &play).expect("a finished save reprints"));
+        assert_eq!(again, uncut);
+        assert_eq!(*calls.lock().expect("calls"), []);
+
+        // Three whole games and a torn fourth are left: the rest play, and each matchup's first once more.
+        saves.cut("run.save", 3, true);
+        let resumed = printed(&saved_games(3, &save, None, &play).expect("a cut save resumes"));
+        assert_eq!(resumed, uncut);
+        assert_eq!(std::mem::take(&mut *calls.lock().expect("calls")).len(), 3 + 2);
+
+        // Other flags are refused before a game plays.
+        for (games, extend, field) in [(4, None, "--games"), (3, Some(Path::new("other")), "--extend")] {
+            let error = saved_games(games, &save, extend, &play).expect_err("another run's save");
+            assert!(error.to_string().contains(field), "{error:#}");
+        }
+        assert_eq!(*calls.lock().expect("calls"), []);
+
+        // Another AI behind the same flags is caught by the first saved game.
+        saves.cut("run.save", 3, false);
+        let error = saved_games(3, &save, None, &|n, opponent| fake(n, opponent, true))
+            .expect_err("another AI's save");
+        assert!(error.to_string().contains("not the saved"), "{error:#}");
+    }
+
+    /// Runs the two builds in turn, as training/improve.md says, until both finish.
+    fn screen(name: &str, lost: impl Fn(usize) -> bool + Sync) -> [Vec<Vec<TimedGame>>; 2] {
+        let saves = TestSaves::new(name);
+        let (before, after) = (saves.path("before.save"), saves.path("after.save"));
+        for _ in 0..20 {
+            let control = saved_games(200, &before, Some(&after), &|n, opponent| {
+                fake(n, opponent, false)
+            });
+            let candidate = saved_games(200, &after, Some(&before), &|n, opponent| {
+                fake(n, opponent, lost(n))
+            });
+            if let (Ok(control), Ok(candidate)) = (control, candidate) {
+                return [control, candidate];
+            }
+        }
+        panic!("the two builds never finished");
+    }
+
+    #[test]
+    fn duos_extend_plays_both_builds_to_the_floor_of_decided_deals() {
+        jackioh_cards::register_all();
+        // Both builds win nearly every game: only the deals they split count (R4319000). One deal in 25
+        // splits, in both matchups: 16 in 400 games, and the 20th comes in the first batch past them.
+        for side in screen("duos-floor", |n| n % 25 == 0) {
+            assert_eq!(side.iter().map(Vec::len).collect::<Vec<_>>(), [300, 300]);
+        }
+        // Enough decided in the first batch: no extension.
+        for side in screen("duos-decided", |n| n % 20 == 0) {
+            assert_eq!(side.iter().map(Vec::len).collect::<Vec<_>>(), [200, 200]);
+        }
+        // Nothing decided: the cap.
+        for side in screen("duos-cap", |_| false) {
+            let games: usize = side.iter().map(Vec::len).sum();
+            assert_eq!(games, SCREEN_MAX_GAMES as usize);
+        }
     }
 }
