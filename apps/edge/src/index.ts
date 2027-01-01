@@ -625,7 +625,7 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmi
     return notFound();
   // R6165000: wakes nothing.
   if (isLoadingCheck(request)) return loadingCheck(() => server(env).fetchIfAwake(forServer(request)));
-  // R4691002 (catalog) and R5365000 (statistics) from this data centre's cache.
+  // R4691002 (catalog), R5365000 and R10707000 (statistics) from this data centre's cache.
   if (isEdgeCachedRead(request)) {
     return edgeCachedRead(
       request,

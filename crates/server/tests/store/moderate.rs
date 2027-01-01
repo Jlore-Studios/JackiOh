@@ -118,6 +118,9 @@ mod moderate_commands {
         assert!(error.contains("pending"), "{error}");
         assert_eq!(status_of(&db, &id).await, ProfileStatus::Pending);
 
+        let mut tx = db.begin(None).await.expect("a transaction opens");
+        tx.profiles_set_status(&id, ProfileStatus::Active).await.expect("let in");
+        tx.commit().await.expect("the transaction commits");
         assert_eq!(ban_profile(&db, &id).await.expect("the ban lands"), format!("banned {id}"));
         assert_eq!(unban_profile(&db, &id).await.expect("the unban lands"), format!("unbanned {id}"));
         assert_eq!(status_of(&db, &id).await, ProfileStatus::Active);
@@ -129,6 +132,16 @@ mod moderate_commands {
         let error =
             unban_profile(&db, "profile-999").await.expect_err("an unknown profile is refused").to_string();
         assert!(error.contains("no such profile"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn r10222009_unbanning_whoever_was_never_let_in_leaves_them_pending() {
+        let db = Db::fake();
+        let id = create_profile(&db, "user-never-in").await;
+        ban_profile(&db, &id).await.expect("the ban lands");
+        assert_eq!(unban_profile(&db, &id).await.expect("the unban lands"), format!("unbanned {id}"));
+        assert_eq!(status_of(&db, &id).await, ProfileStatus::Pending);
+        unban_profile(&db, &id).await.expect_err("and a second one is refused, as of any pending account");
     }
 
     /// Active, it would pass §9.4's gate on every route that asks only for that.

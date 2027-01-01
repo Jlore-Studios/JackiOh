@@ -34,7 +34,6 @@ const KEEPS_RUNNING: Readonly<Record<string, { count: number; why: string }>> = 
   "packs/PackOpening.tsx": { count: 1, why: "runs only while a finger holds a pack (R6516000)" },
   "notfound/NotFoundPlay.tsx": { count: 1, why: "a short settle animation that ends by itself (R6516000)" },
   "stats/StatShowcase.tsx": { count: 1, why: "skips its tick while the tab is hidden (R3205000)" },
-  "routes/landing.tsx": { count: 1, why: "skips its tick while the tab is hidden (R3205000)" },
   "stats/LoadProgress.tsx": { count: 1, why: "skips its tick while the tab is hidden (R3205000)" },
   "tutorial/Coach.tsx": { count: 1, why: "a layout tracker that sets nothing when nothing moved (R6516000)" },
 };

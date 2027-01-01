@@ -331,7 +331,7 @@ pub fn move_zones_for(state: &GameState, card: &CardInstance) -> Vec<crate::wire
     };
     let on_top = crate::zones::card_at(state, from).is_some_and(|top| top.id == card.id);
     if !on_top
-        || crate::giga::size_of(card) != crate::giga::Size::One
+        || crate::giga::size_of(card).is_multi_zone()
         || crate::zones::is_carried(state, card)
         || crate::slumber::is_slumbering(card)
     {

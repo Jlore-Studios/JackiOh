@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{FRIEND_REQUESTS_PER_HOUR, MAX_FRIENDS, PRESENCE_TTL_MS, TERMS_VERSION};
 use jackioh_server::db::store::FacePatch;
+use jackioh_server::social::watch::{WatchHello, Watched, may_watch};
 
 use crate::support::common::{
     api, api_expect, app_with_accounts, battlegrounds_game, battlegrounds_place, block, code_is, count,
@@ -1146,6 +1147,23 @@ mod r9256005_a_friend_in_battlegrounds {
         battlegrounds_place(&app, &mut game, &bea).await;
         let entry = friend_entry(&lists(&app, &eli).await, &bea.id);
         assert_eq!((&entry["watchable"], &entry["matchId"]), (&json!(false), &Value::Null), "{entry}");
+    }
+
+    #[tokio::test]
+    async fn r9939001_a_watch_hello_reads_the_game_and_its_blocks_in_one_call() {
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
+        befriend(&app, &ada, &bea).await;
+        let game = battlegrounds_game(&app, &[&bea]).await;
+        let calls = record_store_calls(&app).await;
+
+        let hello = WatchHello { match_id: game.id.clone(), friend_id: bea.id.clone() };
+        let watched = may_watch(&app, &ada.id, &hello).await.expect("a check");
+
+        assert_eq!(watched, Some(Watched::Battlegrounds));
+        let calls = calls.lock().expect("the call log");
+        let count = |name: &str| calls.iter().filter(|method| *method == name).count();
+        let reads = ["battlegrounds.mayWatch", "battlegrounds.get", "blocks.with"].map(count);
+        assert_eq!(reads, [1, 0, 0], "{calls:?}");
     }
 
     #[tokio::test]

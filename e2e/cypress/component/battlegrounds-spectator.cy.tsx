@@ -32,6 +32,8 @@ const PHONES = [
 const SLACK_PX = 1;
 /** Less than this and nobody can tell what a card is. */
 const CARD_LEAST_PX = 30;
+/** Two of the row's gaps and the gap span's own width, rounded up: more and the ware has left its Units. */
+const GAP_MOST_PX = 40;
 const LONG_NAME = "Bartholomew_Featherston";
 
 /** The controls of the pop-up. */
@@ -145,4 +147,25 @@ describe("R9939000 the spectator's screen", () => {
       }
     });
   }
+
+  it("keeps a phone's watched tavern together in the middle of one row", () => {
+    cy.viewport(390, 780);
+    for (const count of [1, 3]) {
+      const watched = SHOP.watched();
+      const { own } = watched.view;
+      const shop = { ...own.shop, units: own.shop.units.slice(0, count), backrow: null };
+      mount({ name: "shop", ...SHOP, watched: () => ({ ...watched, view: { ...watched.view, own: { ...own, shop } } }) });
+      cy.get(`${ts(bgTestid.tavern)} > .bg-cell`).should("have.length", count + 1);
+      cy.get(ts(bgTestid.tavern)).should(([tavern]) => {
+        const row = rectOf(must(tavern, "the tavern"));
+        const cells = [...must(tavern, "the tavern").querySelectorAll(":scope > .bg-cell")].map(rectOf);
+        const first = must(cells[0], "the first Unit");
+        const ware = must(cells.at(-1), "the ware");
+        const last = must(cells.at(-2), "the last Unit");
+        expect(ware.top, "the ware stands beside the Units").to.be.lessThan(last.bottom);
+        expect(ware.left - last.right, "the gap before the ware").to.be.within(0, GAP_MOST_PX);
+        expect(Math.abs(first.left - row.left - (row.right - ware.right)), "off the middle").to.be.at.most(2 * SLACK_PX);
+      });
+    }
+  });
 });

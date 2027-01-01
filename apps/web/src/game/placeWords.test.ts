@@ -132,6 +132,7 @@ const ALLOW: readonly Allowed[] = [
   { file: "battlegrounds/shop/hints.ts", text: "{name}: tap a backrow lane to set it.", why: "the shop hint's verb, with no lane number in it" },
   { file: "battlegrounds/shop/HeroSeat.tsx", text: "Your hero", why: "the button that opens the hero's power and augments, not a place the player picks" },
   { file: "battlegrounds/shop/HandRow.tsx", text: "Your hand is empty.", why: "the empty hand's words, not a place label" },
+  { file: "battlegrounds/WatchedShop.tsx", text: "{name}'s hand is empty.", why: "the watched empty hand's heard line, naming whose hand it is beside the outline" },
   { file: "battlegrounds/statsRows.ts", text: "Backrow", why: "the statistics' and the Almanac's tab of backrow cards, a card's kind and not a place label" },
   { file: "battlegrounds/statsRows.ts", text: "Units", why: "the statistics' and the Almanac's tab of Units, the card type and not the row" },
   { file: "battlegrounds/terms.ts", text: "Only Units with Flying or Ranged can attack it, until nothing else is left to attack. It can also stand in your backrow", why: "a keyword's meaning on a card, not a place label" },

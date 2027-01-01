@@ -10,7 +10,7 @@ use jackioh_engine::effects::{
     SwapArgs, TuneDirection, grant_keyword, grant_keyword_cards, steal, summon, swap,
 };
 use jackioh_engine::geometry::BlackHole;
-use jackioh_engine::giga::{is_giga, lanes_of, occupant_at};
+use jackioh_engine::giga::{Size, is_giga, lanes_of, occupant_at};
 use jackioh_engine::state_check::state_check;
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::subsystems::rotation::rotate_rings;
@@ -132,6 +132,25 @@ fn rotate(state: &mut GameState, direction: &str) {
     let (mut events, mut rng) = events_and_rng(state);
     let args = json!({ "direction": direction, "perspective": "p1" });
     rotate_rings(&mut EngineSink::new(state, &mut events, &mut rng), &json_as(args));
+}
+
+#[test]
+fn a_size_is_multi_zone_exactly_when_it_fills_more_than_one_zone() {
+    let anchor = ZoneSlot {
+        player: P1,
+        row: Row::Units,
+        lane: 1,
+    };
+    for (size, multi) in [
+        (Size::One, false),
+        (Size::Wide, true),
+        (Size::Giga, true),
+        (Size::Side, true),
+    ] {
+        let filled = size.slots(anchor).expect("every size fits from lane 1").len();
+        assert_eq!(size.is_multi_zone(), multi, "{size:?}");
+        assert_eq!(filled > 1, multi, "{size:?} fills {filled}");
+    }
 }
 
 mod r3546000_four_zones {

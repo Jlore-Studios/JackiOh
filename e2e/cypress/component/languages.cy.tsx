@@ -39,12 +39,16 @@ import DeckWorkshop from "../../../apps/web/src/game/deckbuilder/DeckWorkshop.ts
 import { DB_RESULT_COUNT } from "../../../apps/web/src/game/deckbuilder/testids.ts";
 import indonesian from "../../../apps/web/src/i18n/id.json";
 import traditional from "../../../apps/web/src/i18n/zh-TW.json";
+import japanese from "../../../apps/web/src/i18n/ja.json";
 import korean from "../../../apps/web/src/i18n/ko.json";
+import vietnamese from "../../../apps/web/src/i18n/vi.json";
 import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
 import frenchCards from "../../../crates/cards/languages/fr.json";
 import indonesianCards from "../../../crates/cards/languages/id.json";
 import traditionalCards from "../../../crates/cards/languages/zh-TW.json";
+import japaneseCards from "../../../crates/cards/languages/ja.json";
 import koreanCards from "../../../crates/cards/languages/ko.json";
+import vietnameseCards from "../../../crates/cards/languages/vi.json";
 import { heightFor } from "../../support/artPages.tsx";
 import { evidenceShot, SHOTS } from "../../support/evidence.ts";
 import { FIT_BOXES, FIT_SETTLE_TIMEOUT_MS, expectNoHorizontalOverflow, must } from "../../support/layout.ts";
@@ -745,10 +749,12 @@ describe("#9673 the screens in French", () => {
 const FINISHED = [
   { tag: "id", called: "Indonesian", words: indonesian, table: indonesianCards },
   { tag: "zh-TW", called: "Traditional Chinese", words: traditional, table: traditionalCards },
+  { tag: "ja", called: "Japanese", words: japanese, table: japaneseCards },
   { tag: "ko", called: "Korean", words: korean, table: koreanCards },
+  { tag: "vi", called: "Vietnamese", words: vietnamese, table: vietnameseCards },
 ] as const;
 
-// #9606, #9608, #9610: the finished languages' own words, for a person to look at. Only a run asked for its pictures plays these.
+// #9606, #9608, #9610, #9614, #9671: the finished languages' own words, for a person to look at. Only a run asked for its pictures plays these.
 for (const { tag, called, words, table } of SHOTS ? FINISHED : []) {
   describe(`R9596000 the screens in ${called}`, () => {
     before(() => {
