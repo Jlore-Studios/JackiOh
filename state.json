@@ -23423,6 +23423,7 @@
     "10792": {
       "action": "review",
       "asks": [],
+      "cross_rounds": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2027-01-01T14:58:59Z",
