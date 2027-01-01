@@ -69,7 +69,7 @@ export const LOCALES = {
     day: { year: "numeric", month: "long", day: "numeric" },
     matches: ["zh-tw", "zh-hk", "zh-mo", "zh-hant"],
   },
-  ja: { name: "日本語", short: "日本語", load: fromData("ja"), day: { year: "numeric", month: "long", day: "numeric" }, matches: ["ja"], hidden: true },
+  ja: { name: "日本語", short: "日本語", load: fromData("ja"), day: { year: "numeric", month: "long", day: "numeric" }, matches: ["ja"] },
   ko: { name: "한국어", short: "한국어", load: fromData("ko"), day: { dateStyle: "medium" }, matches: ["ko"] },
   th: { name: "ไทย", short: "ไทย", load: fromData("th"), day: { dateStyle: "medium" }, matches: ["th"] },
   vi: { name: "Tiếng Việt", short: "VI", load: fromData("vi"), day: { dateStyle: "medium" }, matches: ["vi"] },

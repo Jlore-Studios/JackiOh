@@ -1,18 +1,21 @@
-// `/battlegrounds` (#9262): Ranked and a custom lobby, and the way to the rules. Rule 7: the server queues, seats and
-// rates; a refusal is shown in its words. The wait itself is the shell's: its banner counts and cancels it
-// (`shell/QueueBanner.tsx`) and `useQueueFollow` takes the player to the game from any screen, this one too.
+// `/battlegrounds` (#9262): Ranked, Unranked and a custom lobby, and the way to the rules. While guest play is on a
+// visitor plays the last two with no account, after the one screen `/play` asks too (R10421004). Rule 7: the server
+// queues, seats and rates; a refusal is shown in its words. The wait itself is the shell's: its banner counts and
+// cancels it (`shell/QueueBanner.tsx`) and `useQueueFollow` takes the player to the game from any screen, this one too.
 
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ComponentType, type ReactElement } from "react";
 
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { JoinByCode, type PanelError } from "../lobby/shared.tsx";
 import { DoorPanel } from "../modes/DoorPanel.tsx";
 import { WaitingLine } from "../modes/WaitingLine.tsx";
-import { ApiRequestError, getMe } from "../net/api.ts";
+import { ApiRequestError, type MeResponse } from "../net/api.ts";
 import { createBattlegroundsLobby, getBattlegroundsRating, getMyBattlegroundsLobby, joinBattlegroundsQueue } from "../net/battlegrounds.ts";
 import { attempt, messageOf } from "../net/errors.ts";
-import { withSession } from "../net/gate.ts";
+import { playerRequest } from "../net/gate.ts";
+import { agreedToCurrentTerms, readGuest } from "../net/guest.ts";
+import { useGuestPlay } from "../net/guestPlay.ts";
 import { queueEnded, rememberQueued, useWaiting } from "../net/liveGame.ts";
 import { navigate, paths, statsPath } from "../net/navigate.ts";
 import { ArrowIcon } from "../routes/ArrowIcon.tsx";
@@ -34,13 +37,13 @@ function refusedBy(cause: unknown): Refused {
   return { message: messageOf(cause), gameId: typeof id === "string" ? id : null };
 }
 
-/** Joins the queue and lets this tab remember it. A ticket the account holds already is taken up again. */
-export async function enterRanked(): Promise<void> {
+/** Joins a queue and lets this tab remember it. A ticket the player holds already, of either, is taken up again. */
+export async function enterQueue(ranked: boolean): Promise<void> {
   try {
-    await joinBattlegroundsQueue();
+    await joinBattlegroundsQueue(ranked);
   } catch (cause) {
     if (!(cause instanceof ApiRequestError) || cause.code !== "already_queued") throw cause;
-    const me = await withSession(getMe);
+    const me = await playerRequest<MeResponse>("/api/auth/me");
     if (me.battlegroundsQueued !== true) throw cause;
   }
   rememberQueued("battlegrounds");
@@ -88,7 +91,10 @@ function OwnRating(): ReactElement {
   );
 }
 
-function Ranked(): ReactElement {
+/** The one wait both queues share, since an account has one ticket (R10421000), and what the last press came to. */
+type Queueing = { queued: boolean; locked: boolean; busy: boolean; expired: boolean; refused: Refused | null; find: (ranked: boolean) => void };
+
+function useQueueing(): Queueing {
   const waiting = useWaiting();
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<Refused | null>(null);
@@ -99,18 +105,12 @@ function Ranked(): ReactElement {
     if (saw.current === "battlegrounds" && waiting === null) setExpired(queueEnded());
     saw.current = waiting;
   }, [waiting]);
-  const queued = waiting === "battlegrounds";
-  const status = queued
-    ? t("We'll take you to your game from any screen.")
-    : expired
-      ? t("Your queue expired. Find a match to queue again.")
-      : null;
 
-  function find(): void {
+  function find(ranked: boolean): void {
     setBusy(true);
     setRefused(null);
     setExpired(false);
-    attempt(enterRanked)
+    attempt(() => enterQueue(ranked))
       .catch((cause: unknown) => {
         setRefused(refusedBy(cause));
       })
@@ -119,13 +119,25 @@ function Ranked(): ReactElement {
       });
   }
 
+  return { queued: waiting === "battlegrounds", locked: busy || waiting !== null, busy, expired, refused, find };
+}
+
+function FindButton({ queueing, testid, onFind }: { queueing: Queueing; testid: string; onFind: () => void }): ReactElement {
   return (
-    <DoorPanel title={t("Ranked")} testid={bgTestid.ranked}>
-      <p>{t("{count} players. A better place earns more rating.", { count: formatNumber(bgConstants().seatsMax) })}</p>
-      <OwnRating />
-      <button type="button" className="button-primary" data-testid={bgTestid.queue} disabled={busy || waiting !== null} aria-busy={busy || undefined} onClick={find}>
-        {queued ? t("You're in the queue") : t("Find a match")}
-      </button>
+    <button type="button" className="button-primary" data-testid={testid} disabled={queueing.locked} aria-busy={queueing.busy || undefined} onClick={onFind}>
+      {queueing.queued ? t("You're in the queue") : t("Find a match")}
+    </button>
+  );
+}
+
+function QueueState({ queueing: { queued, expired, refused } }: { queueing: Queueing }): ReactElement {
+  const status = queued
+    ? t("We'll take you to your game from any screen.")
+    : expired
+      ? t("Your queue expired. Find a match to queue again.")
+      : null;
+  return (
+    <>
       {queued ? <WaitingLine mode="battlegrounds" /> : null}
       <p className="lobby-note" role="status" data-testid={bgTestid.queueStatus}>
         {status}
@@ -141,16 +153,47 @@ function Ranked(): ReactElement {
           )}
         </div>
       )}
+    </>
+  );
+}
+
+/** `children`: the wait's state, where no other queue's panel shares it. */
+function Ranked({ queueing, children }: { queueing: Queueing; children?: ReactNode }): ReactElement {
+  return (
+    <DoorPanel title={t("Ranked")} testid={bgTestid.ranked}>
+      <p>{t("{count} players. A better place earns more rating.", { count: formatNumber(bgConstants().seatsMax) })}</p>
+      <OwnRating />
+      <FindButton
+        queueing={queueing}
+        testid={bgTestid.queue}
+        onFind={() => {
+          queueing.find(true);
+        }}
+      />
+      {children}
     </DoorPanel>
   );
 }
 
-function Custom(): ReactElement {
+function Unranked({ queueing, onFind, children }: { queueing: Queueing; onFind: () => void; children?: ReactNode }): ReactElement {
+  return (
+    <Panel title={t("Unranked")} testid={bgTestid.unranked}>
+      <p>{t("{count} players, and no rating at stake.", { count: formatNumber(bgConstants().seatsMax) })}</p>
+      <FindButton queueing={queueing} testid={bgTestid.queueUnranked} onFind={onFind} />
+      {children}
+    </Panel>
+  );
+}
+
+/** `onAsk`: a visitor with no account yet, whose press asks for one. `atOnce`: makes a lobby as the screen opens. */
+function Custom({ onAsk, atOnce = false }: { onAsk?: (() => void) | undefined; atOnce?: boolean }): ReactElement {
   const { seatsMin, seatsMax } = bgConstants();
   const [mine, setMine] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<PanelError | null>(null);
+  const nobody = onAsk !== undefined;
   useEffect(() => {
+    if (nobody) return undefined;
     let canceled = false;
     attempt(getMyBattlegroundsLobby).then(
       (code) => {
@@ -161,7 +204,7 @@ function Custom(): ReactElement {
     return () => {
       canceled = true;
     };
-  }, []);
+  }, [nobody]);
 
   function create(): void {
     setBusy(true);
@@ -176,6 +219,7 @@ function Custom(): ReactElement {
       },
     );
   }
+  useOnce(atOnce, create);
 
   return (
     <DoorPanel title={t("Custom lobby")} testid={bgTestid.custom}>
@@ -186,7 +230,7 @@ function Custom(): ReactElement {
         })}
       </p>
       {mine === null ? (
-        <button type="button" className="button-secondary" data-testid={bgTestid.createLobby} disabled={busy} onClick={create}>
+        <button type="button" className="button-secondary" data-testid={bgTestid.createLobby} disabled={busy} onClick={onAsk ?? create}>
           {t("Create a lobby")}
         </button>
       ) : (
@@ -209,8 +253,75 @@ function Custom(): ReactElement {
   );
 }
 
-/** `signedIn` false is a visitor: nothing is read, and the engine's module may not be there. */
-export default function Door({ signedIn }: { signedIn: boolean }): ReactElement {
+/** What a visitor pressed, done once they are in; `look` is a device whose guest is there already. */
+export type DoorStart = "look" | "unranked" | "create";
+
+/** `work` once, as the screen opens. */
+function useOnce(wanted: boolean, work: () => void): void {
+  const done = useRef(false);
+  const run = useEffectEvent(work);
+  useEffect(() => {
+    if (!wanted || done.current) return;
+    done.current = true;
+    run();
+  }, [wanted]);
+}
+
+/** `onAsk`: the visitor has no account yet, and nothing is read. */
+function Ways({ guest, start, onAsk }: { guest: boolean; start?: DoorStart | undefined; onAsk?: ((start: DoorStart) => void) | undefined }): ReactElement {
+  const queueing = useQueueing();
+  const unranked = useGuestPlay(false);
+  const state = <QueueState queueing={queueing} />;
+  // A search under way goes on.
+  useOnce(start === "unranked" && !queueing.locked, () => {
+    queueing.find(false);
+  });
+  const custom = (
+    <Custom
+      atOnce={start === "create"}
+      onAsk={
+        onAsk &&
+        (() => {
+          onAsk("create");
+        })
+      }
+    />
+  );
+  const findUnranked = (): void => {
+    if (onAsk === undefined) queueing.find(false);
+    else onAsk("unranked");
+  };
+  if (guest) {
+    return (
+      <div className="bg-door__ways">
+        <Unranked queueing={queueing} onFind={findUnranked}>
+          {state}
+        </Unranked>
+        {custom}
+      </div>
+    );
+  }
+  if (!unranked) {
+    return (
+      <div className="bg-door__ways">
+        <Ranked queueing={queueing}>{state}</Ranked>
+        {custom}
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className="bg-door__ways bg-door__ways--three">
+        <Ranked queueing={queueing} />
+        <Unranked queueing={queueing} onFind={findUnranked} />
+        {custom}
+      </div>
+      <div className="bg-door__wait">{state}</div>
+    </>
+  );
+}
+
+function Screen({ signedIn, children }: { signedIn: boolean; children: ReactNode }): ReactElement {
   useLocale();
   return (
     <div className="app-shell tavern lobby play-screen play-hub one-screen" data-testid={bgTestid.door}>
@@ -219,23 +330,74 @@ export default function Door({ signedIn }: { signedIn: boolean }): ReactElement 
         <div className="bg-door__lead">
           <Pages signedIn={signedIn} />
         </div>
-        {signedIn ? (
-          <div className="bg-door__ways">
-            <Ranked />
-            <Custom />
-          </div>
-        ) : (
-          <section className="play-online play-online--signed-out" aria-labelledby="bg-door-account">
-            <h2 id="bg-door-account" className="play-online__heading">
-              {t("You need an account")}
-            </h2>
-            <p>{t("Battlegrounds is played online. Sign in to queue for a ranked game or to open a lobby.")}</p>
-            <a className="button-primary play-cta" href={paths.login} data-testid={bgTestid.signIn} onClick={followInApp(paths.login)}>
-              {t("Sign in")}
-            </a>
-          </section>
-        )}
+        {children}
       </div>
     </div>
+  );
+}
+
+export default function Door(): ReactElement {
+  return (
+    <Screen signedIn>
+      <Ways guest={false} />
+    </Screen>
+  );
+}
+
+function GuestDoor(ways: { start?: DoorStart; onAsk?: (start: DoorStart) => void }): ReactElement {
+  return (
+    <Screen signedIn={false}>
+      <Ways guest {...ways} />
+      <p className="bg-door__account">
+        {t("Ranked games and the leaderboard need an account.")}{" "}
+        <a href={paths.login} data-testid={bgTestid.signIn} onClick={followInApp(paths.login)}>
+          {t("Sign in")}
+        </a>
+      </p>
+    </Screen>
+  );
+}
+
+/** The gate a guest plays behind (`auth/GuestGate.tsx`), handed in by the app, as `/play` takes it. */
+export type AsGuestAtDoor = (gate: { key: DoorStart; ask: boolean; onSignIn: () => void; children: () => ReactElement }) => ReactElement;
+
+/** R10421004: a visitor's door. While guest play is off, or not known to be on, nothing is read and nothing needs the engine. */
+export function SignedOutDoor({ asGuest, EngineGate }: { asGuest: AsGuestAtDoor; EngineGate: ComponentType<{ children: ReactNode }> }): ReactElement {
+  const guests = useGuestPlay(true);
+  const [start, setStart] = useState<DoorStart | null>(() => {
+    const guest = readGuest();
+    return guest !== null && agreedToCurrentTerms(guest) ? "look" : null;
+  });
+  if (start !== null) {
+    return asGuest({
+      key: start,
+      ask: start !== "look",
+      // A look finds the device's guest gone, or guest play off: the door stands as any visitor sees it.
+      onSignIn: () => {
+        if (start === "look") setStart(null);
+        else navigate(paths.login);
+      },
+      children: () => <GuestDoor start={start} />,
+    });
+  }
+  if (guests) {
+    return (
+      <EngineGate>
+        <GuestDoor onAsk={setStart} />
+      </EngineGate>
+    );
+  }
+  return (
+    <Screen signedIn={false}>
+      <section className="play-online play-online--signed-out" aria-labelledby="bg-door-account">
+        <h2 id="bg-door-account" className="play-online__heading">
+          {t("You need an account")}
+        </h2>
+        <p>{t("Battlegrounds is played online. Sign in to queue for a ranked game or to open a lobby.")}</p>
+        <a className="button-primary play-cta" href={paths.login} data-testid={bgTestid.signIn} onClick={followInApp(paths.login)}>
+          {t("Sign in")}
+        </a>
+      </section>
+    </Screen>
   );
 }

@@ -93,6 +93,9 @@ export const bgTestid = {
   howTo: "bg-door-how-to",
   rating: "bg-rating",
   queue: "bg-queue",
+  /** R10421000. */
+  unranked: "bg-door-unranked",
+  queueUnranked: "bg-queue-unranked",
   queueStatus: "bg-queue-status",
   doorError: "bg-door-error",
   rejoin: "bg-door-rejoin",

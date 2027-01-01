@@ -25,6 +25,7 @@ import {
   type BgPace,
 } from "../net/battlegrounds.ts";
 import { attempt, messageOf } from "../net/errors.ts";
+import { isDeviceKey } from "../net/guest.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { PAGE_TITLE_ID } from "../routes/PageTitle.tsx";
 import { BackLink, followInApp } from "../routes/nav.tsx";
@@ -287,7 +288,7 @@ function Settings({ view, busy, run }: { view: BgLobbyView; busy: boolean; run: 
   );
 }
 
-function Lobby({ view, removed, reload }: { view: BgLobbyView; removed: boolean; reload: () => void }): ReactElement {
+function Lobby({ view, removed, guest, reload }: { view: BgLobbyView; removed: boolean; guest: boolean; reload: () => void }): ReactElement {
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inviteHeading = useRef<HTMLHeadingElement>(null);
@@ -366,7 +367,15 @@ function Lobby({ view, removed, reload }: { view: BgLobbyView; removed: boolean;
               {t("Fill the empty seats with bots")}
             </button>
           )}
-          {member && empty.length > 0 && !started && (
+          {member && guest && empty.length > 0 && !started && (
+            <div className="lobby__invites">
+              <h2 className="lobby__subhead" tabIndex={-1} ref={inviteHeading}>
+                {t("Invite")}
+              </h2>
+              <p className="lobby-note">{t("Send a friend the link or the code to play them here.")}</p>
+            </div>
+          )}
+          {member && !guest && empty.length > 0 && !started && (
             <InviteList
               code={code}
               seated={view.seats.flatMap((seat) => (seat.profileId === undefined ? [] : [seat.profileId]))}
@@ -444,7 +453,8 @@ function Lobby({ view, removed, reload }: { view: BgLobbyView; removed: boolean;
   );
 }
 
-export default function CustomLobby({ code }: { code: string }): ReactElement {
+/** R10421004: a guest has no friends list, so they send the link themselves. */
+export default function CustomLobby({ code, token }: { code: string; token: string }): ReactElement {
   useLocale();
   const [read, reload] = useLobbyRead(code, SOURCE);
   const view = read.kind === "ready" ? read.value : null;
@@ -469,7 +479,7 @@ export default function CustomLobby({ code }: { code: string }): ReactElement {
         </section>
       )}
       {read.kind === "failed" && <LoadFailed what={t("The lobby didn't load.")} failure={read.failure} testId={bgTestid.lobbyError} onRetry={reload} />}
-      {view !== null && <Lobby view={view} removed={wasMember && !seated} reload={reload} />}
+      {view !== null && <Lobby view={view} removed={wasMember && !seated} guest={isDeviceKey(token)} reload={reload} />}
     </div>
   );
 }

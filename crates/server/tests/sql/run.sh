@@ -1,5 +1,5 @@
 #!/bin/sh
-# Apply every migration (0001-0151) to a throwaway Postgres and assert the
+# Apply every migration (0001-0153) to a throwaway Postgres and assert the
 # invariants of SPEC §9.1, §9.4 and §9.5 against a real database.
 #
 #   sh crates/server/tests/sql/run.sh        # as CI's db job runs it
@@ -181,7 +181,7 @@ APPLIED="0001_profiles_and_invites 0002_collection 0003_loadouts 0004_matches \
   0141_retire_repeating_puzzles 0142_profile_faces 0143_battlegrounds_loadouts \
   0144_shop_reason 0145_cosmetic_favorites 0146_jlore_accounts 0147_jlore_jlards 0148_device_accounts \
   0149_guest_places 0150_kept_bans \
-  0151_activation_without_codes 0152_kept_bans_unban"
+  0151_activation_without_codes 0152_kept_bans_unban 0153_battlegrounds_unranked"
 
 if [ "$DB_KIND" = amplify ]; then
   echo "--- the stand-in for auth.users ---"
@@ -207,7 +207,7 @@ for f in $APPLIED; do
         echo "!!! 14b_profiles_before_usernames: the profiles could not be seeded"
         failed=1
       fi
-      echo "--- migrations 0028-0151 ---"
+      echo "--- migrations 0028-0153 ---"
       ;;
     0150_kept_bans)
       echo "--- 89b: codes, their attempts and a pause, as they stood before 0151 ---"
