@@ -24,7 +24,7 @@ pub const START_FIXTURE_SEED: &str = "58";
 pub const STINKYSCAPE_FIXTURE_SEED: &str = "92";
 
 /// The Vainglorious format record's seed.
-pub const VAINGLORIOUS_FIXTURE_SEED: &str = "12";
+pub const VAINGLORIOUS_FIXTURE_SEED: &str = "67";
 
 /// The state hash the dealt-seats record ends on.
 pub const DEALT_HASH: &str = "928fe3bd";
