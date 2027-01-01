@@ -43403,7 +43403,7 @@
       "started_at": "2026-12-31T21:36:54Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 3
     },
     "9974": {
       "failures": 0,
