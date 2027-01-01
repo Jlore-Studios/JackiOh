@@ -21725,7 +21725,8 @@
     "10739": {
       "owner": "muse-2",
       "owner_since": "2027-01-01T06:12:34Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10740": {
       "owner": "muse-2",
@@ -72214,13 +72215,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:49:55Z",
-        "number": 7148,
-        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:36:13Z",
         "number": 7145,
         "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
@@ -73610,6 +73604,13 @@
         "at": "2027-01-01T06:12:46Z",
         "number": 10738,
         "title": "Patch: Battlegrounds bots sell a Unit to bridge gold for a spell, backrow card or hero power with a lane open",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-01T06:12:54Z",
+        "number": 10739,
+        "title": "Patch: the Battlegrounds fuzz holds a rival's shown results to their last games, not just their count",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
