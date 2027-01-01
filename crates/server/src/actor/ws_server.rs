@@ -988,7 +988,7 @@ struct Admitted {
     key: u64,
     uri: Uri,
     token: Option<String>,
-    /// R10421003: `/ws/battlegrounds` alone reads it.
+    /// R10421003, R10637002: `/ws/battlegrounds` and `/ws/duos` alone read it.
     device_key: Option<String>,
     /// R7859004: `/ws/match` alone reads it.
     credential: MatchCredential,
@@ -1144,6 +1144,7 @@ pub async fn handle_duos(app: Arc<App>, req: Request) -> Response {
         slot,
         key,
         uri,
+        device_key,
         token,
         ..
     } = match admit(&app, req, &options, Door::Duos).await {
@@ -1157,7 +1158,7 @@ pub async fn handle_duos(app: Arc<App>, req: Request) -> Response {
         let gate = crate::duos::ws::HelloGate::install(&socket);
         let pump = tokio::spawn(pump(ws, socket.clone(), frames));
         register_client(&slot, &socket);
-        crate::duos::ws::handle_duos_socket(&app, &socket, gate, token, match_id).await;
+        crate::duos::ws::handle_duos_socket(&app, &socket, gate, device_key, token, match_id).await;
         let _ = pump.await;
         unregister_client(key, &socket);
     })

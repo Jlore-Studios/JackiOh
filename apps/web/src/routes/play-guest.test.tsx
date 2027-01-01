@@ -12,6 +12,7 @@ import { lobbyTestid } from "../lobby/testids.ts";
 import { CASUAL_GAMES_KEY } from "../net/casualGame.ts";
 import { keepGuest } from "../net/guest.ts";
 import { noteGuestPlay } from "../net/guestPlay.ts";
+import { noteJlardsOpen } from "../net/jlardsOpen.ts";
 import { forgetQueued } from "../net/liveGame.ts";
 import { E2E_SESSION_STORAGE_KEY } from "../net/session.ts";
 import { menuShellTestid } from "../shell/testids.ts";
@@ -25,7 +26,7 @@ const SLOW = { timeout: 5_000 } as const;
 const KEY = `${DEVICE_KEY_PREFIX}first`;
 
 /** A server whose guest play is `open`: it knows one device key, a person's token, and an open Casual queue. */
-function serve({ open = true, special }: { open?: boolean; special?: Handler } = {}): StubServer {
+function serve({ open = true, jlards = false, special }: { open?: boolean; jlards?: boolean; special?: Handler } = {}): StubServer {
   const me = (guest: boolean): Reply => ({
     status: 200,
     body: {
@@ -36,6 +37,7 @@ function serve({ open = true, special }: { open?: boolean; special?: Handler } =
       currentMatchId: null,
       email: null,
       guestPlay: open,
+      ...(jlards ? { jlardsOpen: true } : {}),
     },
   });
   return stubServer((call): Reply | Promise<Reply> | undefined => {
@@ -49,12 +51,14 @@ function serve({ open = true, special }: { open?: boolean; special?: Handler } =
     const [scheme, key = ""] = (call.headers.authorization ?? "").split(" ");
     if (scheme === "Device" && (!open || key !== KEY)) return refusal(401, "unauthorized", "this device key is not valid");
     if (path === "/api/auth/me" && scheme !== undefined) return me(scheme === "Device");
+    if (path === "/api/jlards/constants" && jlards) return { status: 200, body: { open: true } };
     if (path === "/api/queue" && method === "POST") {
       const { mode } = call.body as { mode: string };
       return { status: 200, body: { ticketId: "tk-1", status: "open", matchId: null, seriesId: null, mode } };
     }
     if (path === "/api/queue") return { status: 200, body: { cancelled: 1 } };
     if (path === "/api/lobbies" && method === "GET") return { status: 200, body: { lobbies: [] } };
+    if (path === "/api/duos/live") return { status: 200, body: { matchId: null } };
     if (path === "/api/decks") return { status: 200, body: { catalogVersion: "v1", decks: [], trios: [], limits: { decks: 10, trios: 5, nameLength: 40 } } };
     if (path === "/api/collection") return { status: 200, body: { catalogVersion: "v1", entries: [] } };
     return scheme === "Device" ? refusal(403, "device_forbidden", "this needs an account; sign up to use it") : undefined;
@@ -88,7 +92,7 @@ const queued = (server: StubServer): unknown[] => server.to("POST", "/api/queue"
 
 /** No request a guest's screens make is one the server refuses them. */
 function expectNothingForbidden(server: StubServer): void {
-  const allowed = ["/api/auth/me", "/api/queue", "/api/lobbies"];
+  const allowed = ["/api/auth/me", "/api/queue", "/api/lobbies", "/api/duos/live"];
   const asked = server.calls.filter((call) => (call.headers.authorization ?? "").startsWith("Device ")).map((call) => call.path);
   expect([...new Set(asked)].filter((path) => !allowed.includes(path))).toEqual([]);
 }
@@ -106,6 +110,7 @@ afterEach(() => {
   cleanup();
   forgetQueued();
   noteGuestPlay(null);
+  noteJlardsOpen(null);
   vi.unstubAllGlobals();
   window.localStorage.clear();
   window.sessionStorage.clear();
@@ -201,6 +206,22 @@ describe("R10420005 a visitor's Play page while guest play is on", () => {
     expectNothingForbidden(server);
   });
 
+  it("R10637000 Casual offers a guest Jlore Jlards where it is open", async () => {
+    keepGuest(KEY);
+    const server = serve({ jlards: true });
+    await openAt("/play", playTestid.casual);
+    expect(screen.getByTestId(playTestid.modeJlards)).not.toHaveTextContent("Needs an account");
+    open(playTestid.casual);
+    const panel = await screen.findByTestId(playTestid.queuePanel, undefined, SLOW);
+    const mode = within(panel).getByTestId<HTMLSelectElement>(playTestid.casualMode);
+    expect([...mode.options].map((option) => option.value).sort()).toEqual(["bo1", "jlards", "random"]);
+    fireEvent.change(mode, { target: { value: "jlards" } });
+    fireEvent.click(within(panel).getByTestId(playTestid.queue));
+    await waitFor(() => {
+      expect(queued(server)).toEqual([{ mode: "jlards", ranked: false }]);
+    }, SLOW);
+  });
+
   it("R10420005 every card that needs an account is shown, says so, and leads to sign in", async () => {
     keepGuest(KEY);
     serve();
@@ -221,11 +242,29 @@ describe("R10420005 a visitor's Play page while guest play is on", () => {
     await openAt("/play", playTestid.playNow);
     open(playTestid.lobby);
     await passScreen();
-    fireEvent.click(await screen.findByTestId(lobbyTestid.create, undefined, SLOW));
+    fireEvent.click((await screen.findAllByTestId(lobbyTestid.create, undefined, SLOW))[0] as HTMLElement);
     await waitFor(() => {
       expect(server.to("POST", "/api/lobbies").map((call) => call.body)).toEqual([{ format: "duel", mode: "bo1" }]);
     }, SLOW);
     expect(queued(server)).toEqual([]);
+  });
+
+  it("R10637001 a guest opens a co-op and a 2v2 lobby too, and asks nothing the server refuses", async () => {
+    keepGuest(KEY);
+    const special: Handler = ({ method, path }) => (method === "POST" && path === "/api/lobbies" ? refusal(503, "unavailable", "later") : undefined);
+    const server = serve({ special });
+    await openAt("/play", playTestid.playNow);
+    open(playTestid.lobby);
+    fireEvent.click((await screen.findAllByTestId(lobbyTestid.create, undefined, SLOW))[1] as HTMLElement);
+    await waitFor(() => {
+      expect(screen.getByTestId(lobbyTestid.create2v2)).toBeEnabled();
+      expect(server.to("POST", "/api/lobbies")).toHaveLength(1);
+    }, SLOW);
+    fireEvent.click(screen.getByTestId(lobbyTestid.create2v2));
+    await waitFor(() => {
+      expect(server.to("POST", "/api/lobbies").map((call) => call.body)).toEqual([{ format: "coop", difficulty: "medium" }, { format: "2v2" }]);
+    }, SLOW);
+    expectNothingForbidden(server);
   });
 });
 

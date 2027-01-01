@@ -18,10 +18,11 @@ pub mod ws;
 use std::sync::Arc;
 use std::time::Duration;
 
-use jackioh_engine::ActionBody;
 use jackioh_engine::wire::{
-    DUOS_REASON_CEILING, DUOS_REASON_VOIDED, DuosActionBody, DuosOutcome, DuosResult, DuosSeat,
+    DUOS_REASON_CEILING, DUOS_REASON_CONCEDE, DUOS_REASON_VOIDED, DuosActionBody, DuosOutcome, DuosResult,
+    DuosSeat,
 };
+use jackioh_engine::{ActionBody, GameOverReason};
 use jackioh_shared::economy::fleet::FleetPlay;
 use jackioh_shared::host::duos::slot;
 
@@ -34,11 +35,12 @@ use crate::config::{
     MS_PER_DAY,
 };
 use crate::db::store::{StoreError, StoreResult, Tx};
+use crate::device_accounts::is_visitor;
 use crate::duos::store::{DuosActionRow, DuosMatch, action_of};
 use crate::economy::quests::GameTally;
 use crate::economy::rewards::{
     GameEconomy, GameMode, GameSummary, game_jlore, is_player_action, jlore_cap_held_back, pay_game_rewards,
-    utc_day_bounds,
+    utc_day_bounds, visitor_game_mode,
 };
 use crate::loops::FailingStreak;
 
@@ -81,12 +83,14 @@ pub fn ceiling_draw() -> DuosResult {
 
 /// B40, §14.8, [[R1502000]]: writes `result` and `ended_at` once; the write pays every person in the same
 /// transaction when `ECONOMY_LIVE` is on ([[R1302006]]), rolling back on failure. Void pays nothing
-/// ([[R679]]). Returns each pay by `slot` (#1657, R3731003), or None.
+/// ([[R679]]), and a visitor is paid nothing ([[R10637003]]), `round` being the one the game ended in. Returns each
+/// pay by `slot` (#1657, R3731003), or None.
 pub async fn finish_match(
     t: &mut Tx<'_>,
     app: &App,
     row: &DuosMatch,
     result: &DuosResult,
+    round: i64,
     at: i64,
 ) -> StoreResult<Option<[Option<GameEconomy>; 4]>> {
     let json = serde_json::to_value(result)?;
@@ -94,14 +98,15 @@ pub async fn finish_match(
         return Ok(None);
     }
     if app.economy_live && result.reason != DUOS_REASON_VOIDED {
-        return Ok(Some(pay_coop(t, row, result, at).await?));
+        return Ok(Some(pay_coop(t, row, result, round, at).await?));
     }
     Ok(Some(Default::default()))
 }
 
 /// R1483000: whether the daily Jlore cap held back each person's pay for finished match `match_id`, by
 /// `slot`: when the `game` row is below `GameMode::Coop`'s rate and the UTC day has reached
-/// `JLORE_GAMES_DAILY_CAP`.
+/// `JLORE_GAMES_DAILY_CAP`. A game that paid a seat nothing for a visitor in it is no capped one ([[R10637003]]);
+/// the row keeps no round, so a conceded one with a visitor answers none.
 pub async fn duos_game_jlore_caps(app: &App, match_id: &str) -> StoreResult<[bool; 4]> {
     let none = [false; 4];
     if !app.economy_live {
@@ -122,10 +127,14 @@ pub async fn duos_game_jlore_caps(app: &App, match_id: &str) -> StoreResult<[boo
         return Ok(none);
     }
     let (from, until) = utc_day_bounds(ended_at);
+    let visitors = visitors_of(&mut tx, &row).await?;
+    if !visitors.is_empty() && result.reason == DUOS_REASON_CONCEDE {
+        return Ok(none);
+    }
     let seated: Vec<_> = row
         .people()
         .into_iter()
-        .filter(|(_, profile_id)| !profile_id.is_empty())
+        .filter(|(_, profile_id)| !profile_id.is_empty() && !visitors.iter().any(|id| id == profile_id))
         .collect();
     let ids: Vec<&str> = seated.iter().map(|(_, profile_id)| *profile_id).collect();
     let totals = tx
@@ -140,34 +149,68 @@ pub async fn duos_game_jlore_caps(app: &App, match_id: &str) -> StoreResult<[boo
     Ok(capped)
 }
 
+/// The people of `row` who are visitors now, by profile id ([[R10637003]]).
+async fn visitors_of(t: &mut Tx<'_>, row: &DuosMatch) -> StoreResult<Vec<String>> {
+    let ids: Vec<String> = row
+        .people()
+        .into_iter()
+        .filter(|(_, id)| !id.is_empty())
+        .map(|(_, id)| id.to_string())
+        .collect();
+    let profiles = t.profiles_get_many(&ids).await?;
+    Ok(profiles
+        .into_iter()
+        .filter(is_visitor)
+        .map(|profile| profile.id)
+        .collect())
+}
+
 /// [[R1502000]]: each person paid for their own seat at `GameMode::Coop`'s rates, a win when their team
 /// won (R3731003: a 2v2's four people alike). The log is not folded, so quests count the result and the
-/// seat's attacks alone. Returns each pay by `slot`.
+/// seat's attacks alone. [[R10637003]]: a visitor is paid nothing, and nobody is when a game with one in it was
+/// conceded before `VISITOR_GAME_PAYS_FROM_TURN`. Returns each pay by `slot`.
 async fn pay_coop(
     t: &mut Tx<'_>,
     row: &DuosMatch,
     result: &DuosResult,
+    round: i64,
     at: i64,
 ) -> StoreResult<[Option<GameEconomy>; 4]> {
-    // [[R1301003]]: every economy lock in profile-id order, as a 1v1 result takes its two.
-    let mut ordered: Vec<&str> = row
+    let mut paid: [Option<GameEconomy>; 4] = Default::default();
+    let visitors = visitors_of(t, row).await?;
+    // A disconnect ends no co-op game (§13.8).
+    let reason = if result.reason == DUOS_REASON_CONCEDE {
+        GameOverReason::Concede
+    } else {
+        GameOverReason::HeroDeath
+    };
+    let mode = if visitors.is_empty() {
+        Some(GameMode::Coop)
+    } else {
+        visitor_game_mode(GameMode::Coop, reason, round)
+    };
+    let Some(mode) = mode else {
+        return Ok(paid);
+    };
+    let people: Vec<_> = row
         .people()
         .into_iter()
-        .map(|(_, profile_id)| profile_id)
+        .filter(|(_, profile_id)| !visitors.iter().any(|id| id == profile_id))
         .collect();
+    // [[R1301003]]: every economy lock in profile-id order, as a 1v1 result takes its two.
+    let mut ordered: Vec<&str> = people.iter().map(|(_, profile_id)| *profile_id).collect();
     ordered.sort_unstable();
     for profile_id in &ordered {
         t.economy_lock_account(profile_id).await?;
     }
     let log = t.duos_actions(&row.id).await?;
-    let mut paid: [Option<GameEconomy>; 4] = Default::default();
-    for (seat, profile_id) in row.people() {
+    for (seat, profile_id) in people {
         let (actions, attacks) = seat_moves(&log, seat);
         paid[slot(seat)] = Some(
             pay_game_rewards(
                 t,
                 &GameSummary {
-                    mode: GameMode::Coop,
+                    mode,
                     profile_id: profile_id.to_string(),
                     // §13.1: team A's people are Player 1 of their own duels, team B's Player 2.
                     player: seat.player(),
@@ -223,7 +266,7 @@ async fn end_abandoned(app: &Arc<App>, match_id: &str, now: i64) -> Result<(), S
     let ended = one_tx!(app.db, |t| {
         match t.duos_matches_get(match_id).await? {
             Some(row) if row.ended_at.is_none() && now >= ceiling_at(&row) => {
-                if finish_match(&mut t, app, &row, &ceiling_draw(), now)
+                if finish_match(&mut t, app, &row, &ceiling_draw(), 0, now)
                     .await?
                     .is_some()
                 {

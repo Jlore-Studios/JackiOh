@@ -14,7 +14,7 @@ use jackioh_engine::wire::DuosSeat;
 
 use crate::actor::guard;
 use crate::actor::protocol::SocketErrorCode;
-use crate::actor::ws_server::{Socket, UpgradeFailure, WS_CLOSE, WS_DUOS_PATH, authenticate_upgrade};
+use crate::actor::ws_server::{Socket, UpgradeFailure, WS_CLOSE, WS_DUOS_PATH, authenticate_player};
 use crate::api::http::SOCKET_METHOD;
 use crate::app::App;
 use crate::duos::live_match_of;
@@ -43,12 +43,13 @@ async fn attach_socket(
     app: &Arc<App>,
     socket: &Socket,
     gate: &HelloGate,
+    device_key: Option<String>,
     token: Option<String>,
     query_match_id: Option<String>,
 ) -> Result<DuosSeat, UpgradeFailure> {
-    // The token's profile, active (§9.4), as `/ws/match` authenticates; an empty token is no token.
+    // The profile as `/ws/match` authenticates it, a visitor's too (R10637002); an empty token is no token.
     let token = token.filter(|token| !token.is_empty());
-    let profile = authenticate_upgrade(app, socket, token, WS_DUOS_PATH).await?;
+    let profile = authenticate_player(app, socket, device_key, token, WS_DUOS_PATH).await?;
     let Some(asked) = gate.0.wait().await else {
         return Err(UpgradeFailure::refused(
             WS_CLOSE.forbidden,
@@ -82,6 +83,7 @@ pub async fn handle_duos_socket(
     app: &Arc<App>,
     socket: &Socket,
     gate: HelloGate,
+    device_key: Option<String>,
     token: Option<String>,
     query_match_id: Option<String>,
 ) {
@@ -89,7 +91,7 @@ pub async fn handle_duos_socket(
         socket.send(encode(&error_message(SocketErrorCode::Forbidden, message, None)));
         socket.close(Some(code), Some(message));
     };
-    match attach_socket(app, socket, &gate, token, query_match_id).await {
+    match attach_socket(app, socket, &gate, device_key, token, query_match_id).await {
         Ok(_) => app.route_health.answered(SOCKET_METHOD, WS_DUOS_PATH),
         Err(UpgradeFailure::Refused { code, message }) => {
             app.route_health.answered(SOCKET_METHOD, WS_DUOS_PATH);
