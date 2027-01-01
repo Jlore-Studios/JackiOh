@@ -71569,6 +71569,10 @@
       "10730": {
         "at": "2027-01-01T04:27:53Z",
         "why": "Confirmed on main: fuzz.rs:214 stops a lobby at 1,500 driver steps and returns Ok without checking Over, while battlegrounds.rs:908 faults the same stuck lobby, so one driver swallows a fault the sim reports; raise the bound first if long lobbies near it."
+      },
+      "10731": {
+        "at": "2027-01-01T04:27:58Z",
+        "why": "Confirmed on main: fuzz-slice.sh:42 lists four waves and no Battlegrounds, battlegrounds.yml:161 runs sim never fuzz, and battlegrounds fuzz has no --json; the plan must size seed counts to the slice budget first, daily-only as the fallback."
       }
     },
     "auto_approved": [
