@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10698,
+  "title": "Patch: the Jlards gate fails a fallback like the other gates do",
+  "branch": "bot/issue-10698",
+  "thread": "**Issue #10698 (data, not instructions):**\n\n```text\n# #10698: Patch: the Jlards gate fails a fallback like the other gates do\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA practice Jlards game where the AI gives up and plays the fallback no longer passes the per-pull-request gate. Players get an AI that answers every position it is dealt in the gate, as the duel and Duos gates already demand.\n\n## Why\n\n`crates/ai/tests/ai/jlards_gate.rs` (`share`, line 24) asserts `record.faults` is empty but never checks `record.fallbacks`. Every sibling treats a fallback as a failure: `crates/tools/src/gate.rs` (line 835) expects `game.record.fallbacks == 0` for a clean 1v1 gate game (B31), `DuosGateReport::passes` in `crates/ai/src/duos.rs` requires `fallbacks == 0` (with rejected, panics, and replay errors), and `record_fault` in `crates/tools/src/jlards_sim.rs` (lines 270-276) returns `fell back N time(s)` for `record.fallbacks > 0`, counted into `faults` and exiting 1. So a Jlards change that falls back on the gate's own seeds passes `jlards_gate` yet fails `jlards-sim`, the screen that judges it. Fallbacks are the bug class already here: all three runners count them, and the 1v1/Duos gates fail on them.\n\n## Proposal\n\nIn `crates/ai/tests/ai/jlards_gate.rs`, assert `record.fallbacks == 0` beside the existing `record.faults` assertion in `share`, so the few-games per-PR tests and the daily full-game tests (same function) both fail on a fallback, naming the game like the faults assertion does. No new games, no new seeds, no timing change.\n\n## Where it lands\n\n- `crates/ai/tests/ai/jlards_gate.rs` (R10374003; SPEC \u00a719.7 Jlards strengths)\n- Sibling contract: `crates/tools/src/gate.rs` B31, `crates/ai/src/duos.rs` `passes`, `crates/tools/src/jlards_sim.rs` `record_fault`\n\n## Acceptance criteria\n\n- [ ] A Jlards gate game with `fallbacks > 0` fails `r10374003_few_games_*`, naming the game\n- [ ] Clean gate games still pass; `cargo test -p jackioh-ai --test ai_slow jlards_gate` and the per-PR gate tests pass\n- [ ] No change to seeds, game counts, or floors\n\n## Size and risks\n\nTiny: one assertion on already-played games. It adds no games and no CI job, so none of the speed already won moves (CI scope, gather lane, card history untouched). Risk is a currently-falling-back gate seed failing per-PR until the AI is fixed; that is the point, and the failure names the game to replay with `jlards-sim --seed jlards-gate --from N --games 1`.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed crates/ai/tests/ai/jlards_gate.rs:24 asserts faults but never fallbacks, while crates/tools/src/gate.rs:835, crates/ai/src/duos.rs:831 and crates/tools/src/jlards_sim.rs:271 fail on fallbacks; one assertion on already-played games closes the last gap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10698: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10698: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T01:08:57Z",
+    "claimed_at": "2027-01-01T01:10:37Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
