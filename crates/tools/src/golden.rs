@@ -79,7 +79,7 @@ const RUN_START_FIXTURE: &str = include_str!("../tests/fixtures/runstart-golden.
 const RUN_START_FIXTURE_SEED: u32 = 32;
 
 /// The state hash `RUN_START_FIXTURE` ends on.
-pub(crate) const RUN_START_HASH: &str = "1a73769f";
+pub(crate) const RUN_START_HASH: &str = "77205b5c";
 
 /// The `args` keys a dungeon-fight record holds, each an object: the run start's marks and handicaps.
 const RUN_START_KEYS: [&str; 2] = ["deckMarks", "handicaps"];
@@ -163,7 +163,7 @@ pub(crate) const MEDITATIVE_HASH: &str = "48ae00fe";
 pub(crate) const STINKYSCAPE_HASH: &str = "eace4e05";
 
 /// The state hash `VAINGLORIOUS_FIXTURE` ends on.
-pub(crate) const VAINGLORIOUS_HASH: &str = "fb553d1f";
+pub(crate) const VAINGLORIOUS_HASH: &str = "78d20956";
 
 /// The pinned played co-op record: `golden record --duos-seed DUOS_PLAYED_SEED` (#8559).
 const DUOS_PLAYED_FIXTURE: &str = include_str!("../tests/fixtures/duos-played-golden.json");
@@ -202,7 +202,7 @@ pub(crate) const JLARDS_SEED: u32 = 27;
 /// The state hash `JLARDS_FIXTURE` ends on. Refresh it with the record on a deliberate change to the fold: a card
 /// added to `DRAFT_POOL` or `PROPHET_POOL`, a pooled card's cost or rarity, or `JLARDS_EDITION`
 /// (`cargo jackioh golden record --jlards-seed K --out crates/tools/tests/fixtures/jlards-golden.json`).
-pub(crate) const JLARDS_HASH: &str = "6ccbc6e4";
+pub(crate) const JLARDS_HASH: &str = "e042ed11";
 
 /// The co-op record's pinned setup, which `golden record --duos` plays: its seed, then a deck for each seat of
 /// `DUOS_SEATS`, `core-NNN` from `DUOS_RECORD_FIRST_CARD` on, `DUOS_RECORD_DECK_SIZE` cards a seat, in seat order.

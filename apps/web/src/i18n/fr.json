@@ -5289,7 +5289,7 @@
   },
   "Gain “After you cast a Spell, gain Spell Damage +{spellDamage}.”": "Gagne « Après que tu lances un Sort, gagne Dégâts des sorts +{spellDamage}. »",
   "Gain “Can attack Units {attacks|time|times} a turn. Attacking a hero ends its attacks this turn.”": "Gagne « Peut attaquer des Unités {attacks|fois|fois} par tour. Attaquer un héros finit ses attaques ce tour. »",
-  "Gain “Activate: Pull an enemy Unit into Defense Position in front of this and deal {mawDamage} Pierce damage to it. Its Attack is 0 this turn.”": "Gagne « Activation : tire une Unité ennemie en Position de défense devant ceci et inflige-lui {mawDamage} dégâts avec Perforation. Son Attaque vaut 0 ce tour. »",
+  "Gain “Activate: Pull an enemy Unit into Defense Position in front of this and deal {mawDamage} Pierce damage to it. Its Attack is 0 this turn.”": "Gagne « Activation : tire une Unité ennemie en Position de défense devant ceci et inflige-lui {mawDamage} dégâts avec Perforation. Son Attaque vaut 0 ce tour. »",
   "Freeze all enemy Units and deal {damage} damage to them, {laneDamage} in this lane.": "Gèle toutes les Unités ennemies et inflige-leur {damage} dégâts, {laneDamage} dans cette voie.",
   "Toxic {toxic} all enemies.": "Inflige Empoisonnement {toxic} à tous les ennemis.",
   "Trigger your opponent's Toxic {times|time|times}.": "Déclenche l'Empoisonnement adverse {times|fois|fois}.",

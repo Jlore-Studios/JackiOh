@@ -454,6 +454,7 @@ pub(crate) fn end_hand_stay(card: &mut CardInstance) {
     if let Some(memory) = card.heroic.as_mut() {
         memory.unlucky = None;
         memory.spelled = None;
+        memory.spelled_plays = None;
         memory.mighty = None;
         memory.forced = None;
         if *memory == HeroicMemory::default() {

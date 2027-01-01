@@ -688,10 +688,6 @@
       }
     },
     "vainglorious-054": {
-      "base": {
-        "en": "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your deck.\nCry: Add a Harmony Note and a Discord Note.",
-        "zh": "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的牌库。\n战吼：置入和谐音符和不和音符各一张。"
-      },
       "radiant": {
         "en": "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your deck.\nCry: Add both Notes, Radiant, for ({setCost}).",
         "zh": "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的牌库。\n战吼：置入两种光辉音符各一张，法力值消耗为({setCost})。"
@@ -1076,10 +1072,10 @@
     },
     "vaingloriousplus-012": {
       "base": {
-        "en": "Pierce\nDisciple of Jafka.\nDamage Burns.\nCry: Overload ({overload}). Spend 0 to {most} mana: 2, 4, 6 or 10 damage, split among enemy Units."
+        "en": "Pierce. Damage Burns.\nCry: Overload ({overload}). Spend 0 to {most} mana: 2, 4, 6 or 10 damage, split among enemy Units."
       },
       "radiant": {
-        "en": "Pierce\nDisciple of Jafka.\nDamage Burns.\nCry: Overload ({overload}). Spend 0 to {most} mana: 4, 8, 12 or 20 damage, split among enemy Units."
+        "en": "Pierce. Damage Burns.\nCry: Overload ({overload}). Spend 0 to {most} mana: 4, 8, 12 or 20 damage, split among enemy Units."
       }
     },
     "vaingloriousplus-021": {

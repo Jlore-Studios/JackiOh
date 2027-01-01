@@ -15,7 +15,7 @@ pub const HANDICAP_HASH: &str = "636750ca";
 pub const RUN_START_SEED: &str = "32";
 
 /// The state hash the dungeon-fight record ends on.
-pub const RUN_START_HASH: &str = "1a73769f";
+pub const RUN_START_HASH: &str = "77205b5c";
 
 /// The seed the dealt, last-boards, Glitch-boards, Core, Classic and Meditative records share.
 pub const START_FIXTURE_SEED: &str = "58";
@@ -48,7 +48,7 @@ pub const MEDITATIVE_HASH: &str = "48ae00fe";
 pub const STINKYSCAPE_HASH: &str = "eace4e05";
 
 /// The state hash the Vainglorious-format record ends on.
-pub const VAINGLORIOUS_HASH: &str = "fb553d1f";
+pub const VAINGLORIOUS_HASH: &str = "78d20956";
 
 /// The Duos wave's seed the played co-op record plays (`DUOS_PLAYED_SEED` in the bin, #8559).
 pub const DUOS_PLAYED_SEED: &str = "354";
@@ -66,4 +66,4 @@ pub const ENDINGS_HASH: &str = "f967897c";
 pub const JLARDS_SEED: &str = "27";
 
 /// The state hash the Jlards record ends on.
-pub const JLARDS_HASH: &str = "6ccbc6e4";
+pub const JLARDS_HASH: &str = "e042ed11";

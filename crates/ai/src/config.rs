@@ -1108,7 +1108,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-030",
-        "unjudged: #10742 made its Start of turn an Activate after its last sweep, a step the walk reaches unlisted as vg_power_items.rs's r10742006_ scene shows",
+        "unjudged: #10742 (2027-01-01) made its Start of turn an Activate after its last sweep (sweep-2026-12-30.md), a step the walk reaches unlisted as vg_power_items.rs's r10742006_ scene shows",
     ),
     (
         "vainglorious-035",
