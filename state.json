@@ -9422,6 +9422,7 @@
         "resolved_by": "`claude` (strong)",
         "sha": "58e876295f53852a73626edd4feb33b45d9c5464"
       },
+      "closed_at": "2027-01-01T00:11:29Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "hard",
@@ -9434,6 +9435,7 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-7",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
