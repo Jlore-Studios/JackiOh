@@ -3,7 +3,11 @@
 /**
  * R5865401, R5865403: progress in hand, then the options it resolved with.
  */
-export type HeroicMemory = { unlucky?: number, spelled?: true, options?: Array<string>, mighty?: true, 
+export type HeroicMemory = { unlucky?: number, spelled?: true, 
+/**
+ * R10742002: such plays counted, for terms with `plays`.
+ */
+spelledPlays?: number, options?: Array<string>, mighty?: true, 
 /**
  * R8513000: the mark (`mighty`, in hand) forces a Mighty play asking no premium; without this, as in
  * scripts kept for before #8513 (R767000), it only opens it.

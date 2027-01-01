@@ -2045,6 +2045,9 @@ sentences:
   "Potion": "Bình Thuốc"
   "Power": "Sức Mạnh"
   "Pull an enemy Unit into Defense Position in front of this. Its Attack is 0 this turn": "Kéo một Đơn Vị địch vào Thế Thủ trước mặt lá này. Công của nó là 0 trong lượt này"
+  "Pull an enemy Unit into Defense Position in front of this and damage it. Its Attack is 0 this turn": "Kéo một Đơn Vị địch vào Thế Thủ trước mặt lá này và gây sát thương lên nó. Công của nó là 0 trong lượt này"
+  "Exile the cards beside this and replace each with a random Item": "Trục Xuất các lá kề bên lá này và thay mỗi lá bằng một Vật Phẩm ngẫu nhiên"
+  "Exile the cards beside this and replace each with a random Radiant Item": "Trục Xuất các lá kề bên lá này và thay mỗi lá bằng một Vật Phẩm Rạng Rỡ ngẫu nhiên"
   "Puzzle Box": "Hộp Đố"
   "Quest complete: {quest}": "Hoàn thành Nhiệm Vụ: {quest}"
   "Radiant Anomaly Found!": "Phát Hiện Dị Thường! Rạng Rỡ"
@@ -2550,6 +2553,7 @@ sentences:
   "null recurrent": "hồi quy không"
   "number: actions": "hành động"
   "number: activate uses": "số lần Kích Hoạt"
+  "number: added": "số bản sao lên tay"
   "number: adds": "số lá thêm"
   "number: amount": "số lượng"
   "number: apples": "táo"
@@ -2715,6 +2719,7 @@ sentences:
   "number: kill credits": "tín dụng mỗi lần hạ gục"
   "number: kills": "số lần hạ gục"
   "number: lane damage": "sát thương lên làn"
+  "number: maw damage": "sát thương của hàm"
   "number: lanes": "số làn"
   "number: last": "số lá gần nhất"
   "number: launches": "số lần phóng"
@@ -10168,10 +10173,10 @@ cards:
     base: "Sát Thương Phép +1, Độ Bền 1\nKích Hoạt: Gây {damage} sát thương. Được tăng bởi Sát Thương Phép."
     radiant: "Sát Thương Phép +2, Độ Bền 1\nKích Hoạt: Gây {damage} sát thương. Được tăng bởi Sát Thương Phép."
   vainglorious-054:
-    from: "0078d146-eec59f3f"
+    from: "0078d146-bd148dab"
     name: "Viola"
-    base: "Anh Dũng: Giai Điệu Du Dương, Hòa Âm, Lạc Âm hoặc Khúc Mạnh.\nHùng Mạnh: Bỏ cả bộ bài của bạn.\nKhai Trận: Thêm {notes} Nốt Hòa Âm hoặc Nốt Lạc Âm ngẫu nhiên vào tay bạn.\nGiai Điệu Du Dương: Nhận \"Sau khi bạn thi triển một Phép, nhận Sát Thương Phép +{spellDamage}.\"\nHòa Âm: Nhận \"Kích Hoạt: Thi triển một Nốt Hòa Âm.\"\nLạc Âm: Nhận \"Kích Hoạt: Thi triển một Nốt Lạc Âm.\"\nKhúc Mạnh: Nhận \"Kích Hoạt: Dùng 3 Nốt cuối của bạn để chơi bài nhạc mà chúng phối thành.\""
-    radiant: "Anh Dũng: Giai Điệu Du Dương, Hòa Âm, Lạc Âm hoặc Khúc Mạnh.\nHùng Mạnh: Bỏ cả bộ bài của bạn.\nKhai Trận: Thêm một Nốt Hòa Âm, một Nốt Lạc Âm, một Nốt Hòa Âm Rạng Rỡ và một Nốt Lạc Âm Rạng Rỡ vào tay bạn. Chi phí của chúng là ({setCost}).\nGiai Điệu Du Dương: Nhận \"Sau khi bạn thi triển một Phép, nhận Sát Thương Phép +{spellDamage}.\"\nHòa Âm: Nhận \"Kích Hoạt: Thi triển một Nốt Hòa Âm.\"\nLạc Âm: Nhận \"Kích Hoạt: Thi triển một Nốt Lạc Âm.\"\nKhúc Mạnh: Nhận \"Kích Hoạt: Dùng 3 Nốt cuối của bạn để chơi bài nhạc mà chúng phối thành.\""
+    base: "Anh Dũng: Giai Điệu Du Dương, Hòa Âm, Lạc Âm hoặc Khúc Mạnh.\nHùng Mạnh: Bỏ cả bộ bài của bạn.\nKhai Trận: Thêm một Nốt Hòa Âm và một Nốt Lạc Âm vào tay bạn.\nGiai Điệu Du Dương: Nhận \"Sau khi bạn thi triển một Phép, nhận Sát Thương Phép +{spellDamage}.\"\nHòa Âm: Nhận \"Kích Hoạt: Thi triển một Nốt Hòa Âm.\"\nLạc Âm: Nhận \"Kích Hoạt: Thi triển một Nốt Lạc Âm.\"\nKhúc Mạnh: Nhận \"Kích Hoạt: Dùng 3 Nốt cuối của bạn để chơi bài nhạc mà chúng phối thành.\""
+    radiant: "Anh Dũng: Giai Điệu Du Dương, Hòa Âm, Lạc Âm hoặc Khúc Mạnh.\nHùng Mạnh: Bỏ cả bộ bài của bạn.\nKhai Trận: Thêm một Nốt Hòa Âm Rạng Rỡ và một Nốt Lạc Âm Rạng Rỡ vào tay bạn. Chi phí của chúng là ({setCost}).\nGiai Điệu Du Dương: Nhận \"Sau khi bạn thi triển một Phép, nhận Sát Thương Phép +{spellDamage}.\"\nHòa Âm: Nhận \"Kích Hoạt: Thi triển một Nốt Hòa Âm.\"\nLạc Âm: Nhận \"Kích Hoạt: Thi triển một Nốt Lạc Âm.\"\nKhúc Mạnh: Nhận \"Kích Hoạt: Dùng 3 Nốt cuối của bạn để chơi bài nhạc mà chúng phối thành.\""
   vainglorious-054-1:
     from: "81348933-e53588bc"
     name: "Nốt Hòa Âm"
@@ -10258,10 +10263,10 @@ cards:
     base: "Đột Kích, Chí Mạng 50"
     radiant: "Đột Kích, Chí Mạng 100"
   vainglorious-069:
-    from: "d6697a8d-d2834a19"
+    from: "d6697a8d-3cdcc53f"
     name: "Yates"
-    base: "Anh Dũng: Chùy Tàn Phá, Hàm Sói, Áp Đảo hoặc Sắc Lệnh Sắt.\nHùng Mạnh một khi bạn đánh ra một lá có tên và nội dung tiếng Anh chứa các chữ cái M, O, U, S và E khi lá này ở trên tay bạn.\nChùy Tàn Phá: Nhận \"Có thể tấn công Đơn Vị {attacks} lần mỗi lượt. Tấn công một Anh Hùng sẽ kết thúc các đòn tấn công của nó trong lượt này.\"\nHàm Sói: Nhận \"Kích Hoạt: Kéo một Đơn Vị địch vào Thế Thủ trước mặt lá này. Công của nó là 0 trong lượt này.\"\nÁp Đảo: Đóng Băng mọi Đơn Vị địch và gây {damage} sát thương lên chúng, {laneDamage} ở làn này.\nSắc Lệnh Sắt: Nhận \"Kích Hoạt: Lập Bộ Đôi với một Đơn Vị đồng minh. Chỉ dùng được một lần.\""
-    radiant: "Anh Dũng: Chùy Tàn Phá, Hàm Sói, Áp Đảo hoặc Sắc Lệnh Sắt.\nHùng Mạnh một khi một trong hai người chơi đánh ra một lá có tên và nội dung tiếng Anh chứa các chữ cái M, O, U, S và E khi lá này ở trên tay bạn.\nChùy Tàn Phá: Nhận \"Có thể tấn công Đơn Vị {attacks} lần mỗi lượt. Tấn công một Anh Hùng sẽ kết thúc các đòn tấn công của nó trong lượt này.\"\nHàm Sói: Nhận \"Kích Hoạt: Kéo một Đơn Vị địch vào Thế Thủ trước mặt lá này. Công của nó là 0 trong lượt này.\"\nÁp Đảo: Đóng Băng mọi Đơn Vị địch và gây {damage} sát thương lên chúng, {laneDamage} ở làn này.\nSắc Lệnh Sắt: Nhận \"Kích Hoạt: Lập Bộ Đôi với một Đơn Vị đồng minh. Đơn Vị đó trở thành Rạng Rỡ. Chỉ dùng được một lần.\""
+    base: "Anh Dũng: Chùy Tàn Phá, Hàm Sói, Áp Đảo hoặc Sắc Lệnh Sắt.\nHùng Mạnh một khi bạn đánh ra {plays} lá có tên và nội dung tiếng Anh chứa các chữ cái M, O, U, S và E khi lá này ở trên tay bạn.\nChùy Tàn Phá: Nhận \"Có thể tấn công Đơn Vị {attacks} lần mỗi lượt. Tấn công một Anh Hùng sẽ kết thúc các đòn tấn công của nó trong lượt này.\"\nHàm Sói: Nhận \"Kích Hoạt: Kéo một Đơn Vị địch vào Thế Thủ trước mặt lá này và gây {mawDamage} sát thương Xuyên Giáp lên nó. Công của nó là 0 trong lượt này.\"\nÁp Đảo: Đóng Băng mọi Đơn Vị địch và gây {damage} sát thương lên chúng, {laneDamage} ở làn này.\nSắc Lệnh Sắt: Nhận \"Kích Hoạt: Lập Bộ Đôi với một Đơn Vị đồng minh. Chỉ dùng được một lần.\""
+    radiant: "Anh Dũng: Chùy Tàn Phá, Hàm Sói, Áp Đảo hoặc Sắc Lệnh Sắt.\nHùng Mạnh một khi một trong hai người chơi đánh ra {plays} lá có tên và nội dung tiếng Anh chứa các chữ cái M, O, U, S và E khi lá này ở trên tay bạn.\nChùy Tàn Phá: Nhận \"Có thể tấn công Đơn Vị {attacks} lần mỗi lượt. Tấn công một Anh Hùng sẽ kết thúc các đòn tấn công của nó trong lượt này.\"\nHàm Sói: Nhận \"Kích Hoạt: Kéo một Đơn Vị địch vào Thế Thủ trước mặt lá này và gây {mawDamage} sát thương Xuyên Giáp lên nó. Công của nó là 0 trong lượt này.\"\nÁp Đảo: Đóng Băng mọi Đơn Vị địch và gây {damage} sát thương lên chúng, {laneDamage} ở làn này.\nSắc Lệnh Sắt: Nhận \"Kích Hoạt: Lập Bộ Đôi với một Đơn Vị đồng minh. Đơn Vị đó trở thành Rạng Rỡ. Chỉ dùng được một lần.\""
   vainglorious-070:
     from: "f4a9ec55-23742c20"
     name: "Cối Xay Gió"
@@ -13363,10 +13368,10 @@ cards:
     base: "Cho một Đơn Vị \"Trăng Trối: Triệu hồi lại lá này, một lần.\"\nPhóng Đại (+2): Thay vào đó là \"Trăng Trối: Triệu hồi lại lá này.\""
     radiant: "Chém Lan\nCho một Đơn Vị \"Trăng Trối: Triệu hồi lại lá này, một lần.\"\nPhóng Đại (+2): Thay vào đó là \"Trăng Trối: Triệu hồi lại lá này.\""
   vaingloriousplus-011:
-    from: "743b2352-156562c5"
+    from: "743b2352-48767d39"
     name: "Jafka"
-    base: "Tầm Xa\nSát thương gây Nhiễm Độc.\nAnh Dũng: Nhân Từ Không Phải Tha Thứ, Ánh Trăng Vuốt Ve, Tiếng Chiều Tà hoặc Dịu Dàng Nhưng Tàn Nhẫn.\nHùng Mạnh khi bạn đã gây sát thương {instances} lần trong trận này.\nNhân Từ Không Phải Tha Thứ: Gây Nhiễm Độc {toxic} lên mọi kẻ địch.\nÁnh Trăng Vuốt Ve: Gây {damage} sát thương Xuyên Giáp với Chém Lan lên một Đơn Vị.\nTiếng Chiều Tà: Phát động Nhiễm Độc của đối thủ của bạn {times} lần.\nDịu Dàng Nhưng Tàn Nhẫn: Sau khi một Đơn Vị đồng minh khác tấn công, lá này tấn công mục tiêu của nó {attacks} lần."
-    radiant: "Tầm Xa\nSát thương gây Nhiễm Độc.\nAnh Dũng: Nhân Từ Không Phải Tha Thứ, Ánh Trăng Vuốt Ve, Tiếng Chiều Tà hoặc Dịu Dàng Nhưng Tàn Nhẫn.\nHùng Mạnh khi bạn đã gây sát thương {instances} lần trong trận này.\nNhân Từ Không Phải Tha Thứ: Gây Nhiễm Độc {toxic} lên mọi kẻ địch.\nÁnh Trăng Vuốt Ve: Gây {damage} sát thương Xuyên Giáp với Chém Lan lên một Đơn Vị.\nTiếng Chiều Tà: Phát động Nhiễm Độc của đối thủ của bạn {times} lần.\nDịu Dàng Nhưng Tàn Nhẫn: Sau khi một Đơn Vị đồng minh khác tấn công, lá này tấn công mục tiêu của nó {attacks} lần."
+    base: "Tầm Xa\nSát thương gây Nhiễm Độc.\nAnh Dũng: Nhân Từ Không Phải Tha Thứ, Ánh Trăng Vuốt Ve, Tiếng Chiều Tà hoặc Dịu Dàng Nhưng Tàn Nhẫn.\nHùng Mạnh khi bạn đã gây sát thương {instances} lần trong trận này.\nNhân Từ Không Phải Tha Thứ: Gây Nhiễm Độc {toxic} lên mọi kẻ địch.\nÁnh Trăng Vuốt Ve: Gây {damage} sát thương Xuyên Giáp với Chém Lan lên một Đơn Vị.\nTiếng Chiều Tà: Phát động Nhiễm Độc của đối thủ của bạn {times} lần.\nDịu Dàng Nhưng Tàn Nhẫn: Sau khi một Đơn Vị đồng minh khác tấn công, lá này tấn công mục tiêu của nó, tối đa {attacks} lần mỗi lượt."
+    radiant: "Tầm Xa\nSát thương gây Nhiễm Độc.\nAnh Dũng: Nhân Từ Không Phải Tha Thứ, Ánh Trăng Vuốt Ve, Tiếng Chiều Tà hoặc Dịu Dàng Nhưng Tàn Nhẫn.\nHùng Mạnh khi bạn đã gây sát thương {instances} lần trong trận này.\nNhân Từ Không Phải Tha Thứ: Gây Nhiễm Độc {toxic} lên mọi kẻ địch.\nÁnh Trăng Vuốt Ve: Gây {damage} sát thương Xuyên Giáp với Chém Lan lên một Đơn Vị.\nTiếng Chiều Tà: Phát động Nhiễm Độc của đối thủ của bạn {times} lần.\nDịu Dàng Nhưng Tàn Nhẫn: Sau khi một Đơn Vị đồng minh khác tấn công, lá này tấn công mục tiêu của nó, tối đa {attacks} lần mỗi lượt."
     previews:
       "dealt damage {instances} times this game": "gây sát thương {instances} lần trong trận này"
   vaingloriousplus-012:
