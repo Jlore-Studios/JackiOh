@@ -54,8 +54,9 @@ export function screenNameFor(path: string): string | null {
       return "Sign in";
     case paths.resetPassword:
       return "Reset password";
+    case paths.activate:
     case paths.invite:
-      return "Invite code";
+      return "Finish signing up";
     case paths.decks:
       return "Decks";
     case paths.play:

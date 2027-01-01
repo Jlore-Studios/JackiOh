@@ -176,7 +176,6 @@ function server(accounts: Record<string, string | null> | "hang", answers: Recor
         return Promise.resolve(
           providerResponse(200, {
             profile: { id: "profile-1", status: "pending" },
-            needsInviteCode: true,
             emailVerified: true,
             currentMatchId: null,
             email: accounts[bearer] ?? null,
@@ -950,7 +949,6 @@ describe("R193 B29 confirmation links", () => {
     answerMe(
       providerResponse(200, {
         profile: { id: "p", status: "pending" },
-        needsInviteCode: true,
         emailVerified: true,
         currentMatchId: null,
         email: EMAIL,
@@ -1492,12 +1490,12 @@ describe("R193 the addresses this browser waits on", () => {
 });
 
 describe("the way in, said before it is needed", () => {
-  it("the create-account form says online play needs an invite code", () => {
+  it("the create-account form says online play needs a confirmed email", () => {
     render(<LoginRoute />);
-    expect(screen.queryByTestId(loginTestid.inviteOnly)).toBeNull();
+    expect(screen.queryByTestId(loginTestid.afterSignUp)).toBeNull();
     toSignUp();
-    expect(screen.getByTestId(loginTestid.inviteOnly).textContent).toBe(AUTH_NOTICES.inviteOnly);
-    expect(AUTH_NOTICES.inviteOnly).toMatch(/invite code/);
+    expect(screen.getByTestId(loginTestid.afterSignUp).textContent).toBe(AUTH_NOTICES.afterSignUp);
+    expect(AUTH_NOTICES.afterSignUp).toMatch(/confirm your email/);
   });
 
   it("R160 the sign-up notice offers the way on to a player who already has an account, for every address alike", () => {
@@ -1776,7 +1774,6 @@ describe("R193 a link's session that is not kept is revoked at the provider", ()
     answerMe(
       providerResponse(200, {
         profile: { id: "p", status: "pending" },
-        needsInviteCode: true,
         emailVerified: true,
         currentMatchId: null,
         email: EMAIL,
@@ -2013,7 +2010,6 @@ describe("R193 a recovery link the server could not check", () => {
           return Promise.resolve(
             providerResponse(200, {
               profile: { id: "p", status: "active" },
-              needsInviteCode: false,
               emailVerified: true,
               currentMatchId: null,
               email: EMAIL,

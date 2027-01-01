@@ -273,7 +273,7 @@ describe("the series screen", () => {
     });
     expect(vi.mocked(pickSeriesDeck)).toHaveBeenCalledTimes(1);
     expect(vi.mocked(pickSeriesDeck)).toHaveBeenCalledWith(TOKEN, SERIES_ID, 1, 1);
-    expect(screen.getByTestId(seriesTestid.picker)).toHaveTextContent("Waiting for your opponent…");
+    expect(screen.getByTestId(seriesTestid.picker)).toHaveTextContent("Your opponent is choosing…");
     expect(screen.getByTestId(seriesTestid.picker)).toHaveTextContent("You're playing Control in game 1.");
     expect(screen.getByTestId(seriesTestid.deck(1))).toHaveAttribute("data-picked", "true");
     expect(screen.queryByTestId(seriesTestid.pick(2))).toBeNull();

@@ -1908,7 +1908,7 @@ describe("the XP reveal on a finished match (#1664)", () => {
     const account: Account = {
       kind: "ready",
       token: "tok",
-      me: { profile: { id: "p1", status: "active" }, needsInviteCode: false, emailVerified: true, currentMatchId: null, email: "p1@example.com" },
+      me: { profile: { id: "p1", status: "active" }, emailVerified: true, currentMatchId: null, email: "p1@example.com" },
     };
     // The shared sync every gated screen mounts (`Gated`, main.tsx) has loaded the account's copy once.
     renderHook(() => {

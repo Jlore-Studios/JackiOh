@@ -1,7 +1,7 @@
 // #3189: the top bar's one skin. jsdom ignores the cascade, so these read the sheets and prove their structure:
 // one rule gives BackLink's `.screen-nav` and the landing's `.landing-corner` the same controls, and no screen's
 // sheet keeps a copy of it. The classes the controls carry are asserted where they render (FriendsButton.test.tsx,
-// landing.test.tsx, invite-feedback.test.tsx).
+// landing.test.tsx, activate.test.tsx).
 // #3218 (R3218000): the bar's one layout, in the same sheet; the DOM order is nav.test.tsx's, the drawn geometry
 // e2e spec 46's.
 

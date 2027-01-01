@@ -97,7 +97,7 @@ function shopRead(call: Call): Reply | undefined {
 function serveShop(status: "active" | "pending" = "active"): StubServer {
   return stubServer((call) => {
     if (call.path === "/api/auth/me") {
-      return { status: 200, body: meBody({ profile: { id: "profile-1", status }, needsInviteCode: status === "pending" }) };
+      return { status: 200, body: meBody({ profile: { id: "profile-1", status } }) };
     }
     if (call.method === "GET" && call.path === "/api/profile") {
       return {

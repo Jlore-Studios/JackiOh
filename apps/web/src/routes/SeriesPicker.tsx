@@ -4,6 +4,7 @@
 import { useId, useState, type ReactElement } from "react";
 
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { opponentChoosingWords } from "../game/opponentWords.ts";
 import { cardsWord, minuteSecondText } from "../game/countWords.ts";
 import type { SeriesView } from "../net/api.ts";
 import { conquestText } from "./conquestCopy.ts";
@@ -49,7 +50,7 @@ function OpponentStatus({ picked }: { picked: boolean }): ReactElement {
       data-picked={picked ? "true" : "false"}
       role="status"
     >
-      {picked ? t("Your opponent has picked") : t("Your opponent is choosing…")}
+      {picked ? t("Your opponent has picked") : opponentChoosingWords()}
     </p>
   );
 }
@@ -103,7 +104,7 @@ export default function SeriesPicker({ view, secondsLeft, busy, onLockIn, onSele
             <span className="play-search__ring" />
             <span className="play-search__ring play-search__ring--late" />
           </span>
-          <span className="play-search__text">{t("Waiting for your opponent…")}</span>
+          <span className="play-search__text">{opponentChoosingWords()}</span>
         </div>
         <p className="series-picker__sealed" role="status">
           {view.you.autoPick

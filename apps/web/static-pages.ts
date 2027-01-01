@@ -71,7 +71,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   {
     path: paths.login,
     description:
-      "Sign in to JackiOh, or create an account to build decks and play friends online with an invite code.",
+      "Sign in to JackiOh, or create an account to build decks and play friends online.",
     // R9229000: a sign-in form is nothing to be found by.
     inSitemap: false,
   },
@@ -116,7 +116,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   {
     path: paths.play,
     description:
-      "Choose how to play JackiOh. Solo play, such as Practice against the AI, the Tutorial and the Dungeon run, needs no account; online play needs an invite code.",
+      "Choose how to play JackiOh. Solo play, such as Practice against the AI, the Tutorial and the Dungeon run, needs no account; online play needs one.",
   },
   {
     path: paths.tutorial,
@@ -265,7 +265,7 @@ const SCREEN_TEXT: Readonly<Partial<Record<string, readonly TextSection[]>>> = {
         "Practice against the AI, learn the game in the tutorial or take on a Dungeon run. These run in your browser and need no account.",
       ],
     },
-    { heading: "Online", paragraphs: ["Online play is invite-only for now: you'll need an invite code after signing up."] },
+    { heading: "Online", paragraphs: ["Sign in or create an account to play online."] },
   ],
   [paths.tutorial]: [
     {
@@ -436,8 +436,7 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
   [paths.login]: section(
     "Your account",
     "<p>Sign in with the email address and password of your JackiOh account, or create an account here. " +
-      "A new account confirms its email address first, and online play is invite-only for now: you need " +
-      "an invite code after you sign up.</p>" +
+      "A new account confirms its email address first, and then online play is open.</p>" +
       "<p>Forgot your password? This page can email you a link to set a new one. " +
       "Playing the AI needs no account at all.</p>",
   ),
@@ -473,8 +472,8 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
         "someone to stop that. Your player stats are public. Your bot is shown as a bot, with its name and " +
         "your username, to the players it meets and on the leaderboards, and the Bot Arena&rsquo;s " +
         "leaderboard shows its rating to anyone.</p>" +
-        "<p>Before you first play online without an account, Cloudflare checks that you&rsquo;re not a program. " +
-        "To do that, it sees your IP address and details of your browser.</p>" +
+        "<p>When you make an account, or before you first play online without one, Cloudflare checks that you&rsquo;re " +
+        "not a program. To do that, it sees your IP address and details of your browser.</p>" +
         "<p>We don&rsquo;t sell your data, show ads or use third-party trackers. We don&rsquo;t track you " +
         "across sites, so a browser&rsquo;s &ldquo;Do Not Track&rdquo; setting changes nothing here.</p>",
     ) +

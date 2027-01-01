@@ -10,7 +10,7 @@
 
 import {
   consentTestid,
-  inviteTestid,
+  activateTestid,
   landingTestid,
   loginTestid,
   resetTestid,
@@ -257,14 +257,14 @@ describe("38 — axe finds no serious or critical violation on any route (issue 
           expectNoBlockingViolations(at("/collection"));
         });
 
-        it("/invite, the code screen", () => {
+        it("/activate, the check", () => {
           asPending();
-          checkSignedIn(at("/invite"), account(), routes.invite(), inviteTestid.input);
+          checkSignedIn(at("/activate"), account(), routes.activate(), activateTestid.widget);
         });
 
-        it("/invite, the consent screen (R757000, R757001)", () => {
+        it("/activate, the consent screen (R757000, R757001)", () => {
           asPending({ ageCheckOwed: true, termsOwed: true });
-          checkSignedIn(at("/invite consent"), account(), routes.invite(), consentTestid.prompt);
+          checkSignedIn(at("/activate consent"), account(), routes.activate(), consentTestid.prompt);
           cy.get(ts(consentTestid.birthMonth)).should("be.visible");
         });
       });

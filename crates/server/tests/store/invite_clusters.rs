@@ -1,6 +1,4 @@
-//! IP-cluster invite abuse monitoring (`src/cli/invite_clusters.rs`, SPEC §9.8).
-
-use serde_json::json;
+//! The watch for many accounts made active from one address (`src/cli/invite_clusters.rs`, SPEC §9.8, R10423002).
 
 use jackioh_server::app::now_ms;
 use jackioh_server::cli::invite_clusters::{
@@ -10,7 +8,7 @@ use jackioh_server::cli::invite_clusters::{
 use jackioh_server::config::{
     INVITE_CLUSTER_HASH_PREFIX_LEN, INVITE_CLUSTER_MIN_ACCOUNTS, INVITE_CLUSTER_WINDOW_SECONDS,
 };
-use jackioh_server::db::store::{CodeAttempt, Db};
+use jackioh_server::db::store::{AccountActivation, Db};
 
 fn args(list: &[&str]) -> Vec<String> {
     list.iter().map(|arg| (*arg).to_owned()).collect()
@@ -61,21 +59,14 @@ mod parse_invite_clusters_args_cases {
     }
 }
 
-fn attempt(profile: Option<&str>, ip_hash: &str, at: i64) -> CodeAttempt {
-    serde_json::from_value(json!({
-        "profileId": profile,
-        "ipHash": ip_hash,
-        "result": "rejected",
-        "reason": "missing",
-        "at": at,
-    }))
-    .expect("an attempt")
+fn activation(profile: Option<&str>, ip_hash: &str, at: i64) -> AccountActivation {
+    AccountActivation { profile_id: profile.map(str::to_owned), ip_hash: ip_hash.to_owned(), at }
 }
 
-async fn log_all(db: &Db, attempts: &[CodeAttempt]) {
+async fn log_all(db: &Db, activations: &[AccountActivation]) {
     let mut tx = db.begin(None).await.expect("a transaction");
-    for attempt in attempts {
-        tx.codes_log_attempt(attempt).await.expect("logged");
+    for activation in activations {
+        tx.activations_append(activation).await.expect("logged");
     }
     tx.commit().await.expect("committed");
 }
@@ -92,20 +83,20 @@ mod invite_clusters_report_cases {
     }
 
     #[tokio::test]
-    async fn lists_one_hash_behind_six_accounts() {
+    async fn r10423002_lists_one_hash_behind_six_accounts() {
         let db = Db::fake();
         let at = now_ms();
         let farm = hash(1);
-        let attempts: Vec<CodeAttempt> =
-            (0..6).map(|n| attempt(Some(&format!("profile-{n}")), &farm, at)).collect();
-        log_all(&db, &attempts).await;
+        let activations: Vec<AccountActivation> =
+            (0..6).map(|n| activation(Some(&format!("profile-{n}")), &farm, at)).collect();
+        log_all(&db, &activations).await;
         let rows = invite_clusters_report(&db, &defaults()).await.expect("the report");
         assert_eq!(
             rows,
             vec![ClusterRow {
                 ip_hash_prefix: farm.chars().take(INVITE_CLUSTER_HASH_PREFIX_LEN).collect(),
                 accounts: 6,
-                attempts: 6,
+                activations: 6,
             }]
         );
     }
@@ -114,19 +105,20 @@ mod invite_clusters_report_cases {
     async fn is_silent_for_six_hashes_behind_one_account_each() {
         let db = Db::fake();
         let at = now_ms();
-        let attempts: Vec<CodeAttempt> =
-            (0..6).map(|n| attempt(Some(&format!("profile-{n}")), &hash(n), at)).collect();
-        log_all(&db, &attempts).await;
+        let activations: Vec<AccountActivation> =
+            (0..6).map(|n| activation(Some(&format!("profile-{n}")), &hash(n), at)).collect();
+        log_all(&db, &activations).await;
         let rows = invite_clusters_report(&db, &defaults()).await.expect("the report");
         assert_eq!(rows, Vec::new());
     }
 
     #[tokio::test]
-    async fn one_account_trying_many_times_is_not_a_cluster() {
+    async fn many_rows_of_one_account_are_not_a_cluster() {
         let db = Db::fake();
         let at = now_ms();
-        let attempts: Vec<CodeAttempt> = (0..20).map(|_| attempt(Some("profile-0"), &hash(1), at)).collect();
-        log_all(&db, &attempts).await;
+        let activations: Vec<AccountActivation> =
+            (0..20).map(|_| activation(Some("profile-0"), &hash(1), at)).collect();
+        log_all(&db, &activations).await;
         assert_eq!(invite_clusters_report(&db, &defaults()).await.expect("the report"), Vec::new());
     }
 
@@ -135,12 +127,12 @@ mod invite_clusters_report_cases {
         let db = Db::fake();
         let at = now_ms();
         // Six accounts, three of them two hours ago: inside a day's window, outside an hour's.
-        let attempts: Vec<CodeAttempt> = (0..6)
+        let activations: Vec<AccountActivation> = (0..6)
             .map(|n| {
-                attempt(Some(&format!("profile-{n}")), &hash(1), if n < 3 { at - 7_200_000 } else { at })
+                activation(Some(&format!("profile-{n}")), &hash(1), if n < 3 { at - 7_200_000 } else { at })
             })
             .collect();
-        log_all(&db, &attempts).await;
+        log_all(&db, &activations).await;
 
         let day = InviteClustersOptions { window_seconds: 86_400, min_accounts: 6 };
         assert_eq!(invite_clusters_report(&db, &day).await.expect("a day").len(), 1);
@@ -149,17 +141,17 @@ mod invite_clusters_report_cases {
         let hour_of_three = InviteClustersOptions { window_seconds: 3600, min_accounts: 3 };
         let rows = invite_clusters_report(&db, &hour_of_three).await.expect("an hour of three");
         assert_eq!(rows.len(), 1);
-        assert_eq!((rows[0].accounts, rows[0].attempts), (3, 3));
+        assert_eq!((rows[0].accounts, rows[0].activations), (3, 3));
     }
 
     #[tokio::test]
     async fn lists_the_biggest_cluster_first() {
         let db = Db::fake();
         let at = now_ms();
-        let mut attempts: Vec<CodeAttempt> =
-            (0..7).map(|n| attempt(Some(&format!("big-{n}")), &hash(9), at)).collect();
-        attempts.extend((0..6).map(|n| attempt(Some(&format!("small-{n}")), &hash(1), at)));
-        log_all(&db, &attempts).await;
+        let mut activations: Vec<AccountActivation> =
+            (0..7).map(|n| activation(Some(&format!("big-{n}")), &hash(9), at)).collect();
+        activations.extend((0..6).map(|n| activation(Some(&format!("small-{n}")), &hash(1), at)));
+        log_all(&db, &activations).await;
         let rows = invite_clusters_report(&db, &defaults()).await.expect("the report");
         assert_eq!(rows.iter().map(|row| row.accounts).collect::<Vec<_>>(), vec![7, 6]);
     }
@@ -174,10 +166,10 @@ mod render_invite_clusters_cases {
         let db = Db::fake();
         let at = now_ms();
         let farm = hash(1);
-        let attempts: Vec<CodeAttempt> = (0..6)
-            .map(|n| attempt(Some(&format!("11111111-0000-0000-0000-00000000000{n}")), &farm, at))
+        let activations: Vec<AccountActivation> = (0..6)
+            .map(|n| activation(Some(&format!("11111111-0000-0000-0000-00000000000{n}")), &farm, at))
             .collect();
-        log_all(&db, &attempts).await;
+        log_all(&db, &activations).await;
         let options = parse_invite_clusters_args(&args(&[])).expect("defaults");
         let rows = invite_clusters_report(&db, &options).await.expect("the report");
         let text = render_invite_clusters(&rows, &options);

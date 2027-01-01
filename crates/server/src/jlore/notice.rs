@@ -72,7 +72,7 @@ fn not_here() -> ApiError {
 }
 
 /// `POST /api/jlore/address` (`AuthLevel::User`): asks the login whether the caller has an address of their
-/// own by now, which an invite code needs (R10222003). 200 `{ emailVerified }`.
+/// own by now, which becoming active needs (R10222003). 200 `{ emailVerified }`.
 pub async fn post_address(app: &Arc<App>, req: Req) -> ApiResult {
     let user = &caller_of(&req)?.user;
     let verified = user.email_verified || app.auth.look_for_address(&user.user_id).await?;

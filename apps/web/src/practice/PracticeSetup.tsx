@@ -61,7 +61,7 @@ export type PracticeSetupChoice = {
 export type SavedDecks =
   | { kind: "anonymous" }
   | { kind: "checking" }
-  /** Not active yet (an invite code is owed) or may not play. */
+  /** Not active yet or may not play. */
   | { kind: "inactive" }
   | { kind: "none" }
   /** `retry` reads them again (#1691) after `retryAfterMs`, a rate limit's wait (R192). */

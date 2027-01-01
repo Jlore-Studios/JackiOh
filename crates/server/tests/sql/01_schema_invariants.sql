@@ -66,7 +66,7 @@ select string_agg(c.relname, ', ' order by c.relname) as tables from pg_class c
  where n.nspname = 'public' and c.relkind = 'r';
 do $$
 declare
-  -- BUILD M6-T1..T4: profiles/invite_codes/code_attempts (0001), cards/collection/
+  -- BUILD M6-T1..T4: profiles/account_activations (0001 as code_attempts, 0151), cards/collection/
   -- collection_grants (0002), loadouts/loadout_decks/loadout_deck_cards (0003),
   -- matches/match_actions/tickets/results (0004); then decks/trios (0007, R250, R252),
   -- series (0009, R263), tutorial_progress (0011, R320), game_records (0014, R376), last_boards
@@ -120,10 +120,10 @@ declare
   -- The three loadout tables stay after 0007, unread and unwritten (R254), so they are still expected
   -- here.
   expected constant text[] := array[
-    'account_cosmetics', 'action_timings', 'admin_actions', 'admin_daily', 'age_checks', 'battlegrounds_card_totals', 'battlegrounds_games', 'battlegrounds_histories', 'battlegrounds_lobbies', 'battlegrounds_lobby_seats', 'battlegrounds_player_heroes', 'battlegrounds_published_stats', 'battlegrounds_ratings', 'battlegrounds_seats', 'battlegrounds_tickets', 'blocks', 'bot_arena_matches', 'bot_arena_ratings', 'bot_arena_tickets', 'bot_challenges', 'bot_conduct', 'bot_hour_counts', 'bot_people_ranks', 'bot_people_ratings', 'bot_people_seats', 'bot_ratings', 'bot_reports', 'bot_tokens', 'bots', 'card_cosmetic_picks',
+    'account_activations', 'account_cosmetics', 'action_timings', 'admin_actions', 'admin_daily', 'age_checks', 'battlegrounds_card_totals', 'battlegrounds_games', 'battlegrounds_histories', 'battlegrounds_lobbies', 'battlegrounds_lobby_seats', 'battlegrounds_player_heroes', 'battlegrounds_published_stats', 'battlegrounds_ratings', 'battlegrounds_seats', 'battlegrounds_tickets', 'blocks', 'bot_arena_matches', 'bot_arena_ratings', 'bot_arena_tickets', 'bot_challenges', 'bot_conduct', 'bot_hour_counts', 'bot_people_ranks', 'bot_people_ratings', 'bot_people_seats', 'bot_ratings', 'bot_reports', 'bot_tokens', 'bots', 'card_cosmetic_picks',
     'card_cosmetics', 'card_proficiency', 'card_rollups', 'card_tallies', 'card_thin_tallies', 'card_totals',
     'cards', 'challenges',
-    'chat_messages', 'chat_reports', 'code_attempts', 'collection', 'collection_grants', 'cosmetic_grants',
+    'chat_messages', 'chat_reports', 'collection', 'collection_grants', 'cosmetic_grants',
     'cosmetics', 'daily_email_days', 'daily_games', 'daily_invites', 'daily_notify',
     'deck_versions', 'decklist_totals', 'decks', 'device_accounts', 'duos_match_actions', 'duos_match_checkpoints', 'duos_matches', 'duos_rooms', 'economy_counter_grants',
     'economy_counters', 'emote_events',
@@ -400,8 +400,8 @@ declare
   n   bigint;
   bad text;
 begin
-  -- SPEC §9.4: a signup lands as `pending` at rating 1000 and owns nothing until a code is
-  -- redeemed. The two auth.users rows above are the only input; app.handle_new_user does
+  -- SPEC §9.4: a signup lands as `pending` at rating 1000 and owns nothing until it is
+  -- activated. The two auth.users rows above are the only input; app.handle_new_user does
   -- the rest, so two profiles is the assertion, not a number to eyeball.
   --
   -- Counted over these two ids, not the whole table: 03b_legacy_loadout_seed.sql signed up and
@@ -436,70 +436,42 @@ begin
   raise notice 'OK (CHECK 8): 2 pending profiles at rating 1000, no collection';
 end $$;
 
-\echo '=== CHECK 9: redemption — rejections ==='
-insert into public.invite_codes (code_hash, label, max_uses)
-values ('hash-good', 'bring-up', 2), ('hash-revoked', 'revoked', 1);
-update public.invite_codes set revoked_at = now() where code_hash = 'hash-revoked';
+\echo '=== CHECK 9: activation — refusals ==='
 do $$
 declare
   unverified text;
   missing    text;
-  revoked    text;
-  attempts   bigint;
   n          bigint;
 begin
-  -- Each redemption is called exactly once. It is not a pure read: it logs a code_attempt
-  -- and counts against the 5-per-hour-per-profile limit (SPEC §9.4), and `hash-good` has
-  -- exactly 2 uses which CHECK 10 and 03_match_lifecycle spend. So the values are captured
-  -- into variables and raised as a notice rather than re-run for a printable table.
-  unverified := app.redeem_invite_code('22222222-2222-2222-2222-222222222222', 'hash-good', 'ip-a');
-  missing    := app.redeem_invite_code('11111111-1111-1111-1111-111111111111', 'hash-missing', 'ip-a');
-  revoked    := app.redeem_invite_code('11111111-1111-1111-1111-111111111111', 'hash-revoked', 'ip-a');
-  raise notice 'CHECK 9: unverified_email=%  missing_code=%  revoked_code=%',
-    unverified, missing, revoked;
+  unverified := app.activate_account('22222222-2222-2222-2222-222222222222', 'ip-a', 100, 200);
+  missing    := app.activate_account('99999999-9999-9999-9999-999999999999', 'ip-a', 100, 200);
+  raise notice 'CHECK 9: unverified_email=%  missing_profile=%', unverified, missing;
 
   if unverified <> 'email_unverified' then
     raise exception
-      'FAIL (CHECK 9): profile 2 has an unverified email and redemption returned "%" — SPEC §9.4 step (1)',
+      'FAIL (CHECK 9): profile 2 has an unverified email and its activation returned "%" — SPEC §9.4',
       unverified;
   end if;
-  -- SPEC §9.4: "Missing, expired and exhausted codes return an identical error in identical
-  -- time." Distinguishable answers are the brute-force oracle the invite gate exists to deny.
-  if missing <> 'invalid_code' or revoked <> 'invalid_code' then
-    raise exception
-      'FAIL (CHECK 9): missing="%" revoked="%" — both must be the same opaque invalid_code',
-      missing, revoked;
+  if missing <> 'not_pending' then
+    raise exception 'FAIL (CHECK 9): an account that is not there answered "%", expected not_pending', missing;
   end if;
 
-  -- SPEC §9.4 step (4): "log the attempt either way". Two attempts, not three: the unverified
-  -- email is rejected at step (1), before the attempt log, so only the two code lookups count.
-  select count(*) into attempts from public.code_attempts;
-  if attempts <> 2 then
-    raise exception
-      'FAIL (CHECK 9): % code_attempts row(s) after 2 code lookups — a rejected attempt went unlogged',
-      attempts;
+  -- Nothing may have moved: a refusal logs nothing and activates nobody.
+  select count(*) into n from public.account_activations;
+  if n <> 0 then
+    raise exception 'FAIL (CHECK 9): % account_activations row(s) after 2 refusals', n;
   end if;
-  if exists (select 1 from public.code_attempts where succeeded) then
-    raise exception 'FAIL (CHECK 9): a rejected redemption was logged as succeeded';
-  end if;
-
-  -- Nothing may have moved: a rejection activates no account and spends no code. (The two
-  -- profiles this check redeems for; 03b's legacy profile was active before this file ran.)
   select count(*) into n from public.profiles
    where id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222')
      and status <> 'pending';
   if n <> 0 then
-    raise exception 'FAIL (CHECK 9): a rejected redemption activated % profile(s)', n;
-  end if;
-  select count(*) into n from public.invite_codes where uses <> 0;
-  if n <> 0 then
-    raise exception 'FAIL (CHECK 9): a rejected redemption consumed % code(s)', n;
+    raise exception 'FAIL (CHECK 9): a refused activation activated % profile(s)', n;
   end if;
 
-  raise notice 'OK (CHECK 9): 3 rejections, 2 logged attempts, 0 activations, 0 codes spent';
+  raise notice 'OK (CHECK 9): 2 refusals, 0 activations';
 end $$;
 
-\echo '=== CHECK 10: redemption — success flips status and fires the launch grant ==='
+\echo '=== CHECK 10: activation — success flips status and fires the launch grant ==='
 insert into public.cards (id, card_index, name, set_id, type, tags, rarity, token, cost,
                           catalog_version)
 values ('core-001', '1', 'Test Unit', 'Core', 'Unit', '{}', 'Common', false, '1'::jsonb, 'core-1'),
@@ -508,13 +480,14 @@ values ('core-001', '1', 'Test Unit', 'Core', 'Unit', '{}', 'Common', false, '1'
         'core-1');
 do $$
 declare
-  redeemed text;
+  first  text;
+  second text;
 begin
-  -- One call only: `hash-good` has 2 uses and 03_match_lifecycle needs the second.
-  redeemed := app.redeem_invite_code('11111111-1111-1111-1111-111111111111', 'hash-good', 'ip-a');
-  raise notice 'CHECK 10: redeem_ok=%', redeemed;
-  if redeemed <> 'ok' then
-    raise exception 'FAIL (CHECK 10): redemption returned "%", expected ok', redeemed;
+  first  := app.activate_account('11111111-1111-1111-1111-111111111111', 'ip-a', 100, 200);
+  second := app.activate_account('11111111-1111-1111-1111-111111111111', 'ip-a', 100, 200);
+  raise notice 'CHECK 10: first=% second=%', first, second;
+  if first <> 'ok' or second <> 'not_pending' then
+    raise exception 'FAIL (CHECK 10): two activations returned "%" and "%", expected ok and not_pending', first, second;
   end if;
 end $$;
 select status, activated_at is not null as activated from public.profiles
@@ -534,7 +507,7 @@ begin
   select status, activated_at is not null as activated into p
     from public.profiles where id = caller;
   if p.status <> 'active' or not p.activated then
-    raise exception 'FAIL (CHECK 10): profile 1 is status=% activated=% after a successful redemption',
+    raise exception 'FAIL (CHECK 10): profile 1 is status=% activated=% after its activation',
       p.status, p.activated;
   end if;
 
@@ -557,15 +530,12 @@ begin
       coalesce(grants, '(empty)');
   end if;
 
-  select count(*) into n from public.invite_codes where code_hash = 'hash-good' and uses = 1;
+  select count(*) into n from public.account_activations where profile_id = caller and ip_hash = 'ip-a';
   if n <> 1 then
-    raise exception 'FAIL (CHECK 10): hash-good was not consumed exactly once';
-  end if;
-  if exists (select 1 from public.code_attempts where profile_id = caller and succeeded) = false then
-    raise exception 'FAIL (CHECK 10): the successful redemption was not logged in code_attempts';
+    raise exception 'FAIL (CHECK 10): % account_activations row(s) for profile 1, expected one', n;
   end if;
 
-  raise notice 'OK (CHECK 10): profile 1 active, 2 cards owned, 2 launch grants, 1 code use spent';
+  raise notice 'OK (CHECK 10): profile 1 active, 2 cards owned, 2 launch grants, 1 activation logged';
 end $$;
 
 \echo '=== CHECK 11: collection_grants is append-only (must raise) ==='
@@ -683,7 +653,7 @@ end $$;
 reset role;
 rollback;
 
-\echo '=== CHECK 13: authenticated cannot read invite_codes or matches ==='
+\echo '=== CHECK 13: authenticated cannot read invite_codes, account_activations or matches ==='
 -- Same shape as CHECK 12: an explicit transaction so SET LOCAL ROLE really takes, and a
 -- current_user guard so a superuser session cannot pass this by reading everything and
 -- being refused nothing. The old version answered an unexpected error ("OK-ish") with a
@@ -693,7 +663,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true);
 do $$
 declare
-  forbidden constant text[] := array['invite_codes', 'matches'];
+  forbidden constant text[] := array['invite_codes', 'account_activations', 'matches'];
   t text;
   n bigint;
 begin
@@ -726,14 +696,14 @@ rollback;
 -- at the table, never through app.save_loadout.
 do $$
 declare
-  redeemed text;
+  answered text;
 begin
   -- Profile 2 still has an unverified email, so this must be refused. Asserted rather than
-  -- printed: an unexpected 'ok' here would mean CHECK 9's rejection path had stopped working.
-  redeemed := app.redeem_invite_code('22222222-2222-2222-2222-222222222222', 'hash-good', 'ip-b');
-  if redeemed <> 'email_unverified' then
-    raise exception 'FAIL (CHECK 14): profile 2 has no verified email but redeem returned "%"',
-      redeemed;
+  -- printed: an unexpected 'ok' here would mean CHECK 9's refusal had stopped working.
+  answered := app.activate_account('22222222-2222-2222-2222-222222222222', 'ip-b', 100, 200);
+  if answered <> 'email_unverified' then
+    raise exception 'FAIL (CHECK 14): profile 2 has no verified email but its activation returned "%"',
+      answered;
   end if;
   raise notice 'OK (CHECK 14 preflight): profile 2 still needs a verified email';
 end $$;
@@ -860,6 +830,7 @@ declare
   --      gaining it turns a helper into an escalation;
   --   3. no *other* SECURITY DEFINER function has appeared in app unreviewed.
   expected text[][] := array[
+    ['activate_account',            'definer'],
     ['append_match_action',         'definer'],
     ['assert_catalog_version',      'definer'],
     ['claim_ticket_pair',           'definer'],
@@ -879,7 +850,6 @@ declare
     ['on_profile_activated',        'definer'],
     ['profile_is_active',           'definer'],
     ['reap_stale_matches',          'definer'],
-    ['redeem_invite_code',          'definer'],
     ['resolve_deck',                'definer'],
     ['save_loadout',                'definer'],
     ['start_match',                 'definer'],

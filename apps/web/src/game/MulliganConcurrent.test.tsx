@@ -129,7 +129,7 @@ describe("R266 after the viewer's answer, until the game begins", () => {
   it("R266 shows mulligan-waiting, not the generic waiting notice, with each card marked Keep or Redraw from kept", () => {
     render(<Prompt view={mulliganView({ youReady: true, opponentReady: false, kept: ["h1", "h3"] })} onAction={vi.fn()} />);
     const waiting = screen.getByTestId("mulligan-waiting");
-    expect(waiting).toHaveTextContent("Waiting for your opponent…");
+    expect(waiting).toHaveTextContent("Your opponent is choosing…");
     expect(waiting).toHaveAttribute("data-returning", "1");
     expect(waiting).toHaveTextContent("1 card goes back");
     expect(screen.getByTestId("mulligan-waiting-card-h1")).toHaveAttribute("data-verdict", "keep");

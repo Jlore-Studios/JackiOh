@@ -61,6 +61,8 @@ const AGREED_TEXT: Readonly<Record<string, string>> = {
   // R10420007: play without an account: what a device's account keeps, Cloudflare's check, and the AI opponents of
   // Casual and of an unranked Battlegrounds lobby.
   "2026-12-31/2026-12-31": "b29474851831ed00b747079ec4d33e3d3e30922c8b5913dc2f357b97c1a7e45b",
+  // R10423000: Cloudflare checks a new account too.
+  "2026-12-31/2026-12-31b": "d416bc236374fa5d847a69dcd2a89dcf0b2aa2fd1ada72073493432015b6e408",
 };
 
 /**
@@ -168,8 +170,8 @@ describe("the privacy policy", () => {
     expect(region("Your choices")).toHaveTextContent("Delete your account at any time from the Account page.");
     expect(region("Your choices")).toHaveTextContent("Email us for a copy of your data.");
     expect(region("Changes")).toHaveTextContent("we’ll update the date and ask you to agree again");
-    // The owner left the providers, the retention periods and how it works inside out of the words, but for what a
-    // visitor with no account is told: who checks them, and how long their device's account lasts (R10420007).
+    // The owner left the providers, the retention periods and how it works inside out of the words, but for who checks
+    // that nobody is a program (R10423000), and how long the account of a visitor's device lasts (R10420007).
     expect(page.textContent).not.toMatch(/Supabase|Render|Vercel/);
     expect(page.textContent?.match(/Cloudflare/g)).toHaveLength(1);
     expect(page.textContent?.match(/\b\d{1,4} days/g)).toEqual([`${String(DEVICE_ACCOUNT_UNUSED_DAYS)} days`]);
@@ -182,7 +184,7 @@ describe("the privacy policy", () => {
       `If you play online without an account, we make one for your device: a random name like Guest#12, a hash of the key your browser keeps (never the key itself), confirmation that you’re ${String(MIN_ACCOUNT_AGE_YEARS)} or older, the Terms you agreed to, when it was made and last used, and your matches and how you play. We don’t ask for your name or email. During a game we also keep a hash of the IP address you play from, so that one network can’t take every place, and delete it soon after the game. We do the same for an account that isn’t active yet.`,
     );
     expect(region("Who sees it")).toHaveTextContent(
-      "Before you first play online without an account, Cloudflare checks that you’re not a program. To do that, it sees your IP address and details of your browser.",
+      "When you make an account, or before you first play online without one, Cloudflare checks that you’re not a program. To do that, it sees your IP address and details of your browser.",
     );
     expect(region("Your browser")).toHaveTextContent("If you play online without an account, it keeps your device’s key too.");
     expect(region("How long")).toHaveTextContent(
@@ -197,6 +199,13 @@ describe("the privacy policy", () => {
     expect(sees).toHaveTextContent("We don’t sell your data, show ads or use third-party trackers.");
     expect(sees).toHaveTextContent(
       "We don’t track you across sites, so a browser’s “Do Not Track” setting changes nothing here.",
+    );
+  });
+
+  it("R10423000 the policy says Cloudflare checks a new account, and what it sees", () => {
+    render(<PrivacyRoute />);
+    expect(region("Who sees it")).toHaveTextContent(
+      "When you make an account, or before you first play online without one, Cloudflare checks that you’re not a program. To do that, it sees your IP address and details of your browser.",
     );
   });
 
@@ -430,7 +439,7 @@ describe("the tab title and the canonical link", () => {
     expect(documentTitleFor(paths.decks)).toBe("Decks · JackiOh");
     expect(documentTitleFor(paths.play)).toBe("Play · JackiOh");
     expect(documentTitleFor(paths.account)).toBe("Account · JackiOh");
-    expect(documentTitleFor(paths.invite)).toBe("Invite code · JackiOh");
+    expect(documentTitleFor(paths.activate)).toBe("Finish signing up · JackiOh");
     expect(documentTitleFor(paths.privacy)).toBe("Privacy policy · JackiOh");
     expect(documentTitleFor(paths.terms)).toBe("Terms of service · JackiOh");
     expect(documentTitleFor(paths.copyright)).toBe("Copyright · JackiOh");

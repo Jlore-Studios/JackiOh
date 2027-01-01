@@ -19,7 +19,6 @@ begin;
 -- version (03b's legacy-001, of 'core-0') and an id no card has.
 update app.settings set value = '["core-001","bulk-001","tok-001","legacy-001","gone-001"]'::jsonb
  where key = 'starter_cards';
-insert into public.invite_codes (code_hash, label, max_uses) values ('hash-r1310000', 'r1310000', 1);
 insert into auth.users (id, email, email_confirmed_at)
 values ('e1310000-0000-4000-8000-000000000001', 'r1310000@example.test', now());
 do $$
@@ -62,10 +61,10 @@ begin
     raise exception 'FAIL (R1310000): a pending account owns cards';
   end if;
 
-  -- The redemption the server makes, and the activation grant it fires (R111).
-  v_status := app.redeem_invite_code(newbie, 'hash-r1310000', 'ip-r1310000');
+  -- The activation the server makes, and the grant it fires (R111).
+  v_status := app.activate_account(newbie, 'ip-r1310000', 100, 200);
   if v_status <> 'ok' then
-    raise exception 'FAIL (R1310000): the redemption returned "%", expected ok', v_status;
+    raise exception 'FAIL (R1310000): the activation returned "%", expected ok', v_status;
   end if;
 
   -- One copy of each starter card of the current version, and nothing else: not the Token, not
