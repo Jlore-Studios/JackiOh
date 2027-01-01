@@ -23436,9 +23436,11 @@
         "sha": "ae914845a6ce9171510e7eec5ef6e93bc4fd6fed"
       },
       "cross_rounds": 0,
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2027-01-01T14:58:59Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T21:29:01Z",
         "family": "claude",
@@ -23448,6 +23450,7 @@
         "reason": "`claude-4` stops mid-call: 5-hour usage is 50%, at or over its 50% cap outside its hours; it resets at 2027-01-01T22:30:00Z",
         "trail": "- said: The clippy failure is a SIGKILL on `jackioh-cards`, a crate this branch doesn't touch. I'll check the notes, the diff and the machine's memory, then rerun it.\n- Bash: {\"command\": \"cat .bot-notes.md; git status --short; free -g; nproc; ps aux --sort=-rss | head -8 | cut -c1-160; sudo -n dmesg 2>/dev/null | grep -i -E 'oom|killed' | tail\", \"description\": \"Show notes\u2026\n- Bash: {\"command\": \"git diff a47f1003b...HEAD -- crates/server/src crates/server/migrations spec docs apps crates/server/README.md\", \"description\": \"Show the branch's source and doc changes\"}\n- Bash: {\"command\": \"git diff a47f1003b...HEAD -- crates/server/tests; git show --stat HEAD HEAD~1 | cat\", \"description\": \"Show the branch's test changes and recent commits\"}\n- said: The kernel log confirms the cause: the bot's memory cgroup ran out and killed `clippy-driver`, so it wasn't a lint. I'll rerun the exact gate alone while I read the source.\n- Bash: {\"command\": \"echo \\\"- pass 4: only finding is clippy SIGKILL = cgroup OOM (dmesg), not a lint; rerunning the exact gate, reading the diff\\\" >> .bot-notes.md\\ncat /sys/fs/cgroup/night-bot/memory.max /\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/.logins/claude-4/claude/projects/-home-runner-work--temp-work-item-10792/329df096-7472-4438-9338-75e32ff9fb50/tool-results/btbl4vz2u.txt\"}\n- Bash: {\"command\": \"cat /tmp/p4-clippy.log | tail -15; cat /tmp/claude-1001/-home-runner-work--temp-work-item-10792/*/tasks/b5d8ps6sz.output | head -12; cat /sys/fs/cgroup/night-bot/memory.{max,peak,events}\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo FMT ok; for c in \\\"spec check\\\" \\\"comments check\\\" \\\"patches check\\\" \\\"catalog check\\\"; do cargo jackioh $c 2>&1 | tail -2; done; grep -n \\\"ranked\\\" crates/serv\u2026\n- Bash: {\"command\": \"echo \\\"- pass 4: cached clippy pass; forcing fresh check of cards+server (touch), then r10638 tests + vitest privacy\\\" >> .bot-notes.md\\ntouch crates/cards/src/lib.rs crates/server/src/l\u2026\n- Bash: {\"command\": \"echo \\\"- clippy fresh: exit 0, no oom kill. Now r10638 tests + vitest\\\" >> .bot-notes.md\\nF=\\\"--features jackioh-engine/testkit,jackioh-engine/ts\\\"\\nmkdir -p /tmp/p4\\n( cd apps/web && ti\u2026\n- Bash: {\"command\": \"echo \\\"- pass 4 DONE: no code change; clippy red was an OOM kill, fresh gate exit 0, all r10638/records/migration/export/web tests green. Only the report is left\\\" >> .bot-notes.md; git \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 8 of 8): a pair of players can only move the card statistics so far in a day\"} --> Closes #10638 ## What changed An unranked 1v1 game now stays out of the card statistics when any of these is true (R10638000): | Reason | Limit | |---|---| | Both pl\u2026"
       },
+      "interruptions": 0,
       "issue": 10638,
       "kind": "review",
       "live": "reviewing",
