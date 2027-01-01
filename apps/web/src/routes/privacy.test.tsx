@@ -64,7 +64,7 @@ const AGREED_TEXT: Readonly<Record<string, string>> = {
   // R10423000: Cloudflare checks a new account too.
   "2026-12-31/2026-12-31b": "d416bc236374fa5d847a69dcd2a89dcf0b2aa2fd1ada72073493432015b6e408",
   // R10222000: players sign in with a Jlore Studios account, whose own terms and policy both pages name.
-  "2027-01-01/2027-01-01": "11b3d73d57fe5a52d4929a0ed1d3728656bdc4ea1740dbca1a05776e09fd9f9b",
+  "2027-01-01/2027-01-01": "ae7103ae2444424492206b6a45d4df5fe15b2f2cdd460546a4cdb4baf284e522",
 };
 
 /**
