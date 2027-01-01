@@ -1845,6 +1845,7 @@ mod tests {
 
     #[test]
     fn jlards_extend_batches_to_floor_or_cap() {
+        jackioh_cards::register_all();
         // Fabricated rows, no live games: below the decided floor the screen is not done, at the
         // floor or the cap it is.
         assert!(screen_done(SCREEN_MIN_DECIDED, 400));
