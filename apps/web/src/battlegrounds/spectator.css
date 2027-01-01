@@ -123,6 +123,11 @@
   .bg-shop--watched .bg-tavern > .bg-cell {
     --unit: min(calc((100cqh - 2 * var(--space-2)) * 0.86), calc((100cqw - 9 * var(--space-2)) / (var(--bg-units) + 0.83 * var(--bg-wares))));
   }
+
+  /* The shop's line break: in one row it would push the Units and the wares to the two edges. */
+  .bg-shop--watched .bg-tavern__gap[data-break="true"] {
+    flex-basis: auto;
+  }
 }
 
 @media (orientation: landscape) {

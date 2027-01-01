@@ -2,18 +2,25 @@
 // that it takes nothing back, is crates/server/tests/actor/battlegrounds.rs's; where each part stands is measured by
 // e2e/cypress/component/battlegrounds-spectator.cy.tsx.
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { act, cleanup, createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BgCardView } from "@jackioh/run";
 
 import { resetLocaleForTests } from "../i18n/i18n.ts";
+import { parseSheet } from "../test/cssSheet.ts";
 import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
 import { COMBAT_SEEN_MS } from "./config.ts";
 import type { FinalScreenProps } from "./FinalScreen.tsx";
 import { BattlegroundsContext, type BgWatched } from "./store.ts";
 import { card, fightWhere, playedLobby, seenBy, shopView, spectating, testStore, type TestStore } from "./test/fixtures.ts";
 import { bgTestid } from "./testids.ts";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
 
 const at = (testId: string): HTMLElement => screen.getByTestId(testId);
 
@@ -140,7 +147,7 @@ describe("a watched tavern", () => {
     }
   });
 
-  it("a watched tavern breaks wares onto their own line like the shop", () => {
+  it("a watched tavern marks the gap before its wares like the shop", () => {
     const watched = theirShop();
     const hand = [card("bg-spikey-steven")];
     for (const [count, breaks] of [
@@ -163,6 +170,18 @@ describe("a watched tavern", () => {
       expect(at(bgTestid.tavern).querySelector(".bg-tavern__gap")).toBeNull();
       cleanup();
     }
+  });
+
+  it("a phone keeps a watched tavern in one row, so the gap's line break is off there", () => {
+    const decl = (sheet: string, selector: string, name: string): string | undefined =>
+      parseSheet(readFileSync(join(HERE, sheet), "utf8"))
+        .rules.find((rule) => rule.media === "@media (max-width: 600px)" && rule.selectors.includes(selector))
+        ?.decls.get(name);
+    const gap = '.bg-tavern__gap[data-break="true"]';
+    expect(decl("shop/shopRow.css", gap, "flex-basis")).toBe("100%");
+    expect(decl("spectator.css", ".bg-shop--watched .bg-tavern", "flex-wrap")).toBe("nowrap");
+    // A full-width gap in a row that cannot wrap would push the Units and the wares to its two edges.
+    expect(decl("spectator.css", `.bg-shop--watched ${gap}`, "flex-basis")).toBe("auto");
   });
 });
 
