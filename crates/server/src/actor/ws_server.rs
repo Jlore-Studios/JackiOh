@@ -548,6 +548,27 @@ async fn upgrade_account(
     }
 }
 
+/// R10421003: the account behind a `/ws/battlegrounds` upgrade: a device key's, else the token's, as `/ws/match`
+/// takes them (R10418003), a visitor's among them.
+pub(crate) async fn authenticate_player(
+    app: &Arc<App>,
+    socket: &Socket,
+    device_key: Option<String>,
+    token: Option<String>,
+    path: &str,
+) -> Result<Profile, UpgradeFailure> {
+    let profile = match device_key {
+        Some(key) => authenticate_device_upgrade(app, &key, path).await?,
+        None => {
+            let profile = upgrade_account(app, token, path).await?;
+            assert_plays(app, &profile).map_err(|error| UpgradeFailure::api(&error))?;
+            profile
+        }
+    };
+    socket.sign_in(&profile.id, path)?;
+    Ok(profile)
+}
+
 async fn upgrade_socket(
     app: &Arc<App>,
     socket: &Socket,
@@ -556,14 +577,11 @@ async fn upgrade_socket(
 ) -> Result<(), UpgradeFailure> {
     let (profile, driver) = match credential {
         MatchCredential::Bearer(token) => {
-            let profile = upgrade_account(app, token, WS_PATH).await?;
-            assert_plays(app, &profile).map_err(|error| UpgradeFailure::api(&error))?;
-            socket.sign_in(&profile.id, WS_PATH)?;
+            let profile = authenticate_player(app, socket, None, token, WS_PATH).await?;
             (profile, SeatDriver::Person)
         }
         MatchCredential::Device { key } => {
-            let profile = authenticate_device_upgrade(app, &key, WS_PATH).await?;
-            socket.sign_in(&profile.id, WS_PATH)?;
+            let profile = authenticate_player(app, socket, Some(key), None, WS_PATH).await?;
             (profile, SeatDriver::Person)
         }
         MatchCredential::Bot { token, address } => {
@@ -970,6 +988,8 @@ struct Admitted {
     key: u64,
     uri: Uri,
     token: Option<String>,
+    /// R10421003: `/ws/battlegrounds` alone reads it.
+    device_key: Option<String>,
     /// R7859004: `/ws/match` alone reads it.
     credential: MatchCredential,
 }
@@ -1010,6 +1030,7 @@ async fn admit(
         Err(rejection) => return Err(Box::new(rejection.into_response())),
     };
     let token = upgrade_token(&parts.headers);
+    let device_key = offered_device_key(&parts.headers);
     let credential = match_credential(&parts.headers, &address);
 
     Ok(Admitted {
@@ -1024,6 +1045,7 @@ async fn admit(
         key,
         uri: parts.uri,
         token,
+        device_key,
         credential,
     })
 }
@@ -1151,6 +1173,7 @@ pub async fn handle_battlegrounds(app: Arc<App>, req: Request) -> Response {
         slot,
         key,
         token,
+        device_key,
         ..
     } = match admit(&app, req, &options, Door::Battlegrounds).await {
         Ok(admitted) => admitted,
@@ -1162,7 +1185,7 @@ pub async fn handle_battlegrounds(app: Arc<App>, req: Request) -> Response {
         let gate = crate::battlegrounds::ws::install(&socket);
         let pump = tokio::spawn(pump(ws, socket.clone(), frames));
         register_client(&slot, &socket);
-        crate::battlegrounds::ws::serve(&app, &socket, gate, token).await;
+        crate::battlegrounds::ws::serve(&app, &socket, gate, device_key, token).await;
         let _ = pump.await;
         unregister_client(key, &socket);
     })

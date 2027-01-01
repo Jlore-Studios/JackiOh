@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { DEVICE_KEY_PREFIX } from "@jackioh/server-config";
 import { forgetInvites, noteInvite, useInvites } from "../inbox/invites.ts";
 import { LOBBY_POLL_MS } from "../lobby/config.ts";
 import { lobbyTestid } from "../lobby/testids.ts";
@@ -63,11 +64,21 @@ function serve(reads: readonly (BgLobbyView | Reply)[], write: (path: string) =>
 }
 
 async function show(): Promise<void> {
-  render(<CustomLobby code={CODE} />);
+  render(<CustomLobby code={CODE} token="tok" />);
   await screen.findByTestId(lobbyTestid.code, undefined, SLOW);
 }
 
 const bodies = (server: StubServer, verb: string): unknown[] => server.to("POST", `${BASE}/${verb}`).map((call) => call.body);
+
+it("R10421004 a guest reads no friends list, and sends the link themselves", async () => {
+  const server = serve([lobby()]);
+  render(<CustomLobby code={CODE} token={`${DEVICE_KEY_PREFIX}first`} />);
+  await screen.findByTestId(lobbyTestid.code, undefined, SLOW);
+  expect(screen.getByText("Send a friend the link or the code to play them here.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Invite a friend" }));
+  expect(screen.getByRole("heading", { name: "Invite" })).toHaveFocus();
+  expect(server.to("GET", "/api/friends")).toEqual([]);
+});
 
 async function press(testId: string): Promise<void> {
   const button = await screen.findByTestId(testId, undefined, SLOW);
@@ -227,7 +238,7 @@ describe("a guest", () => {
     const guest = lobby({ you: 1 });
     const next = async (reads: (BgLobbyView | Reply)[]): Promise<void> => {
       serve(reads);
-      render(<CustomLobby code={CODE} />);
+      render(<CustomLobby code={CODE} token="tok" />);
       await act(() => vi.advanceTimersByTimeAsync(0));
       expect(screen.getByTestId(bgTestid.lobbyReady)).toBeTruthy();
       await act(() => vi.advanceTimersByTimeAsync(LOBBY_POLL_MS + 1));

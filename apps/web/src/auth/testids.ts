@@ -108,7 +108,6 @@ export const loginTestid = {
 export const sharedLoginTestid = {
   screen: "shared-login",
   signIn: "shared-login-sign-in",
-  create: "shared-login-create",
   notice: "shared-login-notice",
   error: "shared-login-error",
 } as const;

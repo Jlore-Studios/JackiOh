@@ -189,7 +189,7 @@ def bg_failure(lines: list[str], i: int, lobby: str, fault: str) -> dict | None:
     """A changed Battlegrounds lobby's failure. Its replay is the printed command whole, since the ids
     it forces cannot be rebuilt from the fault. The passed-over ids print once, after the last lobby,
     so they show as context there and nowhere else."""
-    command = f"cargo jackioh battlegrounds sim --games 1 --from {lobby} --seed changed-bg"
+    command = f"cargo jackioh battlegrounds fuzz --seed changed-bg --from {lobby} --seeds 1"
     replay = reproduce_line(lines, i, lambda c: c == command or c.startswith(command + " "))
     if not replay:
         return None

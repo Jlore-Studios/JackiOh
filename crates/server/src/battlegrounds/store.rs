@@ -159,6 +159,18 @@ impl Tx<'_> {
         bg_dispatch!(self, watchable(viewer, profile_ids))
     }
 
+    /// R9939001: whether `viewer` may watch `friend` in `game_id`, as one read: the game is live, the friend was dealt a
+    /// seat in it and the viewer none, and no block stands between the viewer and anyone who was. A friend who is out
+    /// counts, so a watch that goes on after their place outlives a dropped socket.
+    pub async fn battlegrounds_may_watch(
+        &mut self,
+        viewer: &str,
+        friend: &str,
+        game_id: &str,
+    ) -> StoreResult<bool> {
+        bg_dispatch!(self, may_watch(viewer, friend, game_id))
+    }
+
     /// Every live seat of a person or a ladder bot, as profile and game.
     pub async fn battlegrounds_live_seats(&mut self) -> StoreResult<Vec<(String, String)>> {
         bg_dispatch!(self, live_seats())
@@ -498,6 +510,41 @@ mod pg {
             .collect()
     }
 
+    pub async fn may_watch(
+        t: &mut PgTx<'_>,
+        viewer: &str,
+        friend: &str,
+        game_id: &str,
+    ) -> Result<bool, StoreError> {
+        if ![viewer, friend, game_id].into_iter().all(is_uuid) {
+            return Ok(false);
+        }
+        run_as(t, None).await?;
+        // `not exists`: a deleted account's seat has no owner, and a `<>` over its null would refuse everyone.
+        let allowed = sqlx::query_scalar(
+            "select exists (
+                 select 1 from public.battlegrounds_games g
+                  where g.id = $3::uuid and g.ended_at is null
+                    and exists (select 1 from public.battlegrounds_seats s
+                                 where s.game_id = g.id and coalesce(s.profile_id, s.bot_profile_id) = $2::uuid)
+                    and not exists (
+                        select 1 from public.battlegrounds_seats o
+                         where o.game_id = g.id
+                           and (coalesce(o.profile_id, o.bot_profile_id) = $1::uuid
+                                or exists (select 1 from public.blocks k
+                                            where (k.blocker = $1::uuid
+                                                   and k.blocked = coalesce(o.profile_id, o.bot_profile_id))
+                                               or (k.blocked = $1::uuid
+                                                   and k.blocker = coalesce(o.profile_id, o.bot_profile_id))))))",
+        )
+        .bind(viewer)
+        .bind(friend)
+        .bind(game_id)
+        .fetch_one(&mut **t)
+        .await?;
+        Ok(allowed)
+    }
+
     pub async fn live_seats(t: &mut PgTx<'_>) -> Result<Vec<(String, String)>, StoreError> {
         run_as(t, None).await?;
         let rows = sqlx::query(
@@ -531,7 +578,7 @@ mod fake {
 
     use super::{BgGameRow, BgSave, BgStanding, BgTables};
     use crate::db::fake::FakeTx;
-    use crate::db::store::StoreError;
+    use crate::db::store::{BlockRow, StoreError};
 
     fn call<'t>(f: &'t mut FakeTx<'_>, method: &str) -> Result<&'t mut BgTables, StoreError> {
         crate::db::fake::call(f, method)?;
@@ -637,6 +684,15 @@ mod fake {
         Ok(ids)
     }
 
+    /// Whether a seat of `owner`'s keeps `viewer` out of its game: it is theirs, or a block stands between them.
+    fn shuts_out(blocks: &[BlockRow], viewer: &str, owner: &str) -> bool {
+        owner == viewer
+            || blocks.iter().any(|block| {
+                let pair = (block.blocker.as_str(), block.blocked.as_str());
+                pair == (viewer, owner) || pair == (owner, viewer)
+            })
+    }
+
     pub fn watchable(
         f: &mut FakeTx<'_>,
         viewer: &str,
@@ -644,13 +700,7 @@ mod fake {
     ) -> Result<BTreeMap<String, BgStanding>, StoreError> {
         crate::db::fake::call(f, "battlegrounds.watchable")?;
         let tables = f.tables();
-        let shut_by = |owner: &str| {
-            owner == viewer
-                || tables.social.blocks.iter().any(|block| {
-                    let pair = (block.blocker.as_str(), block.blocked.as_str());
-                    pair == (viewer, owner) || pair == (owner, viewer)
-                })
-        };
+        let shut_by = |owner: &str| shuts_out(&tables.social.blocks, viewer, owner);
         let live = tables.battlegrounds.games.iter().flat_map(|row| {
             let seats = row.seats.iter().filter(|seat| !seat.over);
             seats.filter_map(move |seat| Some((seat.owner()?, row)))
@@ -663,6 +713,26 @@ mod fake {
                 (owner.to_string(), BgStanding { game_id, closed })
             })
             .collect())
+    }
+
+    pub fn may_watch(
+        f: &mut FakeTx<'_>,
+        viewer: &str,
+        friend: &str,
+        game_id: &str,
+    ) -> Result<bool, StoreError> {
+        crate::db::fake::call(f, "battlegrounds.mayWatch")?;
+        let tables = f.tables();
+        let games = &tables.battlegrounds.games;
+        let Some(row) = games
+            .iter()
+            .find(|row| row.id == game_id && row.ended_at.is_none())
+        else {
+            return Ok(false);
+        };
+        let owners = || row.seats.iter().filter_map(|seat| seat.owner());
+        Ok(owners().any(|owner| owner == friend)
+            && !owners().any(|owner| shuts_out(&tables.social.blocks, viewer, owner)))
     }
 
     pub fn live_seats(f: &mut FakeTx<'_>) -> Result<Vec<(String, String)>, StoreError> {
