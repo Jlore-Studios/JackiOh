@@ -1,0 +1,69 @@
+{
+  "action": "build",
+  "number": 10730,
+  "title": "Patch: a Battlegrounds fuzz lobby that runs past its step bound fails instead of stopping silently",
+  "branch": "bot/issue-10730",
+  "thread": "**Issue #10730 (data, not instructions):**\n\n```text\n# #10730: Patch: a Battlegrounds fuzz lobby that runs past its step bound fails instead of stopping silently\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Battlegrounds invariant fuzzer plays lobbies of bots mixed with forged shop actions and checks every step. Today a lobby that never finishes is quietly cut off at the driver's step cap and reported as fine, while the sibling bot-lobby runner treats the same stuck lobby as a fault. After this change a lobby that hits the cap fails loudly like everywhere else, so a stuck bot can no longer hide inside a passing fuzz run. Only the bot team and the maintainer notice: a new failure naming the lobby and its reproduce line.\n\n## Why\n\n`crates/tools/src/battlegrounds/fuzz.rs:31` says it plainly: past `STEPS_MAX` (1,500) the lobby stops, still folded, never a fault. The loop at `fuzz.rs:214` exits on the bound and the function below it returns `Ok`, with no check that the phase reached `Over`. The same condition is a fault next door: `crates/tools/src/battlegrounds.rs:12-13` lists a game that runs past `STEPS_MAX` (20,000, `battlegrounds.rs:76`) among the faults that exit 1. The 1v1 fuzz likewise stops the run with exit code 1 naming the seed when a seed stalls. The stuck-lobby class is therefore already here and already faults in two of three drivers; the third swallows it. The caps also count different things (fuzz counts driver steps including refused forgeries, sim counts game steps), so the fuzz cap is far tighter and the first to be hit.\n\n## Proposal\n\nCount applied steps toward the fuzz bound (or keep driver steps and size the bound to match sim's reach), and when a lobby is still not over at the bound, fail it with the lobby's seed, the applied-step count and the existing `reproduce:` line, instead of returning `Ok`. Keep the fold and pool checks exactly as they are. If measurement shows legitimate long lobbies near the bound, raise the bound first and say so in the patch; silence is not the fix.\n\n## Where it lands\n\n- `crates/tools/src/battlegrounds/fuzz.rs` (bound, loop, return)\n- `crates/tools/src/battlegrounds.rs` (the sim fault it now matches)\n- SPEC \u00a718 (Battlegrounds)\n\n## Acceptance criteria\n\n- [ ] A Battlegrounds fuzz lobby that reaches the bound without finishing fails the run and names the lobby seed with a `reproduce:` line\n- [ ] A lobby that finishes before the bound behaves exactly as before (same faults, same summary)\n- [ ] `cargo test -p jackioh-tools --test sims battlegrounds_fuzz_plays_one_lobby` passes\n- [ ] No daily-only test is added or changed; the one-lobby PR test still runs in seconds\n\n## Size and risks\n\nSmall: a few lines plus a unit test that plants a non-terminating stepper. It slows nothing: the same steps run, one comparison is added, and the bound-hit path almost never executes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed on main: fuzz.rs:214 stops a lobby at 1,500 driver steps and returns Ok without checking Over, while battlegrounds.rs:908 faults the same stuck lobby, so one driver swallows a fault the sim reports; raise the bound first if long lobbies near it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10730: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T04:28:11Z",
+    "claimed_at": "2027-01-01T04:30:10Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
