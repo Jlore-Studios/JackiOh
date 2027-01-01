@@ -24984,7 +24984,8 @@
     "10819": {
       "owner": "muse-4",
       "owner_since": "2027-01-01T18:29:23Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10820": {
       "owner": "muse-4",
@@ -75515,13 +75516,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T00:17:00Z",
-        "number": 7129,
-        "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T23:26:59Z",
         "number": 7120,
         "title": "Patch: player statistics the device refused to keep say so, with Try again",
@@ -76911,6 +76905,13 @@
         "at": "2027-01-01T18:01:48Z",
         "number": 10814,
         "title": "Patch: one workshop Back button behind the deck, trio and import heads",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-01T18:29:37Z",
+        "number": 10819,
+        "title": "Patch: golden check pins a Battlegrounds lobby and an Assault day",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
