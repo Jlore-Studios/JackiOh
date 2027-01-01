@@ -50028,13 +50028,8 @@
     "what": "review #10849 on muse-4"
   },
   "last_sweep": {
-    "at": "2027-01-01T22:33:34Z",
-    "notes": [
-      "delivered suggest on muse-1 (run 53208962165): suggested",
-      "started suggest on muse-1 (run 53210314060)",
-      "nothing more to start: nothing is queued",
-      "pruned 1 plan file(s) older than 7 days"
-    ],
+    "at": "2027-01-01T22:42:50Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -50750,7 +50745,7 @@
     "53210314060": "2027-01-01T22:36:02Z",
     "53211012465": "2027-01-01T22:42:05Z"
   },
-  "loop_tick": "2027-01-01T22:33:34Z",
+  "loop_tick": "2027-01-01T22:42:50Z",
   "machine_disk": {
     "issue": null,
     "reading": {
