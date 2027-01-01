@@ -25550,14 +25550,15 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-7",
       "queued_at": "2027-01-01T19:40:49Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "53189632150",
+      "run_id": "pending:1dae053e-1798834562",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 2010,
-      "started_at": "2027-01-01T19:42:26Z",
+      "started_at": "2027-01-01T20:16:48Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -49762,9 +49763,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T20:13:11Z",
+    "at": "2027-01-01T20:16:48Z",
     "url": "",
-    "what": "build #10807 on claude-4"
+    "what": "spot-check #10827 on claude-7"
   },
   "last_sweep": {
     "at": "2027-01-01T20:00:03Z",
@@ -76191,7 +76192,15 @@
         "n": 2010,
         "pr": 10827,
         "queued_at": "2027-01-01T20:14:23Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:1dae053e-1798834562",
         "sha": "9082fdba80c57892348009ff5a4a3fbeb124e052",
+        "started_at": "2027-01-01T20:16:48Z",
         "status": "queued",
         "title": "Patch: one workshop Back button behind the deck, trio and import heads",
         "tries": 0
