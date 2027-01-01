@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10833,
+  "title": "Patch: the beam, repeater and cannon card-test bodies share one parameterized core",
+  "branch": "bot/issue-10833",
+  "thread": "**Issue #10833 (data, not instructions):**\n\n```text\n# #10833: Patch: the beam, repeater and cannon card-test bodies share one parameterized core\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThree Stinkyscape weapon families (beams, repeaters, cannons) repeat the same test setups under three names: aim at a unit, refuse the hero, list the offered targets, equip-and-fire, read an upgraded number. This change puts each repeated body in one helper parameterized by the ability name and keeps the existing names as thin wrappers, so every card test reads and runs exactly as today with far less copy to maintain. Only test helpers change; no card, rule or number moves.\n\n## Why\n\nSeven helpers exist in triplicate with identical bodies modulo the ability string: `*_at` (`crates/cards/src/stinkyscape_family.rs:27,194,302`), `*_at_hero` (`:32,198,306`), `*_on` (`:36,202,310`), `*_offered` (`:42,206,314`), `*_never_hero` (`:101,227,341`), `*_equip_takes_activate` (`:158,257,359`) and `*_param_reads` (`:174,273,375`), differing only in `\"beam\"` vs `\"repeater\"` vs `\"cannon\"` (`:28,195,303`). The behavior-specific bodies stay separate (beam cleaves at `:73`, repeater pierces at `:216`, cannon armor at `:326`, the uses/cooldown/once-a-turn and kept-script variants). Sharing one helper per family is the codebase's own pattern (`crates/cards/src/war_doctrine.rs`, `crates/cards/src/battlegrounds_traps.rs`, and the open traps-helper patch #10817 for a different family), and no ruling cites these helper names, so wrappers keep every proving test name where the spec expects it.\n\n## Proposal\n\nAdd one parameterized core per repeated shape in `stinkyscape_family.rs` (ability name as the parameter; `beam_on`'s extra board argument folds in as a default), reimplement the existing `beam_*`/`rep_*`/`can_*` names as wrappers with unchanged signatures, and leave all calling card scripts untouched.\n\n## Where it lands\n\n`crates/cards/src/stinkyscape_family.rs` only. No spec, catalog or ruling-note change.\n\n## Acceptance criteria\n\n- [ ] No card script file outside `stinkyscape_family.rs` changes.\n- [ ] Every existing wrapper name and signature remains, so all proving tests run unrenamed.\n- [ ] `cargo test -p jackioh-cards`, `cargo fmt --check` and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` pass; the file is shorter with identical coverage.\n\n## Size and risks\n\nSmall to medium, test-only: zero effect on players, the gather lane, or CI speed. The one risk is over-unifying bodies that later diverge; the wrappers isolate that cost to one file.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Approve: beam/repeater/cannon helpers repeat identical bodies modulo the ability string (crates/cards/src/stinkyscape_family.rs:27-50 vs 194-214 vs 302-322 with never-hero/equip/param triplicates), keeping wrappers and leaving cleave/pierce/armor bodies separate, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10833: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10833: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T20:04:16Z",
+    "claimed_at": "2027-01-01T20:12:01Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10807 skipped: it waits for #10380 to close first"
+  ]
+}
