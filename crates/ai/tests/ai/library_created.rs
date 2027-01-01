@@ -349,7 +349,7 @@ fn r9090000_a_harmful_card_adds_nothing() {
 fn r9090000_forced_propagation_copies_the_strong_card() {
     let state = table(
         json!([PROPAGATION, WEAK, STRONG]),
-        0,
+        1,
         LIBRARY,
         json!([]),
         json!([]),

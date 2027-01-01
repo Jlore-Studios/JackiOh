@@ -908,14 +908,14 @@
     {
       "id": "Valor",
       "label": "Valor",
-      "rule": "A public count beside your hero. The first player with 100 wins, and 10, 30 and 60 give a Glory reward",
+      "rule": "A public count beside your hero. The first player with 100 wins, and 25, 50 and 75 give a Glory reward",
       "section": "§6.3",
       "aliases": []
     },
     {
       "id": "Glory",
       "label": "Glory reward",
-      "rule": "The first time your Valor reaches 10, 30 or 60, your next turn starts with a prize",
+      "rule": "The first time your Valor reaches 25, 50 or 75, your next turn starts with a prize",
       "section": "§19.4",
       "aliases": [
         "Glory rewards"

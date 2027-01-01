@@ -1,0 +1,142 @@
+/* A puzzle played (PuzzlePlay.tsx): what it asks and the way back over the enemy, and the shop's own table under them,
+   in what the window has left. A window too short for all three scrolls. */
+
+.bg-puzzle {
+  --enemy: clamp(84px, 17dvh, 190px);
+  --shop-least: 560px;
+
+  display: grid;
+  overflow: hidden auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(var(--shop-least), 1fr);
+}
+
+.bg-puzzle__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: var(--space-3) var(--space-5) 0;
+  gap: var(--space-3) var(--space-5);
+}
+
+.bg-puzzle__head > .screen-nav {
+  flex: 1 1 100%;
+}
+
+.bg-puzzle .bg-puzzle__goal {
+  margin-inline-end: auto;
+  font-size: var(--type-lg);
+  font-weight: var(--weight-bold);
+}
+
+/* ---- the enemy -------------------------------------------------------------------------------- */
+
+.bg-enemy {
+  display: grid;
+  align-items: center;
+  padding: var(--space-3) var(--space-5);
+  gap: var(--space-2) var(--space-5);
+  grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr);
+}
+
+.bg-enemy__hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  max-width: 15rem;
+  gap: var(--space-2) var(--space-3);
+}
+
+.bg-enemy__hero > .bg-portrait {
+  width: 56px;
+  height: 56px;
+}
+
+.bg-enemy__hero > p > * {
+  display: block;
+}
+
+.bg-enemy__star {
+  position: relative;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+}
+
+.bg-enemy__row {
+  display: grid;
+  height: var(--enemy);
+  min-width: 0;
+  gap: var(--space-2);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* ---- the verdict ------------------------------------------------------------------------------- */
+
+.bg-puzzle[data-judged="true"] {
+  grid-template-rows: auto auto auto;
+  align-content: start;
+}
+
+.bg-puzzle__verdict {
+  display: grid;
+  justify-items: start;
+  margin: var(--space-3) var(--space-5) var(--space-5);
+  gap: var(--space-4);
+}
+
+.bg-puzzle__watch {
+  display: grid;
+  width: 100%;
+  gap: var(--space-3);
+}
+
+/* A fight has none of these, as `fight/fight.css` has it of the live one. */
+.bg-puzzle__watch .board :is(.turn-banner, .turn-plate, .turn-mechanism, .hand, .mana, .piles, .match-menu, .match-menu-toggle, .corner-props) {
+  display: none;
+}
+
+.bg-puzzle__steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+@media (max-width: 899px) {
+  .bg-puzzle {
+    --enemy: clamp(56px, 8dvh, 96px);
+    --shop-least: 500px;
+  }
+
+  .bg-enemy {
+    padding-inline: var(--space-3);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bg-enemy__hero {
+    max-width: none;
+  }
+
+  .bg-enemy__hero > .bg-portrait {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* Upright, the standings would be a row of their own that says again what the enemy's part and the hero's seat say. */
+@media (orientation: portrait) {
+  .bg-puzzle .bg-standings {
+    display: none;
+  }
+}
+
+/* A phone on its side: the shop alone fills it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bg-puzzle {
+    --shop-least: 100dvh;
+  }
+}

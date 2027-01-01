@@ -1128,11 +1128,15 @@ impl Scenario {
         self
     }
 
-    /// §19: a game of Jlore Jlards from here; what was set up stays.
+    /// §19: a game of Jlore Jlards from here; what was set up stays, but a hero at HERO_HEALTH takes the mode's
+    /// (R10379000).
     pub fn jlards(&mut self) -> &mut Scenario {
         crate::jlards::open(&mut self.current, crate::jlards::JlardsSetup::default());
         for player in PLAYER_IDS {
             let side = &mut self.current.players[player];
+            if side.hero.health == crate::config::HERO_HEALTH {
+                side.hero.health = crate::config::JLARDS_HERO_HEALTH;
+            }
             side.resource_mana = Some(side.mana.current);
             side.mana.max = crate::mana::max_mana_for(side);
         }
