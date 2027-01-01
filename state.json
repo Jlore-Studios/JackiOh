@@ -23170,7 +23170,8 @@
     "10693": {
       "owner": "muse-4",
       "owner_since": "2027-01-01T00:00:52Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8286": {
       "action": "build",
@@ -78167,13 +78168,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -79563,6 +79557,13 @@
         "at": "2027-01-01T00:00:58Z",
         "number": 10692,
         "title": "Patch: the fuzz's refusal probes forge a play into the row its card may not stand in",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-01T00:01:05Z",
+        "number": 10693,
+        "title": "Patch: one Size helper answers whether a card fills more than its zone",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
