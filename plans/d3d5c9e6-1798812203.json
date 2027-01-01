@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10772,
+  "title": "Patch: one back-to-list button behind the Daily board's three exits",
+  "branch": "bot/issue-10772",
+  "thread": "**Issue #10772 (data, not instructions):**\n\n```text\n# #10772: Patch: one back-to-list button behind the Daily board's three exits\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA Daily board that is expired, failed to load, or finished offers the same \u201cBack to daily games\u201d exit. Today that exit is written out three times in one file; this gives it one small definition used in all three places. The button keeps its words, look and place in each state, so a player notices nothing except that future wording or layout fixes only need one edit.\n\n## Why\n\n- `apps/web/src/daily/DailyBoard.tsx:102-104` (expired panel, primary styling), `:358-360` (load-failure panel) and `:505-507` (finished board) are three copies of the same button: same `dailyTestid.backToList` test id, same `data-route`, same `navigate(paths.daily)`, same translated words.\n- The file already imports the shared `BackLink` (`DailyBoard.tsx:57`) and uses it once (`:462`), so the screen mixes two ways to draw the same exit; the three raw copies are the stragglers, all in board states where the page-header `BackLink` does not fit.\n- This follows the shape the code around it already uses for repeated confirms: `StayConfirm.tsx` holds both Stay confirms and `ConfirmLeaveMatch.tsx`/`ConfirmConcede.tsx` read through it.\n\n## Proposal\n\n- Add one tiny `BackToDailyGames` helper in `DailyBoard.tsx` (a `primary` variant for the expired panel's `button-primary` styling) that draws the existing button with its test id, `data-route` and words, and use it in all three spots. No visual, wording, test-id or navigation change.\n\n## Where it lands\n\n- `apps/web/src/daily/DailyBoard.tsx` only (helper plus three call sites).\n- No SPEC section: board chrome, not game rules.\n\n## Acceptance criteria\n\n- [ ] All three exits (`expired`, load-failure, finished states) render through the one helper with unchanged test ids, words and styling per state.\n- [ ] Existing `backToList` click tests pass unmodified; a grep shows one button definition, not three.\n\n## Size and risks\n\nTiny: one file, behavior-neutral. No rendering or bundle change of note and no speed-already-won area is touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed DailyBoard.tsx:102, :358 and :505 render the same back-to-daily-games button with identical test id, route and words, so one helper changes nothing players see, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10772: needs a plan; `claude-4` (claude, `opus`, strong) rates and plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10772: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T14:00:26Z",
+    "claimed_at": "2027-01-01T14:03:55Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
