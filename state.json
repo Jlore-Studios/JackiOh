@@ -22914,6 +22914,13 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "10761": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2027-01-01T09:16:37Z",
+      "issue": 9974,
+      "kind": "revise"
+    },
     "8519": {
       "action": "build",
       "died": 0,
