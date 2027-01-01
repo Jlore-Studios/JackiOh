@@ -3,9 +3,9 @@
 //! (R9262001): what one game did for the caller.
 //!
 //! R10801000: the whole board is read in one statement and kept; each request cuts its page and its own row
-//! from that read.
+//! from that read. A ranked game's end drops it.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use indexmap::IndexMap;
 use serde::Serialize;
@@ -172,38 +172,56 @@ impl KeptBoard {
 }
 
 /// R10801000: each rule's last read of the board, answered for `LEADERBOARD_CACHE_TTL_SECONDS` from when it
-/// began, and the read in flight that requests arriving together share. One per `App`.
+/// began unless a ranked game ends first, and the read in flight that requests arriving together share. One
+/// per `App`.
 pub struct KeptBoards {
-    kept: Mutex<IndexMap<BgBoardRule, Arc<KeptBoard>>>,
-    flights: Flights<BgBoardRule, Result<Arc<KeptBoard>, ApiError>>,
+    kept: Mutex<Kept>,
+    /// Keyed by the drops before it too, so nobody joins a read that began before the latest.
+    flights: Flights<(BgBoardRule, u64), Result<Arc<KeptBoard>, ApiError>>,
+}
+
+#[derive(Default)]
+struct Kept {
+    /// How often the reads have been dropped.
+    drops: u64,
+    reads: IndexMap<BgBoardRule, Arc<KeptBoard>>,
 }
 
 impl Default for KeptBoards {
     fn default() -> KeptBoards {
         KeptBoards {
-            kept: Mutex::new(IndexMap::new()),
+            kept: Mutex::new(Kept::default()),
             flights: Flights::new(),
         }
     }
 }
 
 impl KeptBoards {
-    /// The kept read under `rule` while its window lasts; an older one is never answered.
-    fn fresh(&self, rule: BgBoardRule, now: i64) -> Option<Arc<KeptBoard>> {
-        let ttl_ms = LEADERBOARD_CACHE_TTL_SECONDS * MS_PER_SECOND;
-        self.kept
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .get(&rule)
-            .filter(|read| now - read.read_at < ttl_ms)
-            .map(Arc::clone)
+    fn kept(&self) -> MutexGuard<'_, Kept> {
+        self.kept.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    fn keep(&self, rule: BgBoardRule, read: Arc<KeptBoard>) {
-        self.kept
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .insert(rule, read);
+    /// R10801000: drops every kept read, and any in flight will not be kept.
+    pub fn forget(&self) {
+        let mut kept = self.kept();
+        kept.drops += 1;
+        kept.reads.clear();
+    }
+
+    /// The drops so far, and the kept read under `rule` while its window lasts.
+    fn look(&self, rule: BgBoardRule, now: i64) -> (u64, Option<Arc<KeptBoard>>) {
+        let ttl_ms = LEADERBOARD_CACHE_TTL_SECONDS * MS_PER_SECOND;
+        let kept = self.kept();
+        let read = kept.reads.get(&rule).filter(|read| now - read.read_at < ttl_ms);
+        (kept.drops, read.map(Arc::clone))
+    }
+
+    /// Keeps `read`, unless the reads were dropped since it set out after `drops` of them.
+    fn keep(&self, drops: u64, rule: BgBoardRule, read: Arc<KeptBoard>) {
+        let mut kept = self.kept();
+        if kept.drops == drops {
+            kept.reads.insert(rule, read);
+        }
     }
 }
 
@@ -211,14 +229,15 @@ impl KeptBoards {
 /// failure included. A failed read is not kept.
 async fn kept_board(app: &App, rule: BgBoardRule) -> Result<Arc<KeptBoard>, ApiError> {
     let boards = &app.battlegrounds_boards;
-    if let Some(read) = boards.fresh(rule, now_ms()) {
+    let (drops, read) = boards.look(rule, now_ms());
+    if let Some(read) = read {
         return Ok(read);
     }
     boards
         .flights
-        .run(rule, || async {
+        .run((rule, drops), || async {
             // The read before this one may have landed since the look above.
-            if let Some(read) = boards.fresh(rule, now_ms()) {
+            if let (_, Some(read)) = boards.look(rule, now_ms()) {
                 return Ok(read);
             }
             // The window starts before the read, so a slow one keeps no board longer.
@@ -230,7 +249,7 @@ async fn kept_board(app: &App, rule: BgBoardRule) -> Result<Arc<KeptBoard>, ApiE
                 listed,
                 unlisted,
             });
-            boards.keep(rule, Arc::clone(&read));
+            boards.keep(drops, rule, Arc::clone(&read));
             Ok(read)
         })
         .await

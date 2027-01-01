@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use serde_json::{Value, json};
 use tokio::sync::OwnedMutexGuard;
@@ -13,6 +14,7 @@ use tokio::task::JoinHandle;
 
 use jackioh_run::battlegrounds::{BgFinish, BgStatKind};
 use jackioh_run::config::BG_SEATS_MAX;
+use jackioh_server::api::e2e::seed_e2e_fixtures;
 use jackioh_server::api::queue::{fallback_seconds, run_matchmaker, try_pair};
 use jackioh_server::api::ranked::{SeasonDeps, open_season_in_tx};
 use jackioh_server::app::{App, all_started, now_ms};
@@ -872,6 +874,52 @@ async fn r10801000_reads_that_arrive_together_share_one_read() {
         assert_eq!((status, body["you"]["rank"].as_i64()), (200, Some(rank)), "{body}");
     }
     assert_eq!(mode_calls(&calls), [BOARD_READ]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10801000_a_read_in_flight_as_a_game_ends_is_neither_joined_nor_kept() {
+    let app = open_app().await;
+    let who = &ladder_of(&app, 1).await[0];
+    // The caller's lookup is remembered from here, so the next transaction after it is the board's.
+    board(&app, who, None).await;
+    let reads = || async { fake_lock(&app).await.call_counts[BOARD_READ] };
+    let read = || {
+        let (app, token) = (Arc::clone(&app), who.token.clone());
+        async move { call(&app, "GET", BOARD, Some(&token), Value::Null).await.0 }
+    };
+
+    // A game ends while one read waits at the store: the next request makes its own.
+    app.battlegrounds_boards.forget();
+    let held = hold_after(&app, "profiles.getByUserId", 1).await;
+    let before = tokio::spawn(read());
+    held.reached.notified().await;
+    app.battlegrounds_boards.forget();
+    let after = tokio::time::timeout(Duration::from_secs(1), read()).await;
+    assert_eq!(after.expect("a read of its own"), 200);
+    held.go.notify_one();
+    assert_eq!(before.await.expect("the held read"), 200);
+    assert_eq!(reads().await, 3);
+
+    // One that set out before an end is answered, but not kept for the next.
+    app.battlegrounds_boards.forget();
+    let held = hold_after(&app, "profiles.getByUserId", 1).await;
+    let before = tokio::spawn(read());
+    held.reached.notified().await;
+    app.battlegrounds_boards.forget();
+    held.go.notify_one();
+    assert_eq!(before.await.expect("the held read"), 200);
+    assert_eq!(read().await, 200);
+    assert_eq!(reads().await, 5);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10801000_a_reseed_drops_the_kept_board() {
+    let app = open_app().await;
+    let who = &ladder_of(&app, 1).await[0];
+    assert_eq!(ranks(&board(&app, who, None).await), [1]);
+    seed_e2e_fixtures(&app).await.expect("a reseed");
+    let newcomer = account(&app, 900, "New").await;
+    assert_eq!(ranks(&board(&app, &newcomer, None).await), Vec::<i64>::new());
 }
 
 #[tokio::test(start_paused = true)]
