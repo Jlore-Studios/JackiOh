@@ -25814,6 +25814,13 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "10849": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2027-01-01T22:01:05Z",
+      "issue": 10847,
+      "kind": "revise"
+    },
     "8519": {
       "action": "build",
       "died": 0,
