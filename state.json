@@ -22509,11 +22509,6 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-6",
-      "paused": {
-        "at": "2027-01-01T21:11:15Z",
-        "interrupt": "usage",
-        "provider": "claude-6"
-      },
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
