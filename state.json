@@ -22050,10 +22050,12 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "at": "2027-01-01T13:25:01Z",
-        "built_by": "",
+        "at": "2027-01-01T14:44:57Z",
+        "built_by": "claude-6",
         "by": "`claude` (strong)",
-        "sha": "759bc7e3ec098ae897f6ac7220d4954ef35ebe47"
+        "carried_from": "759bc7e3ec098ae897f6ac7220d4954ef35ebe47",
+        "resolved_by": "`claude` (strong)",
+        "sha": "bed4b3a1c89f9a806e56c659661216cd063aa145"
       },
       "cross_rounds": 0,
       "died": 0,
