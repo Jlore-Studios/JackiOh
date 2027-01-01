@@ -213,11 +213,12 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
     expect(claims).toContain("publishable");
   });
 
-  it("R10222000 R10222007 the site signs in through its own Jlore Studios login, its server and its pages alike", () => {
+  // Production's players have not moved to the Jlore Studios login, and its key is not in place there.
+  it("R10222000 R10222007 only staging signs in through the Jlore Studios login, its server and its pages alike", () => {
     const { JLORE_LOGIN_URL, JLORE_ID_DOMAIN, JLORE_MOVE_PLAYERS } = worker.vars;
-    const login = label === "production" ? "account" : "account-staging";
-    expect(JLORE_LOGIN_URL).toBe(`https://${login}.jlorestudios.com`);
-    // They have moved, and a start that still asked the login to import them would fail once it stops.
+    expect(JLORE_LOGIN_URL).toBe(label === "production" ? "" : "https://account-staging.jlorestudios.com");
+    // Staging's have moved, and a start that still asked the login to import them would fail once it stops.
+    // Production went back to its own sign-in: with `yes` here its server would not start.
     expect(JLORE_MOVE_PLAYERS).toBe("");
     expect(JLORE_ID_DOMAIN).toBe(label === "production" ? "id.jlorestudios.com" : "id-staging.jlorestudios.com");
     const page = readFileSync(join(ROOT, `apps/web/.env.${label}`), "utf8");
