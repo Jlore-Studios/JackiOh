@@ -76754,16 +76754,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10847": {
-        "at": "2027-01-01T21:53:32Z",
-        "why": "Confirmed: README line 46 says the Battlegrounds puzzles sit over migration 0152, but 0152 is the kept-ban migration and 0154 creates the puzzle tables."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-31T21:01:50Z",
-      "2026-12-31T21:02:55Z",
-      "2026-12-31T21:52:17Z",
       "2026-12-31T22:40:30Z",
       "2026-12-31T22:40:30Z",
       "2026-12-31T22:41:09Z",
@@ -76815,7 +76807,8 @@
       "2027-01-01T19:21:30Z",
       "2027-01-01T20:04:01Z",
       "2027-01-01T20:04:01Z",
-      "2027-01-01T20:21:29Z"
+      "2027-01-01T20:21:29Z",
+      "2027-01-01T21:53:36Z"
     ],
     "decided": [
       {
