@@ -2413,7 +2413,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // (R4319000), its scenes (`tests/ai/affliction_threat.rs`) hold 0.5, and at 1.0 a unit its first tick
     // kills is worth the same at every health, which R3822000's monotone test refuses. #8644's screen of
     // `hero_affliction` at 1.0: 400 games vs 861d5fff9, 201-199, edge +0.005 (-0.017 to +0.027), 5 decided
-    // (3-2), 25 diverged: inconclusive; its scenes hold 0.5. `unit_doomed` is unscreened.
+    // (3-2), 25 diverged: inconclusive; its scenes hold 0.5. #10796's screen of
+    // `unit_doomed` at 0.9 (at 1.0 the same monotone test fails): 400 games on improve-dev vs 81c6cb72c,
+    // 199-201, edge -0.005 (-0.043 to +0.033), 15 decided (7-8), 48 diverged: inconclusive; reverted.
     unit_affliction: 0.5,
     unit_doomed: 0.5,
     hero_affliction: 0.5,
