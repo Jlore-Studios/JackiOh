@@ -7,7 +7,7 @@ use std::sync::atomic::Ordering;
 use serde_json::{Value, json};
 
 use jackioh_server::api::collection::LAUNCH_COPIES;
-use jackioh_server::api::e2e::E2E_TURNSTILE_TOKEN;
+use jackioh_server::api::e2e::{E2E_TURNSTILE_SITE_KEY, E2E_TURNSTILE_TOKEN};
 use jackioh_server::app::{self, App, now_ms};
 use jackioh_server::cli::moderate::{ban_profile, set_new_accounts, unban_profile};
 use jackioh_server::config::{
@@ -305,27 +305,32 @@ async fn r10423001_a_token_cloudflare_would_pass_twice_makes_one_account_active(
     assert_eq!(fake_lock(&app).await.tables.activations.len(), 1);
 }
 
-/// The end-to-end server with keys (`e2e/README.md`, Guest play): the specs' own token reaches nobody, and
-/// Cloudflare's test keys, which give everybody one token, pass each of them.
+/// The end-to-end server with keys (`e2e/README.md`, Guest play): Cloudflare's test keys pass any token, so an
+/// activation never asks them, and they give everybody one token, which each device account may use.
 #[tokio::test]
-async fn r10423001_the_end_to_end_server_with_keys_asks_cloudflare_about_every_token_but_its_own() {
+async fn r10423001_the_end_to_end_server_with_keys_asks_cloudflare_about_a_device_account_alone() {
     use jackioh_server::device_accounts::{DeviceAccounts, turnstile::Checker};
     let (cloudflare, url) = cloudflare().await;
-    let app = Arc::try_unwrap(app_at(url.clone(), &[]).await).unwrap_or_else(|_| panic!("one handle"));
+    let app = app_at(url.clone(), &[("GUEST_PLAY", "on")]).await;
+    let app = Arc::try_unwrap(app).unwrap_or_else(|_| panic!("one handle"));
     let app = Arc::new(App { device_accounts: DeviceAccounts::new(Checker::fixture(Some(&url))), ..app });
-    let mut tokens = Vec::new();
-    for id in ["p-1", "p-2", "p-3", "p-4"] {
-        tokens.push(ready(&app, id).await);
-    }
-    let (_, _, shown) = call(&app, "GET", ACTIVATION, Some(&tokens[0]), Value::Null).await;
-    assert_eq!(shown["siteKey"], json!(SITE_KEY), "the widget is drawn with the server's key");
-
-    assert_eq!(activate(&app, &tokens[0], E2E_TURNSTILE_TOKEN).await, passed());
+    let token = ready(&app, "p-1").await;
+    let (_, _, shown) = call(&app, "GET", ACTIVATION, Some(&token), Value::Null).await;
+    assert_eq!(shown["siteKey"], json!(E2E_TURNSTILE_SITE_KEY));
+    refused(&app, &token, "good-1", 403, "check_failed").await;
+    assert_eq!(activate(&app, &token, E2E_TURNSTILE_TOKEN).await, passed());
     assert_eq!(cloudflare.asked(), 0);
-    refused(&app, &tokens[1], "bad", 403, "check_failed").await;
-    assert_eq!(activate(&app, &tokens[1], "twice-1").await, passed());
-    assert_eq!(activate(&app, &tokens[2], "twice-1").await, passed());
-    assert_eq!(cloudflare.asked(), 3);
+
+    let (_, _, shown) = call(&app, "GET", "/api/device-accounts", None, Value::Null).await;
+    assert_eq!(shown["siteKey"], json!(SITE_KEY));
+    for turnstile in ["twice-1", "twice-1"] {
+        let body = json!({
+            "birthYear": 1990, "birthMonth": 1, "termsVersion": TERMS_VERSION, "turnstileToken": turnstile,
+        });
+        let (status, _, body) = call(&app, "POST", "/api/device-accounts", None, body).await;
+        assert!(status == 200 || status == 201, "{status} {body}");
+    }
+    assert_eq!(cloudflare.asked(), 2);
 }
 
 #[tokio::test]

@@ -39,9 +39,8 @@ struct Answer {
 /// Who is asked about a token.
 pub enum Checker {
     Cloudflare(Box<Cloudflare>),
-    /// The end-to-end server's, which `app::build` gives no other: it passes `E2E_TURNSTILE_TOKEN` and reaches
-    /// nobody for it. A server started with keys asks Cloudflare about any other token (spec 71); one without
-    /// refuses it.
+    /// The end-to-end server's, which `app::build` gives no other. An activation passes `E2E_TURNSTILE_TOKEN` alone
+    /// and reaches nobody. A device account is Cloudflare's to pass when the server has keys (spec 71).
     Fixture(Option<Box<Cloudflare>>),
 }
 
@@ -76,17 +75,19 @@ impl Checker {
         Checker::Cloudflare(Cloudflare::new(verify_url, Some(asked)))
     }
 
-    /// `E2E=1`'s, with where to ask about a token that is not the fixture's when the server has keys.
+    /// `E2E=1`'s, with where to ask about a device account when the server has keys.
     pub fn fixture(verify_url: Option<&str>) -> Checker {
         Checker::Fixture(verify_url.map(|url| Cloudflare::new(url, None)))
     }
 
     /// Asks once: Cloudflare spends the token on the first ask, so a second would read as a reuse.
-    async fn check(&self, secret: &str, token: &str, origins: &[String]) -> Verdict {
-        let cloudflare = match self {
-            Checker::Fixture(_) if token == E2E_TURNSTILE_TOKEN => return Verdict::Passed,
-            Checker::Fixture(None) => return Verdict::Refused,
-            Checker::Fixture(Some(cloudflare)) | Checker::Cloudflare(cloudflare) => cloudflare,
+    async fn check(&self, keys: Keys<'_>, token: &str, origins: &[String]) -> Verdict {
+        let (cloudflare, secret) = match (self, keys.secret) {
+            (Checker::Fixture(_), None) if token == E2E_TURNSTILE_TOKEN => return Verdict::Passed,
+            (Checker::Fixture(None), _) | (_, None) => return Verdict::Refused,
+            (Checker::Fixture(Some(cloudflare)) | Checker::Cloudflare(cloudflare), Some(secret)) => {
+                (cloudflare, secret)
+            }
         };
         if let Some(asked) = &cloudflare.asked
             && !asked.allow(&token_hash(token), now_ms())
@@ -114,26 +115,37 @@ impl Checker {
 #[derive(Clone, Copy)]
 pub struct Keys<'a> {
     pub site: &'a str,
-    secret: &'a str,
+    /// `None` for the end-to-end fixture, which asks nobody.
+    secret: Option<&'a str>,
 }
+
+const FIXTURE_KEYS: Keys<'static> = Keys {
+    site: E2E_TURNSTILE_SITE_KEY,
+    secret: None,
+};
 
 /// Both keys, or none while either is missing. `GUEST_PLAY` has no say: sign-up needs them too (R10423001).
 pub fn keys(app: &App) -> Option<Keys<'_>> {
     if matches!(app.device_accounts.checker, Checker::Fixture(None)) {
-        return Some(Keys {
-            site: E2E_TURNSTILE_SITE_KEY,
-            secret: "",
-        });
+        return Some(FIXTURE_KEYS);
     }
     Some(Keys {
         site: app.env.turnstile_site_key.as_deref()?,
-        secret: app.env.turnstile_secret_key.as_deref()?,
+        secret: Some(app.env.turnstile_secret_key.as_deref()?),
     })
+}
+
+/// `keys`, for an activation: the end-to-end server's are the fixture's, whatever keys it has.
+pub fn activation_keys(app: &App) -> Option<Keys<'_>> {
+    match app.device_accounts.checker {
+        Checker::Fixture(_) => Some(FIXTURE_KEYS),
+        Checker::Cloudflare(_) => keys(app),
+    }
 }
 
 /// R10423001: says at boot why no new account can become active.
 pub fn log_if_closed(app: &App) {
-    if keys(app).is_some() {
+    if activation_keys(app).is_some() {
         return;
     }
     let missing: Vec<&str> = [
@@ -165,7 +177,7 @@ pub async fn pass(
     unavailable: impl Fn() -> ApiError,
 ) -> Result<(), ApiError> {
     let checker = &app.device_accounts.checker;
-    match checker.check(keys.secret, token, &app.env.public_origins).await {
+    match checker.check(keys, token, &app.env.public_origins).await {
         Verdict::Passed => Ok(()),
         Verdict::Refused => Err(ApiError::new(
             ApiErrorCode::CheckFailed,

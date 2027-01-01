@@ -73,7 +73,7 @@ pub async fn get_activation(app: &Arc<App>, _req: Req) -> ApiResult {
     let mut tx = app.db.begin(None).await?;
     let enabled = tx.new_accounts_enabled().await?;
     tx.commit().await?;
-    let site_key = turnstile::keys(app).map(|keys| keys.site);
+    let site_key = turnstile::activation_keys(app).map(|keys| keys.site);
     Ok(ok(json!({ "siteKey": site_key, "paused": !enabled })))
 }
 
@@ -102,7 +102,7 @@ pub async fn post_activate(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(paused());
     }
     let token = turnstile::token_of(&req.body)?;
-    let keys = turnstile::keys(app).ok_or_else(unavailable)?;
+    let keys = turnstile::activation_keys(app).ok_or_else(unavailable)?;
     turnstile::pass(app, keys, &token, unavailable).await?;
 
     let mut tx = app.db.begin(Some(&profile.id)).await?;

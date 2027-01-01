@@ -6,10 +6,7 @@ import { TURNSTILE_PASS, TURNSTILE_SITE_KEY, apiUrl, bearerHeaders, type E2EAcco
 
 export { TURNSTILE_PASS, TURNSTILE_SITE_KEY };
 
-/** What the server names: its fixture, or the key Cloudflare publishes for tests, with which CI starts it (README.md, Guest play). */
-const SERVER_SITE_KEYS = [TURNSTILE_SITE_KEY, "1x00000000000000000000AA"];
-
-/** The stand-in's script. It refuses a site key that is not the server's, as Cloudflare would. */
+/** The stand-in's script. It refuses a site key that is not the server's fixture, as Cloudflare would. */
 function script(answer: "pass" | "never"): string {
   return `window.turnstile = {
     render(parent, options) {
@@ -17,7 +14,7 @@ function script(answer: "pass" | "never"): string {
       box.dataset.turnstile = options.sitekey;
       box.style.cssText = "width:300px;height:65px;max-width:100%";
       parent.append(box);
-      if (!${JSON.stringify(SERVER_SITE_KEYS)}.includes(options.sitekey)) setTimeout(() => options["error-callback"](), 0);
+      if (options.sitekey !== ${JSON.stringify(TURNSTILE_SITE_KEY)}) setTimeout(() => options["error-callback"](), 0);
       else if (${JSON.stringify(answer)} === "pass") setTimeout(() => options.callback(${JSON.stringify(TURNSTILE_PASS)}), 0);
       return "widget";
     },
