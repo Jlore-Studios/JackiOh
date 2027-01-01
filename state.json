@@ -72133,6 +72133,10 @@
       "10739": {
         "at": "2027-01-01T06:12:37Z",
         "why": "check_view only caps rival results at crates/tools/src/battlegrounds/fuzz.rs:866 while bg_view promises the tail slice at crates/run/src/battlegrounds/view.rs:410-415; one added comparison in the existing PR wave catches first-three regressions."
+      },
+      "10740": {
+        "at": "2027-01-01T06:12:42Z",
+        "why": "AugmentPick.tsx:24-38 and FindPick.tsx:39-49 duplicate the same Dialog shell while HeroPick.tsx:31 stays a full page, so one PickDialog piece is a behaviour-neutral dedup."
       }
     },
     "auto_approved": [
