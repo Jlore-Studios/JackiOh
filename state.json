@@ -24633,6 +24633,13 @@
     "10813": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T19:32:55Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "no hard line holds: not engine rules, AI, cross-crate design, a migration, or ~40 files \u2014 one app, about six files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
