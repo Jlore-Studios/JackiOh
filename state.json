@@ -48351,18 +48351,11 @@
     "what": "review #10806 on muse-4"
   },
   "last_sweep": {
-    "at": "2027-01-01T17:02:05Z",
+    "at": "2027-01-01T17:18:38Z",
     "notes": [
-      "#10799 needs a plan",
-      "#10800 needs a plan",
-      "#10757: approved and green, so its strikes are cleared",
-      "delivered review #10774 on claude-6 (run 53170279521): reviewed",
-      "started build #10802 on claude-6 (run 53171021637)",
-      "nothing more to start: nothing is queued",
-      "#10802: typed it Task",
-      "#10801: typed it Feature",
-      "#10800: typed it Bug",
-      "#10799: typed it Task"
+      "delivered build #10795 on muse-4 (run 53168751826): built",
+      "started review #10806 on muse-4 (run 53172952794)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` 5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2027-01-01T18:30:00Z; it can start a build or a plan again in 3m; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -49087,7 +49080,7 @@
     "53172469262": "2027-01-01T17:21:31Z",
     "53172952794": "2027-01-01T17:25:28Z"
   },
-  "loop_tick": "2027-01-01T17:02:05Z",
+  "loop_tick": "2027-01-01T17:18:38Z",
   "machine_disk": {
     "issue": null,
     "reading": {
