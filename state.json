@@ -19679,6 +19679,13 @@
     "10697": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T01:36:58Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line holds: analysis-only loader refactor with two tests, no engine rules, AI, cross-crate, migration, or 40-file change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
