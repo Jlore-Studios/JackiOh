@@ -255,7 +255,7 @@ are optional too: the daily games' "your move" email and Web Push (#3727, `docs/
 says how to make the VAPID pair); with one unset its channel is off.
 `TURNSTILE_SITE_KEY` (`vars`) and the secret `TURNSTILE_SECRET_KEY` are Cloudflare's check on a new account
 (R10423001, `docs/deploy-cloudflare.md` section 3): with either missing the server starts, and no new account
-becomes active. `GUEST_PLAY` (`vars`) is device accounts (R10417000), which need the same two: off on both sites.
+becomes active. `GUEST_PLAY` (`vars`) is device accounts (R10417000), which need the same two: on for staging, off in production.
 `SUPABASE_JWKS_URL` and `GITHUB_ISSUES_REPO` are optional `vars` too (#6821): the address sign-in
 tokens are checked against, defaulting to `${SUPABASE_URL}/auth/v1/.well-known/jwks.json`, and the
 `owner/name` automatic bug reports are filed in, default `Jlore-Studios/JackiOh`
