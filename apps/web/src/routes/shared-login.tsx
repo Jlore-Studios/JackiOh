@@ -231,15 +231,12 @@ export default function SharedLoginRoute(): ReactElement {
                 </button>
               </form>
             ) : (
-              <div className="form-card">
-                <p>{t("You sign in with your Jlore Studios account. That's us, and one account works on all our sites.")}</p>
+              <>
+                <p>{t("You'll be redirected to the Jlore Studios accounts portal.")}</p>
                 <button type="button" className="button-primary" data-testid={sharedLoginTestid.signIn} disabled={opening} onClick={open}>
-                  {opening ? t("Opening the sign-in page…") : t("Sign in")}
+                  {opening ? t("Opening the sign-in page…") : t("Continue")}
                 </button>
-                <button type="button" className="button-secondary" data-testid={sharedLoginTestid.create} disabled={opening} onClick={open}>
-                  {t("Create account")}
-                </button>
-              </div>
+              </>
             )}
           </div>
         </section>
