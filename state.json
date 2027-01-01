@@ -18832,12 +18832,10 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2027-01-01T09:20:33Z",
-        "built_by": "claude-4",
+        "at": "2027-01-01T10:22:59Z",
+        "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "carried_from": "af5440e37e218ac2db83943feb18f40484746571",
-        "resolved_by": "`claude` (strong) twice",
-        "sha": "117c9405a30a33dc37da9ab06901379550e14cdd"
+        "sha": "740725bf1269ddefef4a497174476f7974521d56"
       },
       "cross_rounds": 0,
       "died": 0,
