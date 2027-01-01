@@ -75832,19 +75832,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10832": {
-        "at": "2027-01-01T20:03:51Z",
-        "why": "Approve: B33 holds only \u00a715-18 to run/server/shared configs (crates/scans/tests/acceptance.rs:8295-8305) while \u00a719 tables 11 rows for 29 JLARDS_* constants (crates/engine/src/config.rs:2939-2977) with GLORY_PRIZES and SHOP_STREAM missing and no \u00a719 check, skipping the already-tabled draft minimums."
-      },
-      "10833": {
-        "at": "2027-01-01T20:03:57Z",
-        "why": "Approve: beam/repeater/cannon helpers repeat identical bodies modulo the ability string (crates/cards/src/stinkyscape_family.rs:27-50 vs 194-214 vs 302-322 with never-hero/equip/param triplicates), keeping wrappers and leaving cleave/pierce/armor bodies separate."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-31T20:01:37Z",
-      "2026-12-31T20:01:37Z",
       "2026-12-31T21:01:50Z",
       "2026-12-31T21:02:55Z",
       "2026-12-31T21:52:17Z",
@@ -75896,7 +75885,9 @@
       "2027-01-01T18:01:10Z",
       "2027-01-01T18:29:34Z",
       "2027-01-01T18:29:34Z",
-      "2027-01-01T19:21:30Z"
+      "2027-01-01T19:21:30Z",
+      "2027-01-01T20:04:01Z",
+      "2027-01-01T20:04:01Z"
     ],
     "decided": [
       {
