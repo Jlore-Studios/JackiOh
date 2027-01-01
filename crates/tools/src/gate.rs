@@ -74,16 +74,14 @@ pub struct Args {
     /// it is refused with `--full`, `JACKIOH_AI_GATE=full`, a shard, `--out` and `merge`, and N is at least 1.
     #[arg(long, value_name = "N", conflicts_with_all = ["full", "shard", "out"])]
     pub games: Option<usize>,
-    /// R4607000: the Duos screen's save file: each finished game appended as one JSON line as soon as
-    /// it is done, and a rerun with the same flags plays only the games still missing. Needs `--duos`;
-    /// refused on the 1v1 path before anything plays.
+    /// R4607000: the Duos screen's save file: each finished game is appended at once, and a rerun with the
+    /// same flags plays only the games still missing.
     #[arg(long, value_name = "PATH", requires = "duos")]
     pub save: Option<PathBuf>,
-    /// R4319000: the Duos screen's extend flag, decided in advance: batches on in 100-game batches per
-    /// matchup to `SCREEN_MIN_DECIDED` decided games or `SCREEN_MAX_GAMES` pooled games, reading the
-    /// edge only at the end. Needs `--duos`; refused on the 1v1 path before anything plays.
-    #[arg(long, requires = "duos")]
-    pub extend: bool,
+    /// R4319000: the other build's `--save` file: play on, `SCREEN_EXTEND_DEALS` games a matchup at a time,
+    /// until `SCREEN_MIN_DECIDED` deals are decided between the two or `SCREEN_MAX_GAMES` are played.
+    #[arg(long, value_name = "OTHER_SAVE", requires_all = ["duos", "save"])]
+    pub extend: Option<PathBuf>,
 }
 
 /// `gate`'s one subcommand.
@@ -1506,7 +1504,7 @@ fn flag_or_env(flag: Option<String>, variable: &str) -> Option<String> {
 /// `cargo jackioh gate …`: the two matchups and the perf gate, or `merge`, or the Duos gate.
 pub fn run(args: Args) -> Result<()> {
     if args.duos {
-        return crate::duos_gate::run(args.games, args.save.as_deref(), args.extend);
+        return crate::duos_gate::run(args.games, args.save.as_deref(), args.extend.as_deref());
     }
     if args.measure {
         jackioh_cards::register_all();
@@ -1636,10 +1634,10 @@ mod tests {
         assert!(parse(&["--full"]).is_ok());
         assert!(parse(&["--duos", "--games", "2"]).is_ok());
         assert!(parse(&["--duos", "--save", "duos.save"]).is_ok());
-        assert!(parse(&["--duos", "--extend"]).is_ok());
-        assert!(parse(&["--duos", "--games", "2", "--save", "duos.save", "--extend"]).is_ok());
-        assert!(parse(&["--save", "duos.save"]).is_err());
-        assert!(parse(&["--extend"]).is_err());
+        assert!(parse(&["--duos", "--save", "after.save", "--extend", "before.save"]).is_ok());
+        assert!(parse(&["--duos", "--extend", "before.save"]).is_err());
+        assert!(parse(&["--save", "after.save"]).is_err());
+        assert!(parse(&["--save", "after.save", "--extend", "before.save"]).is_err());
         assert!(parse(&["--measure", "--games", "2"]).is_ok());
         assert!(parse(&["--measure", "--matchup", "ai-vs-greedy"]).is_ok());
         for unmeasured in ["ai-vs-nobody", "ai-vs-random", "hard-vs-easy"] {
@@ -1669,7 +1667,7 @@ mod tests {
             matchup: None,
             games: Some(games),
             save: None,
-            extend: false,
+            extend: None,
         };
         assert!(run_with(args(0, None)).contains("at least 1"));
         let merge = GateCommand::Merge {
