@@ -75177,17 +75177,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2027-01-01T09:15:53Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "53118066576",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2027-01-01T09:15:53Z",
     "taken_asks": []
   },
