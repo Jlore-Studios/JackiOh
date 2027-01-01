@@ -25568,6 +25568,13 @@
     "10833": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T21:01:25Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "no hard line holds: one test-only helper file in crates/cards changes, with no engine rule, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
