@@ -70970,41 +70970,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-8"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-24T17:17:52Z",
-        "every": 5,
-        "findings": 0,
-        "head": "ed24837d13c4b4d1e4101c91bcfe26580981df33",
-        "issue": 9056,
-        "merged_at": "2026-12-24T16:51:50Z",
-        "n": 1500,
-        "pr": 9072,
-        "queued_at": "2026-12-24T16:51:50Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51632137818",
-        "sha": "7cf329ef35e7be96784a9ec5619f7a3803c3619e",
-        "started_at": "2026-12-24T17:13:16Z",
-        "status": "done",
-        "title": "Patch: Watch replay in your match history opens that game's replay, not the list of all replays",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-6",
           "tier": "strong"
         },
@@ -74489,7 +74454,10 @@
           "provider": "muse-3"
         },
         "difficulty": "medium",
+        "done_at": "2027-01-01T17:08:22Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 10802,
         "head": "2ee492538742c69c1d795aaa0c7e4b5d69d517ca",
         "issue": 10770,
         "merged_at": "2027-01-01T17:01:26Z",
@@ -74502,12 +74470,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:40e178ae-1798822986",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53170279521",
         "sha": "091ec0a976b17f668f35ea51b2a5a59ea0bd6a63",
         "started_at": "2027-01-01T17:03:47Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the Jlards entries' warm respects Save-Data, as every other prefetch does",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 2000
