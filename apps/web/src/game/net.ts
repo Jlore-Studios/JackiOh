@@ -1105,7 +1105,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
         patch(next);
       }
     },
-    words: { signedOut: SOCKET_REFUSED_ERROR, refused: SOCKET_REFUSED_ERROR },
+    words: { signedOut: "Sign in again to play.", refused: SOCKET_REFUSED_ERROR },
   });
 
   return {

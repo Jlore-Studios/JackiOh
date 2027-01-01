@@ -4,6 +4,7 @@ import { act, cleanup, render, renderHook, screen } from "@testing-library/react
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import {
+  DEVICE_KEY_PREFIX,
   LIVE_GAME_POLL_SECONDS,
   MATCH_FOUND_NAV_DELAY_MS,
   QUEUE_ENDED_AFTER_READS,
@@ -16,7 +17,9 @@ import {
 } from "../cards/proficiencySync.ts";
 import { __resetWalletForTests } from "../economy/wallet.ts";
 import { ApiRequestError, ApiUnreachableError, type MeResponse } from "./api.ts";
+import { saysWhatAnAccountKeeps } from "./casualGame.ts";
 import { callWithRenewal, type Account } from "./gate.ts";
+import { forgetGuest, keepGuest } from "./guest.ts";
 import {
   LOBBY_UNREACHABLE_AFTER_READS,
   MATCH_FOUND_STATUS,
@@ -539,6 +542,21 @@ describe("R765 a pairing takes the player to the game from any screen", () => {
     const reads = read.mock.calls.length;
     await advance(POLL_MS * 3);
     expect(read).toHaveBeenCalledTimes(reads);
+  });
+
+  it("R10420005 a guest's Casual search is followed with their key, and its game counted on the device", async () => {
+    vi.useFakeTimers();
+    const key = `${DEVICE_KEY_PREFIX}first`;
+    keepGuest(key);
+    rememberQueued("random");
+    const read = vi.fn<(token: string) => Promise<MeResponse>>().mockResolvedValue(me("m-9"));
+    render(<Follower path={paths.practice} read={read} />);
+    await flush();
+    expect(read).toHaveBeenCalledWith(key);
+    expect(saysWhatAnAccountKeeps("m-9")).toBe(true);
+    await advance(MATCH_FOUND_NAV_DELAY_MS);
+    expect(navigate).toHaveBeenCalledWith("/match/m-9");
+    forgetGuest();
   });
 
   it("a woken page reads the queue follow again at once, then follows the pairing", async () => {

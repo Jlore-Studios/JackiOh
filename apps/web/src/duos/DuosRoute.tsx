@@ -26,11 +26,11 @@ import { useScreenAwake } from "../game/screenAwake.ts";
 import { useRopeBuzz } from "../haptics/ropeBuzz.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { minuteSecondText } from "../game/countWords.ts";
-import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
+import { Loading, ShellPanel } from "../main.tsx";
 import { BackLayer } from "../net/backLayers.ts";
 import { getDuosAgain, offerDuosAgain, type DuosAgainStatus } from "../net/duos.ts";
-import { registerTitleOverride } from "../net/head.ts";
 import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
+import { useYourMoveTitle } from "../net/yourMoveTitle.ts";
 import { BackLink, followInApp } from "../routes/nav.tsx";
 import { useSetting } from "../settings/index.ts";
 import { useSideline } from "../sideline/useSideline.ts";
@@ -278,16 +278,7 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
     view.own.active === view.own.viewer &&
     view.team.ended[slot] !== true;
   const yourMove = held && view !== null && view.result === null && awaitsYou(view.own, ownRound);
-  useEffect(() => {
-    const title = (): string => `${t("Your turn")} · ${SITE_NAME}`;
-    if (!yourMove) {
-      document.title = documentTitleFor(paths.duos(matchId));
-      return undefined;
-    }
-    document.title = title();
-    // #6765: the shell rewrites the title on a language switch after this effect ran; it reads this one then.
-    return registerTitleOverride(title);
-  }, [yourMove, matchId, locale]);
+  useYourMoveTitle(yourMove, paths.duos(matchId));
 
   // R2973000: while the game is live, every way off the board (but a forced one) asks first, naming the
   // teammate playing on and the AI taking the seat after the grace (§13.8). A finished game, or a closed or

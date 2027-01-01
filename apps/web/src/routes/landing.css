@@ -480,6 +480,32 @@
     0 3px 8px color-mix(in srgb, var(--pal-black) 50%, transparent);
 }
 
+.landing .landing-visitor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  text-align: center;
+}
+
+.landing .landing-visitor p {
+  margin: 0;
+  color: var(--tavern-parchment);
+  font-size: var(--type-md);
+}
+
+/* A phone on its side: the line beside its button, not over it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .landing .landing-visitor {
+    flex-direction: row;
+    align-items: center;
+    text-align: start;
+  }
+
+  .landing .landing-visitor a {
+    flex-shrink: 0;
+  }
+}
+
 .landing a.landing-dev-link {
   align-self: center;
   color: color-mix(in srgb, var(--tavern-parchment) 65%, transparent);

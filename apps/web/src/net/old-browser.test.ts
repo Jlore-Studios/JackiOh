@@ -27,6 +27,7 @@ const PORTUGUESE = "Seu navegador é antigo demais para o JackiOh. Atualize-o ou
 const INDONESIAN = "Perambanmu terlalu lawas untuk JackiOh. Perbarui, atau coba peramban lain.";
 const JAPANESE = "お使いのブラウザは古いため、JackiOhを実行できません。更新するか、別のブラウザをお試しください。";
 const KOREAN = "브라우저가 너무 오래되어 JackiOh를 실행할 수 없어요. 업데이트하거나 다른 브라우저를 써 보세요.";
+const THAI = "เบราว์เซอร์ของคุณเก่าเกินไปสำหรับ JackiOh อัปเดตเบราว์เซอร์ หรือลองใช้ตัวอื่น";
 const TURKISH = "Tarayıcın JackiOh için çok eski. Onu güncelle veya başka bir tarayıcı dene.";
 const FRENCH = "Ton navigateur est trop ancien pour JackiOh. Mets-le à jour ou essaies-en un autre.";
 
@@ -283,6 +284,23 @@ describe("public/old-browser.js (#9591)", () => {
       window.localStorage.clear();
       if (saved !== null) window.localStorage.setItem(LOCALE_STORAGE_KEY, saved);
       load({ modules: false, languages });
+      await vi.advanceTimersByTimeAsync(WAIT_MS);
+      expect(lines().map((line) => line.textContent), name).toEqual([expected]);
+      expect(lines().map((line) => line.getAttribute("lang")), name).toEqual([lang]);
+      lines()[0]?.remove();
+    }
+  });
+
+  it("R9591000 says it in Thai for a Thai browser and a saved choice of Thai", async () => {
+    const cases: [name: string, saved: string | null, language: string, expected: string, lang: string][] = [
+      ["a saved choice of Thai", "th", "en-US", THAI, "th"],
+      ["a Thai browser with nothing saved", null, "th-TH", THAI, "th"],
+      ["a saved choice of English in a Thai browser", "en", "th-TH", ENGLISH, "en"],
+    ];
+    for (const [name, saved, language, expected, lang] of cases) {
+      window.localStorage.clear();
+      if (saved !== null) window.localStorage.setItem(LOCALE_STORAGE_KEY, saved);
+      load({ modules: false, language });
       await vi.advanceTimersByTimeAsync(WAIT_MS);
       expect(lines().map((line) => line.textContent), name).toEqual([expected]);
       expect(lines().map((line) => line.getAttribute("lang")), name).toEqual([lang]);

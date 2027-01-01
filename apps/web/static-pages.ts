@@ -38,7 +38,7 @@ import type { Patch, Snapshot, TechnicalEntry } from "./src/patches/source.ts";
 import { landingAbout, landingDescription } from "./src/routes/landingAbout.ts";
 import { fillWords, type Say } from "./src/routes/say.ts";
 import { fillParams } from "./src/wire/catalog.ts";
-import { MIN_ACCOUNT_AGE_YEARS } from "./src/wire/serverConfig.ts";
+import { DEVICE_ACCOUNT_UNUSED_DAYS, MIN_ACCOUNT_AGE_YEARS } from "./src/wire/serverConfig.ts";
 import type { CardCost, CardDef, CardDefs, CardType, Rarity, Tag } from "./src/wire/index.ts";
 
 // #4222: the static pages render outside every gate, so the scene tables their faces draw through are installed here, as `src/test/setup.ts`
@@ -447,6 +447,12 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
       `<p>Your email and username, confirmation that you&rsquo;re ${String(MIN_ACCOUNT_AGE_YEARS)} or older, your ` +
         "decks, cards, matches and how you play, your friends, chats and shared replays, and technical info " +
         "like your IP address and browser.</p>" +
+        "<p>If you play online without an account, we make one for your device: a random name like Guest#12, a " +
+        "hash of the key your browser keeps (never the key itself), confirmation that you&rsquo;re " +
+        `${String(MIN_ACCOUNT_AGE_YEARS)} or older, the Terms you agreed to, when it was made and last used, and ` +
+        "your matches and how you play. We don&rsquo;t ask for your name or email. During a game we also keep a " +
+        "hash of the IP address you play from, so that one network can&rsquo;t take every place, and delete it " +
+        "soon after the game. We do the same for an account that isn&rsquo;t active yet.</p>" +
         "<p>For daily games, your notification settings (email on or off, and when we last emailed you or " +
         "sent a push) and, for each device you turn notifications on for, its push subscription: its push " +
         "service&rsquo;s address and keys.</p>" +
@@ -467,14 +473,23 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
         "someone to stop that. Your player stats are public. Your bot is shown as a bot, with its name and " +
         "your username, to the players it meets and on the leaderboards, and the Bot Arena&rsquo;s " +
         "leaderboard shows its rating to anyone.</p>" +
+        "<p>Before you first play online without an account, Cloudflare checks that you&rsquo;re not a program. " +
+        "To do that, it sees your IP address and details of your browser.</p>" +
         "<p>We don&rsquo;t sell your data, show ads or use third-party trackers. We don&rsquo;t track you " +
         "across sites, so a browser&rsquo;s &ldquo;Do Not Track&rdquo; setting changes nothing here.</p>",
     ) +
-    section("Your browser", "<p>We store your settings and sign-in in your browser.</p>") +
+    section(
+      "Your browser",
+      "<p>We store your settings and sign-in in your browser. If you play online without an account, it keeps " +
+        "your device&rsquo;s key too.</p>",
+    ) +
     section(
       "How long",
       "<p>We keep your data while you have an account. Card statistics that don&rsquo;t identify you may be " +
         "kept indefinitely.</p>" +
+        `<p>A device&rsquo;s account is deleted ${String(DEVICE_ACCOUNT_UNUSED_DAYS)} days after it was last ` +
+        "used. The matches it played stay, without its name. If you clear this site&rsquo;s data in your browser, " +
+        "nobody can get back into it, and it&rsquo;s deleted the same way.</p>" +
         "<p>A device&rsquo;s push subscription is kept until you turn its notifications off, sign out on it, " +
         "or its push service tells us it&rsquo;s gone.</p>" +
         "<p>A bot token, revoked or expired, is kept with its ratings and standing until you delete your " +
@@ -487,13 +502,13 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
     ) +
     section(
       "Children",
-      `<p>You must be ${String(MIN_ACCOUNT_AGE_YEARS)} or older to have an account. We delete any account we ` +
-        "learn belongs to someone younger.</p>",
+      `<p>You must be ${String(MIN_ACCOUNT_AGE_YEARS)} or older to have an account. The same goes for ` +
+        "playing online without one. We delete any account we learn belongs to someone younger.</p>",
     ) +
     section("Changes", "<p>When this policy changes, we&rsquo;ll update the date and ask you to agree again.</p>"),
   [paths.terms]:
-    "<p>By creating an account, you agree to these Terms and the Privacy Policy. You must be " +
-    `${String(MIN_ACCOUNT_AGE_YEARS)} or older.</p>` +
+    "<p>By creating an account, or playing online without one, you agree to these Terms and the Privacy Policy. " +
+    `You must be ${String(MIN_ACCOUNT_AGE_YEARS)} or older.</p>` +
     section(
       "Play fair",
       "<p>Don&rsquo;t cheat, exploit bugs, use bots or other automation, except through the Bot API within " +
@@ -516,8 +531,8 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
     section(
       "AI opponents",
       "<p>When no one near your rank is available, ranked or a Rush battle may match you against an AI " +
-        "opponent. A ranked Battlegrounds lobby may fill its empty seats with AI opponents. Nothing in the game " +
-        "marks which opponents are AI.</p>",
+        "opponent. So may Casual, when no one else is waiting. A Battlegrounds lobby, ranked or not, may fill " +
+        "its empty seats with AI opponents. Nothing in the game marks which opponents are AI.</p>",
     ) +
     section(
       "No guarantees",

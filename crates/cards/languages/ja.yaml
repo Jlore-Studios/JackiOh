@@ -1074,7 +1074,7 @@ sentences:
   "Flying, Ranged\nCry: Next turn, make your opponent a trade offer: you give a card from your hand, they Discover one of theirs for you.": "飛行、遠距離\n雄叫び：次の相手のターン、相手に取引を申し出る：手札1枚を渡し、相手は相手の手札のカード1枚を発見して自分に渡す。"
   "Lucky 1, Flying, Ranged\nCry: Next turn, make your opponent a trade offer: you give a card from your hand, they Discover one of theirs for you.": "幸運 1、飛行、遠距離\n雄叫び：次の相手のターン、相手に取引を申し出る：手札1枚を渡し、相手は相手の手札のカード1枚を発見して自分に渡す。"
   "Tradable\nCry: Allure a random enemy Acclaimed Unit. With none, summon one for your opponent, Frozen, and Allure it.": "交換可能\n雄叫び：ランダムな敵の称賛ユニット1体を魅了。いなければ、相手の場に1体を凍結状態で召喚し、魅了する。"
-  "Tradable, Overload ({overload})\nAdd a Core, Secure, Unsecure or Wild System to your hand, your choice. It costs ({setCost}).": "交換可能、オーバーロード({overload})\nコア、セキュア、アンセキュア、ワイルドのシステムから1枚を選び手札に加える。コストは({setCost})。"
+  "Tradable, Overload ({overload})\nAdd a Core, Secure, Unsecure or Wild System to your hand, your choice. It costs ({setCost}).": "交換可能、オーバーロード({overload})\nコア、セキュア、アンセキュア、ワイルドシステムから1枚を選び手札に加える。コストは({setCost})。"
   "Brittle 5\nStart of turn: A random Starship Piece in your hand costs ({discount}) less. If you have none, add a random Radiant one.": "風化 5\nターン開始時：手札のランダムな宇宙船のパーツ1枚のコストが({discount})下がる。なければランダムなレディアントのもの1枚を加える。"
   "Cry: For the rest of your turn, an AI helps you make the Pareto Optimal plays.\nDeath: Shuffle in a Radiant IN33DH3 Prime.": "雄叫び：このターンの残り、AIがパレート最適なプレイを助ける。\n断末魔：レディアントプライムIN33DH3をデッキに混ぜる。"
   "Indestructible\nAura: Your first travel a turn is free.\nActivate 3: Pay (1) to travel one node of your 20.": "破壊不能\nオーラ：毎ターン最初の移動は無料。\n起動3：(1)支払い、20ノードのうち1つ進む。"

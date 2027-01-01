@@ -1434,24 +1434,25 @@ pub fn already_in_match() -> ApiError {
     ApiError::new(ApiErrorCode::AlreadyInMatch, "finish your current match first")
 }
 
-/// R10417003: a door's answer when the cap on device accounts in games holds one of its players out.
-pub fn device_accounts_full() -> ApiError {
+/// R10417003, R10639000: a door's answer when the guest places are full, all of them or one network's, and hold one
+/// of its players out. Whoever is at the door reads it, so it does not say "you".
+pub fn guest_places_full() -> ApiError {
     ApiError::new(
         ApiErrorCode::Unavailable,
-        "Too many guests are playing right now. Try again in a few minutes.",
+        "Guest places are full right now. Try again soon, or sign in to play with an account.",
     )
 }
 
 /// The player's own refused seat: the game they are in, or R10417003's cap.
 pub fn seat_refusal(taken: &Taken) -> ApiError {
-    taken.seat.as_ref().map_or_else(device_accounts_full, in_game)
+    taken.seat.as_ref().map_or_else(guest_places_full, in_game)
 }
 
 /// [`already_in_match`], unless R10417003's cap refused the seat.
 pub fn pair_refusal(taken: &Taken) -> ApiError {
     match taken.seat {
         Some(_) => already_in_match(),
-        None => device_accounts_full(),
+        None => guest_places_full(),
     }
 }
 
@@ -1537,7 +1538,7 @@ mod tests {
             seat_refusal(&taken),
             pair_refusal(&taken),
         ] {
-            assert_eq!(said(&refused), said(&device_accounts_full()));
+            assert_eq!(said(&refused), said(&guest_places_full()));
         }
     }
 }
