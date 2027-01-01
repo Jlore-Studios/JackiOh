@@ -21233,6 +21233,7 @@
       "run_id": "53091914309",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1980,
       "started_at": "2027-01-01T05:02:27Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -72216,9 +72217,33 @@
         "title": "Patch: Vietnamese, every card, and the language goes live",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "54f9a3760f1dbba94d14dda7ee8cab7b02d2829d",
+        "issue": 10717,
+        "merged_at": "2027-01-01T05:22:58Z",
+        "n": 1980,
+        "pr": 10728,
+        "queued_at": "2027-01-01T05:22:58Z",
+        "sha": "ad4b389d86f3c3126a44de3d0ccf03097b7be948",
+        "status": "queued",
+        "title": "Patch: the landing fan's rotation ticks on the shared visible clock",
+        "tries": 0
       }
     ],
-    "count": 1979
+    "count": 1980
   },
   "statistics": {
     "at": "2027-01-01T05:11:42Z"
