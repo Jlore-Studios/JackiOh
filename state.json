@@ -20872,6 +20872,8 @@
       }
     },
     "10720": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T02:18:56Z",
@@ -20885,8 +20887,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; sed -n 300,480p crates/server/src/social/watch.rs; sed -n 380,620p crates/server/src/battlegrounds/store.rs\"}\n- Bash: {\"command\": \"grep -n \\\"battlegrounds_watchable\\\\|battlegrounds_get\\\\|fn call\\\\b\\\\|fn call(\\\\|fn get\\\\b\\\\|fn tables\\\\|shut_by\\\\|run_as\\\\|struct BgSeatRow\\\\|fn owner\\\\|fn is_uuid\\\\|parse_uuid\\\\|Uuid::p\u2026\n- Bash: {\"command\": \"sed -n 1,200p crates/server/src/battlegrounds/store.rs; sed -n 292,356p crates/server/src/battlegrounds/store.rs; sed -n 620,700p crates/server/src/battlegrounds/store.rs; grep -n \\\"fn b\u2026\n- Bash: {\"command\": \"cd crates/server/tests; grep -n \\\"r9939001\\\\|mod battlegrounds\\\\|both_stores!\\\\|battlegrounds_watchable\\\\|use \\\" store/contract.rs | head -80; grep -n \\\"r9939001\\\\|record_store_calls\\\\|m\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10709/crates/server/tests; grep -n \\\"r9939001\\\" -B3 store/contract.rs; sed -n 8390,8500p store/contract.rs; sed -n 1105,1215p api/friends.rs; sed -n \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10709/crates/server/tests; sed -n 10060,10310p store/contract.rs; sed -n 690,800p api/friends.rs; grep -n \\\"fn battlegrounds_game\\\\|fn battlegrounds_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10709/crates/server/tests; sed -n 685,732p store/round_trips.rs; sed -n 150,232p store/round_trips.rs; grep -n \\\"fn friends_add\\\\|fn friend_requests\\\u2026\n- said: The code matches the plan so far. I'll add the Postgres round-trip pin first and run it against the unchanged `watch.rs`, so the \"before\" count is measured rather than read off the code.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10709 && python3 - <<'EOF'\\np='crates/server/tests/store/round_trips.rs'\\ns=open(p).read()\\nmarker=\\\"/// #10124: a finished match with a result row\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10709; echo $CARGO_TARGET_DIR; sed -i 's#\\\\./target/debug/jackioh-server#\\\"${CARGO_TARGET_DIR:-/home/runner/work/JackiOh/JackiOh/target}/debug/jackio\u2026\n- said: The unchanged code costs 12 round trips per check, which confirms the planner's count (the issue's \"two\" undercounts it). Now the implementation.\n- Bash: {\"command\": \"grep -n \\\"pub fn tables\\\\b\\\\|pub fn tables(\\\" -A5 crates/server/src/db/fake.rs; grep -rn \\\"pub social:\\\\|pub blocks:\\\" crates/server/src\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/battlegrounds/store.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\n\\nrep(''' /// Every live seat of \u2026\n- Bash: {\"command\": \"sed -i 's/use crate::db::fake::{BlockRow, FakeTx};/use crate::db::fake::FakeTx;/; s/use crate::db::store::StoreError;\\\\n fn/&/' crates/server/src/battlegrounds/store.rs && sed -i '/^mod \u2026\n- said: Postgres now shows 9 round trips (12 before), and the agreement test passes on both stores. Next come the server suite and the remaining gates.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10709; docker rm -f pg10709 >/dev/null; env -u DATABASE_URL timeout 598 cargo test -p jackioh-server --test server --test server_store -- r9939001 b4\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10709; timeout 598 cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -5; cargo test -p jackioh-scans 2>&1 | grep -E \\\"test resu\u2026\n- said: One scan failed, and it's mine: the new pin measures code that CI's change scope may not yet map to the store suite.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10709; sed -n 2940,3040p crates/scans/tests/acceptance.rs; cargo test -p jackioh-scans ci_scope_runs_the_store_suite 2>&1 | grep -A8 panicked; grep -\u2026\n- said: `scripts/ci-scope.sh` needs `social/watch.rs` in its `db_store` case. Without that, a later PR touching it would never run the new pin.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10709/scripts/ci-scope.sh\", \"offset\": 240, \"limit\": 20}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-10709/scripts/ci-scope.sh\", \"old_string\": \" crates/server/src/social/reads.rs) on db_store ;;\", \"new_string\": \" crates/server/sr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10709; cargo test -p jackioh-scans 2>&1 | grep -E \\\"test result|FAILED|panicked\\\"; git diff crates/server/src; git status --porcelain\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10709; printf '\\\\n## State (build pass 1)\\\\nDone and verified: plan implemented, plus scripts/ci-scope.sh db_store case for social/watch.rs (a scan r\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds watch hello judges in one store statement\"} --> Opening a friend's Battlegrounds game to watch now checks the game, the seats and the blocks in one SQL statement. Who may watch is unchanged. Each `may_watch` check on Postgres drops fro\u2026"
       },
       "issue": 10709,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T03:08:19Z",
         "from_run": "53074911362",
         "gates": [
           {
@@ -21020,7 +21025,14 @@
         "source": "build",
         "until": "2027-01-01T03:37:04Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2027-01-01T03:07:04Z",
+      "run_id": "pending:2bc2bac5-1798772862",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T03:08:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45034,9 +45046,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T03:04:32Z",
+    "at": "2027-01-01T03:08:19Z",
     "url": "",
-    "what": "revise #10695 on claude-8"
+    "what": "review #10720 on claude-7"
   },
   "last_sweep": {
     "at": "2027-01-01T02:48:03Z",
