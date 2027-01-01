@@ -382,7 +382,7 @@ pub(crate) fn step_row_right(state: &mut GameState, player: PlayerId) -> Vec<(St
             && crate::zones::is_empty(&stepped, to)
             && !contents
                 .iter()
-                .any(|card| crate::giga::size_of(card) != crate::giga::Size::One);
+                .any(|card| crate::giga::size_of(card).is_multi_zone());
         if !takes || !place_contents(&mut stepped, &contents, carried.as_deref(), &to) {
             return Vec::new();
         }

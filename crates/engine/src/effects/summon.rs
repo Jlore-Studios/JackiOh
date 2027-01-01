@@ -289,7 +289,7 @@ fn zone_and_stance_for(
         // R3557003: standing (R1081000); else R64's row.
         if at.backrow_first == Some(true)
             && row == Row::Units
-            && size == Size::One
+            && !size.is_multi_zone()
             && let Some(slot) = first_standing_zone(ctx.state, player, &|_| true)
         {
             return Some((slot, true));
@@ -304,7 +304,7 @@ fn zone_and_stance_for(
     }
     let slot = ZoneSlot { player, row, lane };
     // R3546000, R5865215: a GIGA or wide Unit takes a named lane only whole (R688).
-    let lands = if size == Size::One {
+    let lands = if !size.is_multi_zone() {
         can_place(ctx, &slot, at.stack == Some(true))
     } else {
         size.fits(slot, |s| takes_move(ctx.state, s))
@@ -356,7 +356,7 @@ fn entry_zone(
         return Some((slot, false));
     }
     // R3546000: a GIGA or wide Unit never stands in the backrow.
-    if flies && size == Size::One {
+    if flies && !size.is_multi_zone() {
         return match row {
             Row::Units => first_standing_zone(state, player, allow).map(|slot| (slot, true)),
             Row::Backrow => {
@@ -540,7 +540,7 @@ pub(crate) fn summon_fresh(
     let found = zone_and_stance_for(ctx, player, row, at, flies, size);
     // R8190003: a fresh Rush Token rolls to be GIGA only while a four-zone fit is open (else none drawn); a
     // hit takes it. R9455000: one with a card fused into it too.
-    if size == Size::One
+    if !size.is_multi_zone()
         && found.is_some()
         && crate::catalog::is_card(def_id, RUSH_TOKEN_DEF_ID)
         && crate::catalog::rare_rolls_open(ctx.state)
