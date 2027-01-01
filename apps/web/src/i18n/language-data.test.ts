@@ -472,8 +472,8 @@ describe("R9596000 every language's sentences meet the checks", () => {
   it("#10604 German says du, never Ihr or Sie, to the reader", () => {
     // "sie" and "ihr" as she, it and they are fine: the formal "Sie" inside a sentence and the plural "ihr" are not.
     const formal =
-      /(?<![.!?:…„"(] )(?<!^)(?<!\n)(?<!\p{L})(?:Sie|Ihnen)(?!\p{L})|(?<!\p{L})(?:[Ii]hr (?:habt|seid|spielt|beginnt|bekommt|teilt|kauft|könnt|müsst|wollt|werdet)|[Ee]uch|[Ee]uer|[Ee]ure[nmrs]?)(?!\p{L})/u;
-    for (const bad of ["Bitte melden Sie sich an", "Ihr seid befreundet", "Wähle euer Deck"]) expect(formal.test(bad), bad).toBe(true);
+      /(?<![.!?:…„"(] )(?<!^)(?<!\n)(?<!\p{L})(?:Sie|Ihnen)(?!\p{L})|(?<!\p{L})(?:[Ii]hr (?:habt|seid|spielt|beginnt|bekommt|teilt|kauft|könnt|müsst|wollt|werdet)|[Ee]uch|[Ee]uer|[Ee]ure[nmrs]?|[Tt]retet|[Nn]ehmt|[Ss]eht|[Ll]est)(?!\p{L})|(?<=^|[.!?:] |\n)Klärt(?!\p{L})/u;
+    for (const bad of ["Bitte melden Sie sich an", "Ihr seid befreundet", "Wähle euer Deck", "Lade sie ein und tretet gemeinsam an.", "Klärt das."]) expect(formal.test(bad), bad).toBe(true);
     expect(formal.test("Sie bleibt. Ihr Text ist weg."), "she or it").toBe(false);
     expect(germanLines().filter(([, text]) => formal.test(text))).toEqual([]);
   });
