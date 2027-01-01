@@ -123,10 +123,8 @@
   }
 }
 
-/* R9600000: the language offer (LanguageOffer.tsx), a one-line notice that routes/game-banner.css draws. Its words
-   take the room the row has, not a paragraph's 64ch (index.css), so Yes stands beside the ✕ on every screen. */
+/* R9600000: the language offer (LanguageOffer.tsx), a one-line notice that routes/game-banner.css draws. */
 .tavern .language-offer .language-offer__line {
-  max-width: none;
   margin: 0;
   font-size: var(--type-lg);
 }
