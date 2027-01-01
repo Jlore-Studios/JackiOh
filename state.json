@@ -20333,32 +20333,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse",
-          "claude"
-        ],
-        "builder": "muse",
-        "built_by": "muse-4",
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-4",
-            "run": "53075489256",
-            "tier": "medium"
-          },
-          {
-            "family": "claude",
-            "provider": "claude-7",
-            "run": "53101010004",
-            "tier": "strong"
-          }
-        ],
-        "sha": "811436867825b229ed69eb9a3f394fbe3089c423",
-        "tiers": {
-          "claude": "strong",
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "771e6dfb8cf1eff059f630a337a1a160670045fc",
+        "tiers": {}
       }
     },
     "10715": {
