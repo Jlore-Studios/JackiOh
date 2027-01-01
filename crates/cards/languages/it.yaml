@@ -2850,6 +2850,7 @@ sentences:
   "{seat} stole {card} from {whose} hand": "{seat}: {card} rubata dalla mano {whose}"
   "{seat} stole {card} from {whose} play": "{seat}: {card} rubata dal gioco {whose}"
   "{seat} stole {card} from {whose} side of the field": "{seat}: {card} rubata dal campo {whose}"
+  "{seat} took {value} {card}": "{seat}: {card} prese: {value}"
   "{seat} traded a card": "{seat}: una carta scambiata"
   "{seat} won. {why}": "{seat}: vittoria. {why}"
   "{sentence} (Lucky rolled {count} more)": "{sentence} (tiri extra per Fortuna: {count})"

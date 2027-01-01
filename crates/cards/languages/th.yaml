@@ -1211,6 +1211,7 @@ sentences:
   "Your opponent has the most Valor.": "คู่ต่อสู้มีความกล้ามากที่สุด"
   "The {card} pile is locked through turn {turn}": "กอง {card} ถูกล็อกจนจบเทิร์น {turn}"
   "{seat} bought {card}": "{seat}: ซื้อ {card}"
+  "{seat} took {value} {card}": "{seat}: หยิบ {card} {value} ใบ"
   "{seat} has {current} mana": "{seat}: มานา {current}"
   "{seat} have {current} mana": "{seat}: มานา {current}"
   "{whose} Glory at {value} Valor is won": "ได้รางวัลเกียรติยศ{whose} ที่ความกล้า {value} แต้มแล้ว"

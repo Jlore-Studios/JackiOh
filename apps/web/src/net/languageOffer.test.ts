@@ -230,50 +230,57 @@ describe("R9600000 the country's offer", () => {
     expect(languageOfCountry("IT", ["en", "zh-CN", "es"]), "hidden").toBeNull();
   });
 
-  it("R9600000 a failed, slow or unreadable answer offers nothing", async () => {
-    await act(() => initLocale());
-    const answers: Reply[] = [
-      { status: 500, body: { country: "CN" } },
-      { status: 404 },
-      // No JSON, as a host with no Worker may answer.
-      { status: 200 },
-      { status: 200, body: { country: 7 } },
-    ];
-    for (const reply of answers) {
-      resetLanguageOfferForTests();
-      const server = worker(reply);
-      const tag = offered();
-      await ask();
-      await ask();
-      expect(server.calls, "one request, no retry").toHaveLength(1);
-      expect(tag()).toBeNull();
-    }
-
-    resetLanguageOfferForTests();
-    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("offline"))));
-    const offline = offered();
-    await ask();
-    expect(offline()).toBeNull();
-
-    resetLanguageOfferForTests();
-    vi.useFakeTimers();
-    let answer: (reply: Reply) => void = () => undefined;
-    worker(
-      () =>
-        new Promise<Reply>((resolve) => {
-          answer = resolve;
-        }),
-    );
-    const slow = offered();
-    const asked = askForLanguageOffer();
-    await act(() => vi.advanceTimersByTimeAsync(COUNTRY_TIMEOUT_MS));
-    await asked;
-    await act(async () => {
-      answer({ status: 200, body: { country: "CN" } });
-      await vi.advanceTimersByTimeAsync(0);
-    });
-    expect(slow()).toBeNull();
+  it("R9600000 Russia, Belarus, Kazakhstan and Kyrgyzstan are offered Russian once it is on, and Ukraine is not", () => {
+    const offered: readonly Locale[] = ["en", "zh-CN", "es", "ru"];
+    for (const country of ["RU", "BY", "KZ", "KG"]) expect(languageOfCountry(country, offered), country).toBe("ru");
+    for (const country of ["UA", "MD", "AM", "UZ", "LV"]) expect(languageOfCountry(country, offered), country).toBeNull();
+    expect(languageOfCountry("RU", ["en", "zh-CN", "es"]), "hidden").toBeNull();
   });
+
+  it("R9600000 a failed, slow or unreadable answer offers nothing", async () => {
+  await act(() => initLocale());
+  const answers: Reply[] = [
+    { status: 500, body: { country: "CN" } },
+    { status: 404 },
+    // No JSON, as a host with no Worker may answer.
+    { status: 200 },
+    { status: 200, body: { country: 7 } },
+  ];
+  for (const reply of answers) {
+    resetLanguageOfferForTests();
+    const server = worker(reply);
+    const tag = offered();
+    await ask();
+    await ask();
+    expect(server.calls, "one request, no retry").toHaveLength(1);
+    expect(tag()).toBeNull();
+  }
+
+  resetLanguageOfferForTests();
+  vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("offline"))));
+  const offline = offered();
+  await ask();
+  expect(offline()).toBeNull();
+
+  resetLanguageOfferForTests();
+  vi.useFakeTimers();
+  let answer: (reply: Reply) => void = () => undefined;
+  worker(
+    () =>
+      new Promise<Reply>((resolve) => {
+        answer = resolve;
+      }),
+  );
+  const slow = offered();
+  const asked = askForLanguageOffer();
+  await act(() => vi.advanceTimersByTimeAsync(COUNTRY_TIMEOUT_MS));
+  await asked;
+  await act(async () => {
+    answer({ status: 200, body: { country: "CN" } });
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  expect(slow()).toBeNull();
+});
 
   it("R9600000 a language chosen while the answer is out has the last word", async () => {
     await act(() => initLocale());
@@ -311,7 +318,7 @@ describe("R9600000 the country's offer", () => {
 });
 
 describe("R9600000 when the page asks", () => {
-  it("R9600000 a live screen sends no request, and the next menu asks once", async () => {
+  it("R9600000 a screen other than Home sends no request, and the first move Home asks once", async () => {
     vi.useFakeTimers();
     const server = from("CN");
     at(paths.practice);
@@ -320,12 +327,13 @@ describe("R9600000 when the page asks", () => {
     await act(() => vi.advanceTimersByTimeAsync(5_000));
     expect(server.calls).toEqual([]);
 
-    // Another live screen is no menu either.
-    act(() => {
-      navigate(paths.tower);
-    });
-    await act(() => vi.advanceTimersByTimeAsync(0));
-    expect(server.calls).toEqual([]);
+    for (const other of [paths.tower, paths.collection, paths.privacy]) {
+      act(() => {
+        navigate(other);
+      });
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(server.calls, other).toEqual([]);
+    }
 
     act(() => {
       navigate(paths.landing);
@@ -343,7 +351,7 @@ describe("R9600000 when the page asks", () => {
     expect(server.calls).toHaveLength(1);
   });
 
-  it("R9600000 a menu asks only once the first screen has been drawn and the page is idle", async () => {
+  it("R9600000 Home asks only once the first screen has been drawn and the page is idle", async () => {
     vi.useFakeTimers();
     const server = from("CN");
     await initLocale();

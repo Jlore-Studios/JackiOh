@@ -830,6 +830,8 @@ export const SOUND_CUES: { readonly [K in GameEventType]: CueRow<K> } = {
   unitMoved: { sfx: "whoosh", cues: () => [sfx("whoosh")] },
   // §19: Jlore Jlards.
   bought: { sfx: "draw", cues: () => [sfx("draw")] },
+  // R10743000: taken copies arrive like bought ones.
+  pileTaken: { sfx: "draw", cues: () => [sfx("draw")] },
   valorChanged: { sfx: "uiClick", cues: () => [sfx("uiClick")] },
   prophetChanged: { sfx: "uiClick", cues: () => [sfx("uiClick")] },
   buysChanged: silent("a marker: the count in the view shows it"),

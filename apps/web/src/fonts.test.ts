@@ -20,7 +20,7 @@ const CSS = readFileSync(join(HERE, "fonts.css"), "utf8").replace(/\/\*[\s\S]*?\
 /** The two families that carry more than Latin, and their Fontsource packages. */
 const FAMILIES = { Alegreya: "@fontsource-variable/alegreya", Inter: "@fontsource-variable/inter" } as const;
 /** In the order the file declares them: for a character in two ranges the last wins. */
-const SUBSETS = ["latin-ext", "vietnamese", "latin"] as const;
+const SUBSETS = ["cyrillic", "latin-ext", "vietnamese", "latin"] as const;
 const STYLES = ["normal", "italic"] as const;
 
 type Face = { family: string; style: string; file: string; subset: string; ranges: [number, number][] };
@@ -117,6 +117,16 @@ describe("R9598000 the web fonts' subsets", () => {
           expect(subsetFor(char, family, style), `${family} ${char}`).toBe("vietnamese");
         }
         for (const char of "ñáéíóúãõâêôçàèùîïûœ¿¡«»€") expect(subsetFor(char, family, style), `${family} ${char}`).toBe("latin");
+      }
+    }
+  });
+
+  it("R9598000 Russian letters each have a face in both families", () => {
+    const letters = [...Array.from({ length: 64 }, (_, at) => String.fromCodePoint(0x410 + at)), "Ё", "ё", "№"];
+    expect(letters.join("")).toContain("Яаб");
+    for (const family of Object.keys(FAMILIES)) {
+      for (const style of STYLES) {
+        for (const char of letters) expect(subsetFor(char, family, style), `${family} ${char}`).toBe("cyrillic");
       }
     }
   });

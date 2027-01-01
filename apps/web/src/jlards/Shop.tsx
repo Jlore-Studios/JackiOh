@@ -3,7 +3,7 @@
 // showing the mana and Buys there are. Every price, count, Lock and refusal is the view's, and a purchase is the body
 // `legal` lists: nothing here decides one (CLAUDE.md rule 7).
 
-import { useCallback, useContext, useId, useMemo, useRef, useState, type ReactElement } from "react";
+import { useCallback, useContext, useId, useMemo, useRef, useState, type ReactElement, type RefObject } from "react";
 
 import type { ActionBody, JlardsView, PileKind, PlayerView } from "@jackioh/shared";
 
@@ -33,7 +33,12 @@ export type ShopProps = {
   onAction: (action: ActionBody) => void;
 };
 
-export type ShopSheetProps = ShopProps & { open: boolean; onOpenChange: (open: boolean) => void };
+/** The sheet's props: the board draws its button (slots.tsx), `toggle`, which names the sheet by `sheetId`. */
+export type ShopSheetProps = ShopProps & {
+  sheetId: string;
+  toggle: RefObject<HTMLButtonElement | null>;
+  onOpenChange: (open: boolean) => void;
+};
 
 function buyKey(pile: string, radiant: boolean): string {
   return `${pile}:${radiant ? "radiant" : "base"}`;
@@ -189,51 +194,26 @@ export function DockedShop(props: ShopProps): ReactElement {
   );
 }
 
-/** The control bar's button and the sheet it opens. The board holds whether it is open, as it does the match menu's. */
-export function ShopSheet({ open, onOpenChange, ...shop }: ShopSheetProps): ReactElement {
-  useLocale();
-  const sheetId = useId();
-  const toggle = useRef<HTMLButtonElement>(null);
+/** The sheet over the board, drawn while it is open. The board holds whether it is, as it does the match menu's. */
+export function ShopSheet({ sheetId, toggle, onOpenChange, ...shop }: ShopSheetProps): ReactElement {
   const sheet = useRef<HTMLDivElement>(null);
   const close = useCallback((): void => {
     const focused = document.activeElement;
     const inside = focused === null || focused === document.body || sheet.current?.contains(focused) === true;
     onOpenChange(false);
     if (inside) toggle.current?.focus({ preventScroll: true });
-  }, [onOpenChange]);
-  const mana = shop.view.you.infiniteMana === true ? "∞" : formatNumber(shop.view.you.mana.current);
-  const buys = formatNumber(shop.jlards.you.buys);
+  }, [onOpenChange, toggle]);
   return (
-    <>
-      <button
-        ref={toggle}
-        type="button"
-        className="jl-shop-toggle"
-        data-testid={jlardsTestid.toggle}
-        aria-expanded={open}
-        aria-controls={sheetId}
-        aria-label={t("Shop: {mana} mana, {buys} Buys", { mana, buys })}
-        onClick={() => {
-          onOpenChange(!open);
-        }}
-      >
-        <span className="jl-shop-toggle-word">{t("Shop")}</span>
-        <span className="jl-shop-toggle-mana">{mana}</span>
-        <span className="jl-shop-toggle-buys">{buys}</span>
-      </button>
-      {open ? (
-        <div
-          ref={sheet}
-          id={sheetId}
-          className="jl-sheet"
-          onKeyDown={(event) => {
-            if (event.key === "Escape") close();
-          }}
-        >
-          <BackLayer onClose={close} />
-          <ShopPanel {...shop} onClose={close} />
-        </div>
-      ) : null}
-    </>
+    <div
+      ref={sheet}
+      id={sheetId}
+      className="jl-sheet"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") close();
+      }}
+    >
+      <BackLayer onClose={close} />
+      <ShopPanel {...shop} onClose={close} />
+    </div>
   );
 }

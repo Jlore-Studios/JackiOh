@@ -47,6 +47,8 @@ pub enum Locale {
     Fr,
     #[serde(rename = "it")]
     It,
+    #[serde(rename = "ru")]
+    Ru,
 }
 
 impl Locale {

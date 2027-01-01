@@ -1078,6 +1078,11 @@ describe("R9562000 a queue wait keeps the phone's screen on", () => {
 });
 
 describe("R9600000 the language offer's place", () => {
+  /** A screen that draws the shell's status row and nothing else. */
+  function Status(): ReactElement {
+    return <div>{useMenuShell()?.status}</div>;
+  }
+
   /** An offer held for this page: an English browser on a connection from China. */
   async function holdAnOffer(live: Parameters<typeof meBody>[0] = {}): Promise<void> {
     resetLocaleForTests();
@@ -1099,7 +1104,7 @@ describe("R9600000 the language offer's place", () => {
   });
 
   it(
-    "R9600000 the offer sits in the status row, on the landing and under a page's bar",
+    "R9600000 the offer sits in Home's status row, and on no other screen",
     async () => {
       await holdAnOffer();
       at(paths.landing);
@@ -1108,21 +1113,23 @@ describe("R9600000 the language offer's place", () => {
       expect(onHome.closest(".landing-banners")).not.toBeNull();
       cleanup();
 
-      at(paths.privacy);
-      render(<App />);
-      const onBar = await screen.findByTestId(languageOfferTestid.row, undefined, SLOW);
-      expect(onBar.closest(".screen-nav__status")).not.toBeNull();
+      const view = render(<MenuShell path={paths.landing}><Status /></MenuShell>);
+      expect(screen.getByTestId(languageOfferTestid.row)).toBeInTheDocument();
+      for (const other of [paths.collection, paths.play, paths.shop, paths.account, paths.privacy, paths.replays, paths.practice, paths.lobby("ABC123")]) {
+        view.rerender(<MenuShell path={other}><Status /></MenuShell>);
+        expect(screen.queryByTestId(languageOfferTestid.row), other).toBeNull();
+      }
     },
     TEST_MS,
   );
 
   it(
-    "R9600000 the offer gives way to a live game and a queue search, and never shows over a board or on a live screen",
+    "R9600000 the offer gives way to a live game and a queue search, and never shows over a board",
     async () => {
       await holdAnOffer();
       rememberQueued("bo1");
       signIn("tok-offer");
-      at(paths.privacy);
+      at(paths.landing);
       render(<App />);
       expect(await screen.findByTestId(menuShellTestid.queue, undefined, SLOW)).toBeInTheDocument();
       expect(screen.queryByTestId(languageOfferTestid.row)).toBeNull();
@@ -1131,7 +1138,7 @@ describe("R9600000 the language offer's place", () => {
 
       await holdAnOffer({ currentMatchId: "m-7" });
       clearReadCache();
-      at(paths.privacy);
+      at(paths.landing);
       render(<App />);
       expect(await screen.findByTestId(gameBannerTestid.live, undefined, SLOW)).toBeInTheDocument();
       expect(screen.queryByTestId(languageOfferTestid.row)).toBeNull();
@@ -1147,26 +1154,20 @@ describe("R9600000 the language offer's place", () => {
       function Screen({ board }: { board: boolean }): ReactElement {
         return (
           <div>
-            {useMenuShell()?.status}
+            <Status />
             {board ? <Mark /> : null}
           </div>
         );
       }
-      const shell = (path: string, board: boolean): ReactElement => (
-        <MenuShell path={path}>
+      const shell = (board: boolean): ReactElement => (
+        <MenuShell path={paths.landing}>
           <Screen board={board} />
         </MenuShell>
       );
-      const view = render(shell(paths.replays, false));
+      const view = render(shell(false));
       expect(screen.getByTestId(languageOfferTestid.row)).toBeInTheDocument();
-      view.rerender(shell(paths.replays, true));
+      view.rerender(shell(true));
       expect(screen.queryByTestId(languageOfferTestid.row)).toBeNull();
-      for (const live of [paths.practice, paths.tower, paths.lobby("ABC123"), paths.puzzles]) {
-        view.rerender(shell(live, false));
-        expect(screen.queryByTestId(languageOfferTestid.row), live).toBeNull();
-      }
-      view.rerender(shell(paths.puzzlesLeaderboards, false));
-      expect(screen.getByTestId(languageOfferTestid.row)).toBeInTheDocument();
     },
     TEST_MS,
   );

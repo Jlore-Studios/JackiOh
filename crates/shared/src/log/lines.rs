@@ -1360,6 +1360,11 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
             "{seat} bought {card}",
             vec![p("seat", seat(*player)), p("card", names.def(def_id))],
         ),
+        // §19.3, R10743000: takes without buying are public too.
+        GameEvent::PileTaken { player, def_id, copies, .. } => s(
+            "{seat} took {value} {card}",
+            vec![p("seat", seat(*player)), p("value", *copies), p("card", names.def(def_id))],
+        ),
         GameEvent::PileLocked { pile, through } => s(
             "The {card} pile is locked through turn {turn}",
             vec![p("card", names.def(pile)), p("turn", *through)],

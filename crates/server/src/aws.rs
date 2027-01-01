@@ -24,8 +24,9 @@ pub struct Signer {
     key: AwsKey,
 }
 
-/// A JSON POST, and the AWS service it is signed for.
-pub struct Post<'a> {
+/// A POST of JSON, or a GET with no body, and the AWS service it is signed for.
+pub struct Call<'a> {
+    pub method: &'static str,
     pub service: &'a str,
     pub host: &'a str,
     pub path: &'a str,
@@ -95,19 +96,20 @@ impl Signer {
         &self.region
     }
 
-    /// The headers that sign `post`, sent beside its `host`.
-    pub fn headers(&self, post: &Post<'_>) -> Vec<(&'static str, String)> {
-        self.headers_at(post, &amz_date(time::OffsetDateTime::now_utc()))
+    /// The headers that sign `call`, sent beside its `host`.
+    pub fn headers(&self, call: &Call<'_>) -> Vec<(&'static str, String)> {
+        self.headers_at(call, &amz_date(time::OffsetDateTime::now_utc()))
     }
 
-    fn headers_at(&self, post: &Post<'_>, at: &str) -> Vec<(&'static str, String)> {
-        let body = hex(&Sha256::digest(post.body));
+    fn headers_at(&self, call: &Call<'_>, at: &str) -> Vec<(&'static str, String)> {
+        let body = hex(&Sha256::digest(call.body));
         // In the order AWS signs them: by name.
-        let mut signed = vec![
-            ("content-type", "application/json".to_string()),
-            ("host", post.host.to_string()),
-        ];
-        if post.names_hash {
+        let mut signed = Vec::new();
+        if !call.body.is_empty() {
+            signed.push(("content-type", "application/json".to_string()));
+        }
+        signed.push(("host", call.host.to_string()));
+        if call.names_hash {
             signed.push(("x-amz-content-sha256", body.clone()));
         }
         signed.push(("x-amz-date", at.to_string()));
@@ -119,14 +121,17 @@ impl Signer {
             .map(|(name, value)| format!("{name}:{value}\n"))
             .collect();
         let names = signed.iter().map(|(name, _)| *name).collect::<Vec<_>>().join(";");
-        let request = format!("POST\n{}\n{}\n{lines}\n{names}\n{body}", post.path, post.query);
+        let request = format!(
+            "{}\n{}\n{}\n{lines}\n{names}\n{body}",
+            call.method, call.path, call.query
+        );
         let day = &at[..8];
-        let scope = format!("{day}/{}/{}/aws4_request", self.region, post.service);
+        let scope = format!("{day}/{}/{}/aws4_request", self.region, call.service);
         let text = format!(
             "AWS4-HMAC-SHA256\n{at}\n{scope}\n{}",
             hex(&Sha256::digest(request))
         );
-        let signing = [self.region.as_str(), post.service, "aws4_request"].iter().fold(
+        let signing = [self.region.as_str(), call.service, "aws4_request"].iter().fold(
             mac(format!("AWS4{}", self.key.secret).as_bytes(), day),
             |held, part| mac(&held, part),
         );
@@ -161,7 +166,8 @@ pub(crate) mod tests {
     /// Signed by botocore, AWS's own library, for the same requests and AWS's published example key.
     #[test]
     fn the_signature_is_the_one_awss_library_makes() {
-        let password = Post {
+        let password = Call {
+            method: "POST",
             service: "signin",
             host: "us-east-2.oauth.signin.aws",
             path: "/v1/token",
@@ -169,7 +175,8 @@ pub(crate) mod tests {
             body: r#"{"grant_type":"client_credentials","resource":"amplifygen3.amazonaws.com"}"#,
             names_hash: false,
         };
-        let deletion = Post {
+        let deletion = Call {
+            method: "POST",
             service: "amplifygen3",
             host: "x.backend.amplify.app",
             path: "/auth/admin/remove-user",
@@ -177,8 +184,17 @@ pub(crate) mod tests {
             body: r#"{"userId":"q7Xk2mPz9LrT4vWb8NcD3fGh6JyS1aEu"}"#,
             names_hash: true,
         };
+        let count = Call {
+            method: "GET",
+            service: "amplifygen3",
+            host: "x.backend.amplify.app",
+            path: "/auth/admin/list-user-sessions",
+            query: "userId=q7Xk2mPz9LrT4vWb8NcD3fGh6JyS1aEu",
+            body: "",
+            names_hash: true,
+        };
         let borrowed = Some("SESSIONTOKENEXAMPLE");
-        for (post, session, names, signature) in [
+        for (call, session, names, signature) in [
             (
                 &password,
                 None,
@@ -203,9 +219,21 @@ pub(crate) mod tests {
                 "content-type;host;x-amz-content-sha256;x-amz-date;x-amz-security-token",
                 "62597269c113e04cc36ed74999c410e5741b90c43b317eec6a1cef2d1d949ab6",
             ),
+            (
+                &count,
+                None,
+                "host;x-amz-content-sha256;x-amz-date",
+                "f230a1a6b6344ad50f8f1a50e1b78b89b8228697b29404e236ed9617992395c2",
+            ),
+            (
+                &count,
+                borrowed,
+                "host;x-amz-content-sha256;x-amz-date;x-amz-security-token",
+                "42dfed420a49458c992ff559e854ae336542ffe7b821aa82a73552ceedf2ed31",
+            ),
         ] {
-            let headers = signer(session).headers_at(post, "20261225T120000Z");
-            let service = post.service;
+            let headers = signer(session).headers_at(call, "20261225T120000Z");
+            let service = call.service;
             assert_eq!(
                 headers.last(),
                 Some(&(

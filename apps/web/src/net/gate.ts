@@ -204,6 +204,21 @@ function readyAccount(session: Session, me: MeResponse): Account {
   };
 }
 
+/**
+ * R194: the provider renewed it and the server still refuses it, as it does everybody the login signed out
+ * everywhere or shut out (R10222008). Held on to, it would have `/login` take the player for signed in.
+ */
+function endRefused(refused: Session): Account {
+  const now = readSession();
+  // One signed in meanwhile is not this one's to end.
+  if (now !== null && now.accessToken !== refused.accessToken) return { kind: "anonymous" };
+  if (now !== null) {
+    clearSession();
+    void revokeSession(refused.accessToken);
+  }
+  return { kind: "anonymous", reason: "expired" };
+}
+
 async function resolveAccount(retry: () => void): Promise<Account> {
   let session = readSession();
   if (session === null) return { kind: "anonymous" };
@@ -228,7 +243,8 @@ async function resolveAccount(retry: () => void): Promise<Account> {
   }
 
   // A 401 is no session, unless a refresh token is still unspent on this read.
-  const late = renewed ? null : renewableToken(session);
+  if (renewed) return endRefused(session);
+  const late = renewableToken(session);
   if (late === null) return { kind: "anonymous" };
 
   const renewal = await renew(session, late, retry);
@@ -237,8 +253,7 @@ async function resolveAccount(retry: () => void): Promise<Account> {
     const me = await getMe(renewal.session.accessToken);
     return readyAccount(renewal.session, me);
   } catch (cause) {
-    // Renewed once already; a second 401 is the ordinary "sign in again".
-    if (isUnauthorized(cause)) return { kind: "anonymous" };
+    if (isUnauthorized(cause)) return endRefused(renewal.session);
     return errorAccount(cause, retry);
   }
 }

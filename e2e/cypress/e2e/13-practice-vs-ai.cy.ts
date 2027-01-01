@@ -26,7 +26,6 @@ import { expectReplayBackIsBarPill } from "../../support/topBar.ts";
 import { practiceTestid } from "../../../apps/web/src/practice/testids.ts";
 import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
 import { LOG_ROW_ESTIMATE_PX } from "../../../apps/web/src/game/config.ts";
-import { COUNTRY_PATH } from "../../../apps/web/src/net/countryPath.ts";
 
 /** The seed the replay, reload and save games below derive theirs from (`${SEED}:replay`, …). */
 const SEED = seedFor("13-practice-t");
@@ -40,8 +39,8 @@ const HARD_SEED = `${seedFor("13-practice")}:hard`;
 /** Few human turns: the passive human must outlive any AI a training lane promotes (R745: `Log.test.tsx`). */
 const HUMAN_TURNS = 1;
 
-/** All a visitor's Play page asks: their country (R9600000), whether guest play is on (R10420004) and which modes are open. */
-const MENU_PATHS = [COUNTRY_PATH, "/api/device-accounts", "/api/battlegrounds/constants", "/api/jlards/constants"];
+/** All a visitor's Play page asks: whether guest play is on (R10420004) and which modes are open. Their country is Home's to ask (R9600000). */
+const MENU_PATHS = ["/api/device-accounts", "/api/battlegrounds/constants", "/api/jlards/constants"];
 
 /** The worker loads engine, card scripts, and AI before its first answer. */
 const BOOT_TIMEOUT = 60_000;
@@ -571,9 +570,9 @@ describe("13 — practice against the AI, with no account and no server (§9.9, 
     // #4742: the main menu is the Play hub's Solo group.
     cy.location("pathname").should("eq", "/play");
     cy.location("hash").should("eq", "#solo");
-    // A boot on /practice asks for the visitor's country at the first menu (R9600000).
+    // The menu's own questions have gone out, so what it asks is counted below (its country is not among them, R9600000).
     cy.wrap(null, { log: false }).should(() => {
-      expect(apiRequests, "requests to /api from the menu").to.include(COUNTRY_PATH);
+      expect(apiRequests, "requests to /api from the menu").to.include(MENU_PATHS[0]);
     });
     // Each of the menu's questions may wait for the answer before it, so they count until the menu is gone.
     let fromMenu: string[] = [];

@@ -117,6 +117,8 @@ pub struct App {
     /// §17.8, R8356004: the puzzles' flag, permits, limiters and remembered serves.
     pub puzzles: crate::puzzles::PuzzleState,
     pub bg_puzzles: crate::battlegrounds::puzzles::BgPuzzleState,
+    /// R10380000: a browser spec closed Jlore Jlards, in end-to-end mode only.
+    pub jlards_closed: std::sync::atomic::AtomicBool,
     /// R10417000: making device accounts.
     pub device_accounts: DeviceAccounts,
     pub upgrade_scope: u64,
@@ -1874,6 +1876,13 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::None,
         h!(crate::battlegrounds::e2e::post_clocks),
     ),
+    // R10380000's switch, E2E mode only.
+    (
+        "POST",
+        crate::jlards::E2E_JLARDS_PATH,
+        AuthLevel::None,
+        h!(crate::jlards::post_open),
+    ),
     (
         "POST",
         "/api/client-errors",
@@ -2021,6 +2030,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
             crate::config::MS_PER_HOUR,
         ),
         puzzles: crate::puzzles::PuzzleState::new(puzzles_open, jackioh_run::puzzle::generate),
+        jlards_closed: std::sync::atomic::AtomicBool::new(false),
         bg_puzzles: crate::battlegrounds::puzzles::BgPuzzleState::new(Arc::new(
             jackioh_run::battlegrounds::bg_puzzle_generate,
         )),
