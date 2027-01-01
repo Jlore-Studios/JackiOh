@@ -69041,41 +69041,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-24T11:31:29Z",
-        "every": 5,
-        "findings": 0,
-        "head": "8ab0b341cfebb0255cb25666f044fc8072e02db0",
-        "issue": 9029,
-        "merged_at": "2026-12-24T11:25:30Z",
-        "n": 1485,
-        "pr": 9081,
-        "queued_at": "2026-12-24T11:25:30Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51575400984",
-        "sha": "848febb6bd08c7b5bb84f9ef4ce03a4406755513",
-        "started_at": "2026-12-24T11:27:59Z",
-        "status": "done",
-        "title": "Patch: a ranked game with a player's bot in it grants no ICE pack cards, as a ladder bot's already grants none",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-4",
           "tier": "strong"
         },
@@ -72560,7 +72525,9 @@
           "provider": "claude-6"
         },
         "difficulty": "medium",
+        "done_at": "2027-01-01T07:29:06Z",
         "every": 5,
+        "findings": 0,
         "head": "b245f581783cc09086537c57daed06b3b7496096",
         "issue": 10739,
         "merged_at": "2027-01-01T07:24:14Z",
@@ -72573,12 +72540,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:2bf51341-1798788326",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53106718862",
         "sha": "7bb07ed55c898e7695d5a75615b18cc69753a0a7",
         "started_at": "2027-01-01T07:25:54Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the Battlegrounds fuzz holds a rival's shown results to their last games, not just their count",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1985
