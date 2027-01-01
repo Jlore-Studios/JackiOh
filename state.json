@@ -74933,7 +74933,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10811": {
+        "at": "2027-01-01T18:00:49Z",
+        "why": "Confirmed PickDialog.tsx:35 reads \u201cSee the board\u201d while Prompt, Result, DuosBoard and PuzzleResult read \u201cView the board\u201d, both picks sharing that shell; one string plus its test."
+      }
+    },
     "auto_approved": [
       "2026-12-31T17:29:29Z",
       "2026-12-31T17:29:29Z",
