@@ -60890,10 +60890,6 @@
       "refused_until": "2026-11-24T04:20:00Z",
       "spent": [
         {
-          "at": "2026-12-28T10:34:52Z",
-          "minutes": 45.1
-        },
-        {
           "at": "2026-12-28T10:46:22Z",
           "minutes": 17.0
         },
@@ -61688,16 +61684,13 @@
         {
           "at": "2027-01-01T18:44:56Z",
           "minutes": 1.5
+        },
+        {
+          "at": "2027-01-01T20:06:39Z",
+          "minutes": 18.6
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-28T04:34:53Z",
-          "cache": 154659,
-          "cost": 0.5361,
-          "input": 6,
-          "output": 3493
-        },
         {
           "at": "2026-12-28T04:44:47Z",
           "cache": 256257,
@@ -63090,14 +63083,21 @@
           "cost": 1.6258,
           "input": 20,
           "output": 10244
+        },
+        {
+          "at": "2027-01-01T20:06:39Z",
+          "cache": 811130,
+          "cost": 0.8177,
+          "input": 26,
+          "output": 8396
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2027-01-01T21:10:00Z",
-          "utilization": 0.25
+          "utilization": 0.34
         },
-        "observed_at": "2027-01-01T18:44:56Z",
+        "observed_at": "2027-01-01T20:06:39Z",
         "status": "allowed"
       }
     },
@@ -78655,7 +78655,12 @@
     "pinned": true
   },
   "usage_spool": {
-    "readings": [],
+    "readings": [
+      "2027-01-01T18:50:50Z,claude-6,ping,before,53183220241,29,2027-01-01T21:10:00Z,,,allowed,70,,",
+      "2027-01-01T18:57:23Z,claude-6,stream,call,53183220241,32,2027-01-01T21:10:00Z,,,allowed,70,,",
+      "2027-01-01T18:57:53Z,claude-6,stream,call,53183220241,33,2027-01-01T21:10:00Z,,,allowed,70,,",
+      "2027-01-01T19:09:45Z,claude-6,stream,call,53183220241,34,2027-01-01T21:10:00Z,,,allowed,70,,"
+    ],
     "runs": [
       "2027-01-01T19:59:20Z,53189766218,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,9.2,0,0,0,,,,,,,,none,,2,2,2,4",
       "2027-01-01T20:01:58Z,53184692053,muse-1,muse-spark-1.3-contributor,revise,10817,medium,built,,41.6,0,0,0,,,,,,3,claude-4,none,other,1,,,"
