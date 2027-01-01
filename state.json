@@ -24993,7 +24993,8 @@
     "10820": {
       "owner": "muse-4",
       "owner_since": "2027-01-01T18:29:29Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8519": {
       "action": "build",
@@ -75519,13 +75520,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T23:26:59Z",
-        "number": 7120,
-        "title": "Patch: player statistics the device refused to keep say so, with Try again",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T19:11:35Z",
         "number": 7081,
         "title": "Patch: the Duos gate's and the sweep's JSON lines are held to the analysis loader's columns",
@@ -76915,6 +76909,13 @@
         "at": "2027-01-01T18:29:37Z",
         "number": 10819,
         "title": "Patch: golden check pins a Battlegrounds lobby and an Assault day",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-01T18:29:47Z",
+        "number": 10820,
+        "title": "Patch: the e2e smoke selection plays the Jlards game spec for any changed Jlards card",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
