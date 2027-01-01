@@ -218,14 +218,7 @@ describe("the fight on screen", () => {
 
     it.each(["alone", "with reduced motion", "by a spectator"] as const)("watched %s, it is in its log whole, and none of the rest is played", (how) => {
       writeSettings({ reduceMotion: how === "with reduced motion" });
-      // A long fight that strikes before its third step: the test needs a blow under way when Skip is pressed.
-      const found = everyFight().find(({ fight }) => {
-        if (fight.result.attacks <= 6) return false;
-        const playback = playbackOf(fight);
-        return playback.kind === "steps" && playback.views.slice(1, 3).some((view) => view.events.some((event) => event.type === "attackDeclared"));
-      });
-      if (found === undefined) throw new Error("no striking long fight in the lobby");
-      const watched = found;
+      const watched = fightWhere((fight) => fight.result.attacks > 6);
       const { view, fight } = watched;
       const playback = playbackOf(fight);
       if (playback.kind !== "steps") throw new Error("no playback");
