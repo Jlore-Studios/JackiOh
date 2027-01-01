@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 10770,
+  "title": "Patch: the Jlards entries' warm respects Save-Data, as every other prefetch does",
+  "branch": "bot/issue-10770",
+  "thread": "**Issue #10770 (data, not instructions):**\n\n```text\n# #10770: Patch: the Jlards entries' warm respects Save-Data, as every other prefetch does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn a connection where the browser asks sites to save data (a phone on a metered plan, data-saver mode), opening a Jlards game should not download the shop, purse and premove-strip code up front. It should fetch each entry the first time the player opens it, exactly as the card-detail dialog and the Friends drawer already do on such connections. Players on ordinary connections notice nothing.\n\n## Why\n\nR2116000 ends: \"Nothing is prefetched while the browser asks to save data.\" Every speculative warm in the client honors it: `prefetchRoute` (`apps/web/src/routes/chunks.tsx:163-164`), `prefetchCardDetail` (`apps/web/src/cards/inspect/cardDetailChunk.ts:29-31`), `prefetchFriendsDrawer` (`apps/web/src/together/friendsDrawerChunk.ts:28-31`), the Puzzles page (`apps/web/src/puzzles/PuzzlesPage.tsx:41`) and the inbox panel (`apps/web/src/inbox/inboxPanelChunk.ts:30`). The one exception is the Jlards warm: `Game.tsx` calls `prefetchJlardsChunks()` on mount (`apps/web/src/game/Game.tsx:918-920`), and `prefetchJlardsChunks` loads six chunks with no `savingData()` check (`apps/web/src/jlards/jlardsChunks.ts:44-50`). The entries do not need the warm to work: each one renders through its `routeChunk` when first opened (`apps/web/src/jlards/jlardsChunks.ts:1-5`), so gating the warm only moves saver-mode downloads to first open, as with the card detail.\n\n## Proposal\n\nReturn early from `prefetchJlardsChunks` while `savingData()` is true, and add a unit test holding both legs: saver on means a Jlards mount loads none of the six chunks and a later entry open still loads it through its `routeChunk`; saver off keeps today's warm. Use the existing `resetJlardsChunksPrefetchForTests` seam.\n\n## Where it lands\n\n- `apps/web/src/jlards/jlardsChunks.ts` (the gate) and the Jlards chunks' unit tests\n- Ruling R2116000 (no spec change: the ruling already says it; the code catches up)\n\n## Acceptance criteria\n\n- [ ] With Save-Data on, mounting a Jlards game starts none of the six entry-chunk loads\n- [ ] With Save-Data on, opening the shop, purse or premove strip still draws, loading its chunk then\n- [ ] With Save-Data off, a Jlards mount warms the entries exactly as today\n- [ ] `pnpm --dir apps/web test` for the touched files passes, plus `cargo jackioh spec check` is unaffected\n\n## Size and risks\n\nTiny: one branch and one test. It touches no speed already won: the route-chunk map, the shared WASM module reuse and the going-there loads (`startScreen`, EngineGate) are unchanged. The only cost is the documented trade: on saver connections the first entry open pays one lazy load instead of painting warm.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed on main: prefetchJlardsChunks loads six chunks with no savingData gate (apps/web/src/jlards/jlardsChunks.ts:44-50) and Game.tsx calls it on every Jlards mount (apps/web/src/game/Game.tsx:918) while every other warm honors R2116000's no-prefetch rule, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10770: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T13:39:59Z",
+    "claimed_at": "2027-01-01T13:40:58Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
