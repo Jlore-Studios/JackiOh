@@ -19728,6 +19728,13 @@
     "10700": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T01:35:52Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "no hard line holds: two notebook cells, their Python tests and a README row, with no engine, AI, cross-crate or migration change and 3 files in all"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
