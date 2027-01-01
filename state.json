@@ -24210,6 +24210,7 @@
     "10801": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2027-01-01T18:56:45Z",
         "difficulty": "medium",
