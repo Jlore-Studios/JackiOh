@@ -21530,7 +21530,7 @@
     "10737": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "ci_early": true,
       "ci_fixed_head": "a222d56008431f1b2dbe7167bba24466e1144c25",
       "ci_fixes": 2,
@@ -21553,19 +21553,12 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2027-01-01T18:09:34Z",
+      "feedback_since": "2027-01-01T18:49:24Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10602,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The Russian offer still has `no: \"\u041d\u0435\u0442, \u0441\u043f\u0430\u0441\u0438\u0431\u043e\"`, a field the `Offer` type no longer has, so the web typecheck should fail and the required `web` check would be red. Fix: delete `no: \"\u041d\u0435\u0442, \u0441\u043f\u0430\u0441\u0438\u0431\u043e\"` from the `ru` row.",
-          "evidence": "#10788 (9c9e8fa21) replaced the \"No thanks\" button with a \u2715 and removed `no: string` from `Offer` and from every other row. The last merge of main into this branch (17c406f19) took that change but kept `no` on the new `ru` row. `OFFERS` is an object literal annotated `Readonly<Record<OfferedLocale, Offer>>`, so TypeScript's excess-property check rejects the extra key (TS2353). `apps/web/tsconfig.json` includes `src`, and ci.yml's job `web (typecheck, eslint)` runs `pnpm --dir apps/web typecheck`. Nothing reads `words.no` any more: `LanguageOffer.tsx` draws `DialogClose` instead. I found this by reading; dependencies are not installed here, so I did not run tsc.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/offerTable.ts:34"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "merge_owner": "claude-3",
       "pending_request": false,
@@ -21575,10 +21568,10 @@
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "",
+      "round_tier": "strong",
       "run_id": "53183220241",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2027-01-01T18:49:24Z",
       "stop_requested": false,
       "taken_asks": [],
