@@ -76068,7 +76068,8 @@
       "2027-01-01T13:48:09Z,claude-8,stream,call,53146845934,6,2027-01-01T18:30:00Z,,,allowed,85,,"
     ],
     "runs": [
-      "2027-01-01T13:43:59Z,53139414146,muse-4,muse-spark-1.3-contributor,revise,10752,medium,built,,0,0,0,0,,,,,,0.5,muse-4,none,,0,,,"
+      "2027-01-01T13:43:59Z,53139414146,muse-4,muse-spark-1.3-contributor,revise,10752,medium,built,,0,0,0,0,,,,,,0.5,muse-4,none,,0,,,",
+      "2027-01-01T13:48:34Z,53146845934,claude-8,opus,review,10735,medium,reviewed,,2.7,22,17570,1353083,1.972,2,6,,,1.1,muse-1,none,,1,,,"
     ]
   },
   "version": 1
