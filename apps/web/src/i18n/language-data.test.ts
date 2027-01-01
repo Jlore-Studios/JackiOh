@@ -428,6 +428,72 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(differ(interfaceWords)).toEqual([]);
   });
 
+  it("#10604 German says a term the same way inside a sentence", () => {
+    const { terms } = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/languages/de.json"), "utf8")) as {
+      terms: Record<string, Record<string, string>>;
+    };
+    // The rest of a term's forms, where its first word's stem is not in the line: a verb that changes its vowel or
+    // splits, or the word's other sense ("Rush battle", "Plague Counter", what you "Unlock").
+    const forms: Record<string, string> = {
+      Bounce: "schick",
+      Counter: "marke",
+      Dormant: "ruht",
+      Freeze: "frier",
+      Lock: "festleg",
+      Nerf: "schwäch",
+      Rush: "sprint",
+      Steal: "stiehl",
+      Transform: "verwandle",
+      Tribute: "opfer",
+      Unlock: "freischalt|schalte",
+      Vanilla: "verstummt",
+      "Cast on draw": "beim ziehen gewirkt",
+    };
+    // Words of the rules and the shop that are no glossary entry.
+    const others: Array<[english: string, german: string]> = [
+      ["summoning sick(?:ness)?", "beschwörungsschwäche"],
+      ["controller(?:'s)?", "kontrollierenden person"],
+      ["created(?= cards?)|created(?= by)|created(?=:)|created(?= \\{n\\})|not created", "erzeugt"],
+      ["(?:a|pick a|only a) chase|^chase$", "jagdstück"],
+      ["refresh(?:es)?(?! (?:[+−]|gives? 0))", "erneuer"],
+      ["reload", "neu"],
+    ];
+    // Names and art, where the English word is not the term.
+    const names =
+      /^(?:Animated(?: foil)?|Armor Up|The Long Fuse|Under Lock)$|Buff Billy|Mr\. Vanilla|GIGA Felinor, or/u;
+    const rules = [
+      ...Object.entries({ ...terms.keywords, ...terms.glossary }).map(([english, german]): [RegExp, RegExp] => {
+        const first = (german.split(/[ ,]/u)[0] ?? "").toLowerCase();
+        const stem = first.slice(0, Math.max(4, first.length - 2));
+        const form = forms[english];
+        return [
+          new RegExp(String.raw`(?<!\p{L})${english}(?!\p{L})`, "u"),
+          new RegExp(form === undefined ? stem : `${stem}|${form}`, "u"),
+        ];
+      }),
+      ...others.map(([english, german]): [RegExp, RegExp] => [
+        new RegExp(String.raw`(?<!\p{L})(?:${english})(?!\p{L})`, "iu"),
+        new RegExp(german, "u"),
+      ]),
+    ];
+    const differ = (lines: Array<[string, string]>): string[] =>
+      lines.flatMap(([key, text]) =>
+        !names.test(key) && rules.some(([english, german]) => english.test(key) && !german.test(text.toLowerCase()))
+          ? [`${key}: ${text}`]
+          : [],
+      );
+    const bad: Array<[string, string]> = [
+      ["It waits on summoning sickness", "Es wartet die Einsatzverzögerung ab"],
+      ["Return to controller's hand", "Kehrt auf die Hand des Kontrolleurs zurück"],
+      ["Created by {name}", "Erschaffen durch {name}"],
+      ["the bar buys only a chase", "die Leiste kauft nur eine Jagdbeute"],
+      ["A refresh costs {refresh}", "Neu laden kostet {refresh}"],
+      ["Give it Taunt.", "Gib ihr Provokation."],
+    ];
+    expect(differ(bad), "a second word is caught").toHaveLength(bad.length);
+    expect(differ(germanLines())).toEqual([]);
+  });
+
   it("#10604 German reads one sentence the same in both files", () => {
     const interfaceWords = JSON.parse(readFileSync(join(HERE, "de.json"), "utf8")) as Dictionary;
     const { sentences } = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/languages/de.json"), "utf8")) as {
@@ -463,6 +529,9 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(small([["Discover a Radiant Unit.", "Entdecke eine strahlende Einheit."]])).toHaveLength(1);
     expect(names.filter((english) => words[english] === undefined)).toEqual([]);
     expect(small(germanLines())).toEqual([]);
+    const rarity = /(?<=\p{L},? |\/)(?:Gewöhnlich|Selten|Episch|Legendär|Mythisch)(?:e|en|em|er|es)(?!\p{L})/u;
+    expect(rarity.test("nur eine Legendäre Kosmetik"), "a rarity with a capital is caught").toBe(true);
+    expect(germanLines().filter(([, text]) => rarity.test(text))).toEqual([]);
   });
 
   /** Every German sentence of both files, with its English key. */
