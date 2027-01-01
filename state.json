@@ -21789,6 +21789,7 @@
       "died": 0,
       "difficulty": "medium",
       "feedback_since": "2027-01-01T08:03:00Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T09:44:49Z",
         "family": "muse",
@@ -21802,6 +21803,7 @@
       "issue": 10731,
       "last_findings": [],
       "live": "reviewing",
+      "pending_request": false,
       "provider": "muse-3",
       "question": "Only a person can land the two remaining pieces: (1) in bot/tests/test_fuzz_slice.py teach the stand-in the two-word `battlegrounds fuzz` command and add the BG shard/judge/replay cases (hunk below); (2) in .github/workflows add BG_FUZZ_SLICE_SEEDS/BG_SEEDS wiring plus a daily Battlegrounds fuzz shard (hunks below). The night bot may not touch bot/ or .github/ (forbidden_paths: the harness reverts it), so this needs a person.",
       "run_id": "53121458832",
