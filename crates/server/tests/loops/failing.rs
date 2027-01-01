@@ -207,7 +207,6 @@ async fn the_matchmaker_alerts_when_the_queue_cannot_be_read() {
     matchmaker.abort();
 }
 
-/// A live match of `players`, started past the ceiling and not answering, as a crashed actor leaves it.
 #[tokio::test(start_paused = true)]
 async fn the_ranked_battlegrounds_queue_alerts_on_its_own_streak_and_again_after_a_recovery() {
     let logs = record_logs();
@@ -260,6 +259,7 @@ async fn the_ranked_battlegrounds_queue_alerts_on_its_own_streak_and_again_after
     matchmaker.abort();
 }
 
+/// A live match of `players`, started past the ceiling and not answering, as a crashed actor leaves it.
 async fn stuck_match(app: &Arc<App>, id: &str, players: (&str, &str)) {
     for player in [players.0, players.1] {
         fake_lock(app).await.seed_profile(json!({ "id": player, "inMatchId": id }));
