@@ -20918,6 +20918,15 @@
     },
     "10731": {
       "action": "build",
+      "archived": {
+        "at": "2027-01-01T11:21:42Z",
+        "branch": "bot/issue-10731",
+        "head": "847212c2541854de9e5aad98543793841411b746",
+        "issue": 10731,
+        "item": 10741,
+        "pr": 10741,
+        "why": "Only a person can land the two remaining pieces: (1) in bot/tests/test_fuzz_slice.py teach the stand-in the two-word `battlegrounds fuzz` command and add the BG shard/judge/replay cases (hunk below); (2) in .github/workflows add BG_FUZZ_SLICE_SEEDS/BG_SEEDS wiring plus a daily Battlegrounds fuzz shard (hunks below). The night bot may not touch bot/ or .github/ (forbidden_paths: the harness reverts it), so this needs a person."
+      },
       "asks": [],
       "died": 0,
       "difficulty_by": {
@@ -20927,8 +20936,6 @@
         "tier": "medium",
         "why": "Hard needs engine rules, the AI, cross-crate design, a migration, or ~40 files; this is one tools module plus its slice script, tests and spec prose, so none of those lines holds."
       },
-      "failures": 0,
-      "forced": false,
       "handoff": {
         "at": "2027-01-01T06:27:29Z",
         "family": "muse",
@@ -20939,13 +20946,9 @@
         "trail": "- - [`crates/tools/tests/sims.rs`](/home/runner/work/_temp/work/item-10731/crates/tools/tests/sims.rs): new `battlegrounds_fuzz_json_lists_seeds_with_signatures` test; the one-lobby test is untouched in behavior.\n- - [`spec/18-battlegrounds.md`](/home/runner/work/_temp/work/item-10731/spec/18-battlegrounds.md): one what-is-built bullet (no new ruling; the invariants were already ruled).\n- - [`crates/tools/README.md`](/home/runner/work/_temp/work/item-10731/crates/tools/README.md) (this pass): added `[--json]` to the `battlegrounds fuzz` usage row \u2014 the one-line fix for the red check.\n- ## How it was tested\n- - `cargo test -p jackioh-tools --test tree readme_the_command_table_is_the_clis` \u2014 ok (was the red check, now green).\n- - `cargo test -p jackioh-tools --test sims battlegrounds` \u2014 3 passed, including the new `--json` test; default one-lobby summary unchanged.\n- - `cargo test -p jackioh-tools --bin jackioh bg_` \u2014 8 passed (2 new); `fuzz_` \u2014 180 passed.\n- - `cargo jackioh spec check` \u2014 `4892 rulings, 10937 proofs \u2026 ok`; `cargo jackioh comments check` \u2014 ok; `cargo fmt --check` clean; `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean.\n- - `python3 -m unittest discover -s bot/tests -p test_fuzz_slice.py` \u2014 14 tests OK, unmodified.\n- - Real slice run (`SEEDS=1 DUOS_SEEDS=1 BG_SEEDS=2`, `play 1 1` via a cargo-run wrapper): all five waves passed, including `battlegrounds wave, seeds 1..2: every seed passed`; `judge` on the empty `failed.txt` returned `no seed failed on this build`.\n- - Sizing: pass 1 measured 160 release lobbies at ~9.4 s wall (~2.4 s a shard, under 1% of the ~5 min shard budget), so the counts are 160 queue / 320 PR with no shard-count change; this pass re-timed 40 debug lobbies (~113 s wall, 0 faults) and confirmed the `--json` shape, corroborating the magnit\u2026\n- ## Decisions\n- - Fixed the red check with the smallest possible edit (one README usage token) instead of rewording the table prose.\n- - Kept `BG_SEEDS` skip-when-unset so CI without the new env and the 14 existing slice tests pass unchanged; rejected requiring the env.\n- - Kept the constant `[bg]` stage tag and reused `blank_message` rather than a BG-specific blanker, so signatures match the other waves' shape the judge compares.\n- - No `ci-shards.toml` / `super-limits.toml` change (slice stays at 4 shards); no new ruling; no `.github/` or `bot/` edits per Never #1.\n- ## Findings\n- - Blocking finding (checks red: `readme_the_command_table_is_the_clis` naming `` `jackioh battlegrounds fuzz --json` is in no row of the table ``) **held** \u2014 reproduced exactly. Fixed by the README row above; the test now passes.\n- ## For a person: the `.github/` wiring this branch needs\n- The slice script reads the counts from the environment, which only a person can add:\n- ```diff\n- # .github/workflows/ci.yml, rust-fuzz-slice env:\n- FUZZ_SLICE_SEEDS: ${{ github.event_name == 'pull_request' && '3200' || '1600' }}\n- DUOS_FUZZ_SLICE_SEEDS: ${{ github.event_name == 'pull_request' && '400' || '200' }}\n- + BG_FUZZ_SLICE_SEEDS: ${{ github.event_name == 'pull_request' && '320' || '160' }}\n- # same job, play step env:\n- SEEDS: ${{ env.FUZZ_SLICE_SEEDS }}\n- DUOS_SEEDS: ${{ env.DUOS_FUZZ_SLICE_SEEDS }}\n- + BG_SEEDS: ${{ env.BG_FUZZ_SLICE_SEEDS }}\n- ```\n- And the daily share, either as a step in `super.yml`'s `fuzz` job (after the Jlards seeds step):\n- ```bash\n- target/release/jackioh battlegrounds fuzz --from \"$BG_FROM\" --seeds \"$BG_SEEDS\" --json | tee -a \"$RUNNER_TEMP/failures/fuzz-bg.log\"\n- ```\n- (sized like the other waves from the pool, or a fixed daily share the maintainer prefers), or as a `fuzz` branch beside `own`/`dealt`/`gifts` in `battlegrounds.yml`'s `play` matrix. Until that lands, the in-tree part is complete and the slice safely skips the wave.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10731 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10731/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "interruptions": 0,
-      "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "muse-3",
-      "owner_since": "2027-01-01T04:30:57Z",
-      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2027-01-01T06:28:57Z",
       "planned_by": "`muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-3",
@@ -20953,16 +20956,11 @@
       "pr": 10741,
       "provider": "muse-3",
       "question": "",
-      "queued_at": "2027-01-01T04:28:19Z",
-      "requested_by": "jgoetzmann-bot",
-      "round_tier": "medium",
       "run_id": "53088780153",
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-01T04:30:57Z",
-      "stop_requested": false,
       "suggestion": true,
-      "taken_asks": [],
-      "verdict_rounds": 2
+      "taken_asks": []
     },
     "10732": {
       "owner": "muse-2",
@@ -21778,13 +21776,19 @@
     },
     "10741": {
       "action": "review",
+      "archived": {
+        "at": "2027-01-01T11:21:42Z",
+        "branch": "bot/issue-10731",
+        "head": "847212c2541854de9e5aad98543793841411b746",
+        "issue": 10731,
+        "pr": 10741,
+        "why": "Only a person can land the two remaining pieces: (1) in bot/tests/test_fuzz_slice.py teach the stand-in the two-word `battlegrounds fuzz` command and add the BG shard/judge/replay cases (hunk below); (2) in .github/workflows add BG_FUZZ_SLICE_SEEDS/BG_SEEDS wiring plus a daily Battlegrounds fuzz shard (hunks below). The night bot may not touch bot/ or .github/ (forbidden_paths: the harness reverts it), so this needs a person."
+      },
       "asks": [],
       "audit_tier": "",
       "died": 0,
       "difficulty": "medium",
-      "failures": 0,
       "feedback_since": "2027-01-01T08:03:00Z",
-      "forced": false,
       "handoff": {
         "at": "2027-01-01T09:44:49Z",
         "family": "muse",
@@ -21796,21 +21800,14 @@
       },
       "interruptions": 0,
       "issue": 10731,
-      "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "pending_request": false,
       "provider": "muse-3",
-      "question": "",
-      "queued_at": "2027-01-01T09:47:03Z",
-      "round_tier": "medium",
+      "question": "Only a person can land the two remaining pieces: (1) in bot/tests/test_fuzz_slice.py teach the stand-in the two-word `battlegrounds fuzz` command and add the BG shard/judge/replay cases (hunk below); (2) in .github/workflows add BG_FUZZ_SLICE_SEEDS/BG_SEEDS wiring plus a daily Battlegrounds fuzz shard (hunks below). The night bot may not touch bot/ or .github/ (forbidden_paths: the harness reverts it), so this needs a person.",
       "run_id": "53121458832",
       "runs_on": "ubuntu-latest",
-      "source": "",
       "started_at": "2027-01-01T09:48:07Z",
-      "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "muse",
