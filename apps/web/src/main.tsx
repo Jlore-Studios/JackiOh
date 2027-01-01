@@ -51,6 +51,7 @@ import { createRoot } from "react-dom/client";
 
 import { startFirstRead } from "./daily/firstRead.ts";
 import { LoadFailed } from "./failed/LoadFailed.tsx";
+import { PanelErrorBoundary } from "./failed/PanelErrorBoundary.tsx";
 import { adoptAuthRedirect, sessionKeyOf } from "./auth/redirect.ts";
 import { dropStaleSignUpConsent } from "./auth/consent.ts";
 import { shellTestid } from "./auth/testids.ts";
@@ -151,6 +152,8 @@ const DungeonRoute = routeChunks.dungeon.Screen;
 const PuzzlesRoute = PUZZLES_OPEN || import.meta.env.MODE !== "production" ? routeChunks.puzzles.Screen : null;
 // IA7: a dev or e2e build serves the Infinite Assault whatever ASSAULT_OPEN says.
 const AssaultRoute = ASSAULT_OPEN || import.meta.env.MODE !== "production" ? routeChunks.assault.Screen : null;
+const deleteAccountChunk = routeChunk(() => import("./routes/DeleteAccount.tsx"));
+const DeleteAccount = deleteAccountChunk.Screen;
 const PrivacyRoute = routeChunks.privacy.Screen;
 const TermsRoute = routeChunks.terms.Screen;
 const PurchasesRoute = routeChunks.purchases.Screen;
@@ -490,6 +493,17 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
           <HomeLink testId={shellTestid.home} />
           <SignOutButton />
         </div>
+        {/* R10222004: everybody may delete their account, and `/account` stays shut to a banned player. */}
+        <PanelErrorBoundary
+          load={deleteAccountChunk.load}
+          fallback={(failure) => (
+            <LoadFailed compact what={t("Your account didn't load.")} busy={failure.busy} onRetry={failure.retry} />
+          )}
+        >
+          <Suspense fallback={null}>
+            <DeleteAccount token={account.token} />
+          </Suspense>
+        </PanelErrorBoundary>
       </ShellPanel>
     );
   }
