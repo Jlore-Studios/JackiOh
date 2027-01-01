@@ -27,6 +27,7 @@ import { useProficiencyAccountSync } from "../cards/proficiencySync.ts";
 import { readerName } from "../cards/chinese.ts";
 import { useFaceModel } from "../game/faces.ts";
 import { useOsReducedMotion } from "../game/useOsReducedMotion.ts";
+import { useVisibleNow } from "../game/visibleNow.ts";
 import { useCardSettings } from "../cards/settings.ts";
 import JlorePill from "../economy/JlorePill.tsx";
 import LanguageButton from "../i18n/LanguageButton.tsx";
@@ -730,6 +731,13 @@ function Actions({ economyToken, motion, visitor }: { economyToken: string | nul
 
 // The page
 
+/**
+ * R639: right after the fan turns back on, a change at least this long yet shorter than a full interval is
+ * the shared clock's catch-up redraw, not a tick (a real-timer tick lands faster than this). Stepping on
+ * the catch-up would rotate the card under the pointer.
+ */
+const RESUME_CATCHUP_MIN_MS = 100;
+
 export type LandingRouteProps = {
   /** R374: where the fan's deal draws its randomness; a seeded source in tests. */
   random?: RandomSource;
@@ -839,31 +847,42 @@ export default function LandingRoute({
     };
   }, [waiting]);
 
-  // R639/R704 rotate left to right, but never while read, hidden, or under reduced motion.
+  // R639/R704 rotate left to right on the shared visible-tab clock (R6516000/R3205000), which holds
+  // the fan still while read, hidden, or under reduced motion. Turning back on redraws at once, catching up
+  // the time the clock stood still; that catch-up is longer than a real-timer tick yet shorter than a full
+  // interval, and stepping on it would rotate the card under the pointer, so the first change after turning
+  // back on steps nothing in that window (a tab-show redraw while on still steps, per R6516000).
+  const on = motion === "full" && open === null && !sheetOpen && !held && fanDealt;
+  const now = useVisibleNow(ROTATION_INTERVAL_MS, on);
+  const prev = useRef(now);
+  const wasOn = useRef(on);
+  const resumed = useRef(false);
   useEffect(() => {
-    if (motion === "reduced" || open !== null || sheetOpen || held || !fanDealt) return undefined;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "hidden") return;
-      const at = nextSlot.current;
-      nextSlot.current += 1;
-      const printsWords = fanPrintsWords(owned, holdsAccount, fullArt);
-      setHand((current) => {
-        if (current === null) return current;
-        if (current.kind === "battlegrounds") {
-          return bg === null ? current : { kind: current.kind, faces: bg.rotateBgFan(current.faces, at, random) };
-        }
-        return {
-          kind: current.kind,
-          faces: fullPool
-            ? rotateFan(current.faces, at, random, shippedPool(), favoringFullArt(featureWeight, fullArt), fullArt, printsWords)
-            : rotateFan(current.faces, at, random, corePool(), favoringFullArt(EVEN, fullArt), fullArt, printsWords),
-        };
-      });
-    }, ROTATION_INTERVAL_MS);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [fullPool, fullArt, motion, open, sheetOpen, held, random, fanDealt, owned, holdsAccount, bg]);
+    if (!wasOn.current && on) resumed.current = true;
+    wasOn.current = on;
+    if (prev.current === now) return;
+    const elapsed = now - prev.current;
+    prev.current = now;
+    if (resumed.current) {
+      resumed.current = false;
+      if (elapsed >= RESUME_CATCHUP_MIN_MS && elapsed < ROTATION_INTERVAL_MS) return;
+    }
+    const at = nextSlot.current;
+    nextSlot.current += 1;
+    const printsWords = fanPrintsWords(owned, holdsAccount, fullArt);
+    setHand((current) => {
+      if (current === null) return current;
+      if (current.kind === "battlegrounds") {
+        return bg === null ? current : { kind: current.kind, faces: bg.rotateBgFan(current.faces, at, random) };
+      }
+      return {
+        kind: current.kind,
+        faces: fullPool
+          ? rotateFan(current.faces, at, random, shippedPool(), favoringFullArt(featureWeight, fullArt), fullArt, printsWords)
+          : rotateFan(current.faces, at, random, corePool(), favoringFullArt(EVEN, fullArt), fullArt, printsWords),
+      };
+    });
+  }, [now, on, fullPool, fullArt, random, owned, holdsAccount, bg]);
 
   return (
     <div
