@@ -26096,9 +26096,11 @@
         "by": "`claude` (strong)",
         "sha": "42d6bc51d368495d3cf1f8f680f3dca51b8fe32c"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T20:42:07Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T21:01:28Z",
         "family": "claude",
@@ -26108,6 +26110,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10812; cat .bot-notes.md | head -80; echo ----; cat apps/web/src/game/DeadlineCountdown.tsx apps/web/src/game/PromptCountdown.tsx; echo ----; grep -n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10812; sed -n 1068,1098p apps/web/src/game/Prompt.tsx; cat apps/web/src/test/sourceFiles.ts; cat apps/web/src/hidden-tab-ticks.test.ts | head -50; gr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10812; cat > apps/web/src/game/TimeLeft.tsx <<'EOF'\\n// The one \\\"Time left\\\" readout (#10812): the prompt clocks and the deadline clocks draw it, ea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10812; free -g; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -20; echo TYPE=${PIPESTATUS[0]}; pnpm exec eslint ap\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10812; { printf '## State\\\\nBuild DONE per plan: TimeLeft.tsx + three callers + two tests. Web tests (8 files, 306) pass, typecheck (needs NODE_OPTIO\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one Time-left readout behind the prompt and deadline clocks\"} --> The prompt clock, the question-sequence clock and the shop and Rush clocks now draw \"Time left\" through one component, `apps/web/src/game/TimeLeft.tsx`, so a wording or markup fix lands o\u2026"
       },
+      "interruptions": 0,
       "issue": 10812,
       "kind": "review",
       "live": "reviewing",
