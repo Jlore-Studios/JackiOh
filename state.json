@@ -21067,7 +21067,16 @@
       "failures": 0,
       "feedback_since": "2027-01-01T02:18:17Z",
       "issue": 10708,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "8aec44e8976bb8b7ba301d640fd1bc38a6907f41",
+        "tiers": {}
+      }
     },
     "8519": {
       "action": "build",
