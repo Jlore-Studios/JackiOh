@@ -25571,6 +25571,7 @@
         "by": "`muse` (medium), `claude` (strong)",
         "sha": "1dddb3cf375ba2a953a3b712969acc9d4f54ebb0"
       },
+      "closed_at": "2027-01-01T22:07:22Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -25582,6 +25583,7 @@
       "kind": "review",
       "live": "reviewing",
       "merge_owner": "claude-8",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2027-01-01T21:25:59Z",
