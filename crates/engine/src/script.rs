@@ -970,6 +970,9 @@ pub struct StaticFlags {
     /// R7772005.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub replaces_plays: Option<crate::play_rules::PlayReplacement>,
+    /// R10742011: Flexible given to its controller's Traps and Field Spells opens the unit zones to them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flexes_backrow: Option<bool>,
     /// R7781000: "Can't be Frozen".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cant_be_frozen: Option<bool>,

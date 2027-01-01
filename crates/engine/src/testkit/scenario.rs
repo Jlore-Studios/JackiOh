@@ -56,7 +56,7 @@ use crate::state::{
 };
 use crate::subsystems::fuse::{FuseArgs, fuse};
 use crate::wire::{
-    Action, ActionBody, CardDef, CardDefs, CardType, GameEvent, GameEventType, PLAYER_IDS, PlayerId,
+    Action, ActionBody, CardDef, CardDefs, CardType, GameEvent, GameEventType, PLAYER_IDS, PlaceAt, PlayerId,
     PlayerView, RevealAt, Row, Selection, Zone, ZoneChoice, ZoneName, opponent_of,
 };
 use crate::zones::{ZoneSlot, row_size};
@@ -361,6 +361,9 @@ pub struct PlayOptions {
     /// R5238002: `zone`'s side; by default the player's.
     #[serde(default)]
     pub player: Option<PlayerId>,
+    /// R10742011: how it enters `zone`, for a Two-Man card.
+    #[serde(default)]
+    pub place: Option<PlaceAt>,
     #[serde(default)]
     pub x: Option<i32>,
     #[serde(default)]
@@ -1019,6 +1022,7 @@ impl Scenario {
                 row,
                 lane,
                 player: opts.player,
+                place: opts.place,
             });
         }
 

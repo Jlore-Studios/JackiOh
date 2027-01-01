@@ -249,13 +249,10 @@ fn rebuild_sides(
                 let (from, was_face_down) = match &live {
                     Some(
                         standing @ CardInstance {
-                            zone: Zone::Field { player, row, .. },
+                            zone: Zone::Field { player, .. },
                             ..
                         },
-                    ) => (
-                        Some(*player),
-                        *row == Row::Backrow && is_face_down(sink.state, standing),
-                    ),
+                    ) => (Some(*player), is_face_down(sink.state, standing)),
                     _ => (None, false),
                 };
                 let stands = slot.row == Row::Backrow
@@ -340,10 +337,7 @@ fn rebuild_sides(
                 let mut card = placement.card.clone();
                 let brittle = card.brittle;
                 // R227: face-down from a face-up place takes a fresh id.
-                let former_id = if slot.row == Row::Backrow
-                    && is_face_down(sink.state, &card)
-                    && !placement.was_face_down
-                {
+                let former_id = if is_face_down(sink.state, &card) && !placement.was_face_down {
                     Some(fresh_face_down_id(sink.state, &mut card))
                 } else {
                     None

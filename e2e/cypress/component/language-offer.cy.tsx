@@ -81,6 +81,14 @@ describe("R9600000 the offer covers no control", () => {
             expect(box?.width, `${testid} is wide enough ${where}`).to.be.at.least(TARGET_PX);
           });
         }
+        // The ✕ ends the words' line, past Yes where that shares it.
+        cy.get(byTestid(languageOfferTestid.row)).should(($row) => {
+          const [words, yes, close] = ["p", byTestid(languageOfferTestid.yes), byTestid(languageOfferTestid.no)].map((at) => $row[0]?.querySelector(at)?.getBoundingClientRect());
+          if (words === undefined || yes === undefined || close === undefined) throw new Error(`the offer has its parts ${where}`);
+          expect(close.left, `the ✕ is right of the words ${where}`).to.be.at.least(words.right);
+          expect(close.top, `the ✕ shares the words' line ${where}`).to.be.lessThan(words.bottom);
+          expect(close.right, `the ✕ ends the row ${where}`).to.be.at.least(yes.right - 1);
+        });
         cy.window({ log: false }).should((win) => {
           expect(win.innerWidth, "the viewport is the one asked for").to.eq(viewport.width);
           expect(win.document.documentElement.scrollWidth, `nothing scrolls sideways ${where}`).to.be.at.most(win.innerWidth);

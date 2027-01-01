@@ -239,10 +239,12 @@ jobs:
         with:
           token: ${{ secrets.BOT_GITHUB_TOKEN }}
           assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
+      # main's whole history alone, with its blobs, since the log reads each commit's files: half a
+      # minute, where every branch took 16 of the job's twenty and the log was cut off (2027-01-01).
       - uses: actions/checkout@v7
         with:
           ref: main
-          fetch-depth: 0
+          fetch-depth: 2147483647
           token: ${{ secrets.BOT_GITHUB_TOKEN || github.token }}
       - id: range
         name: the commits that went live

@@ -8,7 +8,7 @@ import type { GameEvent, PlayerId, PlayerView, Row } from "@jackioh/shared";
 import { isAnomalyCode, type AnomalyCode } from "../cards/anomalies.ts";
 import { flavorSourceOf } from "../fx/flavorSource.ts";
 import { sideOf, testid, type Side } from "./contract";
-import { rearsOf, unitsShown } from "./twoMan.ts";
+import { backrowShown, rearsOf, unitsShown } from "./twoMan.ts";
 
 /** R97's sentinel (the engine's `HIDDEN_ID`). */
 const HIDDEN = "hidden";
@@ -207,7 +207,7 @@ function shown(view: PlayerView, instanceId: string): boolean {
     const sv = seat(view, side);
     if (unitsShown(sv).some((unit) => unit !== null && unit.instanceId === instanceId)) return true;
     if (sv.carried?.some((unit) => unit !== null && unit.instanceId === instanceId) === true) return true;
-    if (sv.backrow.some((slot) => slot !== null && !slot.faceDown && slot.instanceId === instanceId)) return true;
+    if (backrowShown(sv).some((slot) => slot !== null && !slot.faceDown && slot.instanceId === instanceId)) return true;
     if (sv.resolving.some((card) => card.instanceId === instanceId)) return true;
     if (Array.isArray(sv.hand) && sv.hand.some((card) => card.instanceId === instanceId)) return true;
   }
@@ -400,7 +400,7 @@ function fieldSide(view: PlayerView, instanceId: string): Side | null {
   for (const side of SIDES) {
     const sv = seat(view, side);
     if (unitsShown(sv).some((unit) => unit !== null && unit.instanceId === instanceId)) return side;
-    if (sv.backrow.some((slot) => slot !== null && !slot.faceDown && slot.instanceId === instanceId)) return side;
+    if (backrowShown(sv).some((slot) => slot !== null && !slot.faceDown && slot.instanceId === instanceId)) return side;
   }
   return null;
 }

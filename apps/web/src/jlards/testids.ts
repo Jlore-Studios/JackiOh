@@ -19,6 +19,7 @@ export const jlardsTestid = {
   /** #10378: the door, its panels and what they do, and the rules page. */
   door: "jlards-door",
   ranked: "jlards-ranked",
+  unranked: "jlards-unranked",
   rank: "jlards-rank",
   record: "jlards-record",
   queue: "jlards-queue",

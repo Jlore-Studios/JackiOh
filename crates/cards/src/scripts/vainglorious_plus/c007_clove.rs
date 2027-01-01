@@ -1,32 +1,41 @@
-//! SPEC §8.19 VG+ #7 Clove (R9663034, R10014001, R1, R64).
+//! SPEC §8.19 VG+ #7 Clove (R9663034, R10014001, R10742011, R1, R64, R767000).
 //! Ranged, Flashback and the Radiant face's Lifesteal are catalog keywords. Cry: `smokes` Smokes (`t_smoke`), of
 //! this face, placed one at a time by its controller's pick among the zones of either side that take a Stack card
-//! (R10014001). A Smoke on the enemy side is the enemy's.
+//! (R10014001), who picks how it enters a Unit's zone (R10742011; `script_before_10742` keeps the replays of
+//! before that, R767000). A Smoke on the enemy side is the enemy's.
 
 use jackioh_engine::prelude::*;
 
-use super::t_smoke::{PLACE_STEP, place_smokes, place_step};
+use super::t_smoke::{ASKS_WAY_IN, EARLIER_WAY_IN, PLACE_STEP, place_smokes, place_step};
 
 pub const ID: &str = "vaingloriousplus-007";
 
-fn clove(radiant: bool) -> Script {
+fn clove(radiant: bool, asks_way_in: bool) -> Script {
     Script {
         cry: Some(hook(|ctx| place_smokes(param(&*ctx, "smokes")))),
-        resume: IndexMap::from([(PLACE_STEP, place_step(radiant))]),
+        resume: IndexMap::from([(PLACE_STEP, place_step(radiant, asks_way_in))]),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: clove(false),
-        radiant: clove(true),
+        base: clove(false, ASKS_WAY_IN),
+        radiant: clove(true, ASKS_WAY_IN),
+    }
+}
+
+/// R767000: before #10742.
+pub fn script_before_10742() -> CardScripts {
+    CardScripts {
+        base: clove(false, EARLIER_WAY_IN),
+        radiant: clove(true, EARLIER_WAY_IN),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::ID;
+    use super::{ID, script_before_10742};
     use crate::scripts::vainglorious_plus::t_smoke;
     use crate::testing::*;
     use jackioh_engine::zones::lock_zone;
@@ -120,14 +129,49 @@ mod tests {
         s.expect_refused(|s| s.answer(zone("p1", 1)));
     }
 
+    fn unit_zone(lane: i32) -> Value {
+        json!([{ "pick": "zone", "player": "p2", "row": "units", "lane": lane }])
+    }
+
+    fn way(place: &str) -> Value {
+        json!([{ "pick": "mode", "option": place }])
+    }
+
+    #[test]
+    fn r10742011_a_smoke_over_a_unit_stacks_or_stands_on_its_left_as_picked() {
+        for (place, acts) in [("stack", 0), ("left", 1)] {
+            let mut s = board(false, json!({}), json!({ "field": [{ "def": VANILLA, "lane": 1 }] }));
+            s.play(ID, json!({ "zone": 1 }));
+            s.answer(unit_zone(1));
+            assert_eq!(offered(&s), 2, "stack or left");
+            s.expect_refused(|s| s.answer(way("right")));
+            s.answer(way(place));
+            let slot = ZoneSlot { player: P2, row: Row::Units, lane: 1 };
+            assert_eq!(zones::rears_at(s.state(), slot).len(), acts, "{place}");
+            assert_eq!(s.unit(P2, 1).map(|top| top.def_id), Some(t_smoke::ID.to_string()), "{place}");
+            assert_eq!(offered(&s), ZONES, "{place}: the second Smoke's zones");
+        }
+    }
+
+    #[test]
+    fn r767000_before_10742_a_smoke_over_a_unit_was_not_asked() {
+        crate::register_all();
+        crate::under_kept(ID, script_before_10742(), || {
+            let mut s = board(false, json!({}), json!({ "field": [{ "def": VANILLA, "lane": 1 }] }));
+            s.play(ID, json!({ "zone": 1 }));
+            s.answer(unit_zone(1));
+            assert_eq!(offered(&s), ZONES);
+        });
+    }
+
     #[test]
     fn r10014001_an_enemy_unit_zone_takes_one_open_or_occupied() {
         let mut s = board(false, json!({}), json!({ "field": [{ "def": VANILLA, "lane": 1 }] }));
         let unit = s.unit_at(P2, 1).id;
         s.play(ID, json!({ "zone": 1 }));
-        for lane in [1, 3] {
-            s.answer(json!([{ "pick": "zone", "player": "p2", "row": "units", "lane": lane }]));
-        }
+        s.answer(unit_zone(1));
+        s.answer(way("left"));
+        s.answer(unit_zone(3));
         assert_no_prompt(&s);
         for lane in [1, 3] {
             let smoke = s.unit(P2, lane).expect("a Smoke");

@@ -510,6 +510,11 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub chinese: Option<bool>,
+    /// R10742016: the element a Feng Shui set in its player's hand, in place of its index's (R980), until it leaves
+    /// the field or changes form.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub element: Option<CardElement>,
     /// MD-B6, R943 (ME-CREATED): minted in-game, not dealt. Public only where the viewer may read the card;
     /// survives every zone, R78 and R766.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -644,8 +649,8 @@ impl Clone for CardInstance {
             marked_destroyed, marked_exiled, unpreventable_destroy, reborn_spent, known_as,
             tuning, brittle, durability_spent, crit_spent, damaged_on_turn, attack_ramp,
             attack_rider, became, temporary, enchantments, berserk, frozen, frozen_turns,
-            slumber, awakened, starship, times_played, flashback_spent, chinese, created,
-            set_as, granted_tags, grants, fixed_x, stamped, tracked_plays, hidden_nerfs,
+            slumber, awakened, starship, times_played, flashback_spent, chinese, element,
+            created, set_as, granted_tags, grants, fixed_x, stamped, tracked_plays, hidden_nerfs,
             shown_to_opponent, evolved, enters_evolved, giga, wide, woozy, half, shared_chain,
             split_chain, started_in, attack_this_turn, contained, heroic, given_luck_cancelled,
             rank, rank_shift, two_man,
@@ -3457,6 +3462,7 @@ pub fn new_instance(state: &mut impl NextId, def_id: &str, owner: PlayerId, zone
         times_played: None,
         flashback_spent: None,
         chinese: None,
+        element: None,
         // R943: minted after the deal (`new_dealt_instance` clears it) (D14).
         created: Some(true),
         set_as: None,

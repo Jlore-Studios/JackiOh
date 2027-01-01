@@ -26,6 +26,7 @@ use crate::api::queue::new_uuid;
 use crate::api::rematch::cards_changed;
 use crate::app::{App, now_ms};
 use crate::db::store::{FrozenDeck, Profile};
+use crate::device_accounts::assert_visitor_agreed;
 use crate::duos::actor::HUMAN_SEATS;
 use crate::duos::registry::registry;
 use crate::duos::rooms::{CoopStart, CoopStartOutcome, start_coop_match};
@@ -304,6 +305,8 @@ pub async fn offer_again(app: &Arc<App>, req: Req) -> ApiResult {
     if match_row.ended_at.is_none() {
         return Err(not_finished());
     }
+    // R10637002: as before any game of a visitor's.
+    assert_visitor_agreed(app, &profile).await?;
     // R3731003: a 2v2 is made in a lobby, where four people pick again; nothing is offered or made.
     if !match_row.team_b().is_ai() {
         return Err(ApiError::new(

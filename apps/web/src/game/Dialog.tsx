@@ -109,6 +109,7 @@ export function DialogClose({
   onPointerDown,
   testid = dialogTestid.close,
   label,
+  lang,
   disabled,
   buttonRef,
 }: {
@@ -116,6 +117,8 @@ export function DialogClose({
   onPointerDown?: PointerEventHandler<HTMLButtonElement>;
   testid?: string;
   label?: string;
+  /** The name's language, where what the ✕ closes is in another. */
+  lang?: string;
   disabled?: boolean;
   buttonRef?: RefObject<HTMLButtonElement | null>;
 }): ReactElement {
@@ -127,6 +130,7 @@ export function DialogClose({
       className="dialog__close button-secondary"
       data-testid={testid}
       aria-label={label ?? t("Close")}
+      lang={lang}
       disabled={disabled}
       onPointerDown={onPointerDown}
       onClick={onClick}

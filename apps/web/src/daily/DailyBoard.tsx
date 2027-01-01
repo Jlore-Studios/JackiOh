@@ -83,6 +83,15 @@ function nonce(): string {
   return crypto.randomUUID();
 }
 
+/** The way back to the list from a board that is expired, failed to load or finished (#10772). */
+function BackToDailyGames({ primary = false }: { primary?: boolean }): ReactElement {
+  return (
+    <button type="button" className={primary ? "button-primary" : undefined} data-testid={dailyTestid.backToList} data-route={paths.daily} onClick={() => navigate(paths.daily)}>
+      {t("Back to daily games")}
+    </button>
+  );
+}
+
 /** R3934000: a finished game whose moves are no longer kept, as its result. */
 function ExpiredGame({ game }: { game: DailyExpiredGame }): ReactElement {
   return (
@@ -99,9 +108,7 @@ function ExpiredGame({ game }: { game: DailyExpiredGame }): ReactElement {
         {t("This game's moves are no longer kept, so it can't be shown or replayed.")}
       </p>
       <div className="row">
-        <button type="button" className="button-primary" data-testid={dailyTestid.backToList} data-route={paths.daily} onClick={() => navigate(paths.daily)}>
-          {t("Back to daily games")}
-        </button>
+        <BackToDailyGames primary />
         {/* #4742, R4742000: an expired game's result is an end of game too. */}
         <MainMenuButton
           testid={dailyTestid.mainMenu}
@@ -355,9 +362,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
             retryTestId={dailyTestid.boardRetry}
             onRetry={reread}
           >
-            <button type="button" data-testid={dailyTestid.backToList} data-route={paths.daily} onClick={() => navigate(paths.daily)}>
-              {t("Back to daily games")}
-            </button>
+            <BackToDailyGames />
           </LoadFailed>
         </ShellPanel>
       );
@@ -502,9 +507,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
                   {t("Watch the replay")}
                 </button>
               )}
-              <button type="button" data-testid={dailyTestid.backToList} data-route={paths.daily} onClick={() => navigate(paths.daily)}>
-                {t("Back to daily games")}
-              </button>
+              <BackToDailyGames />
               {/* #4742, R4742000: out to the Play menu. */}
               <MainMenuButton
                 testid={dailyTestid.mainMenu}
