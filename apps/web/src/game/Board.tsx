@@ -7,7 +7,7 @@
 // are ⋯'s menu rows (`MatchMenu.tsx`). A hovered or selected hand card rings the cards its preview names (#991, SPEC §10.10).
 // R1297000: the viewer's half wears the wearer's playmat and backdrop. R1834004: an online board's other half wears its seat's frozen loadout (`loadouts`, game/wearer.ts).
 
-import { Suspense, memo, useCallback, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
+import { Suspense, memo, useCallback, useContext, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
 
 import type { ActionBody, CardView, CreditView, GameEvent, GameEventType, LibraryView, PlayerId, PlayerView, Row } from "@jackioh/shared";
 
@@ -47,10 +47,11 @@ import { BurnNotice, PileNotice, noticesFrom, noticeTestid, type OverflowNotices
 import Zone from "./Zone.tsx";
 import { PanelErrorBoundary } from "../failed/PanelErrorBoundary.tsx";
 import { dockedShopChunk, premoveMarksChunk, premoveStripChunk, purseChunk, shopSheetChunk } from "../jlards/jlardsChunks.ts";
-import { MarksRetry, PurseSlot, SlotRetry, ToggleSlot } from "../jlards/slots.tsx";
+import { MarksRetry, PurseSlot, ShopToggle, SlotRetry, ToggleSlot } from "../jlards/slots.tsx";
 import { jlardsTestid } from "../jlards/testids.ts";
 import { usePremoveBoard } from "../jlards/usePremoves.ts";
 import { useShopDocked } from "../jlards/useShopDocked.ts";
+import type { ShopProps } from "../jlards/Shop.tsx";
 import { hasFace, listedFace, namedFace } from "./faces.ts";
 import { gigaAnchorsOf, withoutGigaAnchors } from "./giga.ts";
 import GigaPlacement from "./GigaPlacement.tsx";
@@ -772,6 +773,24 @@ function ControlButton({
   );
 }
 
+/** The control bar's shop: its button, and the sheet it opens, whose code the first open asks for (#10802). */
+function BarShop({ open, onOpenChange, ...shop }: ShopProps & { open: boolean; onOpenChange: (open: boolean) => void }): ReactElement {
+  const sheetId = useId();
+  const toggle = useRef<HTMLButtonElement>(null);
+  const { view, jlards } = shop;
+  return (
+    <PanelErrorBoundary load={shopSheetChunk.load} fallback={(failure) => <ToggleSlot view={view} jlards={jlards} failure={failure} />}>
+      {/* Outside the Suspense: the one button before, while and after the sheet's code arrives, so it keeps the focus. */}
+      <ShopToggle ref={toggle} view={view} jlards={jlards} open={open} onOpenChange={onOpenChange} sheetId={sheetId} />
+      {open ? (
+        <Suspense fallback={null}>
+          <shopSheetChunk.Screen {...shop} sheetId={sheetId} toggle={toggle} onOpenChange={onOpenChange} />
+        </Suspense>
+      ) : null}
+    </PanelErrorBoundary>
+  );
+}
+
 export default function Board({
   view,
   highlight = NO_HIGHLIGHT,
@@ -1049,11 +1068,7 @@ export default function Board({
         </>
       )}
       {shop === null || shopDocked ? null : (
-        <PanelErrorBoundary load={shopSheetChunk.load} fallback={(failure) => <ToggleSlot view={view} jlards={shop.jlards} failure={failure} />}>
-          <Suspense fallback={<ToggleSlot view={view} jlards={shop.jlards} />}>
-            <shopSheetChunk.Screen {...shop} open={shopOpen} onOpenChange={openShop} />
-          </Suspense>
-        </PanelErrorBoundary>
+        <BarShop {...shop} open={shopOpen} onOpenChange={openShop} />
       )}
       {/* Phones only (board.css): the log's own place on the board is hidden there. */}
       <button

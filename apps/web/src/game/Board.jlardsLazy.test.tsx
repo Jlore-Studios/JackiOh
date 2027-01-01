@@ -1,14 +1,15 @@
 // #10510: a duel's first paint downloads no Jlards shop/queue module. A duel draws none of their
 // slots, and a Jlards game paints each slot's sized fallback until its chunk arrives, then the
-// entry itself, moving no other row.
+// entry itself, moving no other row. The shop's button is the board's own from the first paint (#10802).
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 
 import { PremoveContext, type PremoveBoard } from "../jlards/usePremoves.ts";
+import { shopSheetChunk } from "../jlards/jlardsChunks.ts";
 import { MarksRetry, PurseSlot, ToggleSlot } from "../jlards/slots.tsx";
 import { jlardsTestid } from "../jlards/testids.ts";
 import { withCatalog } from "../test/board.tsx";
@@ -81,22 +82,22 @@ describe("#10510 the duel board loads no Jlards entry", () => {
     expect(tray).toHaveClass("mana", "jl-purse");
     expect(tray).toHaveAttribute("aria-hidden", "true");
     const purseSize = sizeOf(tray);
+    // The shop's button is live at once, and its sheet is not drawn.
     const toggle = screen.getByTestId(jlardsTestid.toggle);
     expect(toggle).toHaveClass("jl-shop-toggle");
-    expect(toggle).toHaveAttribute("aria-hidden", "true");
-    const toggleSize = sizeOf(toggle);
+    expect(toggle).toBeEnabled();
+    expect(toggle).not.toHaveAttribute("aria-hidden");
+    expect(toggle).toHaveAccessibleName("Shop: 2 mana, 1 Buys");
+    expect(screen.queryByTestId(jlardsTestid.shop)).toBeNull();
     const strip = screen.getByTestId(jlardsTestid.premoves);
     expect(strip).toHaveClass("jl-premoves");
     expect(strip).toHaveAttribute("aria-hidden", "true");
     expect(strip).toBeEmptyDOMElement();
-    // Each chunk arrives behind the same slot: the purse, the toggle, the strip and its marks.
+    // Each chunk arrives behind the same slot: the purse, the strip and its marks.
     await waitFor(() => expect(screen.getByTestId("mana-you")).not.toHaveAttribute("aria-hidden"));
     expect(screen.getByTestId(jlardsTestid.valor("you"))).toBeInTheDocument();
     // The slot held the entry's own size: the same boxes and words, under the same rules (first-load.test.ts).
     expect(purseSize).toEqual(sizeOf(screen.getByTestId("mana-you")));
-    await waitFor(() => expect(screen.getByTestId(jlardsTestid.toggle)).not.toHaveAttribute("aria-hidden"));
-    expect(screen.getByTestId(jlardsTestid.toggle)).toHaveTextContent("Shop");
-    expect(toggleSize).toEqual(sizeOf(screen.getByTestId(jlardsTestid.toggle)));
     await waitFor(() => expect(screen.getByTestId(jlardsTestid.premoveNote)).toBeInTheDocument());
     expect(screen.getByTestId(jlardsTestid.premoves)).not.toHaveAttribute("aria-hidden");
     expect(screen.getByTestId(jlardsTestid.premoveMark(1))).toBeInTheDocument();
@@ -112,6 +113,21 @@ describe("#10510 the duel board loads no Jlards entry", () => {
     expect(dock).toBeEmptyDOMElement();
     await waitFor(() => expect(screen.getByTestId(jlardsTestid.shop)).toBeInTheDocument());
     expect(container.querySelector(".jl-dock")).not.toHaveAttribute("aria-hidden");
+  });
+
+  it("#10802 pressing the toggle twice before the sheet's code arrives leaves it closed", async () => {
+    // No test before this one opens the sheet, so its chunk is still cold.
+    render(jlardsBoard(jlardsBoardView()));
+    const toggle = screen.getByTestId(jlardsTestid.toggle);
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.queryByTestId(jlardsTestid.shop)).toBeNull();
+    fireEvent.click(toggle);
+    await act(async () => {
+      await shopSheetChunk.load();
+    });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByTestId(jlardsTestid.shop)).toBeNull();
   });
 
   it("a failed purse, toggle or mark asks again from its own slot", () => {
