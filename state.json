@@ -79537,7 +79537,9 @@
     "readings": [
       "2027-01-01T21:31:34Z,claude-8,ping,before,53202517867,28,2027-01-01T23:30:00Z,,,allowed,85,,"
     ],
-    "runs": []
+    "runs": [
+      "2027-01-01T21:32:13Z,53202517867,claude-8,opus,review,10840,medium,reviewed,,0.6,8,3878,197261,0.5176,28,28,,,3.9,muse-4,none,,1,,,"
+    ]
   },
   "version": 1
 }
