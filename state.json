@@ -70156,7 +70156,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10697": {
+        "at": "2027-01-01T01:08:26Z",
+        "why": "Confirmed SWEEP_FACES (analysis/jackioh_records/__init__.py:296) duplicates SweepFace::ALL/as_str (crates/ai/src/sweep.rs:63) and JLARDS_PURCHASE_KINDS (:1439) duplicates kind_name (crates/tools/src/jlards_sim.rs:220) over PileKind (crates/engine/src/jlards/mod.rs:84), following the loader read-off-Rust pattern."
+      }
+    },
     "auto_approved": [
       "2026-12-31T02:22:42Z",
       "2026-12-31T02:22:42Z",
