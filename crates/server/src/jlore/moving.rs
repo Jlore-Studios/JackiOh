@@ -319,11 +319,7 @@ pub async fn move_players(
             .await?;
         done.moved += 1;
         // Now, since a start that stops at a later player finds this one moved and would not say it again.
-        let left = match &sessions {
-            Ok(left) => left.to_string(),
-            Err(problem) => format!("unknown ({problem})"),
-        };
-        println!("jlore: player {user_id} moved; sessions left from before: {left}");
+        println!("jlore: player {user_id} moved; {}", left_of(&sessions));
         if sessions != Ok(0) {
             done.still_signed_in.push(user_id.clone());
         }
@@ -331,11 +327,20 @@ pub async fn move_players(
     // They cannot sign in here any more, and the login was asked nothing about an old session of theirs.
     for player in behind {
         let sessions = admin.end_sessions(&player.auth_id).await;
+        println!("jlore: player {} stays; {}", player.user_id, left_of(&sessions));
         if sessions != Ok(0) {
             done.still_signed_in.push(player.user_id);
         }
     }
     Ok(done)
+}
+
+fn left_of(sessions: &Result<usize, String>) -> String {
+    let left = match sessions {
+        Ok(left) => left.to_string(),
+        Err(problem) => format!("unknown ({problem})"),
+    };
+    format!("sessions left from before: {left}")
 }
 
 #[cfg(test)]
