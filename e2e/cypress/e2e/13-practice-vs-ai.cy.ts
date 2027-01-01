@@ -40,6 +40,9 @@ const HARD_SEED = `${seedFor("13-practice")}:hard`;
 /** Few human turns: the passive human must outlive any AI a training lane promotes (R745: `Log.test.tsx`). */
 const HUMAN_TURNS = 1;
 
+/** Whether guest play is on, which a signed-out screen asks (R10420004, `useGuestPlay`). */
+const DEVICE_ACCOUNTS_PATH = "/api/device-accounts";
+
 /** The worker loads engine, card scripts, and AI before its first answer. */
 const BOOT_TIMEOUT = 60_000;
 
@@ -564,9 +567,10 @@ describe("13 — practice against the AI, with no account and no server (§9.9, 
     // #4742: the main menu is the Play hub's Solo group.
     cy.location("pathname").should("eq", "/play");
     cy.location("hash").should("eq", "#solo");
-    // R9600000: a boot on /practice asks for the visitor's country at the first menu, and nothing else is asked there.
+    // A boot on /practice asks at the first menu for the visitor's country (R9600000) and, on a visitor's Play page,
+    // whether guest play is on (R10420004), and nothing else. Both are waited for, so neither counts below.
     cy.wrap(null, { log: false }).should(() => {
-      expect(apiRequests, "requests to /api from the menu").to.deep.eq([COUNTRY_PATH]);
+      expect(apiRequests, "requests to /api from the menu").to.have.members([COUNTRY_PATH, DEVICE_ACCOUNTS_PATH]);
     });
     cy.then(() => {
       apiRequests = [];
