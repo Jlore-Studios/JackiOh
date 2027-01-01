@@ -22224,6 +22224,13 @@
         "reason": "`claude-1` reached its usage limit",
         "trail": ""
       },
+      "hold": {
+        "ends": "2027-01-01T10:23:41Z",
+        "owner": "claude-1",
+        "since": "2027-01-01T10:03:41Z",
+        "until": "2027-01-01T10:10:00Z",
+        "why": "it refused a call"
+      },
       "issue": 10716,
       "kind": "review",
       "live": "reviewing",
