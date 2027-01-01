@@ -2114,7 +2114,7 @@ describe("R9596000 a language that is not finished", () => {
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
     expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ko", "th", "tr", "fr"]);
-    expect(HIDDEN).toEqual(["ja", "vi"]);
+    expect(HIDDEN).toEqual(["ja", "vi", "ru"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
@@ -2286,6 +2286,7 @@ describe("R9596000 a language that is not finished", () => {
     expect(["ko-KR", "th-TH", "vi-VN", "tr-TR", "en-GB"].map(best)).toEqual(["ko", "th", "vi", "tr", "en"]);
     expect(["ja", "ja-JP"].map(best)).toEqual(["ja", "ja"]);
     expect(["fr", "fr-FR", "fr-CA"].map(best)).toEqual(["fr", "fr", "fr"]);
+    expect(["ru", "ru-RU", "ru-KZ"].map(best)).toEqual(["ru", "ru", "ru"]);
     expect(best("est"), "a tag is matched by its parts").toBe("en");
     expect(bestLocale(["de", "vi", "en"], all), "the browser's order holds").toBe("vi");
   });

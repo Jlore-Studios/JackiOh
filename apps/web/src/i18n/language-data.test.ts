@@ -1254,3 +1254,114 @@ describe("#9608 the cards in Traditional Chinese", () => {
     expect(faults("Destroy an enemy Unit.", "摧毀一個隨機敵方單位。")).toBe(1);
   });
 });
+
+describe("#10602 Russian", () => {
+  const russian = JSON.parse(readFileSync(join(HERE, "ru.json"), "utf8")) as Dictionary;
+  const shared = JSON.parse(
+    readFileSync(join(HERE, "..", "..", "..", "..", "crates", "cards", "languages", "ru.json"), "utf8"),
+  ) as { sentences: Record<string, string>; cards: Record<string, { name: string }> };
+  const written = (entry: Entry): string[] => (typeof entry === "string" ? [entry] : Object.values(entry));
+  const lines = (dictionary: Dictionary): Array<[string, string]> =>
+    Object.entries(dictionary).flatMap(([key, entry]) => written(entry).map((text): [string, string] => [key, text]));
+  const ALL: Array<[string, string]> = [...lines(russian), ...lines(shared.sentences)];
+
+  it("#10602 Russian counts 1, 2, 5, 21 and 1.5 in their own forms", () => {
+    const { minuteSecondText: _clock, friendsOnlineWord: _none, ...others } = countWords;
+    const counted: Array<[string, (count: number) => string]> = [
+      ...Object.entries(others).flatMap(([name, word]): Array<[string, (count: number) => string]> =>
+        word.length === 1 ? [[name, word as (count: number) => string]] : [],
+      ),
+      ["cardsWord, dotted", (n) => countWords.cardsWord(n, { dot: true })],
+      ["pileCountWord", (n) => countWords.pileCountWord("Deck", n)],
+      ["pileLabelWord", (n) => countWords.pileLabelWord("Deck", n, undefined)],
+      ["turnEndsWord", (n) => countWords.turnEndsWord("you", n)],
+      ["reconnectGraceWord", (n) => countWords.reconnectGraceWord("opponent", n)],
+      ["plagueCounterWord", (n) => countWords.plagueCounterWord(n, null)],
+      ["changedCardsWord", (n) => countWords.changedCardsWord(n, "Alpha")],
+      ["daysAndTimeWord", (n) => countWords.daysAndTimeWord(n, "23:59:59")],
+    ];
+    expect(counted.length).toBeGreaterThan(40);
+    // 21 reads as 1 does, 22 as 2 and 25 as 5: a form missing from a plural key shows at 21.
+    const wrong = (dictionary: Dictionary): string[] =>
+      inLanguage("ru", dictionary, () =>
+        counted.flatMap(([name, word]) =>
+          [1, 2, 5].every((n) => word(20 + n) === word(n).replace(String(n), String(20 + n))) ? [] : [name],
+        ),
+      );
+    expect(wrong({ ...russian, "{count} cards": "{count} карт" }), "one form alone is caught").toContain("cardsWord");
+    expect(wrong(russian)).toEqual([]);
+    inLanguage("ru", russian, () => {
+      expect([1, 2, 5, 21, 1.5].map((n) => countWords.cardsWord(n))).toEqual(["1 карта", "2 карты", "5 карт", "21 карта", "карт: 1,5"]);
+      expect([1, 2, 5, 21].map((n) => countWords.decksWord(n))).toEqual(["1 колода", "2 колоды", "5 колод", "21 колода"]);
+    });
+
+    // A counted key whose noun follows its number in one plain string reads wrong at 21 or at 5.
+    const french = JSON.parse(readFileSync(join(HERE, "fr.json"), "utf8")) as Dictionary;
+    const plain = (dictionary: Dictionary): string[] =>
+      Object.entries(dictionary).flatMap(([key, entry]) =>
+        typeof french[key] === "object" && typeof entry === "string" && /\{\w+\} (?!из |ед\.|на |в |за )\p{Script=Cyrillic}/u.test(entry)
+          ? [key]
+          : [],
+      );
+    expect(plain({ "{count} decks": "{count} колод" })).toEqual(["{count} decks"]);
+    expect(plain(russian)).toEqual([]);
+    // `{key|one|many}` has two forms, which Russian's three don't fit.
+    expect(ALL.filter(([, text]) => /\{\w+\|/u.test(text))).toEqual([]);
+  });
+
+  it("#10602 Russian reads one sentence the same in both files", () => {
+    // The shared file holds one form, so a counted sentence's `other` is the one both hold.
+    const differ = (interfaceWords: Dictionary): string[] =>
+      Object.entries(shared.sentences).flatMap(([key, text]) => {
+        const entry = interfaceWords[key];
+        return entry === undefined || (typeof entry === "string" ? entry : entry.other) === text ? [] : [key];
+      });
+    expect(Object.keys(shared.sentences).filter((key) => key in russian).length).toBeGreaterThan(900);
+    expect(differ({ ...russian, Loss: "Проигрыш?" }), "one that differs is caught").toEqual(["Loss"]);
+    expect(differ(russian)).toEqual([]);
+  });
+
+  it("#10602 Russian agrees with nothing it cannot know", () => {
+    const names = Object.values(shared.cards).map(({ name }) => name);
+    const bad = (text: string): boolean =>
+      // "у вас" and "у противника" fill `{whose}`, so no possessive stands beside it.
+      /(?<!\p{L})(?:ваш\p{L}*|свой|свою|своей|своего) \{whose\}|\{whose\} (?:ваш\p{L}*|свой|свою|своей|своего)(?!\p{L})/iu.test(text) ||
+      // A filled type, tag or name arrives in the nominative with a gender nobody knows: no adjective agrees with it.
+      /\p{L}(?:ый|ий|ой|ая|яя|ое|ее|ые|ие|ую|юю|ого|его|ому|ему|ым|им|ых|их) \{(?:type|tag|tribe|what|name|card)\}/iu.test(text) ||
+      // `radiantName` is one fixed genitive, and the Radiant face is linked by it.
+      names.some((name) => text.includes(`Сияющ`) && text.includes(name));
+    expect(bad("{whose} ваша колода пуста")).toBe(true);
+    expect(bad("Ваш {whose} герой")).toBe(true);
+    expect(bad("Следующий {type} стоит меньше")).toBe(true);
+    expect(bad("Сияющая {name}")).toBe(true);
+    expect(bad("Следующая карта ({type}) стоит меньше")).toBe(false);
+    expect(ALL.filter(([, text]) => bad(text))).toEqual([]);
+  });
+
+  /** A capital "Вы" stands only where a sentence or a label opens. */
+  const capitalYou = (text: string): boolean =>
+    [...text.matchAll(/(?<!\p{L})(?:Вы|Вас|Вам|Вами|Ваш\p{L}*)(?!\p{L})/gu)].some(
+      (match) => !/(?:^|[.!?…:;]["»”)]?\s+|\n|[«(“"·—/|]\s*)$/u.test(text.slice(0, match.index)),
+    );
+
+  /** Lines that hold no Russian word on purpose, each with its reason. */
+  const ENGLISH: ReadonlySet<string> = new Set([]);
+
+  it("#10602 Russian says вы in lower case and leaves no line in English", () => {
+    expect(capitalYou("Это Ваш ход")).toBe(true);
+    expect(capitalYou("Ваш ход. Вы готовы: Вы")).toBe(false);
+    expect(ALL.filter(([, text]) => capitalYou(text))).toEqual([]);
+    // "ты" is not how the player is spoken to.
+    expect(ALL.filter(([, text]) => /(?<!\p{L})(?:ты|тебя|тебе|твой|твоя|твои|твое)(?!\p{L})/iu.test(text))).toEqual([]);
+    const english = (dictionary: Dictionary): string[] =>
+      Object.entries(dictionary).flatMap(([key, entry]) =>
+        written(entry).some((text) => (text === key || !/\p{Script=Cyrillic}/u.test(text)) && /[A-Za-z]{2,}/u.test(text.replace(/\{[^{}]*\}/gu, "")))
+          ? [key]
+          : [],
+      );
+    expect(english({ "Sign out": "Sign out" })).toEqual(["Sign out"]);
+    const found = [...new Set([...english(russian), ...english(shared.sentences)])];
+    expect(found.filter((key) => !ENGLISH.has(key))).toEqual([]);
+    expect([...ENGLISH].filter((key) => !found.includes(key)), "a listed line that reads in Russian now").toEqual([]);
+  });
+});
