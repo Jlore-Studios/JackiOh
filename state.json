@@ -19831,6 +19831,13 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "10701": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-31T22:59:42Z",
+      "issue": 10421,
+      "kind": "revise"
+    },
     "8519": {
       "action": "build",
       "died": 0,
