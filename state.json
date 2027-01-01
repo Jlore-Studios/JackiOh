@@ -22342,9 +22342,11 @@
         "by": "`claude` (strong)",
         "sha": "3debd4f839c75229c9071b81320108bf66242951"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T06:49:18Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T07:30:59Z",
         "family": "claude",
@@ -22354,6 +22356,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10744; cat .bot-notes.md; cat crates/run/src/assault/walk_tests.rs; sed -n 25,80p crates/run/src/assault/invariants.rs; sed -n 75,110p crates/run/src\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10744; cat crates/run/src/assault/walk_tests.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10744; sed -n 25,80p crates/run/src/assault/invariants.rs; sed -n 75,110p crates/run/src/assault/attempt.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10744; python3 -I - <<'E'\\np='crates/run/src/assault/walk_tests.rs'\\ns=open(p).read()\\nold=''' .expect_err(&format!(\\\"walk {tag}: the holder takes {p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10744/crates/run/src/assault\\nT=\\\"cargo test -p jackioh-run --manifest-path /home/runner/work/_temp/work/item-10744/Cargo.toml\\\"\\ncp attempt.rs /tmp/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10744; cargo fmt --check && echo fmt ok; cargo clippy -p jackioh-run --all-targets -- -D warnings 2>&1 | tail -3; cargo jackioh comments check 2>&1 |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10744; echo '- mutations fail as expected, reverted; -p clippy hit engine dead_code, running workspace clippy' >> .bot-notes.md; cargo clippy -p jack\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Assault's seeded walks probe a negative-turns FightOver on a live fight\"} --> The Assault's seeded walks now try a `FightOver` with `turns: -1` on every fight step. Both `assault_reduce` and the step holder have to refuse it. The change is in `crate\u2026"
       },
+      "interruptions": 0,
       "issue": 10744,
       "kind": "review",
       "live": "reviewing",
