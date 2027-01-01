@@ -10149,7 +10149,7 @@
       "started_at": "2026-12-31T10:09:58Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 4
+      "verdict_rounds": 6
     },
     "10380": {
       "failures": 0,
