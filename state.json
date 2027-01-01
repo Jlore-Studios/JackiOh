@@ -70796,6 +70796,10 @@
       "10709": {
         "at": "2027-01-01T02:12:41Z",
         "why": "Confirmed the watch hello asks two statements (watch.rs:447-459) while presence answers it in one exists-subquery read (store.rs:470-483), so keep the swap small with per-hello counts measured."
+      },
+      "10710": {
+        "at": "2027-01-01T02:12:46Z",
+        "why": "Confirmed the beat discards the RankedQueue sweep (queue.rs:1883) with no FailingStreak unlike matchmaker (queue.rs:1864-1874) and no battlegrounds.queue entry in FAILING_STEPS (alerts.rs:909-939)."
       }
     },
     "auto_approved": [
