@@ -476,7 +476,7 @@ describe("R9596000 every language's sentences meet the checks", () => {
       ["leftmost", "ganz links|ganz linke"],
       ["rightmost", "ganz rechts"],
       ["trades? left", "-mal handeln|kein handel"],
-      ["trio name|free trio slots?", "trio-(?:name|pl[aä]tz)"],
+      ["trio name|free trio (?:slot|slots)", "trio-(?:name|pl[aä]tz)"],
       ["^show .*", "anzeigen"],
       ["(?:keeps|is) your score", "punktzahl"],
     ];
@@ -528,7 +528,7 @@ describe("R9596000 every language's sentences meet the checks", () => {
       ["the Unit in your leftmost lane", "die Einheit auf deiner linken Bahn"],
       ["the rightmost card", "die rechte Karte"],
       ["{left} Trades left", "Noch {left} Handel"],
-      ["no free trio slot", "kein freier Trioplatz"],
+      ["Trio name", "Trioname"],
       ["Show older games", "Ältere Partien zeigen"],
       ["Puzzle Rush keeps your score", "Der Rätsel-Sprint speichert deinen Punktestand"],
     ];
