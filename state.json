@@ -24633,6 +24633,7 @@
     "10813": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2027-01-01T19:32:55Z",
         "difficulty": "medium",
