@@ -43667,8 +43667,12 @@
     "what": "review #10581 on claude-4"
   },
   "last_sweep": {
-    "at": "2027-01-01T00:21:09Z",
-    "notes": [],
+    "at": "2027-01-01T00:28:00Z",
+    "notes": [
+      "delivered review #10581 on claude-4 (run 53020321430): interrupted",
+      "started review #10581 on claude-4 (run 53063077349)",
+      "nothing more to start: nothing is queued"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -44385,7 +44389,7 @@
     "53062777813": "2027-01-01T00:32:38Z",
     "53063077349": "2027-01-01T00:35:11Z"
   },
-  "loop_tick": "2027-01-01T00:21:09Z",
+  "loop_tick": "2027-01-01T00:28:00Z",
   "machine_disk": {
     "issue": null,
     "reading": {
