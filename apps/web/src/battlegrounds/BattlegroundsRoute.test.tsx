@@ -7,6 +7,7 @@ import { MATCH_OVER_CLOSE_CODE, SEAT_TAKEN_CLOSE_CODE } from "@jackioh/server-co
 import type { BgView } from "@jackioh/run";
 
 import type { BgOwnGame } from "../net/battlegrounds.ts";
+import { noteGuestPlay } from "../net/guestPlay.ts";
 import { noteBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { currentTitleFor } from "../net/head.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
@@ -79,6 +80,7 @@ afterEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   unsaved.games = 0;
+  noteGuestPlay(null);
   at("/");
 });
 
@@ -154,6 +156,29 @@ describe("the end", () => {
       expect(window.location.pathname).toBe(paths.battlegrounds);
     }, SLOW);
     expect(server.to("POST", "/api/battlegrounds/queue")).toHaveLength(1);
+    expect(readWaiting()).toBe("battlegrounds");
+  });
+
+  it("R10421004 Play again after an unranked game queues unranked, while there is such a queue", async () => {
+    const own: BgOwnGame = { ranked: false, over: true, place: 1, seats: 8, rating: null };
+    let server = serve(own);
+    play(over());
+    await waitFor(() => {
+      expect(server.to("GET", "/api/battlegrounds/lobbies")).toHaveLength(1);
+    }, SLOW);
+    expect(screen.queryByTestId(bgTestid.again)).toBeNull();
+    cleanup();
+
+    noteGuestPlay(true);
+    server = serve(own);
+    play(over());
+    const again = await screen.findByTestId(bgTestid.again, undefined, SLOW);
+    expect(again).toHaveTextContent("Play again");
+    expect(screen.queryByTestId(bgTestid.ratingChange)).toBeNull();
+    fireEvent.click(again);
+    await waitFor(() => {
+      expect(server.to("POST", "/api/battlegrounds/queue").map((call) => call.body)).toEqual([{ ranked: false }]);
+    }, SLOW);
     expect(readWaiting()).toBe("battlegrounds");
   });
 

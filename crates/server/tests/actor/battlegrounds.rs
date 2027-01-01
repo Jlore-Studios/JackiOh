@@ -26,7 +26,7 @@ use jackioh_server::config::{
     DISCONNECT_GRACE_MS, MATCH_OVER_CLOSE_CODE, PLAYER_SETTINGS_BYTES_MAX, PLAYER_SETTINGS_GROUPS_MAX,
     RATING_START, REMATCH_OFFER_TTL_MS, SEAT_TAKEN_CLOSE_CODE, WATCH_HELLO_INTERVAL_MS,
 };
-use jackioh_server::db::store::{PlayerSettingsLimits, PlayerSettingsMergeInput};
+use jackioh_server::db::store::{PlayerSettingsLimits, PlayerSettingsMergeInput, ProfileStatus};
 use jackioh_server::economy::store::{CosmeticGrant, EconomyReason, EconomyTables, JloreGrant, JloreReason};
 use jackioh_server::seats::Seat;
 use jackioh_shared::battlegrounds_loadout::{cards_to_freeze, look_of};
@@ -36,11 +36,13 @@ use jackioh_shared::host::battlegrounds::BgServerMessage;
 use jackioh_shared::loadout::{CardPicks, Loadout};
 use jackioh_shared::ranked::battlegrounds_stats::{BgTally, stats_patch};
 
-use jackioh_server::actor::ws_server::SOCIAL_PATH;
+use jackioh_server::actor::ws_server::{SOCIAL_PATH, WS_CLOSE, WS_SUBPROTOCOL, bearer_protocol};
 use jackioh_server::db::fake::FakeTables;
 
 use super::duos::{PROMPTLY, Served, WsClient, ms, serve, settle};
 use crate::api::battlegrounds_lobbies::{act as in_lobby, filled, ok_act, started, view};
+use crate::api::casual::{Guest, agrees, device_offer, guest, guest_connects};
+use crate::support::common::seeded;
 use crate::support::deps::{TestAppOptions, empty_test_app, record_logs, test_app_with};
 use crate::support::store::{Account, account, fail_on, fake_lock, from, q, stop_failing, uuid};
 
@@ -344,14 +346,8 @@ async fn ranked_lobby(count: u32) -> Lobby {
     ranked_lobby_of(count, None).await
 }
 
-/// The same, everyone in it dressed: each bot in `wardrobe`, the people by `dress`.
-async fn ranked_lobby_of(count: u32, wardrobe: Option<&BotCosmetics>) -> Lobby {
-    let env = ["BATTLEGROUNDS", "LADDER_BOTS"].map(|name| (name.to_string(), "on".to_string())).to_vec();
-    let app = test_app_with(TestAppOptions { env, skip_fixtures: true, ..TestAppOptions::default() }).await;
-    let mut people = Vec::new();
-    for n in 1..=count {
-        people.push(account(&app, n, "Player").await);
-    }
+/// Eight ladder bots on duty all day, each in `wardrobe`.
+async fn ladder_bots(app: &App, wardrobe: Option<&BotCosmetics>) {
     for n in 0..8 {
         let new = from(json!({
             "profileId": uuid(1_000 + n), "strength": n % 5, "speed": 1.0, "persona": "balanced",
@@ -363,18 +359,35 @@ async fn ranked_lobby_of(count: u32, wardrobe: Option<&BotCosmetics>) -> Lobby {
             q!(app, bots_set_cosmetics(&uuid(1_000 + n), wardrobe));
         }
     }
+}
+
+/// A ticket in one of the two queues whose owner was heard from just now, due the ladder's bots.
+async fn waits_past_the_fallback(app: &App, id: &str, ranked: bool) {
+    app.queue_presence.touch(id, now_ms());
+    let ticket = BgTicketRow {
+        id: format!("ticket-{id}"),
+        profile_id: id.to_string(),
+        rating: 1000.0,
+        enqueued_at: now_ms() - BOT_FALLBACK_MAX_SECONDS * 1_000,
+        ranked,
+    };
+    assert!(q!(app, battlegrounds_ticket_insert(&ticket)));
+}
+
+/// The same, everyone in it dressed: each bot in `wardrobe`, the people by `dress`.
+async fn ranked_lobby_of(count: u32, wardrobe: Option<&BotCosmetics>) -> Lobby {
+    let env = ["BATTLEGROUNDS", "LADDER_BOTS"].map(|name| (name.to_string(), "on".to_string())).to_vec();
+    let app = test_app_with(TestAppOptions { env, skip_fixtures: true, ..TestAppOptions::default() }).await;
+    let mut people = Vec::new();
+    for n in 1..=count {
+        people.push(account(&app, n, "Player").await);
+    }
+    ladder_bots(&app, wardrobe).await;
     if wardrobe.is_some() {
         dress(&app, &people).await;
     }
     for who in &people {
-        app.queue_presence.touch(&who.id, now_ms());
-        let ticket = BgTicketRow {
-            id: format!("ticket-{}", who.id),
-            profile_id: who.id.clone(),
-            rating: 1000.0,
-            enqueued_at: now_ms() - BOT_FALLBACK_MAX_SECONDS * 1_000,
-        };
-        assert!(q!(app, battlegrounds_ticket_insert(&ticket)));
+        waits_past_the_fallback(&app, &who.id, true).await;
     }
     queue::sweep(&app).await.expect("a sweep");
     let id = fake_lock(&app).await.tables.battlegrounds.games.first().expect("a game").id.clone();
@@ -1631,6 +1644,113 @@ async fn r9258004_a_custom_game_pays_nothing() {
 async fn r9258004_a_custom_game_is_in_no_public_statistics() {
     let (before, after) = tables_around_a_custom_game().await;
     assert_eq!(after, before);
+}
+
+// With no account (R10421002, R10421003)
+
+async fn says_hello(client: &WsClient, id: Option<&str>) {
+    client.send_json(json!({ "type": "hello", "gameId": id })).await;
+    let clock = client.wait_for(0, PROMPTLY, |frame| frame["type"] == "clock").await;
+    assert!(clock.is_some(), "hello got no clock: {:?}", client.frames());
+}
+
+/// An unranked game of these guests, a pending account, one with an account and the ladder's bots.
+async fn unranked_lobby(guests: u32) -> (Lobby, Vec<Guest>) {
+    let env = ["BATTLEGROUNDS", "LADDER_BOTS", "GUEST_PLAY"];
+    let env = env.map(|name| (name.to_string(), "on".to_string())).to_vec();
+    let app = test_app_with(TestAppOptions { env, skip_fixtures: true, ..TestAppOptions::default() }).await;
+    let people = vec![account(&app, 1, "Player").await, seeded(&app, 2, "Pat", "pending").await];
+    agrees(&app, &people[1].id).await;
+    let mut visitors = Vec::new();
+    for n in 1..=guests {
+        visitors.push(guest(&app, n).await);
+    }
+    ladder_bots(&app, None).await;
+    let owners = people.iter().map(|who| &who.id).chain(visitors.iter().map(|guest| &guest.id));
+    for id in owners {
+        waits_past_the_fallback(&app, id, false).await;
+    }
+    (Lobby { served: serve(&app), app, people, id: String::new() }, visitors)
+}
+
+/// What a game may not touch: every table but the game's own, its tickets, the places its visitors hold and who
+/// is about.
+async fn untouched(app: &App) -> FakeTables {
+    let mut tables = fake_lock(app).await.tables.clone();
+    let (games, tickets) = Default::default();
+    tables.battlegrounds = BgTables { games, tickets, ..tables.battlegrounds };
+    tables.guest_places = Default::default();
+    tables.social.presence = Default::default();
+    tables
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10421002_device_accounts_people_and_bots_play_to_their_places_and_nothing_moves() {
+    let (mut h, guests) = unranked_lobby(2).await;
+    let before = untouched(&h.app).await;
+    queue::sweep(&h.app).await.expect("a sweep");
+    h.id = fake_lock(&h.app).await.tables.battlegrounds.games.first().expect("a game").id.clone();
+    let row = h.row().await;
+    assert_eq!(row.seats.iter().filter(|seat| seat.bot_profile_id.is_some()).count(), BG_SEATS_MAX - 4);
+
+    let mut clients = Vec::new();
+    for (at, who) in h.people.iter().enumerate() {
+        clients.push((row.seat_of(&who.id).expect("a seat"), h.seat(at).await));
+    }
+    for guest in &guests {
+        let client = guest_connects(&h.served, PATH, &guest.key).await;
+        says_hello(&client, Some(&h.id)).await;
+        clients.push((row.seat_of(&guest.id).expect("a seat"), client));
+    }
+    let [a, b, c, d] = [0, 1, 2, 3].map(|at| h.play(&clients[at].1, clients[at].0, over));
+    tokio::join!(a, b, c, d);
+    h.wait_until(over).await;
+    settle().await;
+
+    let row = h.row().await;
+    assert_placed(&h.state(), &row);
+    assert!(!row.ranked && row.seats.iter().all(|seat| seat.rated.is_none()));
+    assert_eq!(
+        untouched(&h.app).await,
+        before,
+        "no rating, rank, history, total or wallet, a bot's included"
+    );
+    let mut names = BTreeSet::new();
+    clients[2].1.frames().iter().for_each(|frame| keys(frame, &mut names));
+    assert!(!names.contains("bot") && !names.contains("ranked"), "a guest is told of no bot: {names:?}");
+    for guest in &guests {
+        assert_eq!(h.app.seats.of(&guest.id), None, "and is free");
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10421003_the_battlegrounds_socket_takes_a_device_key() {
+    let (mut h, guests) = unranked_lobby(2).await;
+    queue::sweep(&h.app).await.expect("a sweep");
+    h.id = fake_lock(&h.app).await.tables.battlegrounds.games.first().expect("a game").id.clone();
+    says_hello(&guest_connects(&h.served, PATH, &guests[0].key).await, None).await;
+    // A pending person plays by the session they have.
+    says_hello(&h.served.connect(PATH, &h.people[1].token).await, Some(&h.id)).await;
+
+    let refused = async |served: &Served, key: &str, code: u16| {
+        let client = guest_connects(served, PATH, key).await;
+        client.send_json(json!({ "type": "hello" })).await;
+        assert_eq!(client.wait_closed(PROMPTLY).await, Some(code), "{key}: {:?}", client.frames());
+    };
+    let idle = guest(&h.app, 3).await;
+    refused(&h.served, &idle.key, WS_CLOSE.not_found).await;
+    refused(&h.served, "jkd_nobody", WS_CLOSE.unauthorized).await;
+    // A good session beside a bad key seats nobody.
+    let beside = [WS_SUBPROTOCOL, &bearer_protocol(&h.people[0].token), &device_offer("jkd_nobody")];
+    let (client, _) = h.served.connect_offering(PATH, &beside).await;
+    assert_eq!(client.wait_closed(PROMPTLY).await, Some(WS_CLOSE.unauthorized));
+    q!(h.app, profiles_set_status(&guests[1].id, ProfileStatus::Banned));
+    refused(&h.served, &guests[1].key, WS_CLOSE.forbidden).await;
+
+    let off = empty_test_app().await;
+    assert!(!off.env.guest_play);
+    let shut = guest(&off, 1).await;
+    refused(&serve(&off), &shut.key, WS_CLOSE.unauthorized).await;
 }
 
 // Watching once out (R9939000)

@@ -101,6 +101,8 @@
   "Choose a friend": "选择好友",
   "Bring": "需要",
   "Wait": "等待",
+  "{count} players, and no rating at stake.": "{count}名玩家，不影响评分。",
+  "Ranked games and the leaderboard need an account.": "排位对局和排行榜需要账户。",
   "{count} players. A better place earns more rating.": "{count}名玩家。名次越高，评分涨得越多。",
   "Spawn any card. Not counted.": "可生成任意卡牌。不计入成绩。",
   "Unrated, and each has one answer.": "不计评分，每题只有一个答案。",

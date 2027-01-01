@@ -17,7 +17,7 @@ import { routeChunk } from "../routes/routeChunk.tsx";
 import { HomeLink, Loading, ShellPanel } from "../shell/Loading.tsx";
 import { shellTestid } from "../auth/testids.ts";
 import CustomLobby from "./CustomLobby.tsx";
-import Door from "./Door.tsx";
+import Door, { SignedOutDoor, type AsGuestAtDoor } from "./Door.tsx";
 import HowToPlay from "./HowToPlay.tsx";
 import PuzzleList from "./PuzzleList.tsx";
 
@@ -62,9 +62,11 @@ export type BattlegroundsRoutesProps = {
   Gated: ComponentType<GatedProps>;
   EngineGate: ComponentType<{ children: ReactNode }>;
   NotFound: ComponentType<{ path: string }>;
+  /** R10421004. */
+  asGuest: AsGuestAtDoor;
 };
 
-export default function BattlegroundsRoutes({ path, signedIn, Gated, EngineGate, NotFound }: BattlegroundsRoutesProps): ReactElement {
+export default function BattlegroundsRoutes({ path, signedIn, Gated, EngineGate, NotFound, asGuest }: BattlegroundsRoutesProps): ReactElement {
   const { open, failure, retry } = useModeOpen(useBattlegroundsOpen(), askBattlegroundsOpen);
   // A screen once shown stays: closing the mode ends no game (BG17).
   const [shown, setShown] = useState(open === true);
@@ -104,17 +106,19 @@ export default function BattlegroundsRoutes({ path, signedIn, Gated, EngineGate,
   if (path === paths.battlegroundsStats) return <KeptAddress to={statsPath("battlegrounds")} />;
   if (path === paths.battlegroundsLeaderboard) return <Gated>{() => <leaderboard.Screen />}</Gated>;
   if (path === paths.battlegroundsPuzzles) return <PuzzlesBranch Gated={Gated} EngineGate={EngineGate} />;
-  if (path === paths.battlegrounds && !signedIn) return <Door signedIn={false} />;
+  if (path === paths.battlegrounds && !signedIn) return <SignedOutDoor asGuest={asGuest} EngineGate={EngineGate} />;
+  // R10421004: a lobby's link and a game are a guest's too, as a private lobby's and its match are.
+  const guests = lobby !== null ? { guests: "ask" as const } : gameId !== null ? { guests: "resume" as const } : {};
   return (
-    <Gated engine>
+    <Gated engine {...guests}>
       {(account) => (
         <EngineGate>
           {gameId !== null ? (
             <game.Screen key={sessionKeyOf(account.token)} gameId={gameId} token={account.token} />
           ) : lobby !== null ? (
-            <CustomLobby key={sessionKeyOf(account.token)} code={lobby.toUpperCase()} />
+            <CustomLobby key={sessionKeyOf(account.token)} code={lobby.toUpperCase()} token={account.token} />
           ) : (
-            <Door signedIn />
+            <Door />
           )}
         </EngineGate>
       )}

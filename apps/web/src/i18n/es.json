@@ -101,6 +101,8 @@
   "Choose a friend": "Elige un amigo",
   "Bring": "Lleva",
   "Wait": "Espera",
+  "{count} players, and no rating at stake.": "{count} jugadores, sin puntuación en juego.",
+  "Ranked games and the leaderboard need an account.": "Las partidas clasificatorias y la tabla de posiciones necesitan una cuenta.",
   "{count} players. A better place earns more rating.": "{count} jugadores. Un mejor puesto da más puntuación.",
   "Spawn any card. Not counted.": "Crea cualquier carta. No cuenta.",
   "Unrated, and each has one answer.": "Sin puntuación, y cada uno tiene una sola respuesta.",

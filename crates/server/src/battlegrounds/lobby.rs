@@ -23,8 +23,9 @@ use crate::battlegrounds::store::BgSeatRow;
 use crate::battlegrounds::{Player, bot_names, ensure_open, start_lobby};
 use crate::config::{BG_LOBBY_PATH, BG_LOBBY_TTL_MS, LOBBY_READ_ATTEMPTS, ROOM_CODE_MINT_ATTEMPTS};
 use crate::db::store::{StoreResult, Tx};
+use crate::device_accounts::assert_visitor_agreed;
 use crate::duos::rooms::code_of;
-use crate::lobby::{changed, conflict};
+use crate::lobby::{changed, conflict, refuse_shut_out};
 use crate::seats::Taken;
 use crate::social::friends::are_friends;
 use crate::social::live::{nudge_battlegrounds_lobby, send_battlegrounds_invite};
@@ -393,6 +394,7 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let profile = caller_profile(&req)?;
     let (seats, pace) = read_settings(&req.body)?;
+    assert_visitor_agreed(app, &profile).await?;
     assert_free_to_play(app, &profile.id).await?;
     assert_in_none(app, &profile.id).await?;
     let now = now_ms();
@@ -487,6 +489,7 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(started());
     }
     let seat = lobby.empty_seat().ok_or_else(full)?;
+    assert_visitor_agreed(app, &profile).await?;
     assert_free_to_play(app, &profile.id).await?;
     assert_in_none(app, &profile.id).await?;
     let mut next = lobby.clone();
@@ -730,6 +733,7 @@ pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
     }
     let ids: Vec<String> = lobby.people().into_iter().map(str::to_string).collect();
     let profiles = one_tx!(app.db, |t| t.profiles_get_many(&ids).await?)?;
+    refuse_shut_out(app, &profiles)?;
     let names: Vec<(String, String)> = profiles
         .iter()
         .map(|profile| (profile.id.clone(), profile.username()))
