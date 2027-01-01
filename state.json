@@ -25948,6 +25948,11 @@
       "taken_asks": [],
       "verdict_rounds": 1
     },
+    "10848": {
+      "requeued": {
+        "b6b336290697d0069f7e9baea34a19e32b64b871": "7d9e3c48cf9decf64004f3d6aec8b68103b5891d"
+      }
+    },
     "10849": {
       "action": "review",
       "asks": [],
