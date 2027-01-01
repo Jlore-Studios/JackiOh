@@ -14129,7 +14129,7 @@
         "provider": "claude-3",
         "round_tier": "strong",
         "rounds_on": 10530,
-        "rounds_used": 4,
+        "rounds_used": 7,
         "since": "2027-01-01T02:56:06Z",
         "source": "ci",
         "until": "2027-01-01T05:23:36Z"
