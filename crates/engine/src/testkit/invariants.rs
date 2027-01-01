@@ -5608,6 +5608,7 @@ pub fn malformed_answers(
 pub const UNOFFERED_TARGET_ACTION: &str = "unoffered-target";
 pub const UNOFFERED_MODE_ACTION: &str = "unoffered-mode";
 pub const UNOFFERED_ZONE_ACTION: &str = "unoffered-zone";
+pub const UNOFFERED_ROW_ACTION: &str = "unoffered-row";
 pub const NEGATIVE_X_ACTION: &str = "negative-x";
 pub const UNOFFERED_TRIBUTE_ACTION: &str = "unoffered-tribute";
 pub const UNOFFERED_PLAGUE_ACTION: &str = "unoffered-plague";
@@ -5635,6 +5636,57 @@ fn with_unoffered<T: Clone>(picks: Option<&[T]>, unoffered: T) -> Vec<T> {
         None => out.push(unoffered),
     }
     out
+}
+
+/// R3543000, R10014000 (§3.2, §10.5 `refuse_zone`): the other row's first open lane at the card's
+/// entry size, for a play that may not stand there: never for an Equip (the zone follows the host),
+/// a zoneless Spell or stacker, a card the gate lets cross rows, or a play already listed outside
+/// its lawful row (a carried or stack-base Unit: forging back would name a lawful zone the gate
+/// accepts). Face-down sets are Traps (backrow only), so the Flexible carve-out never skips them.
+/// `None` when no such lane stands open: a refused-for-occupancy probe would prove nothing about
+/// the row.
+fn unoffered_row_zone(state: &GameState, player: PlayerId, play: &PlayAction) -> Option<ZoneChoice> {
+    if play.equip == Some(true) {
+        return None;
+    }
+    let card = find_instance(state, &play.instance_id)?;
+    if !crate::play_choices::needs_zone(state, card) {
+        return None;
+    }
+    // A set reads the Trap's row; an unnamed face-up zone the card's own.
+    let named = match play.zone.map(|zone| zone.row) {
+        Some(row) => row,
+        None if play.face_down.is_some() => Row::Backrow,
+        None => crate::play_choices::row_for_card(state, card),
+    };
+    // The row the gate requires of this play: a set is a Trap (backrow only, R3806000), anything
+    // else the card's own. A listed carrier or stack-base play already stands outside it, so the
+    // way back is lawful and forges nothing.
+    let lawful = if play.face_down.is_some() {
+        Row::Backrow
+    } else {
+        crate::play_choices::row_for_card(state, card)
+    };
+    if named != lawful {
+        return None;
+    }
+    let other = crate::giga::other_row(named);
+    // The gate's carve-outs, face-up only (R3806000).
+    if play.face_down.is_none() {
+        if crate::play_choices::row_for_card(state, card) == Row::Units {
+            if crate::layers::is_flexible(state, card) {
+                return None;
+            }
+        } else if crate::layers::is_flexible_field_spell(state, card) {
+            return None;
+        }
+    }
+    let anchor = crate::giga::open_anchor(state, player, card, other)?;
+    Some(ZoneChoice {
+        row: other,
+        lane: anchor.lane,
+        player: None,
+    })
 }
 
 /// `chosen`, a listed action of `player`'s, with one declared choice made impossible (not merely unlisted),
@@ -5678,6 +5730,17 @@ pub fn malformed_actions(
                 ..play.clone()
             },
         );
+        // R3543000, R10014000 (§3.2, §10.5): the same play into the other row, where only a
+        // Flexible Unit or a Flexible Field Spell may stand. `judge_probe` fails an acceptance.
+        if let Some(zone) = unoffered_row_zone(state, player, &play) {
+            push(
+                UNOFFERED_ROW_ACTION,
+                PlayAction {
+                    zone: Some(zone),
+                    ..play.clone()
+                },
+            );
+        }
         // R43: an X a cost hook fixes is ignored whatever the play names, so only a chosen X is forged.
         if play.x.is_some() {
             push(

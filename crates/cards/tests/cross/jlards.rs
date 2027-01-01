@@ -24,7 +24,10 @@ use super::scenario;
 
 const COPPER: &str = "jlorejlards-001";
 const SILVER: &str = "jlorejlards-002";
+const TIX: &str = "jlorejlards-005";
+const ROBUX: &str = "jlorejlards-006";
 const JLORE: &str = "jlorejlards-007";
+const BANK_ROBBERY: &str = "jlorejlards-027";
 const ACOLYTE: &str = "jlorejlards-008";
 const INJECTION: &str = "jlorejlards-010";
 const PIG: &str = "jlorejlards-013";
@@ -173,6 +176,24 @@ fn s19_1_with_nothing_left_to_draw_nothing_happens() {
 }
 
 #[test]
+fn r10379000_both_heroes_start_at_the_modes_health() {
+    let mode = begun("health");
+    for player in [P1, P2] {
+        assert_eq!(mode.players[player].hero.health, JLARDS_HERO_HEALTH);
+        assert_eq!(starting_health_of(&mode, player), JLARDS_HERO_HEALTH);
+    }
+    let duel = scenario(json!({}));
+    assert_eq!(duel.state().players[P1].hero.health, HERO_HEALTH);
+    assert_eq!(starting_health_of(duel.state(), P1), HERO_HEALTH);
+}
+
+#[test]
+fn r10379000_a_scenario_keeps_the_health_it_was_given() {
+    let mut s = scenario(json!({ "p1": { "health": 1 } }));
+    s.jlards().expect_health("p1", 1).expect_health("p2", JLARDS_HERO_HEALTH);
+}
+
+#[test]
 fn r10370002_a_stolen_unit_and_a_reward_go_to_their_owners_deck() {
     let mut s = game(json!({
         "p1": { "hand": [MIND_CONTROL], "mana": 5 },
@@ -240,7 +261,7 @@ fn s19_3_a_shop_has_its_piles_its_prices_and_its_mix_of_cards() {
         };
         let stock = |kind| of(kind).iter().map(|pile| (pile.left, pile.price)).collect::<Vec<_>>();
         assert_eq!(stock(PileKind::Resource), [(30, 0), (24, 1), (18, 2), (12, 4)]);
-        assert_eq!(stock(PileKind::Valor), [(16, 1), (12, 2), (12, 3)]);
+        assert_eq!(stock(PileKind::Valor), [(16, 2), (12, 4), (12, 7)]);
         assert_eq!(of(PileKind::Prophet).len(), 2);
         let draft: Vec<&CardDef> = of(PileKind::Draft).iter().map(|pile| &CATALOG[&pile.def_id]).collect();
         let banded = |band: Band| draft.iter().filter(move |def| band_of(query_cost(def)) == band);
@@ -280,7 +301,7 @@ fn s19_3_a_purchase_is_refused_by_name() {
     s.stock(UNIT, 0).stock(SILVER, 3).stock(JLORE, 1).stock(COPPER, 1);
     s.expect_refused_with(|s| s.buy(UNIT, false), "this pile is empty");
     s.expect_refused_with(|s| s.buy("core-t-coin", false), "no pile");
-    s.expect_refused_with(|s| s.buy(JLORE, false), "it costs (3) and you have 1 mana");
+    s.expect_refused_with(|s| s.buy(JLORE, false), "it costs (7) and you have 1 mana");
     s.expect_refused_with(|s| s.buy(SILVER, true), "it costs (4) and you have 1 mana");
     s.state_mut().jlards.as_mut().expect("the mode").piles.last_mut().expect("a pile").locked_through =
         Some(9);
@@ -327,7 +348,7 @@ fn s19_3_what_the_next_purchase_was_given_goes_with_it_or_with_the_turn() {
         side.next_buy.discount = 2;
         side.next_buy.to_hand = true;
     };
-    let mut s = game(json!({ "p1": { "mana": 9, "library": [SPELL, SPELL, SPELL, SPELL, SPELL] } }));
+    let mut s = game(json!({ "p1": { "mana": 13, "library": [SPELL, SPELL, SPELL, SPELL, SPELL] } }));
     s.stock(JLORE, 5).stock(UNIT, 5);
     give(&mut s);
     s.buy(JLORE, false);
@@ -335,6 +356,7 @@ fn s19_3_what_the_next_purchase_was_given_goes_with_it_or_with_the_turn() {
     assert_eq!(count_of(&s.hand("p1"), JLORE), 1, "to the hand, and not cast: it was not drawn");
     assert_eq!(valor_of(s.state(), P1), 0);
     s.buy(UNIT, false);
+    // Enough for the Jlore in hand, so the turn does not end by itself.
     s.expect_mana("p1", 7);
     assert_eq!(count_of(&s.pile("p1", "graveyard"), UNIT), 1);
     give(&mut s);
@@ -393,13 +415,21 @@ fn r10372001_a_card_taken_from_a_pile_is_not_bought_and_a_locked_pile_gives_none
 
 // Valor and Glory (§19.4)
 
-/// Player 1's turn starts with `valor` Valor after a turn in which 1 Valor took them there.
-fn glory_turn(valor: i32) -> Scenario {
+/// The Valor a Valor card gives as it is drawn.
+fn valor_given(def_id: &str, radiant: bool) -> i32 {
+    let param =
+        CATALOG[def_id].params.iter().flatten().find(|param| param.key == "valor").expect("its Valor");
+    if radiant { param.radiant } else { param.base }
+}
+
+/// Player 1's turn starts with the Valor of the reward at `place` after a turn in which a Tix took them there.
+fn glory_turn(place: usize) -> Scenario {
+    let valor = JLARDS_GLORY_THRESHOLDS[place];
     let mut s = game(json!({
-        "p1": { "library": ["jlorejlards-005", SPELL, SPELL, SPELL, SPELL], "hand": [] },
+        "p1": { "library": [TIX, SPELL, SPELL, SPELL, SPELL], "hand": [] },
     }));
-    s.set_valor(P1, valor - 1, 0);
-    let paid = [10, 30, 60].iter().filter(|threshold| valor > **threshold).count() as i32;
+    s.set_valor(P1, valor - valor_given(TIX, false), 0);
+    let paid = place as i32;
     let side = &mut s.state_mut().jlards.as_mut().expect("the mode").sides[P1];
     (side.glory, side.glory_paid) = (paid, paid);
     s.end_turn();
@@ -410,8 +440,8 @@ fn glory_turn(valor: i32) -> Scenario {
 }
 
 #[test]
-fn r10370004_ten_valor_discovers_a_card_that_costs_nothing_this_turn() {
-    let mut s = glory_turn(10);
+fn r10370004_the_first_reward_discovers_a_card_that_costs_nothing_this_turn() {
+    let mut s = glory_turn(0);
     assert_eq!(s.prompt_modes().len(), 3);
     let pick = s.prompt_modes()[0].clone();
     assert_eq!(query_cost(&CATALOG[&pick]), 4);
@@ -432,27 +462,27 @@ fn r10370004_ten_valor_discovers_a_card_that_costs_nothing_this_turn() {
     let mut rng = jackioh_engine::rng::Rng::new(&state.seed, state.rng_cursor);
     let mut sink = jackioh_engine::script::EngineSink::new(&mut state, &mut events, &mut rng);
     let valor = valor_of(sink.state, P1);
-    jackioh_engine::jlards::glory::change_valor(&mut sink, P1, 9 - valor);
-    jackioh_engine::jlards::glory::change_valor(&mut sink, P1, 3);
+    jackioh_engine::jlards::glory::change_valor(&mut sink, P1, JLARDS_GLORY_THRESHOLDS[0] - 1 - valor);
+    jackioh_engine::jlards::glory::change_valor(&mut sink, P1, 2);
     let side = &state.jlards.as_ref().expect("the mode").sides[P1];
-    assert_eq!((side.valor, side.glory, side.glory_paid), (12, 1, 1));
+    assert_eq!((side.valor, side.glory, side.glory_paid), (JLARDS_GLORY_THRESHOLDS[0] + 1, 1, 1));
 }
 
 #[test]
-fn r10370004_thirty_and_sixty_valor_offer_the_prizes() {
-    let mut s = glory_turn(30);
+fn r10370004_the_second_and_third_rewards_offer_the_prizes() {
+    let mut s = glory_turn(1);
     assert_eq!(s.prompt_modes(), [JADE_BEAUTY, DRONE_CORE_X]);
     s.answer(json!([DRONE_CORE_X]));
     let card = s.hand("p1").into_iter().find(|card| card.def_id == DRONE_CORE_X).expect("in hand");
     assert!(!card.radiant);
     assert_eq!(effective_cost(s.state(), &card, CostOptions::default()), 0);
 
-    let mut s = glory_turn(60);
+    let mut s = glory_turn(2);
     assert_eq!(s.prompt_modes().len(), 3);
     s.answer(json!([JADE_BEAUTY]));
     assert!(s.hand("p1").iter().any(|card| card.def_id == JADE_BEAUTY && card.radiant));
 
-    let mut s = glory_turn(60);
+    let mut s = glory_turn(2);
     s.answer(json!(["callsToChaos"]));
     assert!(
         s.state().players.iter().all(|(_, side)| side.graveyard.iter().all(|card| {
@@ -464,10 +494,10 @@ fn r10370004_thirty_and_sixty_valor_offer_the_prizes() {
 
 #[test]
 fn r10370004_rewards_owed_together_are_paid_lowest_first() {
-    let mut s = glory_turn(60);
+    let mut s = glory_turn(2);
     s.answer(json!([DRONE_CORE_X]));
     let mut s2 = game(json!({ "p1": { "library": [JLORE, SPELL, SPELL, SPELL, SPELL] } }));
-    s2.set_valor(P1, 58, 0).end_turn().end_turn();
+    s2.set_valor(P1, JLARDS_GLORY_THRESHOLDS[2] - 1, 0).end_turn().end_turn();
     let first = s2.prompt_modes();
     assert!(!first.contains(&JADE_BEAUTY.to_string()), "the Discover: {first:?}");
     s2.answer(json!([first[0].as_str()]));
@@ -478,6 +508,33 @@ fn r10370004_rewards_owed_together_are_paid_lowest_first() {
     assert!(s2.state().pending.is_none());
     let free = &s2.state().jlards.as_ref().expect("the mode").sides[P1].free;
     assert_eq!(free.len(), 3);
+}
+
+#[test]
+fn r10379001_the_glory_rewards_are_owed_at_the_new_thresholds() {
+    assert_eq!(JLARDS_GLORY_THRESHOLDS, [25, 50, 75]);
+    let mut state = begun("glory");
+    let mut events = Vec::new();
+    let mut rng = jackioh_engine::rng::Rng::new(&state.seed, state.rng_cursor);
+    let mut sink = jackioh_engine::script::EngineSink::new(&mut state, &mut events, &mut rng);
+    let mut owed = Vec::new();
+    for valor in [24, 25, 49, 50, 74, 75] {
+        let held = valor_of(sink.state, P1);
+        jackioh_engine::jlards::glory::change_valor(&mut sink, P1, valor - held);
+        owed.push(sink.state.jlards.as_ref().expect("the mode").sides[P1].glory);
+    }
+    assert_eq!(owed, [0, 1, 1, 2, 2, 3]);
+}
+
+#[test]
+fn r10379001_the_valor_cards_cost_and_give_what_the_shop_says() {
+    let state = begun("prices");
+    for (def_id, price, valor) in [(TIX, 2, 3), (ROBUX, 4, 8), (JLORE, 7, 18)] {
+        let pile = piles(&state).iter().find(|pile| pile.def_id == def_id).expect("in every shop");
+        assert_eq!((pile.price, valor_given(def_id, false)), (price, valor), "{def_id}");
+        assert_eq!(valor_given(def_id, true), 2 * valor, "{def_id}: Radiant");
+    }
+    assert_eq!(query_cost(&CATALOG[BANK_ROBBERY]), 4, "it gives a Robux and a Tix");
 }
 
 #[test]
@@ -513,8 +570,8 @@ fn s19_4_valor_is_never_below_zero() {
 #[test]
 fn r10370005_a_hundred_valor_wins_and_a_fallen_hero_loses_first() {
     let won = |mine: i32, theirs: i32| {
-        let mut s = game(json!({ "p1": { "library": ["jlorejlards-005", SPELL, SPELL, SPELL, SPELL] } }));
-        s.set_valor(P1, mine - 1, 0).set_valor(P2, theirs, 0).end_turn();
+        let mut s = game(json!({ "p1": { "library": [TIX, SPELL, SPELL, SPELL, SPELL] } }));
+        s.set_valor(P1, mine - valor_given(TIX, false), 0).set_valor(P2, theirs, 0).end_turn();
         s.state().result
     };
     assert_eq!(won(99, 0), None);
@@ -717,10 +774,10 @@ fn s19_3_a_card_gives_buys_a_cheaper_purchase_and_one_to_the_hand() {
     assert_eq!(buys_of(s.state(), P1), 3);
     s.stock(JLORE, 2);
     let pile = |s: &Scenario| s.view("p1").jlards.expect("the mode").piles.pop().expect("a pile");
-    assert_eq!((pile(&s).price, pile(&s).radiant_price), (1, 4));
-    s.buy(JLORE, false).expect_mana("p1", 8);
+    assert_eq!((pile(&s).price, pile(&s).radiant_price), (5, 12));
+    s.buy(JLORE, false).expect_mana("p1", 4);
     assert_eq!(count_of(&s.hand("p1"), JLORE), 1);
-    assert_eq!(pile(&s).price, 3, "the next one costs what it did");
+    assert_eq!(pile(&s).price, 7, "the next one costs what it did");
 }
 
 #[test]

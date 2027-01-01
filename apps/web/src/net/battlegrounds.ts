@@ -6,10 +6,11 @@
 import type { BgLobbyView } from "../wire/generated/BgLobbyView.ts";
 import type { BgMyStatsView } from "../wire/generated/BgMyStatsView.ts";
 import type { BgPace } from "../wire/generated/BgPace.ts";
+import type { BgPuzzle } from "../wire/generated/BgPuzzle.ts";
 import type { BgStatsView } from "../wire/generated/BgStatsView.ts";
 import { ApiRequestError, apiRequest, keptGet } from "./api.ts";
 import { noteBattlegroundsOpen } from "./battlegroundsOpen.ts";
-import { sessionRequest, withSession } from "./gate.ts";
+import { playerRequest, sessionRequest, withSession } from "./gate.ts";
 
 export type { BgLobbySeatView } from "../wire/generated/BgLobbySeatView.ts";
 export type { BgHistoryGame } from "../wire/generated/BgHistoryGame.ts";
@@ -29,12 +30,12 @@ export async function askBattlegroundsOpen(signal?: AbortSignal): Promise<void> 
   }
 }
 
-// Ranked (R9257000, R9257003)
+// The two queues (R9257000, R10421000), a guest's the unranked one, and the ranked leaderboard (R9257003)
 
 export type BgQueued = { matched: boolean; gameId: string | null };
 
-export function joinBattlegroundsQueue(): Promise<BgQueued> {
-  return sessionRequest<BgQueued>("/api/battlegrounds/queue", { method: "POST" });
+export function joinBattlegroundsQueue(ranked: boolean): Promise<BgQueued> {
+  return playerRequest<BgQueued>("/api/battlegrounds/queue", { method: "POST", body: { ranked } });
 }
 
 /** The caller's own row of the leaderboard: `rank` is null, and `needed` the games to go, until it lists them. */
@@ -98,10 +99,21 @@ export type BgOwnGame = {
 };
 
 export function getBattlegroundsGame(gameId: string): Promise<BgOwnGame> {
-  return sessionRequest<BgOwnGame>(`/api/battlegrounds/games/${encodeURIComponent(gameId)}`);
+  return playerRequest<BgOwnGame>(`/api/battlegrounds/games/${encodeURIComponent(gameId)}`);
 }
 
-// Custom lobbies (R9258000)
+// Puzzles (§18.15): Infinite's, played as practice, so no attempt is sent (R10668000).
+
+/** The tiers the server generates. */
+export type BattlegroundsPuzzleTier = "easy" | "medium" | "hard";
+
+/** `GET /api/battlegrounds/puzzles/next?tier=`: the puzzle, never its answer (R9973002); 503 when none is ready. */
+export async function getBattlegroundsPuzzle(tier: BattlegroundsPuzzleTier): Promise<BgPuzzle> {
+  const next = await sessionRequest<{ puzzle: { puzzle: BgPuzzle } }>(`/api/battlegrounds/puzzles/next?tier=${tier}`);
+  return next.puzzle.puzzle;
+}
+
+// Custom lobbies (R9258000), a guest's too (R10421003) but for the invites
 
 export type BgLobbySettings = { seats?: number; pace?: BgPace };
 
@@ -113,7 +125,7 @@ function lobbyPath(code: string, verb?: string): string {
 }
 
 function change<T = unknown>(path: string, body: unknown = {}): Promise<T> {
-  return sessionRequest<T>(path, { method: "POST", body });
+  return playerRequest<T>(path, { method: "POST", body });
 }
 
 export function createBattlegroundsLobby(settings: BgLobbySettings = {}): Promise<{ code: string; link: string }> {
@@ -122,12 +134,12 @@ export function createBattlegroundsLobby(settings: BgLobbySettings = {}): Promis
 
 /** The code of the lobby the caller sits in, or null. */
 export async function getMyBattlegroundsLobby(): Promise<string | null> {
-  return (await sessionRequest<{ lobby: string | null }>(LOBBIES)).lobby;
+  return (await playerRequest<{ lobby: string | null }>(LOBBIES)).lobby;
 }
 
 /** 404 for a code nothing holds, an expired lobby's and a blocked player's. */
 export function getBattlegroundsLobby(code: string): Promise<BgLobbyView> {
-  return sessionRequest<BgLobbyView>(lobbyPath(code));
+  return playerRequest<BgLobbyView>(lobbyPath(code));
 }
 
 export async function joinBattlegroundsLobby(code: string): Promise<void> {

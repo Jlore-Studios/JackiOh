@@ -65,6 +65,7 @@ const NOTHING_TO_INDEX = new Set(
     paths.battlegroundsHowTo,
     paths.battlegroundsLeaderboard,
     paths.battlegroundsStats,
+    paths.battlegroundsPuzzles,
     paths.battlegroundsLobby(":id"),
     paths.battlegroundsGame(":id"),
   ].flatMap((path) => [path, `${path}/`]),

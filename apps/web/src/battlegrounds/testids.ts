@@ -93,6 +93,9 @@ export const bgTestid = {
   howTo: "bg-door-how-to",
   rating: "bg-rating",
   queue: "bg-queue",
+  /** R10421000. */
+  unranked: "bg-door-unranked",
+  queueUnranked: "bg-queue-unranked",
   queueStatus: "bg-queue-status",
   doorError: "bg-door-error",
   rejoin: "bg-door-rejoin",
@@ -101,6 +104,7 @@ export const bgTestid = {
   rules: "bg-how-to-play",
   toLeaderboard: "bg-door-leaderboard",
   toStats: "bg-door-stats",
+  toPuzzles: "bg-door-puzzles",
   /** `/battlegrounds/leaderboard` (#9263). */
   board: "bg-board",
   boardLoading: "bg-board-loading",
@@ -155,6 +159,24 @@ export const bgTestid = {
   lobbyClosed: "bg-lobby-closed",
   lobbyRemoved: "bg-lobby-removed",
   lobbyGame: "bg-lobby-game",
+  /** `/battlegrounds/puzzles` (§18.15): the tier tiles, and one tier's play. */
+  puzzles: "bg-puzzles",
+  puzzleTile: (tier: string): string => `bg-puzzle-tile-${tier}`,
+  puzzlePlay: (tier: string): string => `bg-puzzle-play-${tier}`,
+  puzzleGoal: "bg-puzzle-goal",
+  puzzleFailed: "bg-puzzle-failed",
+  puzzleMoves: "bg-puzzle-moves",
+  /** The enemy a puzzle shows, and a place of theirs; its card is the same with `-card`. */
+  puzzleEnemy: "bg-puzzle-enemy",
+  puzzleEnemyZone: (row: "units" | "backrow", lane: number): string => `bg-puzzle-enemy-${row}-${String(lane)}`,
+  puzzleUndo: "bg-puzzle-undo",
+  puzzleRestart: "bg-puzzle-restart",
+  puzzleSubmit: "bg-puzzle-submit",
+  puzzleVerdict: "bg-puzzle-verdict",
+  puzzleWatch: "bg-puzzle-watch",
+  puzzleReplay: "bg-puzzle-replay",
+  puzzleWatchPrev: "bg-puzzle-watch-prev",
+  puzzleWatchNext: "bg-puzzle-watch-next",
   /** `/battlegrounds/game/:id`: its socket, and the game's end as the server told the viewer alone. */
   connecting: "bg-connecting",
   connection: "bg-connection",

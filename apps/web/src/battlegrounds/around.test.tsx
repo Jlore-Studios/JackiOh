@@ -5,11 +5,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { DEVICE_KEY_PREFIX } from "@jackioh/server-config";
 import { invitePath } from "../inbox/invites.ts";
 import { LobbyInviteToast } from "../lobby/LobbyInviteToast.tsx";
 import { lobbyTestid } from "../lobby/testids.ts";
 import type { MeResponse } from "../net/api.ts";
 import { noteBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
+import { CASUAL_GAMES_KEY } from "../net/casualGame.ts";
+import { keepGuest } from "../net/guest.ts";
 import { bannerGameOf, forgetQueued, queueEnded, readQueued, readWaiting, rememberQueued, useQueueFollow } from "../net/liveGame.ts";
 import { paths } from "../net/navigate.ts";
 import { findRoomLinkInText, keepBattlegroundsLink } from "../net/roomLinkShare.ts";
@@ -116,6 +119,31 @@ describe("the wait", () => {
     }, SLOW);
     expect(readWaiting()).toBeNull();
     expect(queueEnded()).toBe(false);
+  });
+
+  it("R10421004 a guest's Battlegrounds game is not counted as Casual, and a duel is", async () => {
+    keepGuest(`${DEVICE_KEY_PREFIX}first`);
+    const me = { now: meBody({ currentBattlegroundsGameId: GAME }) };
+    stubServer(({ path }) => (path === "/api/auth/me" ? { status: 200, body: me.now } : undefined));
+    function Follow(): ReactElement {
+      useQueueFollow(paths.shop);
+      return <p />;
+    }
+    for (const [mode, body, counted] of [
+      ["battlegrounds", me.now, null],
+      ["random", meBody({ currentMatchId: "m-1" }), "m-1"],
+    ] as const) {
+      me.now = body;
+      rememberQueued(mode);
+      render(<Follow />);
+      await waitFor(() => {
+        expect(readWaiting()).toBeNull();
+      }, SLOW);
+      const kept = window.localStorage.getItem(CASUAL_GAMES_KEY);
+      if (counted === null) expect(kept).toBeNull();
+      else expect(kept).toContain(counted);
+      cleanup();
+    }
   });
 
   it("R9262002 a tab whose storage is blocked still knows that it waits", () => {

@@ -1039,6 +1039,38 @@ describe("the picks over the shop", () => {
     tap(bgTestid.findCard(found[1]?.uid ?? 0));
     expect(store.acted).toEqual([{ type: "pickFind", uid: found[1]?.uid }]);
   });
+
+  it("#10740 both picks share one shell, and the hero sheet keeps its own", () => {
+    const offer = { options: names, swapped: [false, false, false], swappable: [true, true, true] };
+    for (const [view, dialog, close, list] of [
+      [shopView({ offer }), bgTestid.augments, bgTestid.augmentsClose, "bg-augments"],
+      [shopView({ finds: [{ options: [card(STEVEN)] }] }), bgTestid.find, bgTestid.findClose, "bg-finds"],
+    ] as const) {
+      const store = show(view);
+      const panel = at(dialog);
+      expect(panel.classList.contains("bg-dialog")).toBe(true);
+      expect(within(panel).getByTestId(close).getAttribute("aria-label")).toBe("See the board");
+      // A live region: there and empty before it has anything to say, just ahead of the options.
+      const line = within(panel).getByRole("status");
+      expect(line.textContent).toBe("");
+      expect(line.nextElementSibling?.className).toBe(list);
+      act(() => {
+        store.set({ refusal: { text: "Your hand is full.", count: 1 } });
+      });
+      expect(line.textContent).toBe("Your hand is full.");
+      expect(panel.querySelector(".dialog__actions")).toBeNull();
+      cleanup();
+    }
+    show(shopView({ finds: [{ options: [card(STEVEN)] }] }));
+    expect(at(bgTestid.find).hasAttribute("aria-describedby")).toBe(false);
+    cleanup();
+    const base = shopView();
+    show({ ...base, seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, hero: "bg-hero-gary" } : seat)) });
+    tap(bgTestid.heroInfo);
+    const sheet = within(at(bgTestid.heroDialog));
+    expect(sheet.queryByRole("status")).toBeNull();
+    expect(sheet.getByRole("button", { name: "Close" })).toBeTruthy();
+  });
 });
 
 describe("the shop's covering dialogs carry the phase clock", () => {

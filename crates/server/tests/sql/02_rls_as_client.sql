@@ -407,7 +407,8 @@ begin
                            'battlegrounds_lobbies', 'battlegrounds_lobby_seats',
                            'battlegrounds_ratings', 'battlegrounds_tickets', 'battlegrounds_card_totals',
                            'battlegrounds_histories', 'battlegrounds_player_heroes',
-                           'battlegrounds_published_stats'] loop
+                           'battlegrounds_published_stats', 'battlegrounds_puzzles',
+                           'battlegrounds_puzzle_attempts', 'battlegrounds_puzzle_profiles'] loop
     if to_regclass('public.' || t) is null then
       missing := missing || t || ' ';
     end if;
@@ -461,6 +462,8 @@ declare
   -- `rush_runs` (0126, R8358001): each Puzzle Rush with the seed its puzzles are drawn by, as `puzzles`.
   -- `rush_battles` (0127, R8359003): each battle with its puzzles to come and which side is simulated, and
   -- `rush_battle_challenges` (0127, R8359002).
+  -- `battlegrounds_puzzles`, `battlegrounds_puzzle_attempts` and `battlegrounds_puzzle_profiles` (0154, R9973002): as
+  -- `puzzles` and its two.
   forbidden constant text[] := array['invite_codes', 'account_activations', 'matches', 'match_actions', 'match_checkpoints',
                                      'series', 'game_records', 'player_stats',
                                      'seasons', 'season_ranks', 'bot_ratings', 'rated_games',
@@ -480,7 +483,8 @@ declare
                            'battlegrounds_lobbies', 'battlegrounds_lobby_seats',
                            'battlegrounds_ratings', 'battlegrounds_tickets', 'battlegrounds_card_totals',
                            'battlegrounds_histories', 'battlegrounds_player_heroes',
-                           'battlegrounds_published_stats'];
+                           'battlegrounds_published_stats', 'battlegrounds_puzzles',
+                           'battlegrounds_puzzle_attempts', 'battlegrounds_puzzle_profiles'];
   missing   text := coalesce(current_setting('rls3.missing', true), 'unknown');
   t         text;
   n         bigint;

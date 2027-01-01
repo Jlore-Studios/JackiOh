@@ -105,6 +105,8 @@
   "Choose a friend": "Choisis un ami",
   "Bring": "Amène",
   "Wait": "Attends",
+  "{count} players, and no rating at stake.": "{count} joueurs, sans classement en jeu.",
+  "Ranked games and the leaderboard need an account.": "Les parties classées et le classement nécessitent un compte.",
   "{count} players. A better place earns more rating.": "{count} joueurs. Meilleure est ta place, plus ton classement monte.",
   "Spawn any card. Not counted.": "Fais apparaître n'importe quelle carte. Pas compté.",
   "Unrated, and each has one answer.": "Non classées, et chacune a une seule réponse.",
@@ -4489,6 +4491,11 @@
     "other": "{count} jours, {time}"
   },
   "{count} day per move": "{count} jour par coup",
+  "{count} move": "{count} coup",
+  "{count} moves": {
+    "one": "{count} coup",
+    "other": "{count} coups"
+  },
   "{count} days per move": {
     "one": "{count} jour par coup",
     "other": "{count} jours par coup"
