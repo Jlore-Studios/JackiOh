@@ -167,10 +167,10 @@ user by Sign in with Roblox (R3147000–R3147003), and no other.
     lose them on time; and refusing nothing, which would let a player start new games for good without
     agreeing to the terms in force.
 - **2a. A Roblox player with no JackiOh account.** **Suggested:** no account is made in the first cut.
-  Crossplay plays only for an active JackiOh account linked to that Roblox user. So §9.4's invite code,
-  verified address, age check and terms hold unchanged.
+  Crossplay plays only for an active JackiOh account linked to that Roblox user. So §9.4's confirmed
+  address, Cloudflare check, age check and terms hold unchanged.
   - *Rejected for now:* an account made on first play. It would need a profile with no address (R3147001
-    asks for one before the invite code), a way past the invite code, the age check and the terms asked
+    asks for one before it becomes active), a way past Cloudflare's check, the age check and the terms asked
     inside Roblox, and a way to delete it from Roblox. It would hold a username and its daily games, and
     whatever question C gives it. That is question A, and build issue 5 if the owners choose it.
 - **2b. Age.** **Suggested:** Roblox's age handling does not stand in for R757000. Every account that
@@ -361,13 +361,13 @@ B, D, E and F are untouched.
 ### A. Roblox-only accounts
 
 A Roblox player with no JackiOh account cannot play daily games under this note. Making one for them asks
-what that account holds and how it meets the invite code, the age check and the terms.
+what that account holds and how it meets Cloudflare's check, the age check and the terms.
 
 1. None: a Roblox player links an active JackiOh account first. Nothing about accounts changes.
 2. An account made on first play, with no economy: it holds a username and its daily games, and earns
-   nothing. It still needs a way past the invite code, the age check and the terms inside Roblox.
-3. An account made on first play with the invite code waived for Roblox players: the fullest reach, and a
-   second way in that skips the invite gate.
+   nothing. It still needs a way past Cloudflare's check, the age check and the terms inside Roblox.
+3. An account made on first play with Cloudflare's check waived for Roblox players: the fullest reach, and a
+   second way in that skips that check.
 
 **My suggestion:** 1, because it changes no account rule and needs no answer to B, and option 2 or 3 can
 follow as build issue 5.

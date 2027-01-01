@@ -59,7 +59,7 @@ From the least to the most. None of these deletes anything.
 | Lever | What it does | How |
 | --- | --- | --- |
 | Ban an account | Its next request answers `account_banned`, chat included, and its `/ws/match` upgrade is refused; a match already running plays on and the reaper owns it | `moderate ban <profile-id>` ([Banning an account](#banning-an-account)) |
-| Pause invite redemption | The one global pause: the database refuses every redemption with `circuit_open`; no account or session is touched (R4131000) | `moderate redemption off`; `on` to resume |
+| Pause new accounts | No account becomes active; no session and no active player is touched, and the person is told that sign-ups are paused (R10423003) | `moderate new-accounts off`; `on` to resume |
 | End one player's sessions | A password reset ends a session, and the server stops honoring its tokens within `AUTH_SESSION_LIVE_CACHE_SECONDS` (30 s) (R194) | The player resets their password. The repo has no command that ends another account's sessions |
 | Stop production taking new commits | Production moves only when a person promotes, so agree that nobody does until the fix is on `main`. A deploy that rolled back holds promotions by itself | Say so on the production issue. To make it certain, disable `promote-production.yml` (`docs/deploy-cloudflare.md` §5, Roll back) and enable it again when the incident closes |
 | Roll production back | Puts an earlier build live | Workers & Pages -> `jackioh` -> Deployments -> Rollback, checking that it took the container's image back too; or revert on `main` and promote it as a hotfix, with `/skip-super <why>` if it cannot wait (`docs/deploy-cloudflare.md` §5) |
@@ -92,9 +92,9 @@ General rules, from `docs/deploy-cloudflare.md` §4 and §5:
 | `STATS_DATABASE_URL`, `STATS_IMPORT_DATABASE_URL`, `PRODUCTION_STATS_IMPORT_DATABASE_URL` | Repository secrets | Actions -> cutover, step `stats-logins`, gives both roles new passwords (`docs/deploy-cloudflare.md` §5 and §8) | The win-rate refresh, the daily filing and `db-size` until the secrets are replaced |
 | `SUPABASE_JWT_SECRET` | Each Worker | A new secret from the project's Project Settings -> JWT Keys, on the Worker, redeploy (`docs/deploy-cloudflare.md` §4) | Tokens signed under the old secret fail at the server; a client renews once (R194). Until the redeploy the server refuses the newly signed ones. Whoever holds it can sign in as anyone |
 | The project's signing keys | Supabase; the server reads `SUPABASE_JWKS_URL` | Rotate in Supabase. The server refetches on an unknown key at most once per `JWKS_COOLDOWN_MS` and keeps the last good set up to `JWKS_STALE_MAX_MS` (R1144000) | Nothing on the Worker |
-| `CODE_PEPPER` | Both Workers, the same value; a readable copy as the repository secret `CODE_PEPPER` | A new value (`openssl rand -base64 48`, `docs/architecture.md` §10 step 3) on both Workers and the repository secret, then redeploy both. **There is no old-pepper list**, so nothing carries over | Every unredeemed invite code stops matching (mint new ones, `mint-code`); the per-address counts start over; a spend retried with a key from the last `IDEMPOTENCY_KEY_TTL_HOURS` is refused 422 instead of replayed |
+| `CODE_PEPPER` | Both Workers, the same value; a readable copy as the repository secret `CODE_PEPPER` | A new value (`openssl rand -base64 48`, `docs/architecture.md` §10 step 3) on both Workers and the repository secret, then redeploy both. **There is no old-pepper list**, so nothing carries over | The per-address counts start over, and `invite-clusters` tells the addresses before it from those after; a spend retried with a key from the last `IDEMPOTENCY_KEY_TTL_HOURS` is refused 422 instead of replayed |
 | `CREATE_ISSUES_TOKEN` | Each Worker (read by the server and the Worker) | A fine-grained token on this repository with Issues read and write, from an account the night bot trusts (`crates/server/README.md`, A match its log does not reproduce), then redeploy. Revoke the old at GitHub | Alert issues and bug reports until the redeploy; the boot logs `bug.reports.refused` while it is wrong |
-| `TURNSTILE_SECRET_KEY` | Each Worker | Rotate the widget's secret in Cloudflare -> Turnstile, `wrangler secret put` the new one, redeploy (R10417002). To stop guests at once instead, set `GUEST_PLAY` to `off` | New device accounts, from the old secret's end to the redeploy; the log says `device_accounts.check_unanswered`. Those already made keep working. Whoever holds it can only check tokens |
+| `TURNSTILE_SECRET_KEY` | Each Worker | Rotate the widget's secret in Cloudflare -> Turnstile, `wrangler secret put` the new one, redeploy (R10423001, R10417002). To stop new accounts at once instead, `moderate new-accounts off`, and guests, set `GUEST_PLAY` to `off` | New accounts and device accounts, from the old secret's end to the redeploy; the log says `turnstile.unanswered`, or `sign_up.closed` at boot when a key is missing. Those already made keep working. Whoever holds it can only check tokens |
 | `ALERT_RESEND_API_KEY`, `PLAYER_RESEND_API_KEY` | Each Worker | A new sending-only key for jackioh.com in Resend, `wrangler secret put`, redeploy, delete the old (`docs/deploy-cloudflare.md` §3) | Alert emails, or the daily games' emails |
 | The sign-in mail's SMTP key | Each Supabase project | Actions -> cutover, step `email`: makes a new sending key and deletes the one before (`docs/deploy-cloudflare.md` §8) | Sign-in mail for the seconds between |
 | `RESEND_API_KEY` | Repository secret (Full access) | A new key in Resend, replace the secret | `cutover`'s `email` step only |
@@ -155,8 +155,7 @@ Environment), so it runs from a checkout with production's settings in the shell
 ```
 cargo run --release -p jackioh-server -- moderate ban <profile-id>
 cargo run --release -p jackioh-server -- moderate unban <profile-id>
-cargo run --release -p jackioh-server -- moderate revoke-code <CODE>
-cargo run --release -p jackioh-server -- moderate redemption off
+cargo run --release -p jackioh-server -- moderate new-accounts off
 cargo run --release -p jackioh-server -- moderate chat-reports
 ```
 
@@ -185,7 +184,7 @@ Copy what you need before it is purged or rotated, into the advisory or a privat
 | Chat messages and reports | `moderate chat-reports` | `CHAT_RETENTION_DAYS` (30) after the message |
 | Match logs | `match_actions` | `MATCH_ACTION_RETENTION_DAYS` (90) |
 | Puzzle attempts' moves | `puzzle_attempts.log` | `PUZZLE_LOG_RETENTION_DAYS` (90), then emptied; the attempt's row stays |
-| Invite-code attempts (hashed addresses) | `code_attempts` | `CODE_ATTEMPT_RETENTION_DAYS` (30) |
+| Accounts made active (hashed addresses) | `account_activations` | `ACTIVATION_RETENTION_DAYS` (30) |
 | Sign-in and database logs | The Supabase project's dashboard | Supabase's own retention, not recorded in the repo |
 | Sent and bounced mail | Resend's dashboard, Emails (`docs/deploy-cloudflare.md` §8) | Resend's own retention |
 | Deploys and workflow runs | Actions, each run's log; Workers & Pages -> Deployments | GitHub's and Cloudflare's |
@@ -241,7 +240,7 @@ advisory, with when the owners became aware, what they decided about notifying, 
    `eslint.config.js`, a route's test in `crates/server/tests/api/`, an invariant in
    `crates/server/tests/sql/`. A sentence of Markdown alone is not a fix. A decision the spec did not make
    gets a ruling and its proving test (rule 3).
-2. **Put back what was switched off**: re-enable `promote-production.yml`, resume redemption, and anything
+2. **Put back what was switched off**: re-enable `promote-production.yml`, resume new accounts, and anything
    else rule 13 covers.
 3. **Update [threat-model.md](threat-model.md)**: the threat, its new mitigation, and any gap it showed.
 4. **Close the advisory.** For a reported vulnerability, publish it once fixed and credit the reporter if

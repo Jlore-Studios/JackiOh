@@ -47,7 +47,6 @@ describe("#8811 the Dev dialog's wait", () => {
           token: "token-1",
           me: {
             profile: { id: "d0000000-0000-4000-8000-000000008811", status: "active" },
-            needsInviteCode: false,
             emailVerified: true,
             currentMatchId: null,
             email: "dev@example.test",

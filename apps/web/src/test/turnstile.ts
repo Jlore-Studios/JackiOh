@@ -1,4 +1,4 @@
-// Cloudflare's widget in a test (R10420001): its script counts as loaded, and the test answers for it.
+// Cloudflare's widget in a test (R10420001, R10423000): its script counts as loaded, and the test answers for it.
 
 import { act, waitFor } from "@testing-library/react";
 import { vi } from "vitest";

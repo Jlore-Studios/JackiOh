@@ -1,5 +1,5 @@
 //! Casual (SPEC §9.5, #10418): the queue with no rank on the line, open to people and to visitors (a device
-//! account, or an account with no code redeemed yet). Who may bring what, who meets whom, what a game leaves
+//! account, or a signed-up account not active yet). Who may bring what, who meets whom, what a game leaves
 //! behind, and the match socket a device key opens. The rules without a server are `crates/shared/tests/`'s
 //! `bot_people.rs` and `bots_boundary.rs`.
 
@@ -8,8 +8,8 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 
 use jackioh_server::actor::ws_server::{WS_CLOSE, WS_SUBPROTOCOL};
-use jackioh_server::api::codes::{MintDeps, MintInput, mint_invite_code};
 use jackioh_server::api::crypto::hashes_for_pepper;
+use jackioh_server::api::e2e::E2E_TURNSTILE_TOKEN;
 use jackioh_server::api::queue::try_pair;
 use jackioh_server::app::{App, SOCKET_PATHS, now_ms};
 use jackioh_server::bot_api::token_hash;
@@ -28,6 +28,7 @@ use crate::support::common::{api, api_expect, code_is, seeded};
 use crate::support::deps::{DEFAULT_TEST_IP, json_request, send};
 use crate::support::store::{Account, account, fake_lock, q, uuid};
 use crate::support::test_app::{TestAppOptions, test_app_with};
+use crate::support::turnstile::with_fixture_check;
 
 const QUEUE: &str = "/api/queue";
 
@@ -534,7 +535,7 @@ async fn r10639000_a_network_at_its_share_waits_and_holds_nobody_up() {
 
 #[tokio::test(start_paused = true)]
 async fn r10639000_a_pending_account_is_counted_and_an_active_one_is_not() {
-    let app = casual_app().await;
+    let app = with_fixture_check(casual_app().await);
     seat_visitors(&app, &network_of(&app, DEFAULT_TEST_IP), VISITORS_PER_NETWORK_IN_GAMES_MAX - 1);
     let pat = seeded(&app, 1, "Pat", "pending").await;
     agrees(&app, &pat.id).await;
@@ -551,15 +552,9 @@ async fn r10639000_a_pending_account_is_counted_and_an_active_one_is_not() {
     queues(&app, &people[2], random()).await;
     assert_eq!(met(&app, &people[1].id).await, Some(people[2].id.clone()));
 
-    // Pat redeems a code in the middle of the game, which frees the place.
-    let minted = mint_invite_code(
-        MintDeps { db: &app.db, code_pepper: &app.env.code_pepper },
-        MintInput { max_uses: None, expires_at: None },
-    )
-    .await
-    .expect("a code");
-    let body = json!({ "code": minted.formatted });
-    api_expect(200, &app, "POST", "/api/codes/redeem", &pat.token, body).await;
+    // Pat's account becomes active in the middle of the game, which frees the place.
+    let body = json!({ "turnstileToken": E2E_TURNSTILE_TOKEN });
+    api_expect(200, &app, "POST", "/api/account/activate", &pat.token, body).await;
     assert!(app.seats.of(&pat.id).is_some(), "still in the game");
     let dee = account(&app, 5, "Dee").await;
     queues(&app, &dee, random()).await;

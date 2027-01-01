@@ -57,7 +57,7 @@ Spec 71 also needs guest play (below).
 
 Under `E2E=1` the server needs no other variable: the Supabase, database and pepper settings fall
 back to fixture placeholders, the store is in memory, and `CATALOG_VERSION` defaults to the version
-compiled into it. It reseeds its fixture accounts and invite codes at every boot and on
+compiled into it. It reseeds its fixture accounts at every boot and on
 `POST /api/e2e/reseed` (R144), which specs 10 and 19 call before each test, so each re-runs, and a retried test
 starts afresh, against the same server with no restart. Before every spec file, `before:spec`
 (`support/tasks/index.ts`) also calls `POST /api/e2e/rate-limits/reset` (R7887000,
@@ -186,8 +186,8 @@ E2E_BASE_URL=http://localhost:4173 pnpm test:e2e
 pnpm test:e2e --expose wsUrl=ws://127.0.0.1:8787/ws/match --expose apiUrl=http://127.0.0.1:8787
 ```
 
-`support/config.ts` lists every overridable key (`loginRoute`, `inviteRoute`, `deckbuilderRoute`,
-`playRoute`, `matchRoute`, `apiUrl`, `wsUrl`, the fixture accounts and the invite codes). Cypress
+`support/config.ts` lists every overridable key (`loginRoute`, `activateRoute`, `deckbuilderRoute`,
+`playRoute`, `matchRoute`, `apiUrl`, `wsUrl`, the fixture accounts). Cypress
 16 replaced `Cypress.env()` with `expose` / `Cypress.expose()`, which is why the flag is
 `--expose`.
 
@@ -299,7 +299,7 @@ place to change.
 
 | # | Assumption | Where | Ask |
 | --- | --- | --- | --- |
-| A6 | Routes and fixtures for the non-hotseat specs: `/login`, `/invite`, `/decks`, `/play`, `/match/<id>`; `http://localhost:8787` + `ws://localhost:8787/ws/match` (the path is `WS_PATH`, not an assumption); fixture accounts `e2e-p1`, `e2e-p2`, `e2e-p3` and `e2e-p4` (active, own every card; spec 55's 2v2 seats all four), `e2e-pending` (pending, verified email) and `e2e-econ` (pending, verified email, and a dev account under `E2E=1` alone: spec 45 redeems it into a new account's starter cards, R1310000, R1310004); seeded invite codes — one good, one missing, one expired, one exhausted. | `support/config.ts` | `apps/web`, `crates/server` |
+| A6 | Routes and fixtures for the non-hotseat specs: `/login`, `/activate`, `/decks`, `/play`, `/match/<id>`; `http://localhost:8787` + `ws://localhost:8787/ws/match` (the path is `WS_PATH`, not an assumption); fixture accounts `e2e-p1`, `e2e-p2`, `e2e-p3` and `e2e-p4` (active, own every card; spec 55's 2v2 seats all four), `e2e-new` (pending, verified email, owing the age check and the terms: spec 10 signs it up, R10423000), `e2e-pending` (pending, verified email) and `e2e-econ` (pending, verified email, and a dev account under `E2E=1` alone: spec 45 activates it into a new account's starter cards, R1310000, R1310004); Cloudflare's check answered by `support/turnstile.ts`, whose site key and token are the server's fixtures. | `support/config.ts` | `apps/web`, `crates/server` |
 | A8 | The WS protocol `cy.task("wsPlayer")` speaks: `-> hello {token?,matchId?,roomCode?}`, `-> action {action:{…,nonce}}`; `<- view {view}`, `<- ack {nonce,seq}`, `<- error {code,message,nonce?}`, `<- prompt {forYou,…}`, `<- clock {now,clocks}`. Read off `crates/server/src/actor/protocol.rs`, which fixes every shape, so this is documentation now rather than an assumption. Joining a room is **not** on the socket: `POST /api/rooms/:code/join` is, and a `joinRoom` frame is answered `error {code:"malformed"}` (`protocol.rs`, SURFACE §11.3). | `support/tasks/wsPlayer.ts` | — |
 
 ## What `support/` owns, so a spec does not

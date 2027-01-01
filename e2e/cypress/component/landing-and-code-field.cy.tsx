@@ -1,21 +1,15 @@
-// B15, B37, B39: landing and invite-code layout at four viewport widths, which jsdom cannot measure.
+// B15, B37, B39: landing and two-step-code layout at four viewport widths, which jsdom cannot measure.
 // `should` retries through relayout and the fan's animation.
 
 import { useState, type ReactElement } from "react";
 
 import { CATALOG } from "@jackioh/cards";
-import {
-  CODE_ALPHABET,
-  INVITE_CODE_GROUP_SIZE,
-  INVITE_CODE_LENGTH,
-  INVITE_CODE_SEPARATOR,
-} from "@jackioh/server-config";
+import { TOTP_CODE_FORMAT } from "@jackioh/server-config";
 import CodeField from "../../../apps/web/src/auth/CodeField.tsx";
 import { holdRecoverySession, releaseRecoverySession } from "../../../apps/web/src/auth/redirect.ts";
 import {
   codeFieldSegmentTestid,
   codeFieldTestid,
-  inviteTestid,
   landingTestid,
   loginTestid,
   resetTestid,
@@ -60,19 +54,9 @@ const LANDING_CTAS = [
   landingTestid.signIn,
 ] as const;
 
-const GROUPS = INVITE_CODE_LENGTH / INVITE_CODE_GROUP_SIZE;
-
-/** A full code over R104's alphabet, built from config. */
-const LETTERS = CODE_ALPHABET.replace(/[0-9]/g, "");
-const BARE_CODE = LETTERS.slice(0, INVITE_CODE_LENGTH);
-function grouped(characters: string): string {
-  const groups: string[] = [];
-  for (let index = 0; index < characters.length; index += INVITE_CODE_GROUP_SIZE) {
-    groups.push(characters.slice(index, index + INVITE_CODE_GROUP_SIZE));
-  }
-  return groups.join(INVITE_CODE_SEPARATOR);
-}
-const FULL_CODE = grouped(BARE_CODE);
+const GROUPS = TOTP_CODE_FORMAT.length / TOTP_CODE_FORMAT.groupSize;
+const FULL_CODE = TOTP_CODE_FORMAT.alphabet.slice(0, TOTP_CODE_FORMAT.length);
+const CODE_INPUT = "two-step-code-input";
 
 function where(viewport: { readonly label: string; readonly width: number; readonly height: number }): string {
   return `${viewport.label} ${String(viewport.width)}x${String(viewport.height)}`;
@@ -108,11 +92,14 @@ function expectOnScreen(testid: string, viewport: Viewport): void {
 function CodeFieldHarness(): ReactElement {
   const [value, setValue] = useState("");
   return (
-    <div className="app-shell invite-screen tavern">
+    <div className="app-shell tavern">
       <div className="panel panel--auth">
-        <label htmlFor="invite-code">Invite code</label>
+        <label htmlFor="two-step-code">Code</label>
         <CodeField
-          id="invite-code"
+          id="two-step-code"
+          format={TOTP_CODE_FORMAT}
+          testId={CODE_INPUT}
+          inputMode="numeric"
           value={value}
           onChange={(next) => {
             setValue(next.formatted);
@@ -221,7 +208,6 @@ function serveEquippedAccount(): void {
   const bodies: Record<string, unknown> = {
     "/api/auth/me": {
       profile: { id: "profile-1", status: "active" },
-      needsInviteCode: false,
       emailVerified: true,
       currentMatchId: null,
       email: "player@example.test",
@@ -411,19 +397,19 @@ describe("R2122000 the footer's links under a finger", () => {
   });
 });
 
-describe("B39 the invite code field fits 360, 390, 768 and 1280 px", () => {
+describe("B39 the two-step code field fits 360, 390, 768 and 1280 px", () => {
   for (const viewport of VIEWPORTS) {
     it(`B39 no horizontal overflow, empty and full, and the input on screen, at ${where(viewport)}`, () => {
       cy.viewport(viewport.width, viewport.height);
       cy.mount(<CodeFieldHarness />);
 
-      expectOnScreen(inviteTestid.input, viewport);
+      expectOnScreen(CODE_INPUT, viewport);
       cy.get(byTestid(codeFieldTestid.root)).should("have.attr", "data-complete", "false");
       expectNoHorizontalOverflow(viewport);
 
-      // As spec 10 types it, with no `force`: a segment drawn over the input fails here.
-      cy.get(byTestid(inviteTestid.input)).type(BARE_CODE.toLowerCase());
-      cy.get(byTestid(inviteTestid.input)).should("have.value", FULL_CODE);
+      // Typed with no `force`: a segment drawn over the input fails here.
+      cy.get(byTestid(CODE_INPUT)).type(FULL_CODE);
+      cy.get(byTestid(CODE_INPUT)).should("have.value", FULL_CODE);
       cy.get(byTestid(codeFieldTestid.root)).should("have.attr", "data-complete", "true");
 
       // B15.
@@ -441,7 +427,7 @@ describe("B39 the invite code field fits 360, 390, 768 and 1280 px", () => {
       cy.get(byTestid(codeFieldSegmentTestid(GROUPS))).should("not.exist");
       cy.get(byTestid(codeFieldTestid.progress)).should("be.visible");
 
-      expectOnScreen(inviteTestid.input, viewport);
+      expectOnScreen(CODE_INPUT, viewport);
       expectNoHorizontalOverflow(viewport);
     });
   }
@@ -452,10 +438,10 @@ describe("B39 the invite code field fits 360, 390, 768 and 1280 px", () => {
     cy.mount(<CodeFieldHarness />);
 
     // An excluded character: the hint is the longest line the field ever shows.
-    cy.get(byTestid(inviteTestid.input)).type(`${BARE_CODE.slice(0, INVITE_CODE_GROUP_SIZE)}0`);
+    cy.get(byTestid(CODE_INPUT)).type(`${FULL_CODE.slice(0, 1)}A`);
     cy.get(byTestid(codeFieldTestid.hint)).should("have.attr", "data-kind", "excluded");
     expectOnScreen(codeFieldTestid.hint, narrowest);
-    expectOnScreen(inviteTestid.input, narrowest);
+    expectOnScreen(CODE_INPUT, narrowest);
     expectNoHorizontalOverflow(narrowest);
   });
 });
@@ -481,10 +467,10 @@ describe("the auth fields do not make iOS zoom the page", () => {
     });
   });
 
-  it("the invite code field is 16px or larger on a phone", () => {
+  it("the two-step code field is 16px or larger on a phone", () => {
     cy.viewport(phone.width, phone.height);
     cy.mount(<CodeFieldHarness />);
-    expectNoFocusZoom(byTestid(inviteTestid.input));
+    expectNoFocusZoom(byTestid(CODE_INPUT));
   });
 });
 

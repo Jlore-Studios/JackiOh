@@ -36,7 +36,7 @@ const CHANGED_CARDS_TIMEOUT_MS = 60_000;
 
 /**
  * The per-pull-request smoke list (CLAUDE.md, CI), one spec per user-facing flow: 01 a hotseat game and its replay
- * hash, 06 a networked match, 10 the invite gate, 13 practice against the AI, 19 the queue modes and a series, 51 the
+ * hash, 06 a networked match, 10 a sign-up, 13 practice against the AI, 19 the queue modes and a series, 51 the
  * menus' shell (R3728000). Specs 46 (R1581000) and 47 (R2122000) run daily only, by the owner's call in #4092: each
  * took a smoke shard to itself. Keys are spec number prefixes, as WEIGHTS's.
  */

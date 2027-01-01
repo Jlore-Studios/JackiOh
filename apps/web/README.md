@@ -293,7 +293,7 @@ boards' "Joining …" panels, and, each for its reason:
   among the tiers, whose height spec 46 measures), the stats' "No … yet" sub-lines, the trio editor's slot
   "No cards yet." and the chat's "No messages yet" row.
 - An option's text: "No other decks yet" and "No friends to invite yet".
-- A card face's "No pieces yet", and the accessibility statement's and the invite page's sentences, which are
+- A card face's "No pieces yet", and the accessibility statement's and the activation page's sentences, which are
   prose of the page and not a panel's empty.
 
 A wait shows only once it outlasts a moment (R2108000): `SKELETON_DELAY_MS` (300 ms) passes before
@@ -463,7 +463,7 @@ present for exactly that window.
   `prompt-option-<id>`, `prompt-submit`); its confirm reads "Ready". Under the cards,
   `mulligan-opponent-status` (`data-ready="true|false"`) says "Your opponent is choosing…" or holds
   `mulligan-opponent-ready`, "Your opponent is ready".
-- After Ready, until the game starts: `mulligan-waiting`, "Waiting for your opponent…", with the
+- After Ready, until the game starts: `mulligan-waiting`, "Your opponent is choosing…", with the
   hand and each card stamped Keep or Redraw from `kept` (`mulligan-waiting-card-<id>`,
   `data-verdict`; `data-returning` counts the cards going back). It has no `data-prompt-kind`, so no
   picker helper takes it for a question.

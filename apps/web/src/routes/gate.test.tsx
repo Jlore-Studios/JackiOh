@@ -45,7 +45,7 @@ function serveAs(status: Status | "unauthorized", username?: OwnUsername): void 
             jsonResponse(401, { error: { code: "unauthorized", message: "sign in first" } }),
           );
         }
-        const me = meBody({ profile: { id: "profile-1", status }, needsInviteCode: status === "pending", username });
+        const me = meBody({ profile: { id: "profile-1", status }, username });
         return Promise.resolve(jsonResponse(200, me));
       }
       if (url.endsWith("/api/catalog")) {
@@ -58,8 +58,8 @@ function serveAs(status: Status | "unauthorized", username?: OwnUsername): void 
       if (url.endsWith("/api/collection")) {
         return Promise.resolve(jsonResponse(200, { catalogVersion: "v1", entries: [] }));
       }
-      if (url.endsWith("/api/codes/status")) {
-        return Promise.resolve(jsonResponse(200, { redemptionEnabled: true, retryAfterMs: 0 }));
+      if (url.endsWith("/api/account/activation")) {
+        return Promise.resolve(jsonResponse(200, { siteKey: null, paused: false }));
       }
       return Promise.resolve(
         jsonResponse(404, { error: { code: "not_found", message: `no stub for ${url}` } }),
@@ -110,14 +110,14 @@ describe("redirectFor", () => {
     expect(redirectFor({ kind: "anonymous", reason: "expired" }, true)).toBe("/login?reason=expired");
   });
 
-  it("sends a pending account to the code screen (§9.4)", () => {
-    const me = meBody({ profile: { id: "profile-1", status: "pending" }, needsInviteCode: true });
+  it("sends a pending account to the activation screen (§9.4)", () => {
+    const me = meBody({ profile: { id: "profile-1", status: "pending" } });
     const pending = { kind: "ready", token: "t", me } as const;
-    expect(redirectFor(pending, false)).toBe("/invite");
+    expect(redirectFor(pending, false)).toBe("/activate");
   });
 
   it("leaves a pending account on /invite: that is the one screen §9.4 allows it", () => {
-    const me = meBody({ profile: { id: "profile-1", status: "pending" }, needsInviteCode: true });
+    const me = meBody({ profile: { id: "profile-1", status: "pending" } });
     const pending = { kind: "ready", token: "t", me } as const;
     expect(redirectFor(pending, true)).toBeNull();
   });
@@ -174,38 +174,38 @@ describe("the gate, as specs 09 and 10 read it", () => {
     }, SLOW);
   });
 
-  it("spec 10: a pending account visiting /decks lands on /invite", async () => {
+  it("spec 10: a pending account visiting /decks lands on /activate", async () => {
     signIn();
     serveAs("pending");
     at("/decks");
     render(<App />);
     await waitFor(() => {
-      expect(pathname()).toBe("/invite");
+      expect(pathname()).toBe("/activate");
     }, SLOW);
     await gateOpened();
   });
 
-  it("spec 10: a pending account visiting /shop lands on /invite", async () => {
+  it("spec 10: a pending account visiting /shop lands on /activate", async () => {
     signIn();
     serveAs("pending");
     at("/shop");
     render(<App />);
     await waitFor(() => {
-      expect(pathname()).toBe("/invite");
+      expect(pathname()).toBe("/activate");
     }, SLOW);
     await gateOpened();
   });
 
-  it("spec 10: /invite is reachable by a pending account and stays put", async () => {
+  it("spec 10: /activate is reachable by a pending account and stays put", async () => {
     signIn();
     serveAs("pending");
-    at("/invite");
+    at("/activate");
     render(<App />);
     await gateOpened();
-    expect(pathname()).toBe("/invite");
+    expect(pathname()).toBe("/activate");
   });
 
-  it("spec 09 and 10: an active account stays on /decks, neither on /login nor on /invite", async () => {
+  it("spec 09 and 10: an active account stays on /decks, neither on /login nor on /activate", async () => {
     signIn();
     serveAs("active");
     at("/decks");
@@ -213,16 +213,25 @@ describe("the gate, as specs 09 and 10 read it", () => {
     await gateOpened();
     expect(pathname()).toBe("/decks");
     expect(pathname()).not.toBe("/login");
-    expect(pathname()).not.toBe("/invite");
+    expect(pathname()).not.toBe("/activate");
   });
 
-  it("an active account may also open /invite", async () => {
-    signIn();
-    serveAs("active");
-    at("/invite");
-    render(<App />);
-    await gateOpened();
-    expect(pathname()).toBe("/invite");
+  describe("R10423004 the old /invite link", () => {
+    it.each([
+      ["pending", "/activate"],
+      ["active", "/play"],
+      ["unauthorized", "/login"],
+    ] as const)("takes a %s account to %s", async (status, to) => {
+      signIn();
+      serveAs(status);
+      at("/invite");
+      render(<App />);
+      await waitFor(() => {
+        expect(pathname()).toBe(to);
+      }, SLOW);
+      await gateOpened();
+      expect(pathname()).toBe(to);
+    });
   });
 
   it("holds the screen while /api/auth/me is in flight, instead of guessing", async () => {
@@ -410,26 +419,26 @@ describe("R1435 the username prompt at the gate", () => {
   it("R1435 a redemption on a screen open to the pending account is followed by the prompt", async () => {
     signIn();
     serveAs("pending");
-    render(<Gated allowPending>{() => <p>the code screen</p>}</Gated>);
-    expect(await screen.findByText("the code screen", undefined, SLOW)).toBeInTheDocument();
+    render(<Gated allowPending>{() => <p>the activation screen</p>}</Gated>);
+    expect(await screen.findByText("the activation screen", undefined, SLOW)).toBeInTheDocument();
 
     serveAs("active", OWED);
     announceAccountChange();
     expect(await screen.findByTestId("username-prompt", undefined, SLOW)).toBeInTheDocument();
-    expect(screen.queryByText("the code screen")).toBeNull();
+    expect(screen.queryByText("the activation screen")).toBeNull();
   });
 
-  it("R1435 a pending account sees only the code screen, never the prompt", async () => {
+  it("R1435 a pending account sees only the activation screen, never the prompt", async () => {
     signIn();
     serveAs("pending", OWED);
     at("/decks");
     render(<App />);
 
     await waitFor(() => {
-      expect(pathname()).toBe("/invite");
+      expect(pathname()).toBe("/activate");
     }, SLOW);
     await gateOpened();
-    expect(await screen.findByTestId("invite-code-input", undefined, SLOW)).toBeInTheDocument();
+    expect(await screen.findByTestId("activate-account-email", undefined, SLOW)).toBeInTheDocument();
     expect(screen.queryByTestId("username-prompt")).toBeNull();
   });
 });
@@ -533,7 +542,7 @@ describe("/match/<id>", () => {
     at("/match/m-42");
     render(<App />);
     await waitFor(() => {
-      expect(pathname()).toBe("/invite");
+      expect(pathname()).toBe("/activate");
     }, SLOW);
     expect(StubSocket.opened).toEqual([]);
   });
@@ -572,12 +581,12 @@ describe("R2630000 a screen opens on the page's last read of the account", () =>
   it("R2630000 a pending account, or one owing the username prompt, waits for the read on every screen", async () => {
     signIn();
     serveAs("pending");
-    render(<Gated allowPending>{() => <p>the code screen</p>}</Gated>);
-    expect(await screen.findByText("the code screen", undefined, SLOW)).toBeInTheDocument();
+    render(<Gated allowPending>{() => <p>the activation screen</p>}</Gated>);
+    expect(await screen.findByText("the activation screen", undefined, SLOW)).toBeInTheDocument();
     cleanup();
-    render(<Gated allowPending>{() => <p>the code screen again</p>}</Gated>);
+    render(<Gated allowPending>{() => <p>the activation screen again</p>}</Gated>);
     expect(screen.getByTestId("gate-loading")).toBeInTheDocument();
-    expect(await screen.findByText("the code screen again", undefined, SLOW)).toBeInTheDocument();
+    expect(await screen.findByText("the activation screen again", undefined, SLOW)).toBeInTheDocument();
     cleanup();
 
     serveAs("active", { name: "Player#7", nextChangeAt: null, promptOwed: true });
@@ -594,7 +603,7 @@ describe("R2630000 a screen opens on the page's last read of the account", () =>
     render(<Gated>{() => <p>the first screen</p>}</Gated>);
     expect(await screen.findByText("the first screen", undefined, SLOW)).toBeInTheDocument();
 
-    // An invite redeemed, the terms agreed, a username picked: the kept answer goes with it.
+    // An account activated, the terms agreed, a username picked: the kept answer goes with it.
     announceAccountChange();
     cleanup();
     render(<Gated>{() => <p>the next screen</p>}</Gated>);
@@ -696,11 +705,11 @@ describe("R3206000 a screen inside the window sends no /api/auth/me read", () =>
 
   it("R3206000 a pending account, and one owing the username prompt, reads on every screen", async () => {
     serveAs("pending");
-    await visit("the code screen", { allowPending: true });
+    await visit("the activation screen", { allowPending: true });
     cleanup();
-    render(<Gated allowPending>{() => <p>the code screen again</p>}</Gated>);
+    render(<Gated allowPending>{() => <p>the activation screen again</p>}</Gated>);
     expect(screen.getByTestId("gate-loading")).toBeInTheDocument();
-    expect(await screen.findByText("the code screen again", undefined, SLOW)).toBeInTheDocument();
+    expect(await screen.findByText("the activation screen again", undefined, SLOW)).toBeInTheDocument();
     expect(meReads()).toBe(2);
     cleanup();
 

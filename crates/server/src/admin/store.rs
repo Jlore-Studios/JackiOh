@@ -23,14 +23,17 @@ pub const NEWS_POST_ID_PREFIX: &str = "post-";
 /// The routes a moderation lever's audit row names (`cli::moderate`, migration 0096), each exactly.
 pub const MODERATE_BAN_ROUTE: &str = "CLI moderate ban";
 pub const MODERATE_UNBAN_ROUTE: &str = "CLI moderate unban";
+pub const MODERATE_NEW_ACCOUNTS_ROUTE: &str = "CLI moderate new-accounts";
+/// Levers that are gone (R10423000), which past rows still name.
 pub const MODERATE_REVOKE_CODE_ROUTE: &str = "CLI moderate revoke-code";
 pub const MODERATE_REDEMPTION_ROUTE: &str = "CLI moderate redemption";
-/// The allow list `check_route` and migration 0096's `admin_actions_route_check` hold alike.
-pub const MODERATE_ROUTES: [&str; 4] = [
+/// The allow list `check_route` and migration 0151's `admin_actions_route_check` hold alike.
+pub const MODERATE_ROUTES: [&str; 5] = [
     MODERATE_BAN_ROUTE,
     MODERATE_UNBAN_ROUTE,
     MODERATE_REVOKE_CODE_ROUTE,
     MODERATE_REDEMPTION_ROUTE,
+    MODERATE_NEW_ACCOUNTS_ROUTE,
 ];
 
 /// R3074000: one row of `public.admin_actions` as it is written: who (a profile id, or `None` for a

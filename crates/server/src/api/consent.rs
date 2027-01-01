@@ -8,8 +8,8 @@
 //! - **Terms (R757001):** every account owes agreement to `TERMS_VERSION`, once per version; a client that
 //!   sends another version read other terms and is told to reload (409 `update_required`).
 //!
-//! `GET /api/auth/me` carries what is owed; `POST /api/codes/redeem` refuses an account owing either before
-//! it logs an attempt. The request body is never logged: it holds a birth month and year.
+//! `GET /api/auth/me` carries what is owed; `POST /api/account/activate` refuses an account owing either
+//! (R10423000). The request body is never logged: it holds a birth month and year.
 
 use std::sync::Arc;
 

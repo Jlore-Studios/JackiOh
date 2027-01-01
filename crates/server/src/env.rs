@@ -1,6 +1,6 @@
 //! SERVER-ONLY (SURFACE §11.1): every environment variable, its default and its refusal. It reads
 //! secrets that bypass every RLS policy: the Supabase secret key, the raw Postgres connection string,
-//! the invite-code/IP-hash pepper. SPEC §9.1 makes the server the sole writer of collection, loadouts
+//! the address-hash pepper. SPEC §9.1 makes the server the sole writer of collection, loadouts
 //! and matches, which holds only if these never reach a browser bundle: nothing in `apps/web` reads
 //! this module (its generated constants come from `config.rs` only, SURFACE §5.1).
 //!
@@ -68,7 +68,8 @@ pub struct Env {
     /// Supabase's HS256 sign-in secret, if set: the one key that holds if every elliptic curve and RSA
     /// breaks (#5714, #5724). At least `MIN_JWT_SECRET_LENGTH` characters.
     pub supabase_jwt_secret: Option<String>,
-    /// Server-side pepper for the invite-code / IP-hash HMAC (§9.4). Server-only, secret.
+    /// Server-side pepper for the HMAC of client addresses and of a spend's body (§9.4, R2124000). Server-only,
+    /// secret.
     pub code_pepper: String,
     pub port: u16,
     /// Allowed browser origins for CORS and WebSocket `Origin` checks.
@@ -741,7 +742,7 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
     let database_url_raw = kind::database_url(read);
     if !is_non_empty(database_url_raw) {
         problems.push(format!(
-            "DATABASE_URL: a direct Postgres connection string, used for the transactional work the Data API cannot express — invite redemption (§9.4), saveLoadout's all-or-nothing write (§9.4) and the atomic matchmaking ticket claim (§9.5). Find it {SUPABASE_DASHBOARD_HINT}, under Project Settings > Database > Connection string (use the pooled/transaction connection string for a serverless deployment)."
+            "DATABASE_URL: a direct Postgres connection string, used for the transactional work the Data API cannot express — an account's activation (§9.4), saveLoadout's all-or-nothing write (§9.4) and the atomic matchmaking ticket claim (§9.5). Find it {SUPABASE_DASHBOARD_HINT}, under Project Settings > Database > Connection string (use the pooled/transaction connection string for a serverless deployment)."
         ));
     }
 
@@ -811,7 +812,7 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
             }
         }
         _ => problems.push(format!(
-            "CODE_PEPPER: the server-side pepper for the HMAC that turns an invite code into invite_codes.code_hash and an IP address into code_attempts.ip_hash (§9.4: codes are stored hashed). Must be at least {MIN_CODE_PEPPER_LENGTH} characters of random data (e.g. `openssl rand -base64 48`). This is not a Supabase dashboard value — generate and store it yourself as a deployment secret."
+            "CODE_PEPPER: the server-side pepper for the HMAC that turns an IP address into account_activations.ip_hash (§9.8) and a spend's body into its idempotency key's hash (R2124000). Must be at least {MIN_CODE_PEPPER_LENGTH} characters of random data (e.g. `openssl rand -base64 48`). This is not a Supabase dashboard value — generate and store it yourself as a deployment secret."
         )),
     }
 
@@ -830,7 +831,7 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
     );
     let jlards = parse_mode_switch("JLARDS", "Jlore Jlards", read("JLARDS"), &mut problems);
     let guest_play = parse_guest_play(read("GUEST_PLAY"), &mut problems);
-    // R10417002: never a problem, since a missing one closes device accounts and nothing else.
+    // R10417002: never a problem, since a missing one closes sign-up and device accounts and nothing else (R10423001).
     let turnstile_site_key = parse_optional_secret(read(TURNSTILE_SITE_KEY));
     let turnstile_secret_key = parse_optional_secret(read(TURNSTILE_SECRET_KEY));
     let github_issues_token = parse_optional_secret(read("CREATE_ISSUES_TOKEN"));
