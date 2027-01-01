@@ -26282,6 +26282,13 @@
         "tiers": {}
       }
     },
+    "10845": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2027-01-01T20:41:01Z",
+      "issue": 10811,
+      "kind": "revise"
+    },
     "8519": {
       "action": "build",
       "died": 0,
