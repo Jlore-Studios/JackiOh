@@ -459,7 +459,7 @@ describe("R9596000 every language's sentences meet the checks", () => {
         text,
       ) ||
       /(?:l'|un'|dell'|all'|dall'|nell'|sull')\{(?:type|tag|tribe)\}/iu.test(text) ||
-      /(?:^|\s)(?:tuo|tua|prossimo|prossima) \{what\}/iu.test(text) ||
+      /(?:^|\s)(?:tuo|tua|tuoi|tue|prossimo|prossima|prossimi|prossime) \{what\}/iu.test(text) ||
       // A filled-in name's gender is unknown too: no article, elision or joined
       // preposition stands against `{name}` or `{card}` (#10735: three lines wrote
       // the masculine "un" against a name of unknown gender).
@@ -481,6 +481,8 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(bad("Next {type} costs {amount} less", "Il prossimo {type} costa {amount} in meno")).toBe(true);
     expect(bad("Next {type} costs {amount} less", "Il prossimo ({type}) costa {amount} in meno")).toBe(false);
     expect(bad("Your {what} cost ({n})", "Il tuo {what} costa ({n})")).toBe(true);
+    expect(bad("Your {what} cost ({n})", "I tuoi {what} costano ({n})")).toBe(true);
+    expect(bad("Your {what} cost ({n})", "Le tue carte ({what}) costano ({n})")).toBe(false);
     expect(bad("Their hand", "La loro mano")).toBe(true);
     expect(bad("Their hand", "Mano avversaria")).toBe(false);
     expect(bad("Death: Get a {name}.", "Rantolo: ottieni un {name}.")).toBe(true);
@@ -547,6 +549,83 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(stranded("cimitero dell'avversario nelle tue zone corrispondenti.")).toBe(false);
     const texts = Object.values(interfaceWords).flatMap((entry) => (typeof entry === "string" ? [entry] : Object.values(entry)));
     expect(texts.filter(stranded)).toEqual([]);
+  });
+
+  it("#10735 Italian reads one sentence the same in both files", () => {
+    const { interfaceWords, sentences } = italianFiles();
+    // The shared file holds one form, so a counted sentence's plural is the one both hold.
+    const differ = (shared: Record<string, string>): string[] =>
+      Object.entries(shared).flatMap(([key, text]) => {
+        const entry = interfaceWords[key];
+        return entry === undefined || (typeof entry === "string" ? entry : entry.other) === text ? [] : [key];
+      });
+    expect(Object.keys(sentences).filter((key) => key in interfaceWords).length).toBeGreaterThan(900);
+    expect(differ({ ...sentences, Tradable: "Commerciabile" }), "one that differs is caught").toEqual(["Tradable"]);
+    expect(differ(sentences)).toEqual([]);
+  });
+
+  it("#10735 Italian gives one English term one word, on the screens, in the log and in the glossary", () => {
+    const { interfaceWords, sentences, terms } = italianFiles();
+    const strays = (lines: readonly (readonly [key: string, text: string])[]): string[] =>
+      lines.flatMap(([key, text]) =>
+        // A placeholder or a quoted field is no word of the sentence.
+        [key.replace(/\{\w+\}|"\w+"/g, "#")].some((said) => ITALIAN_TERMS.some(({ english, says, never, but }) =>
+          english.test(said) && but?.test(said) !== true && ((says !== undefined && !says.test(text)) || never?.test(text) === true),
+        ))
+          ? [`${key} => ${text}`]
+          : [],
+      );
+    for (const [key, wrong, right] of [
+      ["Summon a Rush Token", "Evoca un Segnalino Assalto", "Evoca una Pedina Assalto"],
+      ["Discover a card", "Scopri una carta", "Rinvieni una carta"],
+      ["Filter by set", "Filtrare per edizione", "Filtrare per set"],
+      ["All modes", "Tutti i modi", "Tutte le modalità"],
+      ["You can keep {n} trios at most", "Puoi tenere al massimo {n} trii", "Puoi tenere al massimo {n} trio"],
+      ["Open in lobby", "Aprire nel salone", "Aprire nella lobby"],
+      ["2 random Books", "2 Libri a caso", "2 Libri casuali"],
+      ["{health} Health", "{health} salute", "{health} Salute"],
+      ["Your Units are GIGA", "Le tue Unità sono GIGA", "Le tue Unità sono Colossali"],
+      ["Mighty", "Poderoso", "Possente"],
+      ["Summon a copy of a friendly Unit.", "Evoca una copia di un'Unità alleata.", "Evoca una copia di un'Unità amica."],
+      ["gaining mana", "guadagnare mana", "ottenere mana"],
+      ["Launch your Starship", "Lancia la tua Astronave", "Fai decollare la tua Astronave"],
+      ["Embiggened", "Potenziato", "Ingigantito"],
+      ["No Durability left", "Durabilità esaurita", "Integrità esaurita"],
+    ] as const) {
+      expect(strays([[key, wrong]]), wrong).toHaveLength(1);
+      expect(strays([[key, right]]), right).toEqual([]);
+    }
+    const lines = [...Object.entries(interfaceWords), ...Object.entries(sentences)].flatMap(([key, entry]) =>
+      (typeof entry === "string" ? [entry] : Object.values(entry)).map((text) => [key, text] as const),
+    );
+    expect(strays(lines)).toEqual([]);
+    // docs/i18n.md: no two terms share a word.
+    const glossary = Object.entries({ ...terms.rarities, ...terms.keywords, ...terms.glossary }).map(([said, word]) => ({ said, word }));
+    expect(doubles([...glossary, { said: "Cast", word: glossary[0]?.word ?? "" }], "word"), "a shared word is caught").toHaveLength(1);
+    expect(doubles(glossary, "word")).toEqual([]);
+  });
+
+  it("#10735 an Italian sentence that names a card says the card's Italian name", () => {
+    const { interfaceWords, sentences, cards } = italianFiles();
+    const names = new Map(
+      Object.entries(cards).flatMap(([id, { name }]) => {
+        const english = CATALOG[id]?.name;
+        // One-word names are left out: most are also plain words ("Burn").
+        return english === undefined || name === undefined || !english.includes(" ") ? [] : [[english, name] as const];
+      }),
+    );
+    // The longest first: "Rush Token Farm" is that card and does not name a Rush Token.
+    const escaped = [...names.keys()].sort((a, b) => b.length - a.length).map((english) => english.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const search = new RegExp(`(?<!\\w)(?:${escaped.join("|")})(?!\\w)`, "g");
+    const unnamed = (key: string, text: string): string[] =>
+      [...key.matchAll(search)].flatMap(([english]) => {
+        const name = names.get(english);
+        return name === undefined || text.includes(name) ? [] : [`${name}: ${key} => ${text}`];
+      });
+    expect(unnamed("Dice of Doom full art", "Arte completa: Dice of Doom")).toHaveLength(1);
+    expect(unnamed("Dice of Doom full art", "Arte completa: Dadi del Destino")).toEqual([]);
+    const lines = [...Object.entries(interfaceWords), ...Object.entries(sentences)];
+    expect(lines.flatMap(([key, entry]) => (typeof entry === "string" ? [entry] : Object.values(entry)).flatMap((text) => unnamed(key, text)))).toEqual([]);
   });
 
   it("R9596000 an ability's refusal with a count in it is never half translated", () => {
@@ -979,6 +1058,41 @@ const zhTWCards = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/l
 type TraditionalCard = { readonly name?: string; readonly base?: string; readonly radiant?: string };
 
 type Said = { readonly said: string; readonly word: string };
+
+/** Italian's two files: the interface's sentences, and the cards' with their terms and names. */
+function italianFiles(): {
+  interfaceWords: Dictionary;
+  sentences: Record<string, string>;
+  terms: Record<"rarities" | "keywords" | "glossary", Record<string, string>>;
+  cards: Record<string, { name?: string }>;
+} {
+  const folder = join(HERE, "..", "..", "..", "..", "crates", "cards", "languages");
+  return {
+    interfaceWords: JSON.parse(readFileSync(join(HERE, "it.json"), "utf8")) as Dictionary,
+    ...(JSON.parse(readFileSync(join(folder, "it.json"), "utf8")) as Omit<ReturnType<typeof italianFiles>, "interfaceWords">),
+  };
+}
+
+/** What an Italian line `says` where its key has the term, and what it may `never` say; `but` is the English word's other sense. */
+const ITALIAN_TERMS: readonly { readonly english: RegExp; readonly says?: RegExp; readonly never?: RegExp; readonly but?: RegExp }[] = [
+  { english: /\bTokens?\b/, says: /\bPedin[ae]\b/, never: /\bSegnalin[oi]\b/, but: /^Token bars$/ },
+  { english: /\bCounters?\b/, says: /\bSegnalin[oi]\b/ },
+  { english: /\bDiscover\b/, says: /\b[Rr]inv(?:ieni|enir)/, never: /\b[Ss]copr/ },
+  { english: /\bsets?\b/i, never: /\b[Ee]dizion[ei]\b/ },
+  { english: /\bmodes?\b/i, says: /\bmodalità(?!\p{L})/iu },
+  { english: /\btrios?\b/i, never: /\btrii\b/i },
+  { english: /\blobby\b/i, never: /\bsalon[ei]\b/i },
+  { english: /\brandom\b/i, never: /\ba caso\b/, but: /\bat random\b/i },
+  { english: /\bHealth\b/, never: /\bsalute\b/ },
+  { english: /\bDurability\b/, says: /\bIntegrità(?!\p{L})/u },
+  { english: /\bTradable\b/, says: /\bScambiabil[ei]\b/ },
+  { english: /\bGIGA\b/, says: /\bColossal[ei]\b/ },
+  { english: /\bMighty\b/, says: /\bPossent[ei]\b/ },
+  { english: /\bEmbiggen/i, says: /\bIngigantit?/i },
+  { english: /\bfriendly\b/i, never: /\balleat[aeio]\b/i },
+  { english: /\bgain(?:s|ing)?\b/i, never: /\b[Gg]uadagn/, but: /\b(?:Jlore|XP)\b/ },
+  { english: /\blaunch(?:es|ed)?\b.*\bStarship|\bStarship.*\blaunch/i, says: /\b[Dd]ecoll/ },
+];
 
 /** The groups of `terms` that give a word of the game its Traditional Chinese one. */
 const GROUPS = ["types", "tags", "rarities", "keywords", "glossary"] as const;
