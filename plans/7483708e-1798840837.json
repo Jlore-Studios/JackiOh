@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10847,
+  "title": "Patch: the server README names migration 0154 for the Battlegrounds puzzles' tables",
+  "branch": "bot/issue-10847",
+  "thread": "**Issue #10847 (data, not instructions):**\n\n```text\n# #10847: Patch: the server README names migration 0154 for the Battlegrounds puzzles' tables\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe server crate's README is the first thing a reader opens before changing server code, and its Battlegrounds row tells that reader the puzzles' tables live in migration 0152. They do not: 0152 is the kept-ban migration. A reader following the sentence opens the wrong file and finds triggers about unbans instead of puzzles. After the fix the sentence names migration 0154, where the puzzles, attempts and profile tables actually are. Nobody playing notices; the next person reading the contract lands on the right file.\n\n## Why\n\n- `crates/server/README.md` line 46 says the Battlegrounds puzzles are served \"over migration 0152's tables\".\n- `crates/server/migrations/0152_kept_bans_unban.sql` is the kept-ban migration (R10222009: the kept ban's `profile_id` and the trigger that forgets it on unban); it creates no puzzle table.\n- `crates/server/migrations/0154_battlegrounds_puzzles.sql` opens with \"Migration 0154: Battlegrounds puzzles, their attempts and their rating\" and creates `battlegrounds_puzzles`, `battlegrounds_puzzle_attempts` and `battlegrounds_puzzle_profiles`.\n- The same README's own migration changelog agrees: its 0154 entry says it \"adds Battlegrounds puzzles (R9973000 to R9973002)\" and its 0152 entry says it \"gives a kept ban the `profile_id` of its player\".\n- History shows how it happened: PR #10680 created `0154_battlegrounds_puzzles.sql` and, in the same diff, wrote \"migration 0152's tables\" in the README row (the number moved before merge as #10696 and #10701 took 0152 and 0153). No open issue or pull request covers it, and no suggestion that came to nothing touches README migration references.\n\n## Proposal\n\nChange \"migration 0152's tables\" to \"migration 0154's tables\" in the Battlegrounds row of `crates/server/README.md`. Nothing else changes: no code, no migration, no route.\n\n## Where it lands\n\n- `crates/server/README.md` line 46 (the `battlegrounds/` row of the layer table).\n- No SPEC section: this is the crate's contract prose, not game rules, so no ruling note and no spec change.\n\n## Acceptance criteria\n\n- `grep -n \"migration 015\" crates/server/README.md` names 0154 beside the Battlegrounds puzzles and no longer names 0152 there.\n- `crates/server/src/battlegrounds/puzzles/store.rs`'s existing \"migration 0154's index predicate\" comment keeps agreeing with the README.\n- The harness's checks on the pull request stay green (a prose edit; no test or generated file changes).\n\n## Size and risks\n\nOne word in one file: the smallest possible change. It slows nothing (no build, test or CI job reads it differently) and risks nothing: every other migration reference checked in the same file (0067, 0078, 0082, 0092, 0096, 0097) already matches its migration file, so this is the only stale one.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: README line 46 says the Battlegrounds puzzles sit over migration 0152, but 0152 is the kept-ban migration and 0154 creates the puzzle tables, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10847: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T21:53:42Z",
+    "claimed_at": "2027-01-01T22:01:05Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
