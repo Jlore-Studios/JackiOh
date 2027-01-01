@@ -1426,10 +1426,13 @@ describe("#10602 Russian", () => {
       [/\bTier \{tier\}|\btier \{tier\}|\bTier \d|\btavern's tier\b|\bto tier\b/iu, /уров/iu],
       [/\baugments?\b/iu, /аугментаци/iu],
       [/(?<!\{)\bseed\b/iu, /сид/iu],
+      [/\bcontroller'?s?\b/iu, /управляющ/iu],
+      [/^Utility$/u, /вспомогательн/iu],
     ];
     const other = (pairs: Array<[string, string]>): string[] =>
       pairs.flatMap(([key, text]) => (terms.some(([english, word]) => english.test(key) && !word.test(text)) ? [key] : []));
     expect(other([["Mighty", "Могучая"]])).toEqual(["Mighty"]);
+    expect(other([["Return to controller's hand", "Возвращается в руку хозяина"]])).toHaveLength(1);
     expect(other(ALL)).toEqual([]);
   });
 

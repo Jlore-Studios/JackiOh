@@ -586,6 +586,12 @@ const RUSSIAN_SENSES: readonly Row[] = [
   },
   { english: /\btokens?\b/i, says: /жетон|талон|токен/iu },
   { english: /\bdiscard/i, chinese: /弃/, says: /сбр|сброс/iu },
+  // A card's Attack and Health in the patch notes, not statistics.
+  { english: /^Stats$/, says: /характеристик/iu },
+  // The state of a worn cosmetic, not the noun "equipment".
+  { english: /^Equipped$/, says: /экипирован/iu },
+  // A seat of unknown gender.
+  { english: /^Not ready$/, says: /^не готово$/iu },
 ];
 
 describe("#10602 Russian senses", () => {
@@ -603,6 +609,7 @@ describe("#10602 Russian senses", () => {
   it("#10602 a Russian line has the sense its Chinese has", () => {
     expect(faults({ Draw: "Взять" })).toEqual(["Draw: Взять"]);
     expect(faults({ "Draw a card": "Ничья" })).toHaveLength(1);
+    expect(faults({ Stats: "Статистика" })).toHaveLength(1);
     expect(faults(RUSSIAN)).toEqual([]);
   });
 
