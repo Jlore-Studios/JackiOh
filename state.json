@@ -22808,42 +22808,32 @@
     "10686": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-31T22:45:25Z",
+      "feedback_since": "2026-12-31T23:45:08Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10676,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The R266 browser-first e2e test still requires the `mulligan-waiting` panel to contain \"Waiting for your opponent\u2026\", which this change removed from that panel, so the spec will fail; update the expectation to \"Your opponent is choosing\u2026\".",
-          "evidence": "Line 356 reads `.and(\"contain.text\", \"Waiting for your opponent\u2026\")` on `gameTestid.mulliganWaiting`. `MulliganWaiting` in Prompt.tsx now renders `opponentChoosingWords()` as its title, and its other text is the ready/back line and the cards. The diff touches no e2e file. ci.yml:39 lists the pull-request smoke specs as 01, 06, 10, 13, 19, 46 and 47, so spec 20 does not run before merge and would first go red in the daily super run on main.",
-          "severity": "blocking",
-          "where": "e2e/cypress/e2e/20-mulligan-concede-draw.cy.ts:356"
-        },
-        {
-          "claim": "The web README, which CLAUDE.md calls the app's contract, still says the `mulligan-waiting` panel reads \"Waiting for your opponent\u2026\"; change it to \"Your opponent is choosing\u2026\".",
-          "evidence": "README.md:466: \"After Ready, until the game starts: `mulligan-waiting`, \\\"Waiting for your opponent\u2026\\\", with the hand and each card stamped Keep or Redraw\". The diff changes that title in Prompt.tsx and does not touch the README.",
-          "severity": "blocking",
-          "where": "apps/web/README.md:466"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-1",
+      "question": "",
       "queued_at": "2026-12-31T23:44:10Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "53057365500",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-31T23:45:08Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
