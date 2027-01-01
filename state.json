@@ -74785,17 +74785,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "battlegrounds",
-        "count": 4,
-        "last_run": "2027-01-01T05:54:15Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "53097166967",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2027-01-01T05:54:15Z",
     "taken_asks": []
   },
