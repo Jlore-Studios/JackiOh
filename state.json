@@ -23938,6 +23938,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-01T18:37:08Z",
       "stop_requested": false,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 1
     },
