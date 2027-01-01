@@ -29,7 +29,8 @@ pub struct Moved {
     pub no_way_in: Vec<String>,
     /// Players whose ways to sign in belong to two people at the login, or whose person has another player here.
     pub two_accounts: Vec<String>,
-    /// Players who moved in this start, and whose old sessions Amplify did not end, or does not say it did.
+    /// Players who moved in this start or who stay, and whose old sessions Amplify did not end, or does not say it
+    /// did.
     pub still_signed_in: Vec<String>,
 }
 
@@ -118,7 +119,7 @@ pub async fn run() -> anyhow::Result<Option<Moved>> {
     pool.close().await;
     let moved = moved?;
     println!(
-        "jlore: the move is done: {} players moved, {} of them perhaps still signed in from before; these stay: no way in at the login {:?}, two accounts there {:?}",
+        "jlore: the move is done: {} players moved, {} players perhaps still signed in from before; these stay: no way in at the login {:?}, two accounts there {:?}",
         moved.moved,
         moved.still_signed_in.len(),
         moved.no_way_in,
@@ -228,6 +229,7 @@ pub async fn move_players(
 ) -> anyhow::Result<Moved> {
     let accounts = Accounts::Pg(pool.clone());
     let mut done = Moved::default();
+    let mut behind: Vec<Player> = Vec::new();
     for player in Player::all(pool).await? {
         if login.is_stand_in(&player.email) {
             continue;
@@ -247,6 +249,7 @@ pub async fn move_players(
         };
         if import.email.is_none() && import.roblox.is_none() {
             done.no_way_in.push(user_id.clone());
+            behind.push(player);
             continue;
         }
         let brought = login.import(&import).await;
@@ -254,10 +257,12 @@ pub async fn move_players(
             Whose::One(jlore_id) => jlore_id,
             Whose::NoWayIn => {
                 done.no_way_in.push(user_id.clone());
+                behind.push(player);
                 continue;
             }
             Whose::Two | Whose::Nobody => {
                 done.two_accounts.push(user_id.clone());
+                behind.push(player);
                 continue;
             }
         };
@@ -267,11 +272,13 @@ pub async fn move_players(
         let holder = Holder::of(pool, &stand_in, &player.auth_id).await?;
         if holder.is_some_and(|holder| holder.known) {
             done.two_accounts.push(user_id.clone());
+            behind.push(player);
             continue;
         }
         accounts.link(user_id, &jlore_id).await?;
         if accounts.jlore_id_of(user_id).await?.as_deref() != Some(jlore_id.as_str()) {
             done.two_accounts.push(user_id.clone());
+            behind.push(player);
             continue;
         }
         let person = login
@@ -319,6 +326,13 @@ pub async fn move_players(
         println!("jlore: player {user_id} moved; sessions left from before: {left}");
         if sessions != Ok(0) {
             done.still_signed_in.push(user_id.clone());
+        }
+    }
+    // They cannot sign in here any more, and the login was asked nothing about an old session of theirs.
+    for player in behind {
+        let sessions = admin.end_sessions(&player.auth_id).await;
+        if sessions != Ok(0) {
+            done.still_signed_in.push(player.user_id);
         }
     }
     Ok(done)

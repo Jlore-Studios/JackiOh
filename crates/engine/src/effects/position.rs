@@ -124,7 +124,7 @@ pub fn move_to_lane(args: MoveToLaneArgs) -> Effect {
         let stays = from.lane == args.lane
             || !(1..=crate::config::UNIT_ZONES).contains(&args.lane)
             || !on_top
-            || crate::giga::size_of(&instance) != crate::giga::Size::One
+            || crate::giga::size_of(&instance).is_multi_zone()
             || crate::zones::is_carried(ctx.state, &instance)
             || crate::slumber::is_slumbering(&instance)
             || !crate::zones::takes_move(ctx.state, to)

@@ -22,6 +22,7 @@ fn share(a: &str, b: &str, games: usize) -> f64 {
         };
         let record = play_jlards(&format!("jlards-gate:{game}"), &seats);
         assert_eq!(record.faults, Vec::<String>::new(), "game {game}");
+        assert_eq!(record.fallbacks, 0, "game {game}");
         let winner = record.result.map(|result| result.winner);
         won += match winner {
             Some(Winner::Draw) | None => 0.5,

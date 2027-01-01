@@ -130,7 +130,12 @@ describe("signing in", () => {
     await show(paths.login);
     expect(step()).toBe("ask");
     expect(went).toEqual([AWAY]);
-    fireEvent.click(screen.getByTestId(sharedLoginTestid.create));
+    const press = screen.getByTestId(sharedLoginTestid.signIn);
+    expect([...(press.parentElement?.children ?? [])].map(({ textContent }) => textContent)).toEqual([
+      "You'll be redirected to the Jlore Studios accounts portal.",
+      "Continue",
+    ]);
+    fireEvent.click(press);
     await waitFor(() => {
       expect(went).toEqual([AWAY, AWAY]);
     });

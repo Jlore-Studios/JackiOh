@@ -8,6 +8,16 @@ import { battlegrounds } from "../../wasm/index.ts";
 import type { BgWatchTurn } from "../../wire/generated/BgWatchTurn.ts";
 import type { BgStore, BgTable, BgWatched } from "../store.ts";
 
+/** Everyone's hero pick, from the module, so a field added to the view is here too. */
+export function heroView(changes: Partial<BgView["own"]> = {}): BgView {
+  const setup = { seed: "fixture", seats: Array.from({ length: 8 }, (_, seat) => ({ name: `Player ${String(seat + 1)}` })) };
+  const created = battlegrounds({ create: { setup } });
+  if (created.answer !== "state") throw new Error("no lobby");
+  const seen = battlegrounds({ view: { state: created.state, seat: 0 } });
+  if (seen.answer !== "view") throw new Error("no view");
+  return { ...seen.view, own: { ...seen.view.own, ...changes } };
+}
+
 /** Everyone's first shop, from the module, so a field added to the view is here too. */
 export function shopView(changes: Partial<BgView["own"]> = {}): BgView {
   const setup = { seed: "fixture", seats: Array.from({ length: 8 }, (_, seat) => ({ name: `Player ${String(seat + 1)}` })) };

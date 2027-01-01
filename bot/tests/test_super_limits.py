@@ -175,9 +175,13 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn('target/release/jackioh fuzz --daily "$SHARD" --minutes "$MINUTES" | tee -a "$GITHUB_OUTPUT"', fuzz)
         self.assertIn("          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}\n", fuzz)
         self.assertIn("          MINUTES: ${{ fromJSON(needs.limits.outputs.minutes)['fuzz'] }}\n", fuzz)
-        for output in ("from", "seeds", "duos_from", "duos_seeds"):
+        for output in ("from", "seeds", "duos_from", "duos_seeds", "jlards_from", "jlards_seeds"):
             self.assertIn(f"${{{{ steps.plan.outputs.{output} }}}}", fuzz)
-        self.assertIn("if: ${{ !cancelled() && steps.plan.outcome == 'success' }}", fuzz)
+        # The Duos and the Jlards waves each play after an earlier wave failed (#10624).
+        for wave in ("duos", "jlards"):
+            step = next(step for step in fuzz.split("\n      - ") if f"jackioh fuzz --{wave} " in step)
+            self.assertIn("if: ${{ !cancelled() && steps.plan.outcome == 'success' }}", step)
+            self.assertIn(f'| tee -a "$RUNNER_TEMP/failures/fuzz-{wave}.log"', step)
         self.assertIsNone(re.search(r"--seeds \"?\d", fuzz))
 
     def test_ci_runs_this_suite_when_the_file_changes(self):

@@ -255,7 +255,7 @@ things in it are not obvious:
   `Content-Encoding: br`. It hands `/api/*` and `/ws/*` to one container running
   `crates/server/Dockerfile`'s image,
   except the reads `isEdgeCachedRead` names: a shipped patch's `GET /api/catalog/<version>` (R4691002)
-  and the six public statistics reads (R5365000). The Worker answers those from Cloudflare's cache
+  and the public statistics reads (R5365000, and Battlegrounds' under R10707000). The Worker answers those from Cloudflare's cache
   when it holds them, and a request carrying `Authorization` never gets one from it. `/api/catalog`
   itself is never cached. A path no route of the server's answers (a scanner's `/api/.env`) the Worker
   answers 404 itself, by the route list the server writes to `apps/edge/src/serverRoutes.ts`, so it
