@@ -18992,74 +18992,34 @@
     "10681": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "ci_fixed_head": "b9663cb099d12640f33b6dd83577668daff07c8e",
       "ci_fixes": 1,
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-31T21:05:50Z",
+      "feedback_since": "2027-01-01T02:41:13Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10668,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The play screen never shows the enemy the player has to beat: no enemy warband, backrow, hero, Health or tier, on the play screen or the list, so the goal cannot be reasoned about.",
-          "evidence": "SPEC 18.15: 'The solver sees the enemy's warband and backrow, which the puzzle itself shows'. PuzzlePlay.tsx never reads puzzle.position.enemy; it renders only view.own (shop, hand, warband, finds). PuzzleList.tsx reads only goal, round, gold and seeds.length. Fix: draw puzzle.position.enemy's board, backrow (with lanes), hero, Health/Armor and tier, reusing the warband/card pieces, and assert it in PuzzlePlay.test.tsx.",
-          "severity": "blocking",
-          "where": "apps/web/src/battlegrounds/PuzzlePlay.tsx:219"
-        },
-        {
-          "claim": "Most of the turn's moves cannot be made: no Unit can be moved or placed in a chosen lane, no Trap or Field Spell can be played, and nothing that needs a target (spell, Unit or hero power) can be used, so many puzzles cannot be solved here.",
-          "evidence": "playCard always sends the card to { on: 'units', lane: firstFreeLane }. For a non-Unit, non-spell card planMove returns null on the units row (moves.ts, 'On a row that takes no such card it stays in the hand'), so the screen says 'That goes nowhere.' For a card with targets planMove/castMove returns { do: 'aim' }, and from() treats anything but 'act' as 'That goes nowhere.' powerMove's 'aim' is replaced by a heroPower action with no target. No control sends BgAction 'move', which is_a_move in puzzle/mod.rs allows. With five Units on the board even an untargeted spell is refused with 'No lane is free.' The generator's lessons include Lanes and Backrow (lessons.rs, SPEC 18.15 'the order, the lanes, a triple, a sale, Taunt or a backrow card'), and the issue asks for 'buying, moving, casting, refreshing'. Fix: support lane choice, move, backrow placement and the aim step (reuse the shop's pieces and BgAim/aimedAction), and test that a log with each kind of move can be entered, ideally a full solving log reaching 'Solved.'",
-          "severity": "blocking",
-          "where": "apps/web/src/battlegrounds/PuzzlePlay.tsx:171"
-        },
-        {
-          "claim": "'That goes nowhere.' and 'No lane is free.' are refusals the client invents for actions the engine was never asked about, and they block legal moves.",
-          "evidence": "CLAUDE.md rule 7: the client never enforces rules; the file's own header says 'every refusal is the engine's sentence'. playCard returns before any puzzleTurn call when view.own.board has no null, which refuses a legal tavern spell. from() refuses a legal Trap, Field Spell or targeted card the same way. Fix together with the finding above: send the action and show the engine's refusal.",
-          "severity": "blocking",
-          "where": "apps/web/src/battlegrounds/PuzzlePlay.tsx:171"
-        },
-        {
-          "claim": "Nothing in the app links to the puzzles, so a player can reach them only by typing the URL.",
-          "evidence": "The issue: 'a player opens Puzzles inside Battlegrounds'. A search of apps/web/src for battlegroundsPuzzles outside tests finds only navigate.ts, head.ts, the BattlegroundsRoutes.tsx branch, and PuzzleList/PuzzlePlay themselves. Door.tsx's Pages lists How to play, Leaderboard and Statistics only and is not in the diff. Fix: add a Puzzles entry to Pages (signed in, since the route is Gated) with a test id and a Door test.",
-          "severity": "blocking",
-          "where": "apps/web/src/battlegrounds/Door.tsx:59"
-        },
-        {
-          "claim": "Cards are shown as internal ids such as 'bg-boulder-fist-ogre 6/7', with no name, text, keywords, price, tier, Radiant mark or lane, so the player cannot tell what a card does or where it stands.",
-          "evidence": "cardName returns `${card.id} ${stats}`. bgFace and entryName in face.ts and the existing card components already give the localized name, text and keywords and are not used. A spell or backrow card also prints meaningless attack/health. The warband list drops the lane it computed (`({ card }) =>`) and merges board and backrow, though lanes decide fights. Refresh and tier-up prices are not shown either. Fix: draw cards with the existing face components, in their lanes.",
-          "severity": "blocking",
-          "where": "apps/web/src/battlegrounds/PuzzlePlay.tsx:47"
-        },
-        {
-          "claim": "Generation runs inside the player's request, with no rate limit and no yielding to live games. A request that is dropped loses its progress while its search keeps running, so a slow tier may never be served and retries stack up CPU work.",
-          "evidence": "Ruling R9576000 says the 1v1 generator 'on production's half a core took all of it from matches, sign-ins and menus', so that pool stops while a game is live and rests between seeds. This route does neither, and a guest can trigger it. The sibling GET /api/puzzles/next spends PUZZLE_GUEST_PER_HOUR per address; this route has no limiter. http.rs:1625 awaits the handler directly and the browser gives up at API_REQUEST_TIMEOUT_SECONDS (75). If the future is dropped then, OnceCell::get_or_try_init is cancelled and the next caller restarts at n=1, while the earlier spawn_blocking search cannot be cancelled. Hard allows 4,000,000 steps and 200,000 fights a seed, times SEED_TRIES = 20. When all seeds fail nothing is remembered, so every later request repeats all 20. The PR itself calls the deals 'far too slow to run per request'. I did not time them. Fix: generate in one detached task per tier whose result outlives the caller, under the pool's busy check and rest, answer 503 until it is ready, remember exhaustion, and limit guests as the sibling route does; or commit pregenerated puzzles.",
-          "severity": "blocking",
-          "where": "crates/server/src/battlegrounds/puzzles.rs:58"
-        },
-        {
-          "claim": "The spec still says of Battlegrounds puzzles 'No screen has them yet', which this change makes false.",
-          "evidence": "CLAUDE.md: 'Change the spec with the code', and the spec wins over any other doc. The issue names 18.12 as the text that says no screen has them. The diff touches nothing under spec/. Fix: update the 18.12 line to say the list, play screen and route exist.",
-          "severity": "blocking",
-          "where": "spec/18-battlegrounds.md:253"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
+      "question": "",
       "queued_at": "2027-01-01T02:40:17Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "53077353537",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2027-01-01T02:41:13Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
