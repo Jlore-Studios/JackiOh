@@ -16,7 +16,7 @@ import { DamageCount } from "./DamageCount.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { readHealth } from "./heroState.ts";
 import { Standings, seatName } from "./Standings.tsx";
-import { SpectatorContext, useBattlegrounds } from "./store.ts";
+import { PuzzleTableContext, SpectatorContext, useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 
 /** The other side's name, a copied warband named as a ghost. */
@@ -132,6 +132,7 @@ export function FightResult({ whole, sent, onSeen }: FightResultProps): ReactEle
   useLocale();
   const { view, fight } = useBattlegrounds();
   const viewer = useContext(SpectatorContext);
+  const puzzle = useContext(PuzzleTableContext) !== null;
   const watched = viewer === null ? null : seatName(view, view.seat, viewer);
   const go = useRef<HTMLButtonElement>(null);
   // Skip and the board went with the keyboard's place on them.
@@ -144,7 +145,7 @@ export function FightResult({ whole, sent, onSeen }: FightResultProps): ReactEle
   const end = (parts?.survivors.length ?? 0) + 2;
   return (
     <div className="bg-between" data-testid={bgTestid.fight} data-outcome={outcome} data-whole={whole ? "true" : undefined}>
-      <Standings view={view} />
+      {!puzzle && <Standings view={view} />}
       <div className="bg-between__card">
         <PageTitle>{outcome === undefined ? t("No fight this round") : headline(outcome, watched)}</PageTitle>
         {fight !== null && outcome !== undefined && (

@@ -7,9 +7,10 @@ import type { PlayerView, SideView } from "@jackioh/shared";
 
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { Icon, type IconName } from "../icons/Icon.tsx";
+import type { BgPuzzleGoal } from "../wire/generated/BgPuzzleGoal.ts";
 import type { PuzzleGoal } from "../wire/generated/PuzzleGoal.ts";
 import { puzzlesTestid } from "./testids.ts";
-import { goalWords } from "./words.ts";
+import { bgGoalWords, goalWords, type GoalWords } from "./words.ts";
 
 const ICONS: Record<PuzzleGoal["kind"], IconName> = {
   lethal: "skull",
@@ -61,12 +62,21 @@ function tallyOf(goal: PuzzleGoal, view: PlayerView): Tally | null {
 }
 
 export function GoalPlacard({ goal, view }: { goal: PuzzleGoal; view: PlayerView }): ReactElement {
-  const { title, rule } = goalWords(goal);
-  const tally = tallyOf(goal, view);
+  return <Placard kind={goal.kind} icon={ICONS[goal.kind]} words={goalWords(goal)} tally={tallyOf(goal, view)} />;
+}
+
+const BG_ICONS: Record<BgPuzzleGoal["kind"], IconName> = { win: "swords", winWith: "swords", survive: "shield", winWithout: "crown" };
+
+/** R9974000: a Battlegrounds puzzle's, which only its fights can measure. */
+export function BgGoalPlacard({ goal, fights }: { goal: BgPuzzleGoal; fights: number }): ReactElement {
+  return <Placard kind={goal.kind} icon={BG_ICONS[goal.kind]} words={bgGoalWords(goal, fights)} tally={null} />;
+}
+
+function Placard({ kind, icon, words: { title, rule }, tally }: { kind: string; icon: IconName; words: GoalWords; tally: Tally | null }): ReactElement {
   return (
-    <section className="goal-placard" data-testid={puzzlesTestid.goal} data-goal={goal.kind} data-met={tally?.met === true ? "true" : undefined} aria-label={t("Goal")}>
+    <section className="goal-placard" data-testid={puzzlesTestid.goal} data-goal={kind} data-met={tally?.met === true ? "true" : undefined} aria-label={t("Goal")}>
       <span className="goal-placard__seal">
-        <Icon name={ICONS[goal.kind]} size="xl" />
+        <Icon name={icon} size="xl" />
       </span>
       <div className="goal-placard__head">
         <span className="goal-placard__eyebrow" aria-hidden="true">

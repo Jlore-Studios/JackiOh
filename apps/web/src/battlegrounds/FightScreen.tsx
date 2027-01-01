@@ -34,10 +34,11 @@ import { combatEnds, playbackEnds, playbackOf, slotOf, type Playback } from "./p
 import type { HeroState } from "./portraits/ink.ts";
 import { HERO_ART } from "./portraits/index.ts";
 import { Backdrop } from "./shop/Backdrop.tsx";
-import { BattlegroundsContext, SpectatorContext, useBattlegrounds } from "./store.ts";
+import { BattlegroundsContext, PuzzleTableContext, SpectatorContext, useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 import { fightLoadouts } from "./wear.ts";
 import "./fight/fight.css";
+import "./puzzle.css";
 
 const NOTHING_LEGAL: readonly ActionBody[] = [];
 const IGNORE = (): void => undefined;
@@ -75,6 +76,7 @@ function FightBoard({ fight, views, firings, stage, setStage, sent, onSeen }: Fi
   const cards = useMemo(() => withHeld(bgLookup(locale), views), [locale, views]);
   const store = useContext(BattlegroundsContext);
   const viewer = useContext(SpectatorContext);
+  const puzzle = useContext(PuzzleTableContext) !== null;
   const { view, deadline, loadouts } = useBattlegrounds();
   const [fx] = useFxSettings();
   const osReduces = useOsReducedMotion();
@@ -166,13 +168,14 @@ function FightBoard({ fight, views, firings, stage, setStage, sent, onSeen }: Fi
       data-testid={bgTestid.battle}
       data-step={playing ? at : views.length}
       data-steps={views.length}
+      data-puzzle={puzzle ? "true" : undefined}
       data-stage={stage}
       data-ghost={fight.foe.ghost ? "true" : undefined}
       data-hit={hit && left !== undefined ? (lost ?? undefined) : undefined}
       data-out={hit && left !== undefined && left.health <= 0 ? (lost ?? undefined) : undefined}
     >
       <Backdrop seat={null} />
-      <Standings view={standing} />
+      {!puzzle && <Standings view={standing} />}
       <div className="app-shell app-shell--wide bg-arena">
         {board !== undefined && (
           <BoardModeContext.Provider value="battlegrounds">

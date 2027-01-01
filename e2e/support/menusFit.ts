@@ -492,7 +492,7 @@ export function menusFitOneScreen(part: MenusFitPart): void {
           });
 
           // As a guest (R8356004), with the server's answers stubbed so each list has something to scroll.
-          it("R1581000 /puzzles: the hub, Daily, the Hall of Fame, the leaderboards and Infinite", () => {
+          it("R1581000 R9974001 /puzzles: the hub of both games, Daily, the Hall of Fame, the leaderboards and Infinite", () => {
             cy.intercept("GET", "**/api/puzzles/daily*", { statusCode: 200, body: DAILY_PUZZLES });
             cy.intercept("GET", "**/api/puzzles/hall", { statusCode: 200, body: HALL });
             cy.intercept("GET", "**/api/puzzles/leaderboards*", { statusCode: 200, body: PUZZLE_BOARD });
@@ -501,6 +501,9 @@ export function menusFitOneScreen(part: MenusFitPart): void {
             cy.visit("/puzzles");
             cy.get(ts(puzzlesTestid.hub), { timeout: BOOT_TIMEOUT }).should("be.visible");
             expectShellNav(false);
+            cy.get(ts(puzzlesTestid.side("battlegrounds"))).click().should("have.attr", "aria-pressed", "true");
+            expectBarStays(viewport);
+            cy.get(ts(puzzlesTestid.side("cards"))).click().should("have.attr", "aria-pressed", "true");
             expectBarStays(viewport);
 
             cy.get(ts(puzzlesTestid.daily)).click();

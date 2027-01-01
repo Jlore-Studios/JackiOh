@@ -16,6 +16,11 @@ export const PICKED_TIERS: readonly PickedTier[] = ["easy", "medium", "hard"];
 /** R9113000: where this device keeps the difficulty last picked. */
 export const PUZZLE_TIER_KEY = "jackioh.puzzles.tier";
 
+/** R9974001: whose puzzles. */
+export type PuzzleGame = "cards" | "battlegrounds";
+/** R9974001: where this device keeps which game's puzzles were last picked. */
+export const PUZZLE_GAME_KEY = "jackioh.puzzles.game";
+
 /** R8360002: past days the Daily puzzle's archive lists. */
 export const PUZZLE_ARCHIVE_DAYS = 14;
 /** R8357000: how often a day with a puzzle still being made is asked for again, and how many times. */

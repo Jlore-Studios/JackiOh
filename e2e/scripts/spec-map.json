@@ -1007,6 +1007,25 @@
       "e2e/support/play.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
+    ],
+    "73-battlegrounds-puzzles.cy.ts": [
+      "apps/web/src/battlegrounds/",
+      "apps/web/src/daily/",
+      "apps/web/src/game/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/puzzles/",
+      "apps/web/src/tutorial/",
+      "apps/web/src/wire/",
+      "crates/server/src/battlegrounds/puzzles/",
+      "e2e/support/battlegroundsPuzzles.ts",
+      "e2e/support/config.ts",
+      "e2e/support/daily.ts",
+      "e2e/support/noFixedWait.ts",
+      "e2e/support/puzzles.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/tutorial.ts",
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
     ]
   },
   "component": {
@@ -1095,6 +1114,19 @@
       "apps/web/src/emotes/",
       "e2e/support/evidence.ts",
       "e2e/support/pixels.ts"
+    ],
+    "battlegrounds-puzzle.cy.tsx": [
+      "apps/web/src/battlegrounds/",
+      "apps/web/src/cards/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/puzzles/",
+      "apps/web/src/settings/",
+      "apps/web/src/wasm/",
+      "apps/web/src/wire/",
+      "e2e/support/evidence.ts",
+      "e2e/support/layout.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
     ],
     "battlegrounds-table-badges.cy.tsx": [
       "apps/web/src/battlegrounds/",

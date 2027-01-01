@@ -79,6 +79,12 @@ export const bgTestid = {
   watchPrevious: "bg-watch-previous",
   watchedShop: "bg-watched-shop",
   ghost: "bg-drag-ghost",
+  /** A puzzle's table (R9974000): the enemy's side and the shop the next Refresh shows, whose uids are not the viewer's. */
+  puzzleEnemy: "bg-puzzle-enemy",
+  puzzleEnemyCard: (row: "units" | "backrow", lane: number): string => `bg-puzzle-enemy-${row}-${String(lane)}`,
+  puzzleNext: "bg-puzzle-next",
+  puzzleNextCard: (place: number): string => `bg-puzzle-next-${String(place)}`,
+  puzzleNextNone: "bg-puzzle-next-none",
   /** Off a game that is still on, and what the way out asks. */
   wayOut: "bg-way-out",
   leaveDialog: "bg-leave-dialog",

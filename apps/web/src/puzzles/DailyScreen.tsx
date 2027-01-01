@@ -1,34 +1,31 @@
 // `/puzzles/daily[?day=&tier=]` (#8360, §17.10): the day's three puzzles with their marks, the streak, and past days
-// from the archive, unrated (R8357002). The day, the marks and what counts are the server's (rule 7).
+// from the archive, unrated (R8357002). The day, the marks and what counts are the server's (rule 7). Of either game,
+// which its source reads and plays (R9974001).
 
 import { useCallback, useEffect, useState, type ReactElement } from "react";
 
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatDay, formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { navigate, paths } from "../net/navigate.ts";
-import { getDailyPuzzles, getOwnPuzzles, type DailyPuzzleState, type DailyPuzzles, type Puzzler } from "../net/puzzles.ts";
+import type { DailyPuzzleState, Puzzler, RatingMove } from "../net/puzzles.ts";
 import type { PracticeHost } from "../practice/host.ts";
 import { Plaque } from "../plaque/Plaque.tsx";
 import { ResetLine } from "../plaque/ResetTag.tsx";
 import { BackLink } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
-import type { Puzzle } from "../wire/generated/Puzzle.ts";
-import { PICKED_TIERS, PUZZLE_ARCHIVE_DAYS, PUZZLE_DAILY_REREADS, PUZZLE_DAILY_REREAD_MS } from "./config.ts";
+import { PICKED_TIERS, PUZZLE_ARCHIVE_DAYS, PUZZLE_DAILY_REREADS, PUZZLE_DAILY_REREAD_MS, type PuzzleGame } from "./config.ts";
 import { heldLine, OWN_STAND_IN } from "./held.ts";
-import { PuzzleScreen } from "./PuzzleScreen.tsx";
+import { puzzlePath, type PlayedPuzzle, type PuzzleSource } from "./sources.ts";
 import { puzzlesTestid } from "./testids.ts";
 import { useRead } from "./useRead.ts";
 import { streakLine, tierName } from "./words.ts";
 
 const NOT_FOUND = 404;
 
-function dailyPath(day: string | null, tier: string | null): string {
-  const query = new URLSearchParams();
-  if (day !== null) query.set("day", day);
-  if (tier !== null) query.set("tier", tier);
-  const search = query.toString();
-  return search === "" ? paths.puzzlesDaily : `${paths.puzzlesDaily}?${search}`;
-}
+const pathIn =
+  (game: PuzzleGame) =>
+  (day: string | null, tier: string | null): string =>
+    puzzlePath(paths.puzzlesDaily, game, { day, tier });
 
 /** The `count` UTC days before `day` (`YYYY-MM-DD`), newest first. */
 export function daysBefore(day: string, count: number): string[] {
@@ -52,16 +49,24 @@ function stateLine(state: DailyPuzzleState): string {
   }
 }
 
-export function DailyScreen({ who, search, hostFactory }: { who: Puzzler; search: string; hostFactory?: () => PracticeHost }): ReactElement {
+type DailyScreenProps<P extends PlayedPuzzle, A extends { rating: RatingMove | null }> = {
+  source: PuzzleSource<P, A>;
+  who: Puzzler;
+  search: string;
+  hostFactory?: () => PracticeHost;
+};
+
+export function DailyScreen<P extends PlayedPuzzle, A extends { rating: RatingMove | null }>({ source, who, search, hostFactory }: DailyScreenProps<P, A>): ReactElement {
   useLocale();
+  const dailyPath = pathIn(source.game);
   const query = new URLSearchParams(search);
   const day = query.get("day");
   const wanted = PICKED_TIERS.find((tier) => tier === query.get("tier")) ?? null;
-  const read = useRead<DailyPuzzles>(`${who} ${day ?? "today"}`, () => getDailyPuzzles(who, day));
-  const own = useRead(who === "account" ? "own" : null, getOwnPuzzles);
+  const read = useRead(`${who} ${day ?? "today"}`, () => source.daily(who, day));
+  const own = useRead(who === "account" ? "own" : null, source.own);
   // Kept while it is played: a re-read behind the board must not change it. Keyed by the address, since a re-read of
   // today's after midnight UTC answers another day (R9032000).
-  const [held, setHeld] = useState<{ day: string | null; puzzle: Puzzle } | null>(null);
+  const [held, setHeld] = useState<{ day: string | null; puzzle: P } | null>(null);
   // The newest day the server called today, which the archive counts back from.
   const [today, setToday] = useState<string | null>(null);
   if (day === null && read.kind === "ready" && today !== read.value.day) setToday(read.value.day);
@@ -105,12 +110,12 @@ export function DailyScreen({ who, search, hostFactory }: { who: Puzzler; search
       slots.some((each) => each.tier === tier && each.puzzle !== null && each.state === "unattempted"),
     );
     return (
-      <PuzzleScreen
+      <source.Screen
         puzzle={playing}
         who={who}
         mode="daily"
         ratedMode={!past}
-        heading={t("Daily puzzle: {tier}", { tier: tierName(playing.tier) })}
+        heading={source.titled(t("Daily puzzle: {tier}", { tier: tierName(playing.tier) }))}
         ownRating={own.kind === "ready" ? own.value.rating : null}
         next={
           onward === undefined
@@ -127,7 +132,7 @@ export function DailyScreen({ who, search, hostFactory }: { who: Puzzler; search
   const heading = read.kind === "ready" ? formatDay(read.value.day) : day === null ? t("Today") : formatDay(day);
   return (
     <div className="app-shell tavern puzzles-screen one-screen" data-testid={puzzlesTestid.dailyScreen}>
-      <BackLink to={paths.puzzles} title={t("Daily puzzle")} />
+      <BackLink to={paths.puzzles} title={source.titled(t("Daily puzzle"))} />
       <div className="one-screen__body one-screen__stack">
         <section className="panel puzzles-panel">
           <h2>{heading}</h2>
