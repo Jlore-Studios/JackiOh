@@ -70165,6 +70165,10 @@
       "10697": {
         "at": "2027-01-01T01:08:26Z",
         "why": "Confirmed SWEEP_FACES (analysis/jackioh_records/__init__.py:296) duplicates SweepFace::ALL/as_str (crates/ai/src/sweep.rs:63) and JLARDS_PURCHASE_KINDS (:1439) duplicates kind_name (crates/tools/src/jlards_sim.rs:220) over PileKind (crates/engine/src/jlards/mod.rs:84), following the loader read-off-Rust pattern."
+      },
+      "10698": {
+        "at": "2027-01-01T01:08:31Z",
+        "why": "Confirmed crates/ai/tests/ai/jlards_gate.rs:24 asserts faults but never fallbacks, while crates/tools/src/gate.rs:835, crates/ai/src/duos.rs:831 and crates/tools/src/jlards_sim.rs:271 fail on fallbacks; one assertion on already-played games closes the last gap."
       }
     },
     "auto_approved": [
