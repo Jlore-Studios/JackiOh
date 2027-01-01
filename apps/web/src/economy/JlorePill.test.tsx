@@ -37,7 +37,6 @@ function serve(): StubServer {
         status: 200,
         body: {
           profile: { id: "profile-1", status: "active" },
-          needsInviteCode: false,
           emailVerified: true,
           currentMatchId: null,
           email: "player@example.test",

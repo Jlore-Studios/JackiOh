@@ -27,6 +27,7 @@ import { useProficiencyAccountSync } from "../cards/proficiencySync.ts";
 import { readerName } from "../cards/chinese.ts";
 import { useFaceModel } from "../game/faces.ts";
 import { useOsReducedMotion } from "../game/useOsReducedMotion.ts";
+import { useVisibleNow } from "../game/visibleNow.ts";
 import { useCardSettings } from "../cards/settings.ts";
 import JlorePill from "../economy/JlorePill.tsx";
 import LanguageButton from "../i18n/LanguageButton.tsx";
@@ -37,7 +38,8 @@ import { useAccount, type Account } from "../net/gate.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { battlegroundsOpenNow, useBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { useSettingsAccountSync } from "../settings/accountSync.ts";
-import { paths } from "../net/navigate.ts";
+import { useGuestPlay } from "../net/guestPlay.ts";
+import { loginPath, paths } from "../net/navigate.ts";
 import { useKeptLinkOpensLobby } from "../net/roomLink.ts";
 import { readSession } from "../net/session.ts";
 import { EngineFailedNotice } from "../wasm/EngineFailedNotice.tsx";
@@ -666,9 +668,22 @@ function NewsBookmark({ token, motion }: { token: string; motion: LandingMotion 
   );
 }
 
-function Actions({ economyToken, motion }: { economyToken: string | null; motion: LandingMotion }): ReactElement {
+/** R10420005: what a visitor may do with no account, and what one is for. */
+function VisitorLine(): ReactElement {
+  const signUp = loginPath({ mode: "signUp" });
+  return (
+    <div className="landing-visitor" data-testid={landingTestid.visitor}>
+      <p>{t("Play right away, no account needed. Make an account to make progress and earn skins.")}</p>
+      <a className="landing-cta landing-cta--secondary" href={signUp} data-testid={landingTestid.makeAccount} onClick={followInApp(signUp)}>
+        {t("Make an account")}
+      </a>
+    </div>
+  );
+}
+
+function Actions({ economyToken, motion, visitor }: { economyToken: string | null; motion: LandingMotion; visitor: boolean }): ReactElement {
   // #1577, R1578000: the three doors. Play leads to the Play hub, which holds every way to play,
-  // online first; the invite-only sentence lives on `/invite` and `/play`, where the player decides.
+  // online first.
   return (
     <nav className="landing-ctas" aria-label={t("Play")}>
       <a
@@ -697,6 +712,7 @@ function Actions({ economyToken, motion }: { economyToken: string | null; motion
           {t("Shop")}
         </a>
       </div>
+      {visitor ? <VisitorLine /> : null}
       {DEV_ONLY ? (
         // Production has no hotseat route; it boots from this full page load's query.
         <a
@@ -737,6 +753,8 @@ export default function LandingRoute({
   useProficiencyAccountSync(account);
   // R767, R3730006: a sign-in lands here, so a link kept through it opens its lobby once the account is active.
   useKeptLinkOpensLobby(account);
+  const visitor = accountState(account) === "anonymous";
+  const guests = useGuestPlay(visitor);
   const shell = useMenuShell();
   const motion = useMotion();
   const activeToken = account.kind === "ready" && account.me.profile.status === "active" ? account.token : null;
@@ -822,31 +840,40 @@ export default function LandingRoute({
     };
   }, [waiting]);
 
-  // R639/R704 rotate left to right, but never while read, hidden, or under reduced motion.
+  // R639/R704 rotate left to right on the shared visible-tab clock (R6516000/R3205000), never while read,
+  // hidden, or under reduced motion. Turning on makes the clock redraw at once: that redraw, from the hook's
+  // effect just before this one, is no tick, so the fan waits a whole interval after a hold, a card or its deal.
+  const on = motion === "full" && open === null && !sheetOpen && !held && fanDealt;
+  const now = useVisibleNow(ROTATION_INTERVAL_MS, on);
+  const prev = useRef(now);
+  const wasOn = useRef(on);
+  const resumedAt = useRef<number | null>(null);
   useEffect(() => {
-    if (motion === "reduced" || open !== null || sheetOpen || held || !fanDealt) return undefined;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "hidden") return;
-      const at = nextSlot.current;
-      nextSlot.current += 1;
-      const printsWords = fanPrintsWords(owned, holdsAccount, fullArt);
-      setHand((current) => {
-        if (current === null) return current;
-        if (current.kind === "battlegrounds") {
-          return bg === null ? current : { kind: current.kind, faces: bg.rotateBgFan(current.faces, at, random) };
-        }
-        return {
-          kind: current.kind,
-          faces: fullPool
-            ? rotateFan(current.faces, at, random, shippedPool(), favoringFullArt(featureWeight, fullArt), fullArt, printsWords)
-            : rotateFan(current.faces, at, random, corePool(), favoringFullArt(EVEN, fullArt), fullArt, printsWords),
-        };
-      });
-    }, ROTATION_INTERVAL_MS);
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [fullPool, fullArt, motion, open, sheetOpen, held, random, fanDealt, owned, holdsAccount, bg]);
+    if (on && !wasOn.current) resumedAt.current = Date.now();
+    wasOn.current = on;
+    if (prev.current === now) return;
+    prev.current = now;
+    // A redraw queued before the fan was held again still arrives.
+    if (!on) return;
+    const redrawn = resumedAt.current !== null && now <= resumedAt.current;
+    resumedAt.current = null;
+    if (redrawn) return;
+    const at = nextSlot.current;
+    nextSlot.current += 1;
+    const printsWords = fanPrintsWords(owned, holdsAccount, fullArt);
+    setHand((current) => {
+      if (current === null) return current;
+      if (current.kind === "battlegrounds") {
+        return bg === null ? current : { kind: current.kind, faces: bg.rotateBgFan(current.faces, at, random) };
+      }
+      return {
+        kind: current.kind,
+        faces: fullPool
+          ? rotateFan(current.faces, at, random, shippedPool(), favoringFullArt(featureWeight, fullArt), fullArt, printsWords)
+          : rotateFan(current.faces, at, random, corePool(), favoringFullArt(EVEN, fullArt), fullArt, printsWords),
+      };
+    });
+  }, [now, on, fullPool, fullArt, random, owned, holdsAccount, bg]);
 
   return (
     <div
@@ -899,7 +926,7 @@ export default function LandingRoute({
             />
           )}
 
-          <Actions economyToken={economyToken} motion={motion} />
+          <Actions economyToken={economyToken} motion={motion} visitor={visitor && guests} />
         </div>
       </section>
 

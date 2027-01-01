@@ -48,11 +48,11 @@ async fn r10222002_the_row_keeps_the_newest_word_and_goes_with_the_account() {
         None,
         "nobody we know"
     );
-    assert!(!accounts.is_from_login(auth_id).await.expect("the read"));
+    assert!(accounts.is_from_before(auth_id).await.expect("the read"));
     accounts.link(&user_id, ID).await.expect("the write");
     accounts.link(&user_id, ID).await.expect("the same again");
-    assert!(accounts.is_from_login(auth_id).await.expect("the read"), "R10222008");
-    assert!(!accounts.is_from_login("zNobody").await.expect("the read"));
+    assert!(!accounts.is_from_before(auth_id).await.expect("the read"), "R10222008");
+    assert!(!accounts.is_from_before("zNobody").await.expect("the read"), "R10222008");
     assert_eq!(accounts.linked(ID).await.expect("the read"), None, "the login has not answered yet");
     assert_eq!(accounts.player_of(ID).await.expect("the read").as_deref(), Some(user_id.as_str()));
     assert_eq!(accounts.jlore_id_of(&user_id).await.expect("the read").as_deref(), Some(ID));
@@ -194,6 +194,8 @@ struct Elsewhere {
     late: Arc<Mutex<bool>>,
     /// Whose password was replaced, and with what.
     passwords: Arc<Mutex<Vec<(String, String)>>>,
+    /// Whose sessions were to end.
+    signed_out: Arc<Mutex<Vec<String>>>,
 }
 
 /// The last letter of a Jlore ID here says whose it is.
@@ -274,6 +276,8 @@ async fn update_user(State(there): State<Elsewhere>, Json(asked): Json<Value>) -
         return (StatusCode::SERVICE_UNAVAILABLE, Json(json!({ "code": "DOWN" })));
     }
     assert_eq!(asked["data"]["emailVerified"], true);
+    let ended = there.signed_out.lock().expect("the sessions").iter().any(|ended| asked["userId"] == **ended);
+    assert!(ended, "the old sessions end before the account holds the stand-in address");
     let (id, email) = (asked["userId"].as_str().expect("an id"), asked["data"]["email"].as_str());
     let email = email.expect("an address");
     if email == stand_in('c') && !std::mem::replace(&mut *there.late.lock().expect("the switch"), true) {
@@ -309,6 +313,27 @@ async fn set_password(State(there): State<Elsewhere>, Json(asked): Json<Value>) 
     let text = |name: &str| asked[name].as_str().expect("a text").to_string();
     there.passwords.lock().expect("the passwords").push((text("userId"), text("newPassword")));
     Json(json!({ "status": true }))
+}
+
+/// Ends everybody's sessions but Roblox's player's, whose stay as when Amplify refuses. It is busy at first.
+async fn end_sessions(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> (StatusCode, Json<Value>) {
+    let id = asked["userId"].as_str().expect("an id").to_string();
+    let refused = id.ends_with('2');
+    let mut signed_out = there.signed_out.lock().expect("the sessions");
+    signed_out.push(id);
+    if signed_out.len() == 1 {
+        return (StatusCode::TOO_MANY_REQUESTS, Json(json!({ "code": "BUSY" })));
+    }
+    if refused {
+        return (StatusCode::FORBIDDEN, Json(json!({ "code": "FORBIDDEN" })));
+    }
+    (StatusCode::OK, Json(json!({ "success": true })))
+}
+
+async fn list_sessions(State(there): State<Elsewhere>, Json(asked): Json<Value>) -> Json<Value> {
+    let id = asked["userId"].as_str().expect("an id");
+    assert!(there.signed_out.lock().expect("the sessions").iter().any(|ended| ended == id), "counted after");
+    Json(json!({ "sessions": [] }))
 }
 
 #[tokio::test]
@@ -364,6 +389,7 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
         asked: Arc::default(),
         amplify_answers: Arc::new(Mutex::new(false)),
         passwords: Arc::default(),
+        signed_out: Arc::default(),
     };
     signs_in_early(&there, EARLY, 'b').await;
     let routes = axum::Router::new()
@@ -372,6 +398,8 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
         .route("/auth/admin/update-user", axum::routing::post(update_user))
         .route("/auth/admin/remove-user", axum::routing::post(remove_user))
         .route("/auth/admin/set-user-password", axum::routing::post(set_password))
+        .route("/auth/admin/revoke-user-sessions", axum::routing::post(end_sessions))
+        .route("/auth/admin/list-user-sessions", axum::routing::post(list_sessions))
         .with_state(there.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a port");
     let address = format!("http://{}", listener.local_addr().expect("the address"));
@@ -423,8 +451,19 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
         moved,
         no_way_in: [2, 3, 5].map(|player| players[player].clone()).to_vec(),
         two_accounts: [4, 6, 7].map(|player| players[player].clone()).to_vec(),
+        still_signed_in: Vec::new(),
     };
-    assert_eq!(first, stay(2));
+    assert_eq!(
+        first,
+        Moved { still_signed_in: vec![players[1].clone()], ..stay(2) },
+        "a refusal stops nobody's move"
+    );
+    let signed_out = std::mem::take(&mut *there.signed_out.lock().expect("the sessions"));
+    let whose = [1, 1, 1, 2, 3, 4, 5, 6, 7, 8].map(|n| format!("zMove{n:027}"));
+    assert_eq!(
+        signed_out, whose,
+        "Alice's again for the busy answer and for the stop, then everybody's who stays behind"
+    );
     // R10222008. Alice's twice, since the first try stopped at her address.
     let passwords = std::mem::take(&mut *there.passwords.lock().expect("the passwords"));
     let whose: Vec<&str> = passwords.iter().map(|(id, _)| &id[id.len() - 1..]).collect();
@@ -496,6 +535,90 @@ async fn r10222007_r10222008_everybody_with_a_way_in_moves_once_and_a_stopped_mo
         assert!(as_said, "{standing:?}, signed out everywhere at {signed_out_at}");
     }
     not_in_amplify(&url, "zMove%").await;
+    pool.close().await;
+}
+
+/// R10222009, in the database. `api/jlore.rs` has who is asked and when.
+#[tokio::test]
+async fn r10222009_a_kept_ban_finds_a_pending_player_until_its_time_is_up() {
+    let _one_at_a_time = PG_SERIAL.lock().await;
+    let Some(url) = database_url().filter(|_| super::on_amplify()) else { return };
+    let auth_id = "zKeptBan0000000000000000000000000";
+    not_in_amplify(&url, auth_id).await;
+    let pool = emptied(&url).await;
+    sqlx::query("delete from public.kept_bans").execute(&pool).await.expect("none left");
+    in_amplify(&url, auth_id).await;
+    let accounts = Accounts::Pg(pool.clone());
+    let seen = SeenAccount { auth_id: auth_id.to_string(), email: None, email_verified: false };
+    let player = accounts.seen(&seen).await.expect("the write").expect("a live account");
+    let status = async || {
+        sqlx::query_scalar::<_, String>("select status from public.profiles where id = $1::uuid")
+            .bind(&player)
+            .fetch_one(&pool)
+            .await
+            .expect("the profile")
+    };
+    let becomes = async |status: &str| {
+        sqlx::query("update public.profiles set status = $2 where id = $1::uuid")
+            .bind(&player)
+            .bind(status)
+            .execute(&pool)
+            .await
+            .expect("the write");
+    };
+    let mark = |of: char| of.to_string().repeat(64);
+    let recall = async |of: &[char], now| {
+        let marks: Vec<String> = of.iter().copied().map(mark).collect();
+        accounts.recall_ban(&player, &marks, now).await.expect("the write")
+    };
+    let rows = async || {
+        sqlx::query_scalar::<_, i64>("select count(*) from public.kept_bans")
+            .fetch_one(&pool)
+            .await
+            .expect("a count")
+    };
+
+    let whose = async |of: char| {
+        sqlx::query_scalar::<_, Option<String>>(
+            "select profile_id::text from public.kept_bans where mark = $1",
+        )
+        .bind(mark(of))
+        .fetch_one(&pool)
+        .await
+        .expect("a kept ban")
+    };
+    let back = async || {
+        sqlx::query("delete from public.profiles where id = $1::uuid").bind(&player).execute(&pool).await?;
+        sqlx::query("insert into public.profiles (id) values ($1::uuid)").bind(&player).execute(&pool).await
+    };
+
+    accounts.keep_ban(&player, &[mark('a'), mark('b')], 5_000).await.expect("the write");
+    accounts.keep_ban(&player, &[mark('d')], 5_000).await.expect("another ban");
+    assert_eq!(whose('a').await.as_ref(), Some(&player));
+    back().await.expect("the same person, new here");
+    assert_eq!(whose('a').await, None, "nobody's while they have no account");
+    assert!(!recall(&['c'], 1_000).await, "nobody we know");
+    assert!(!recall(&['a'], 5_000).await, "its time is up");
+    assert_eq!(status().await, "pending");
+
+    assert!(recall(&['c', 'b'], 4_999).await, "found by one mark of two");
+    assert_eq!(status().await, "banned");
+    assert_eq!(rows().await, 4, "and known by the other from now on");
+    assert_eq!((whose('a').await, whose('d').await), (Some(player.clone()), None));
+    back().await.expect("gone again");
+    assert!(recall(&['c'], 4_999).await);
+
+    becomes("pending").await;
+    assert_eq!(rows().await, 1, "a person's unban forgets the whole ban, and nobody else's");
+    assert!(!recall(&['a', 'b', 'c'], 1_000).await);
+    becomes("active").await;
+    assert!(!recall(&['d'], 1_000).await, "one who plays is not banned by a mark");
+    assert_eq!(status().await, "active");
+
+    accounts.keep_ban(&player, &[mark('d'), mark('e')], 9_000).await.expect("banned and gone again");
+    assert_eq!(accounts.purge_bans(5_000).await.expect("the purge"), 0, "d counts anew");
+    assert_eq!(accounts.purge_bans(9_000).await.expect("the purge"), 2);
+    not_in_amplify(&url, auth_id).await;
     pool.close().await;
 }
 

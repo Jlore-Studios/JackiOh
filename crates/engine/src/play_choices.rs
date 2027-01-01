@@ -634,7 +634,7 @@ fn legal_zones_unbound(
     // R3546000, R5865215, R9762000: a GIGA or a wide Unit needs every zone it fills open; no Stack, carrier
     // or Flexible zone.
     let size = crate::giga::entry_size(state, card, row);
-    if size != Size::One {
+    if size.is_multi_zone() {
         return crate::zones::slots_of(player, row)
             .into_iter()
             .filter(|slot| {
@@ -712,7 +712,7 @@ pub fn plays_on_either_side(state: &GameState, card: &CardInstance) -> bool {
 pub fn other_side_zones_for(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<ZoneChoice> {
     if !plays_on_either_side(state, card)
         || !needs_zone(state, card)
-        || crate::giga::entry_size(state, card, row_for_card(state, card)) != Size::One
+        || crate::giga::entry_size(state, card, row_for_card(state, card)).is_multi_zone()
     {
         return Vec::new();
     }
@@ -842,7 +842,7 @@ pub fn default_zone_for(
             crate::zones::is_open(state, slot) || freed_by_tribute(state, &slot, tributes)
         })
     });
-    if own.is_some() || size != Size::One {
+    if own.is_some() || size.is_multi_zone() {
         return own;
     }
     // R10014000: open before Tribute-freed.
@@ -2919,7 +2919,7 @@ fn refuse_zone(
     let row = row_for_card(state, card);
     // R3546000, R5865944, R9762000: a GIGA or a wide Unit only where it fits, as listed.
     let size = crate::giga::entry_size(state, card, row);
-    if size != Size::One && legal_zones_for(state, player, card, tributes).contains(zone) {
+    if size.is_multi_zone() && legal_zones_for(state, player, card, tributes).contains(zone) {
         return Ok(());
     }
     match size {

@@ -9,15 +9,15 @@
 //! game (§13), and one game of each other shape the fuzz gate plays (§10.7, #8182): dealt seats (R433),
 //! last boards (R417), Glitch boards (R678) and one game in each `Format::ALL` format (R6369000), at the
 //! golden seeds PERF_SHAPE_SEED_FIRST onward, plus two endings-channel games (#1572). Each game is played from its record's decks under fixed
-//! streams, never dealt from the live pools, so a new card re-deals none of it; `--pin` writes a missing
-//! record, the only deal from the live pools. On each 1v1 state a pass times `legal_actions`, `view_for` and
+//! streams, never dealt from the live pools, so a new card re-deals none of it (nor the lobbies and Jlards
+//! games below); `--pin` writes a missing record, the only deal from the live pools. On each 1v1 state a pass times `legal_actions`, `view_for` and
 //! `combat_forecast` for each seat, `hash_state`, and `reduce` of PERF_ACTIONS_PER_SEAT evenly spread listed
 //! actions of each seat; on each Duos state it times `duos_legal_actions` and `duos_view_for` for all four
 //! seats, `combat_forecast` on each seat's underlying duel, and `duos_reduce` of PERF_ACTIONS_PER_SEAT evenly
 //! spread listed actions. A listing or forecast sample counts only for a seat with a choice (`has_choice`);
 //! then it folds the longest 1v1 game and the Duos game from their logs and hashes the results, then plays
-//! PERF_BG_LOBBIES Battlegrounds lobbies of the live `bg_content()` and PERF_JLARDS_GAMES quick Jlards
-//! games of `PERF_JLARDS_SEED`, none a frozen record. After
+//! PERF_BG_LOBBIES Battlegrounds lobbies on their records' content ids and PERF_JLARDS_GAMES quick Jlards
+//! games on their records' piles (#10562). After
 //! PERF_WARMUP_PASSES passes whose samples are dropped, PERF_PASSES passes are timed (one under
 //! `--smoke`, which plays neither). One work measure needs no clock and cannot flake: the bytes of each
 //! `view_for`. `--smoke` judges only it, so every pull request holds it (#4196), and leaves the thirteen
@@ -28,6 +28,7 @@
 //! the clock, as the AI's perf gate's does (`gate.rs`): that is engine work, so an engine slowdown would
 //! slow it as much and hide itself.
 
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::fs;
 use std::io::Write as _;
@@ -37,8 +38,10 @@ use std::time::Instant;
 use anyhow::{Context, Result, anyhow, bail};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use jackioh_cards::{CATALOG, CATALOG_VERSION, register_all, shipped_versions};
+use jackioh_engine::jlards::Pile;
 use jackioh_engine::replay::{FoldArgs, fold};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::subsystems::{AI_SKIPPED_ACTIONS, choose_action, rebuildable_from_id};
@@ -60,7 +63,7 @@ use crate::fuzz::{
 };
 use crate::gate;
 use crate::golden::{STEP_CAP, Start, spec_for_seed, spec_for_start_from};
-use crate::jlards_sim::perf_game_actions;
+use crate::jlards_sim::{dealt_piles, perf_game};
 
 // The corpus and the passes
 
@@ -96,7 +99,7 @@ pub const PERF_BG_SEED: &str = "perf-bg";
 pub const PERF_BG_LOBBIES: u32 = 4;
 /// Game `n` of the Jlards sample plays seed `perf-jlards:n`, as `jlards-sim` names it.
 pub const PERF_JLARDS_SEED: &str = "perf-jlards";
-pub const PERF_JLARDS_GAMES: usize = 2;
+pub const PERF_JLARDS_GAMES: u32 = 2;
 
 const US_PER_SECOND: f64 = 1_000_000.0;
 const MEDIAN: f64 = 0.5;
@@ -413,6 +416,8 @@ enum PerfKind {
     LastBoards,
     GlitchBoards,
     Format,
+    Bg,
+    Jlards,
 }
 
 impl PerfKind {
@@ -429,6 +434,8 @@ impl PerfKind {
             PerfKind::LastBoards => "last-boards",
             PerfKind::GlitchBoards => "glitch-boards",
             PerfKind::Format => "format",
+            PerfKind::Bg => "bg",
+            PerfKind::Jlards => "jlards",
         }
     }
 
@@ -466,6 +473,79 @@ fn shape_format(seed: u32) -> Option<Format> {
     Format::ALL.get(slot as usize).copied()
 }
 
+/// The ids of a `BgContent`, by its maps, each list sorted.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+struct BgIds {
+    units: Vec<String>,
+    spells: Vec<String>,
+    backrow: Vec<String>,
+    heroes: Vec<String>,
+    augments: Vec<String>,
+}
+
+impl BgIds {
+    fn of(content: &BgContent) -> Self {
+        Self {
+            units: content.units.keys().cloned().collect(),
+            spells: content.spells.keys().cloned().collect(),
+            backrow: content.backrow.keys().cloned().collect(),
+            heroes: content.heroes.keys().cloned().collect(),
+            augments: content.augments.keys().cloned().collect(),
+        }
+    }
+
+    fn groups(&self) -> [(&'static str, &[String]); 5] {
+        [
+            ("units", &self.units),
+            ("spells", &self.spells),
+            ("backrow", &self.backrow),
+            ("heroes", &self.heroes),
+            ("augments", &self.augments),
+        ]
+    }
+
+    /// `live` cut down to these ids and every entry a kept one names, so no kept rule names a missing entry.
+    fn cut(&self, live: &BgContent) -> Result<BgContent> {
+        let entries = serde_json::to_value(live)?;
+        let mut kept: BTreeSet<String> = BTreeSet::new();
+        let mut named: Vec<String> = self
+            .groups()
+            .into_iter()
+            .flat_map(|(_, ids)| ids.iter().cloned())
+            .collect();
+        while let Some(id) = named.pop() {
+            let found: Vec<&Value> = entries
+                .as_object()
+                .into_iter()
+                .flat_map(|groups| groups.values())
+                .filter_map(|group| group.get(&id))
+                .collect();
+            if !found.is_empty() && kept.insert(id) {
+                for entry in found {
+                    push_strings(entry, &mut named);
+                }
+            }
+        }
+        let mut cut = live.clone();
+        cut.units.retain(|id, _| kept.contains(id));
+        cut.spells.retain(|id, _| kept.contains(id));
+        cut.backrow.retain(|id, _| kept.contains(id));
+        cut.heroes.retain(|id, _| kept.contains(id));
+        cut.augments.retain(|id, _| kept.contains(id));
+        Ok(cut)
+    }
+}
+
+fn push_strings(value: &Value, out: &mut Vec<String>) {
+    match value {
+        Value::String(text) => out.push(text.clone()),
+        Value::Array(items) => items.iter().for_each(|item| push_strings(item, out)),
+        Value::Object(fields) => fields.values().for_each(|field| push_strings(field, out)),
+        _ => {}
+    }
+}
+
 /// One pinned game (`perf-corpus/README.md`): what its deal drew from the live pools the day it was
 /// pinned, kept literally.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -476,7 +556,7 @@ struct PerfRecord {
     /// run-start game's label, PERF_RUN_START_SEED.
     seed: u32,
     catalog_version: String,
-    /// p1's deck then p2's: every kind but co-op.
+    /// p1's deck then p2's: every kind but co-op, bg and jlards.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     decks: Option<(Vec<String>, Vec<String>)>,
     /// The four seats' decks: co-op alone.
@@ -500,6 +580,12 @@ struct PerfRecord {
     /// R6369000: format alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     format: Option<Format>,
+    /// The content the lobby deals from: bg alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    bg_content: Option<BgIds>,
+    /// The shop as dealt: jlards alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    jlards_piles: Option<Vec<Pile>>,
     /// The fuzz's endings channel (#1572): one plain and the co-op game alone. Skipped when false.
     #[serde(default, skip_serializing_if = "is_false")]
     endings: bool,
@@ -527,6 +613,8 @@ fn wanted() -> Vec<(PerfKind, u32, bool)> {
             (PerfKind::Coop, PERF_COOP_SEED, false),
         ])
         .chain(shape_games().into_iter().map(|(kind, seed)| (kind, seed, false)))
+        .chain((0..PERF_BG_LOBBIES).map(|seed| (PerfKind::Bg, seed, false)))
+        .chain((0..PERF_JLARDS_GAMES).map(|seed| (PerfKind::Jlards, seed, false)))
         .chain([
             (PerfKind::Plain, PERF_SEED_FIRST, true),
             (PerfKind::Coop, PERF_COOP_ENDINGS_SEED, true),
@@ -580,7 +668,11 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
 
     let kind = record.kind;
     let fields = [
-        ("decks", record.decks.is_some(), kind != PerfKind::Coop),
+        (
+            "decks",
+            record.decks.is_some(),
+            !matches!(kind, PerfKind::Coop | PerfKind::Bg | PerfKind::Jlards),
+        ),
         ("duosDecks", record.duos_decks.is_some(), kind == PerfKind::Coop),
         (
             "handicaps",
@@ -604,6 +696,12 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
             kind == PerfKind::GlitchBoards,
         ),
         ("format", record.format.is_some(), kind == PerfKind::Format),
+        ("bgContent", record.bg_content.is_some(), kind == PerfKind::Bg),
+        (
+            "jlardsPiles",
+            record.jlards_piles.is_some(),
+            kind == PerfKind::Jlards,
+        ),
     ];
     for (name, present, required) in fields {
         if required && !present {
@@ -628,7 +726,47 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
         ));
     }
 
-    // The ids the live catalog no longer ships: deck ids by the same lookup the live arm reports per id,
+    let live_bg = record.bg_content.as_ref().map(|_| BgIds::of(&bg_content()));
+    let mut lists: Vec<(String, Vec<&str>)> = Vec::new();
+    let mut gone: Vec<(&str, String)> = Vec::new();
+    if let (Some(pinned), Some(live)) = (&record.bg_content, &live_bg) {
+        for ((group, ids), (_, live)) in pinned.groups().into_iter().zip(live.groups()) {
+            lists.push((
+                format!("bgContent.{group}"),
+                ids.iter().map(String::as_str).collect(),
+            ));
+            gone.extend(
+                ids.iter()
+                    .filter(|id| !live.contains(id))
+                    .map(|id| (id.as_str(), format!("entry of the live Battlegrounds {group}"))),
+            );
+        }
+    }
+    if let Some(piles) = &record.jlards_piles {
+        lists.push((
+            "jlardsPiles".to_string(),
+            piles.iter().map(|pile| pile.id.as_str()).collect(),
+        ));
+        for pile in piles.iter().filter(|pile| pile.id != pile.def_id) {
+            problems.push(format!(
+                "jlardsPiles sells \"{}\" as \"{}\": a pile's id is its card's",
+                pile.def_id, pile.id
+            ));
+        }
+    }
+    for (name, ids) in lists {
+        if ids.is_empty() {
+            problems.push(format!("{name} is empty"));
+        }
+        let mut seen = BTreeSet::new();
+        for id in ids {
+            if !seen.insert(id) {
+                problems.push(format!("{name} lists \"{id}\" twice"));
+            }
+        }
+    }
+
+    // The ids the live catalog no longer ships: deck and pile ids by the same lookup the live arm reports per id,
     // board ids as `create_game` freezes them (a fused id is no catalog key): a retired record is excused
     // only when one is gone.
     let deck_ids = record
@@ -642,6 +780,7 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
                 .flat_map(|decks| [&decks.a1, &decks.a2, &decks.b1, &decks.b2]),
         )
         .flatten()
+        .chain(record.jlards_piles.iter().flatten().map(|pile| &pile.def_id))
         .map(String::as_str)
         .filter(|id| !CATALOG.contains_key(*id));
     let board_ids = [&record.last_boards, &record.glitch_boards]
@@ -650,7 +789,11 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
         .flat_map(|(first, second)| first.iter().chain(second))
         .map(|entry| entry.def_id.as_str())
         .filter(|id| !rebuildable_from_id(id, &CATALOG));
-    let gone: Vec<&str> = deck_ids.chain(board_ids).collect();
+    gone.extend(
+        deck_ids
+            .chain(board_ids)
+            .map(|id| (id, "catalog card".to_string())),
+    );
     match &record.retired {
         Some(why) if why.trim().is_empty() => {
             problems.push("retired is empty: say which ids left the catalog, and in which patch".to_string());
@@ -661,10 +804,10 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
             }
         }
         None => {
-            for id in gone {
+            for (id, what) in gone {
                 problems.push(format!(
-                    "\"{id}\" names no catalog card: mark the record retired (add \"retired\": \"<which ids, \
-                     which patch>\"), never edit its decks, then run `cargo jackioh perf --pin` for its \
+                    "\"{id}\" names no {what}: mark the record retired (add \"retired\": \"<which ids, \
+                     which patch>\"), never edit its decks or other pins, then run `cargo jackioh perf --pin` for its \
                      replacement"
                 ));
             }
@@ -792,6 +935,8 @@ fn unpinned(kind: PerfKind, seed: u32, endings: bool) -> PerfRecord {
         last_boards: None,
         glitch_boards: None,
         format: None,
+        bg_content: None,
+        jlards_piles: None,
         endings,
         retired: None,
     }
@@ -813,6 +958,14 @@ fn deal(kind: PerfKind, seed: u32, endings: bool) -> Result<PerfRecord> {
         },
         PerfKind::Coop => PerfRecord {
             duos_decks: Some(duos_decks_for_seed_from(seed, &SHIPPED_FUZZ_POOL)),
+            ..unpinned(kind, seed, endings)
+        },
+        PerfKind::Bg => PerfRecord {
+            bg_content: Some(BgIds::of(&bg_content())),
+            ..unpinned(kind, seed, endings)
+        },
+        PerfKind::Jlards => PerfRecord {
+            jlards_piles: Some(dealt_piles(PERF_JLARDS_SEED, seed)),
             ..unpinned(kind, seed, endings)
         },
         PerfKind::Dealt | PerfKind::LastBoards | PerfKind::GlitchBoards | PerfKind::Format => {
@@ -1296,6 +1449,9 @@ struct Corpus {
     fold_hash: String,
     duos_fold: DuosReplayInput,
     duos_fold_hash: String,
+    /// Each lobby's seed and pinned content, and each Jlards game's seed and piles.
+    lobbies: Vec<(u32, BgContent)>,
+    jlards: Vec<(u32, Vec<Pile>)>,
     games: Vec<String>,
     retired: Vec<String>,
 }
@@ -1409,6 +1565,19 @@ fn corpus() -> Result<Corpus> {
         })
         .ok_or_else(|| anyhow!("no corpus game was played"))?;
 
+    let live_bg = bg_content();
+    let lobbies = pinned
+        .of(PerfKind::Bg)
+        .into_iter()
+        .filter_map(|record| Some((record.seed, record.bg_content.as_ref()?)))
+        .map(|(seed, ids)| Ok((seed, ids.cut(&live_bg)?)))
+        .collect::<Result<Vec<_>>>()?;
+    let jlards = pinned
+        .of(PerfKind::Jlards)
+        .into_iter()
+        .filter_map(|record| Some((record.seed, record.jlards_piles.clone()?)))
+        .collect();
+
     Ok(Corpus {
         states,
         coop_states,
@@ -1427,6 +1596,8 @@ fn corpus() -> Result<Corpus> {
         fold_hash: longest.hash.clone(),
         duos_fold: coop_game.input.clone(),
         duos_fold_hash: coop_game.hash.clone(),
+        lobbies,
+        jlards,
         games: pinned.games.iter().map(|(name, _)| name.clone()).collect(),
         retired: pinned.retired,
     })
@@ -1554,34 +1725,36 @@ fn jlards_us_per_action(elapsed_secs: f64, actions: usize) -> f64 {
 }
 
 /// The games run in series, so the core count does not move the wall time.
-fn timed_jlards_games() -> Result<f64> {
+fn timed_jlards_games(games: &[(u32, Vec<Pile>)]) -> Result<f64> {
     let started = Instant::now();
     let mut actions = 0usize;
-    for index in 0..PERF_JLARDS_GAMES {
-        actions += perf_game_actions(PERF_JLARDS_SEED, index).map_err(anyhow::Error::msg)?;
+    for (index, piles) in games {
+        actions += perf_game(PERF_JLARDS_SEED, *index, piles)
+            .map_err(anyhow::Error::msg)?
+            .log
+            .len();
     }
     Ok(jlards_us_per_action(started.elapsed().as_secs_f64(), actions))
 }
 
 /// The lobbies run in series, so the core count does not move the wall time.
-fn timed_bg_lobbies(content: &BgContent) -> Result<f64> {
+fn timed_bg_lobbies(lobbies: &[(u32, BgContent)]) -> Result<f64> {
     let started = Instant::now();
     let mut steps = 0usize;
-    for index in 0..PERF_BG_LOBBIES {
-        steps += perf_lobby_steps(content, PERF_BG_SEED, index)
+    for (index, content) in lobbies {
+        steps += perf_lobby_steps(content, PERF_BG_SEED, *index)
             .map_err(|error| anyhow!("battlegrounds lobby {index} ({PERF_BG_SEED}-{index}): {error}"))?;
     }
     Ok(bg_us_per_step(started.elapsed().as_secs_f64(), steps))
 }
 
 /// One pass: each state (`time_seats`, `hash_state`, `reduce` of `kept`'s actions) and the fold, then
-/// Duos, then any lobbies.
+/// Duos, then the lobbies and the Jlards games unless `smoke`.
 fn timed_pass(
     corpus: &Corpus,
     kept: &[Vec<Action>],
     duos_kept: &[Vec<DuosAction>],
-    bg: Option<&BgContent>,
-    jlards: bool,
+    smoke: bool,
 ) -> Result<Samples> {
     let mut samples = Samples::default();
     for (state, actions) in corpus.states.iter().zip(kept) {
@@ -1675,13 +1848,9 @@ fn timed_pass(
         );
     }
 
-    if let Some(content) = bg {
-        samples.battlegrounds.push(timed_bg_lobbies(content)?);
-    }
-
-    // No content object gates the Jlards games, so its own switch keeps them off `--smoke`.
-    if jlards {
-        samples.jlards.push(timed_jlards_games()?);
+    if !smoke {
+        samples.battlegrounds.push(timed_bg_lobbies(&corpus.lobbies)?);
+        samples.jlards.push(timed_jlards_games(&corpus.jlards)?);
     }
 
     Ok(samples)
@@ -1793,8 +1962,6 @@ fn measure(smoke: bool) -> Result<Report> {
     let corpus = corpus()?;
     let passes = if smoke { 1 } else { PERF_PASSES };
     let warmups = if smoke { 0 } else { PERF_WARMUP_PASSES };
-    let bg_content = if smoke { None } else { Some(bg_content()) };
-    let jlards = !smoke;
 
     let kept: Vec<Vec<Action>> = corpus
         .states
@@ -1836,17 +2003,11 @@ fn measure(smoke: bool) -> Result<Report> {
         .collect();
 
     for _ in 0..warmups {
-        timed_pass(&corpus, &kept, &duos_kept, bg_content.as_ref(), jlards)?;
+        timed_pass(&corpus, &kept, &duos_kept, smoke)?;
     }
     let mut samples = Samples::default();
     for _ in 0..passes {
-        samples.extend(timed_pass(
-            &corpus,
-            &kept,
-            &duos_kept,
-            bg_content.as_ref(),
-            jlards,
-        )?);
+        samples.extend(timed_pass(&corpus, &kept, &duos_kept, smoke)?);
     }
 
     let mut bytes = Vec::new();
@@ -2004,7 +2165,9 @@ mod tests {
 
     use indexmap::IndexSet;
 
+    use jackioh_engine::jlards::PileKind;
     use jackioh_engine::{LastBoardEntry, Phase};
+    use jackioh_run::battlegrounds::BgEffect;
 
     use super::*;
 
@@ -2057,7 +2220,12 @@ mod tests {
         let handicapped = PERF_HANDICAP_SEED_LAST - PERF_HANDICAP_SEED_FIRST + 1;
         assert_eq!(
             games.len(),
-            (plain + handicapped) as usize + 2 + PerfKind::SHAPE_STARTS as usize + Format::ALL.len() + 2,
+            (plain + handicapped) as usize
+                + 2
+                + PerfKind::SHAPE_STARTS as usize
+                + Format::ALL.len()
+                + 2
+                + (PERF_BG_LOBBIES + PERF_JLARDS_GAMES) as usize,
             "{games:?}"
         );
         assert_eq!(games[games.len() - 2], (PerfKind::Plain, PERF_SEED_FIRST, true));
@@ -2084,6 +2252,8 @@ mod tests {
             PerfKind::LastBoards,
             PerfKind::GlitchBoards,
             PerfKind::Format,
+            PerfKind::Bg,
+            PerfKind::Jlards,
         ] {
             assert_eq!(
                 serde_json::to_value(kind).expect("a kind serializes"),
@@ -2373,6 +2543,8 @@ mod tests {
                 .expect("the shape is wanted");
             dealt(kind, seed, false)
         });
+        let bg = dealt(PerfKind::Bg, 0, false);
+        let jlards = dealt(PerfKind::Jlards, 0, false);
         let mismatch = format!(
             "format seed {} is the {} game, not {}'s: its format is the one at its slot of Format::ALL",
             format.seed,
@@ -2380,6 +2552,55 @@ mod tests {
             Format::Classic
         );
         let cases = [
+            (
+                PerfRecord {
+                    bg_content: None,
+                    ..bg.clone()
+                },
+                "bg requires bgContent",
+            ),
+            (
+                PerfRecord {
+                    decks: plain.decks.clone(),
+                    ..bg.clone()
+                },
+                "bg cannot set decks",
+            ),
+            (
+                PerfRecord {
+                    endings: true,
+                    ..bg.clone()
+                },
+                "bg cannot take the endings channel",
+            ),
+            (
+                PerfRecord {
+                    bg_content: bg.bg_content.clone(),
+                    ..plain.clone()
+                },
+                "plain cannot set bgContent",
+            ),
+            (
+                PerfRecord {
+                    jlards_piles: None,
+                    ..jlards.clone()
+                },
+                "jlards requires jlardsPiles",
+            ),
+            (
+                PerfRecord {
+                    decks: plain.decks.clone(),
+                    ..jlards.clone()
+                },
+                "jlards cannot set decks",
+            ),
+            (
+                PerfRecord {
+                    jlards_piles: jlards.jlards_piles.clone(),
+                    ..bg
+                },
+                "bg cannot set jlardsPiles",
+            ),
             (
                 PerfRecord {
                     dealt: None,
@@ -2810,6 +3031,210 @@ mod tests {
     }
 
     #[test]
+    fn a_corpus_missing_a_bg_or_jlards_record_names_it() {
+        register_all();
+        let pinned = pinned_games(Path::new(PERF_CORPUS_DIR)).unwrap_or_else(|error| panic!("{error:#}"));
+        let dir = scratch("no-modes");
+        for (kind, seed) in [
+            (PerfKind::Bg, PERF_BG_LOBBIES - 1),
+            (PerfKind::Jlards, PERF_JLARDS_GAMES - 1),
+        ] {
+            let _ = fs::remove_dir_all(&dir);
+            fs::create_dir_all(&dir).expect("a scratch directory");
+            for (name, record) in &pinned.games {
+                if (record.kind, record.seed) != (kind, seed) {
+                    write(&dir, name, record);
+                }
+            }
+            let Err(error) = pinned_games(&dir) else {
+                panic!("a corpus with a {kind:?} record missing must fail");
+            };
+            let message = format!("{error:#}");
+            assert!(message.contains(": 1 problem(s):"), "{message}");
+            assert!(
+                message.contains(&format!(
+                    "no live record of {} seed {seed}: `cargo jackioh perf --pin` deals one",
+                    kind.as_str()
+                )),
+                "{message}"
+            );
+        }
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_bg_or_jlards_record_naming_a_gone_id_is_told_to_add_the_marker() {
+        register_all();
+        let bg = dealt(PerfKind::Bg, 0, false);
+        let jlards = dealt(PerfKind::Jlards, 0, false);
+        let with_ids = |edit: &dyn Fn(&mut BgIds)| {
+            let mut record = bg.clone();
+            edit(record.bg_content.as_mut().expect("a bg record"));
+            record
+        };
+        let with_piles = |edit: &dyn Fn(&mut Vec<Pile>)| {
+            let mut record = jlards.clone();
+            edit(record.jlards_piles.as_mut().expect("a jlards record"));
+            record
+        };
+        for (record, id, what) in [
+            (
+                with_ids(&|ids| ids.heroes[0] = "bg-gone".to_string()),
+                "bg-gone",
+                "entry of the live Battlegrounds heroes",
+            ),
+            (
+                with_piles(&|piles| {
+                    piles[0].id = "core-gone".to_string();
+                    piles[0].def_id = "core-gone".to_string();
+                }),
+                "core-gone",
+                "catalog card",
+            ),
+        ] {
+            let problems = lint_record(&record);
+            assert_eq!(problems.len(), 1, "{problems:#?}");
+            assert!(
+                problems[0].starts_with(&format!(
+                    "\"{id}\" names no {what}: mark the record retired (add \"retired\""
+                )),
+                "{problems:#?}"
+            );
+            assert!(
+                problems[0].contains("`cargo jackioh perf --pin`"),
+                "{problems:#?}"
+            );
+            let retired = PerfRecord {
+                retired: Some("it left in a test's patch".to_string()),
+                ..record
+            };
+            assert_eq!(lint_record(&retired), Vec::<String>::new());
+        }
+
+        // An id is held to its own group.
+        let unit = bg.bg_content.as_ref().expect("a bg record").units[0].clone();
+        let problems = lint_record(&with_ids(&|ids| ids.spells.push(unit.clone())));
+        assert_eq!(problems.len(), 1, "{problems:#?}");
+        assert!(
+            problems[0].contains("entry of the live Battlegrounds spells"),
+            "{problems:#?}"
+        );
+
+        let pile = jlards.jlards_piles.as_ref().expect("a jlards record")[0]
+            .id
+            .clone();
+        for (record, problem) in [
+            (
+                with_ids(&|ids| ids.augments.clear()),
+                "bgContent.augments is empty".to_string(),
+            ),
+            (
+                with_ids(&|ids| ids.units.push(unit.clone())),
+                format!("bgContent.units lists \"{unit}\" twice"),
+            ),
+            (
+                with_piles(&|piles| piles.clear()),
+                "jlardsPiles is empty".to_string(),
+            ),
+            (
+                with_piles(&|piles| piles.push(piles[0].clone())),
+                format!("jlardsPiles lists \"{pile}\" twice"),
+            ),
+            (
+                with_piles(&|piles| piles[0].id = "other".to_string()),
+                format!("jlardsPiles sells \"{pile}\" as \"other\": a pile's id is its card's"),
+            ),
+        ] {
+            assert_eq!(lint_record(&record), [problem]);
+        }
+        for record in [&bg, &jlards] {
+            let marked = PerfRecord {
+                retired: Some("all ids still ship".to_string()),
+                ..record.clone()
+            };
+            assert_eq!(
+                lint_record(&marked),
+                ["retired but every id still resolves: drop the marker"]
+            );
+        }
+    }
+
+    /// `content` with a copy of a Unit the shop sells under the id `bg-new`.
+    fn with_a_new_unit(content: &BgContent) -> BgContent {
+        let mut grown = content.clone();
+        let mut unit = grown
+            .units
+            .values()
+            .find(|unit| !unit.token)
+            .expect("a Unit the shop sells")
+            .clone();
+        unit.id = "bg-new".to_string();
+        grown.units.insert(unit.id.clone(), unit);
+        grown
+    }
+
+    #[test]
+    fn a_new_battlegrounds_unit_moves_no_pinned_lobby() {
+        register_all();
+        let live = bg_content();
+        let grown = with_a_new_unit(&live);
+        assert_ne!(grown, live);
+        let ids = BgIds::of(&live);
+        let [before, after] =
+            [&live, &grown].map(|content| ids.cut(content).unwrap_or_else(|error| panic!("{error:#}")));
+        assert_eq!(before, live, "a record of every id keeps every entry");
+        assert_eq!(after, before);
+        let [before, after] = [before, after].map(|content| {
+            perf_lobby_steps(&content, PERF_BG_SEED, 0).unwrap_or_else(|error| panic!("{error}"))
+        });
+        assert_eq!(after, before);
+    }
+
+    #[test]
+    fn a_pinned_piece_brings_the_entry_it_names() {
+        register_all();
+        let live = bg_content();
+        let ids = BgIds::of(&live);
+        let mut grown = with_a_new_unit(&live);
+        let names = |card: &str| BgEffect::Add {
+            card: card.to_string(),
+            n: 1,
+        };
+        // A pinned spell names `bg-new`, which names `bg-newer`.
+        let spell = grown
+            .spells
+            .values_mut()
+            .find(|spell| !spell.rules.is_empty())
+            .expect("a spell with a rule");
+        spell.rules[0].effects.push(names("bg-new"));
+        let mut rule = spell.rules[0].clone();
+        rule.effects = vec![names("bg-newer")];
+        let new = grown.units.get_mut("bg-new").expect("the new Unit");
+        new.rules.push(rule);
+        let mut newer = new.clone();
+        newer.id = "bg-newer".to_string();
+        grown.units.insert(newer.id.clone(), newer);
+        let cut = ids.cut(&grown).unwrap_or_else(|error| panic!("{error:#}"));
+        assert_eq!(cut, grown);
+    }
+
+    #[test]
+    fn a_jlards_record_plays_its_pinned_piles() {
+        register_all();
+        let mut piles = dealt(PerfKind::Jlards, 0, false)
+            .jlards_piles
+            .expect("a jlards record");
+        let draft = piles
+            .iter()
+            .position(|pile| pile.kind == PileKind::Draft)
+            .expect("a draft pile");
+        piles.remove(draft);
+        assert_ne!(piles, dealt_piles(PERF_JLARDS_SEED, 0));
+        let played = perf_game(PERF_JLARDS_SEED, 0, &piles).unwrap_or_else(|error| panic!("{error}"));
+        assert_eq!(played.piles, piles);
+    }
+
+    #[test]
     fn the_checked_in_corpus_pins_every_game() {
         register_all();
         let pinned = pinned_games(Path::new(PERF_CORPUS_DIR)).unwrap_or_else(|error| panic!("{error:#}"));
@@ -3014,7 +3439,12 @@ mod tests {
     #[test]
     fn a_timed_lobby_gives_a_sample_per_step() {
         register_all();
-        let content = bg_content();
+        let pinned = pinned_games(Path::new(PERF_CORPUS_DIR)).unwrap_or_else(|error| panic!("{error:#}"));
+        let ids = pinned.of(PerfKind::Bg)[0]
+            .bg_content
+            .clone()
+            .expect("a bg record");
+        let content = ids.cut(&bg_content()).unwrap_or_else(|error| panic!("{error:#}"));
         let started = Instant::now();
         let first = perf_lobby_steps(&content, PERF_BG_SEED, 0).unwrap_or_else(|error| panic!("{error}"));
         let sample = bg_us_per_step(started.elapsed().as_secs_f64(), first);

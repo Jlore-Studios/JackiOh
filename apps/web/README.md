@@ -293,7 +293,7 @@ boards' "Joining …" panels, and, each for its reason:
   among the tiers, whose height spec 46 measures), the stats' "No … yet" sub-lines, the trio editor's slot
   "No cards yet." and the chat's "No messages yet" row.
 - An option's text: "No other decks yet" and "No friends to invite yet".
-- A card face's "No pieces yet", and the accessibility statement's and the invite page's sentences, which are
+- A card face's "No pieces yet", and the accessibility statement's and the activation page's sentences, which are
   prose of the page and not a panel's empty.
 
 A wait shows only once it outlasts a moment (R2108000): `SKELETON_DELAY_MS` (300 ms) passes before
@@ -463,7 +463,7 @@ present for exactly that window.
   `prompt-option-<id>`, `prompt-submit`); its confirm reads "Ready". Under the cards,
   `mulligan-opponent-status` (`data-ready="true|false"`) says "Your opponent is choosing…" or holds
   `mulligan-opponent-ready`, "Your opponent is ready".
-- After Ready, until the game starts: `mulligan-waiting`, "Waiting for your opponent…", with the
+- After Ready, until the game starts: `mulligan-waiting`, "Your opponent is choosing…", with the
   hand and each card stamped Keep or Redraw from `kept` (`mulligan-waiting-card-<id>`,
   `data-verdict`; `data-returning` counts the cards going back). It has no `data-prompt-kind`, so no
   picker helper takes it for a question.
@@ -545,8 +545,8 @@ the runner (`game/animations.ts`) plays the beats as entries of their own, with 
 **The board keeps up with a chain** (R10440000, R10440001). `game/trail.ts` rebuilds the boards of `view.trail` from the view
 back; `Game.tsx` hands them to the runner with the batch, and `showSteps` (`game/animations.ts`) gives each entry the board to
 show as it ends, which `onShow` puts in `shown`. A board on the way asks nothing and `legal` stays held back until `shown` is
-`view`. `Game.tsx` keeps two lists of played entries: `popping`, whose numbers stay up, and `ahead`, what the shown board does
-not hold yet.
+`view`, and a Jlore Jlards one holds no `premoves`. `Game.tsx` keeps two lists of played entries: `popping`, whose numbers stay
+up, and `ahead`, what the shown board does not hold yet; beside them `turn`, the last turn event played, which the banner reads.
 
 **A match just paired may still be starting** (R9575000). A 4403 or 4404 before `/match/<id>` has shown a view reads the
 account, and while it still names the match `game/net.ts` opens the socket again on its backoff, `MATCH_JOIN_RETRIES`
@@ -1409,6 +1409,14 @@ lobby/LobbyScreen.tsx    /lobby/:code (R3730000 to R3730006, R3731000): a privat
                          they have sat and left, R9417000), Leave, the host's Remove and Start, and the countdown to the
                          board; read again on every `lobby` push and every LOBBY_POLL_MS while the social
                          socket is down; with no lobby under the code, the classic room's join card
+net/guestPlay.ts         R10420004: whether the server has guest play on, from the account read or a signed-out screen's own
+net/casualGame.ts        R10420006: this device's count of a guest's Casual games, for the result's line
+lobby/guest.tsx          R10420003: a guest's ready-made decks in the lobby, and what needs an account
+auth/GuestGate.tsx       R10420000: what `Gated`'s `guests` hands a visitor with no session to, on /lobby/:code and in the
+                         game it starts: the device's guest (net/guest.ts) if it has one, else auth/GuestScreen.tsx
+                         (R10420001, R10420002), else the sign-in, while the server has guest play off. The one place
+                         auth/Turnstile.tsx is drawn, so Cloudflare's script loads nowhere else. R10421004: and on a
+                         Battlegrounds lobby's link, its game and its door
 lobby/LobbyPanel.tsx     Create a lobby, Join by code and the player's own lobbies: "Play a friend" on /play,
                          and under it the co-op panel (with the way back to a live co-op game there, and
                          Create a 2v2 lobby, R3731000; it left /together with R3732002)
@@ -1689,7 +1697,7 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
 
 - The mode shows only where `/api/auth/me` says `battlegroundsOpen: true` (R9262000). `net/battlegroundsOpen.ts` keeps the last answer for
   the Play hub, the command menu and chat links, and `BattlegroundsRoutes.tsx`, everything under `/battlegrounds` in one chunk, waits for one.
-- `Door.tsx` is `/battlegrounds`: ranked, custom lobbies and the way to `HowToPlay.tsx`. Its queue is `net/liveGame.ts`'s, followed by
+- `Door.tsx` is `/battlegrounds`: ranked, unranked while guest play is on, custom lobbies, a visitor's door (`SignedOutDoor`, R10421004) and the way to `HowToPlay.tsx`. Its queue is `net/liveGame.ts`'s, followed by
   the shell on every screen (R9262002). `CustomLobby.tsx` shares `lobby/shared.tsx` with the private lobby.
 - `online.ts` is the `/ws/battlegrounds` client. The connection itself (backoff, nonces, close codes, another tab, coming back) is
   `game/gameSocket.ts`, which the 1v1 board's and Duos' sockets use too. `BattlegroundsRoute.tsx` holds it for `/battlegrounds/game/:id`, with the way out
@@ -2081,17 +2089,17 @@ game in your browser`, which the owner allows for search engines only: it is in 
 
 ## Internationalisation
 
-The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `pt-BR`, `id`, `zh-TW`, `ko`, `tr` and `fr` are on, and `ja`, `th` and `vi` are each `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
+The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `pt-BR`, `id`, `zh-TW`, `ja`, `ko`, `th`, `vi`, `tr` and `fr` are on, and none is `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
 
 1. Write its sentences in `src/i18n/<tag>.json`: a key of `zh-CN.json` to the words, or to `{ "one": …, "other": … }` where they agree with a number, with the plural forms `Intl.PluralRules` names for the language.
 2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates, and under `spellings` the other ways the card texts write a glossary term, which is how a keyword is found and printed bold, R10101000), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.
 3. Run `cargo test -p jackioh-tools --test export_card_text`. It checks the file, stamps each entry with the English it translates (`from`) and writes `<tag>.json` beside it; run it again and commit both. After a card's English changes, the same command leaves that entry's faces out (its whole entry, when the name changed) until someone translates it and deletes the old `from`. `cargo jackioh translations` lists what each language lacks or has out of date (R9599000).
-4. Run `pnpm --dir apps/web test src/i18n`, which holds the sentences to their keys.
+4. Run `pnpm --dir apps/web test src/i18n`, which holds the sentences to their keys. A language that is on also needs every sentence of `crates/shared/data/zh-CN.json`, which `cargo test -p jackioh-scans r10100000` checks (R10100000).
 5. When it is ready for players, delete its `hidden: true` and add its tag, the starts of the browser's tags that mean it, and its sentence to `public/old-browser.js` (R9591000), whose test fails on a switched-on language with no line there. The language button, the settings, the browser's match, the stored choice and the offer to its countries (below) all follow from deleting `hidden`. Then check it on a phone and a desktop: `e2e/cypress/component/languages.cy.tsx` measures a sample of it (Room for a language, below).
 
 A file may be short: what is missing reads in English. A language not listed also needs its countries and the offer's words in `src/i18n/offerTable.ts` (it does not compile without them), a line in `LOCALES` (its name, short name, day format and the starts of the browser's tags that mean it) and a variant of `Locale` in `crates/shared/src/face/types.rs`, whose generated type `cargo test -p jackioh-shared --features ts,jackioh-engine/testkit` writes. Only a language's own reader downloads its files (`src/i18n/languages.ts`), which hands the card words to the lists (`cards/chinese.ts`) and to the module (`load_language`).
 
-What a card face prints is `jackioh-shared`'s (#3106), in the reader's words (`crates/shared/src/face/`), and `cards/model.ts` passes the reader's tag with every call. The client draws the spans the face model returns (`cards/RulesText.tsx`) and words none of them. The game log's lines are `jackioh-shared`'s too (#3108, `crates/shared/src/log/`): `game/logLines.ts` asks the module for a line for each event of a view, and `game/Log.tsx` draws them and keeps the history of the lines it was shown (R745). The English strings remain inline wrapped in `t()`, and missing translations fall back cleanly to English. That fallback is for the engine's and the server's sentences: every literal sentence the client wraps in `t()` (a string, a template with no substitutions, either branch of `t(cond ? "a" : "b")`, or either operand of `??`/`||`) has an entry in `src/i18n/zh-CN.json`, an identity entry when it reads as written, and `src/i18n/i18n.test.ts` (R711000) fails on one that has none, naming its file and line. Words that reach `t()` through a variable instead — the option labels and details in `game/modeText.ts` on both faces, the `ANOMALIES` names, the mark words, `DrawOffer`'s texts, the card settings' fields and the board-names options, `CardList`'s default order — are walked the same way by a second R711000 test that fails naming the table and the value; a new table feeding `t()` joins that walk in `i18n.test.ts`.
+What a card face prints is `jackioh-shared`'s (#3106), in the reader's words (`crates/shared/src/face/`), and `cards/model.ts` passes the reader's tag with every call. The client draws the spans the face model returns (`cards/RulesText.tsx`) and words none of them. The game log's lines are `jackioh-shared`'s too (#3108, `crates/shared/src/log/`): `game/logLines.ts` asks the module for a line for each event of a view, and `game/Log.tsx` draws them and keeps the history of the lines it was shown (R745). The English strings remain inline wrapped in `t()`, and missing translations fall back cleanly to English. A finished sentence with no exact entry here is asked of the module (`{ call: "sentence" }`, handed to `t()` by `cards/model.ts`), whose table every engine and script sentence is in (R10100000); only then is it matched to a `{name}` key of `src/i18n/`. That fallback is for the engine's and the server's sentences: every literal sentence the client wraps in `t()` (a string, a template with no substitutions, either branch of `t(cond ? "a" : "b")`, or either operand of `??`/`||`) has an entry in `src/i18n/zh-CN.json`, an identity entry when it reads as written, and `src/i18n/i18n.test.ts` (R711000) fails on one that has none, naming its file and line. Words that reach `t()` through a variable instead — the option labels and details in `game/modeText.ts` on both faces, the `ANOMALIES` names, the mark words, `DrawOffer`'s texts, the card settings' fields and the board-names options, `CardList`'s default order — are walked the same way by a second R711000 test that fails naming the table and the value; a new table feeding `t()` joins that walk in `i18n.test.ts`.
 
 The language button (`src/i18n/LanguageButton.tsx`) stays only until the device has settled on its language (R1916000): `localStorage["jackioh.locale.settledVisits"]` counts the boots, every language change and the settings' reset set it back to 0, and from the third unchanged boot the button leaves the top bar while settings' Language row stays. The board draws none at all (R7329000): its language is the settings' Language row. The button opens a menu of `SHOWN_LOCALES` (R9598000), each name with its own `lang` and in `--font-system`, so none fetches a web font.
 

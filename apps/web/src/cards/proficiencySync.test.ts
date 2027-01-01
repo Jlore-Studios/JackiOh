@@ -70,7 +70,7 @@ function start(account: FakeAccount, token = "token-1"): ProficiencyAccountSync 
 const ready = (status: "active" | "pending"): Account => ({
   kind: "ready",
   token: "token-1",
-  me: { profile: { id: "profile-1", status }, needsInviteCode: status === "pending", emailVerified: true, currentMatchId: null, email: "profile-1@example.com" },
+  me: { profile: { id: "profile-1", status }, emailVerified: true, currentMatchId: null, email: "profile-1@example.com" },
 });
 
 beforeEach(() => {

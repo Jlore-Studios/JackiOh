@@ -25,7 +25,7 @@ from test_1v1_gate import game as gate_game
 from test_1v1_gate import row as gate_row
 from test_1v1_gate import write as gate_write
 from test_duos_gate import game, report, row, write
-from test_jlards import jlards_report, jlards_row, write_report
+from test_jlards import jlards_buy, jlards_decision, jlards_report, jlards_row, write_report
 
 ANALYSIS = Path(__file__).resolve().parents[1]
 NOTEBOOKS = sorted((ANALYSIS / "notebooks").glob("*.ipynb"))
@@ -1285,6 +1285,146 @@ def test_the_sweep_notebook_renders_the_jlards_section_off_the_fixture(monkeypat
     ) in text
     assert f"{fixture['faults']} fault(s)" in text
     assert "bought_by" in text and "in_winners" in text and "alone" in text
+    # One file: policy a's buys against policy b's, a game.
+    moves = {}
+    for row in games:
+        for decision in row["decisions"]:
+            if decision["action"]["type"] == "buy":
+                sign = 1 if decision["seat"] == row["aSeat"] else -1
+                pile = decision["action"]["pile"]
+                moves[pile] = moves.get(pile, 0) + sign
+    most = min((pile for pile in moves if moves[pile]), key=lambda pile: (-abs(moves[pile]), pile))
+    table = moved_table(text, "most-moved buys of jlards-small.json, a game: policy a's against policy b's")
+    assert len(table) == min(10, sum(move != 0 for move in moves.values()))
+    assert (table[0][0], table[0][-1]) == (most, f"{moves[most] / len(games):+.2f}")
+
+
+def moved_table(text, title):
+    """The rows of the moved buys' table under `title`, each split on blanks."""
+    lines = text.splitlines()
+    start = lines.index(title) + 2
+    return [line.split() for line in lines[start : lines.index("", start)]]
+
+
+def test_the_sweep_notebook_shows_the_buys_two_jlards_files_moved(monkeypatch, tmp_path):
+    gold, silver, tix, robux = (f"jlorejlards-00{n}" for n in (3, 2, 5, 6))
+
+    def side(name, *games):
+        rows = [
+            {**jlards_row(at, f"jlards:{at}", seat, "p1"), "decisions": decisions}
+            for at, (seat, decisions) in enumerate(games)
+        ]
+        return write_report(tmp_path / name, jlards_report(rows))
+
+    # Policy a is p1 in game 0 and p2 in game 1. The other seat's buys, and game 2, which only `before` holds, count
+    # for nothing.
+    before = side(
+        "before.json",
+        ("p1", [jlards_buy(gold), jlards_buy(gold), jlards_buy(silver), jlards_buy(tix, "p2")]),
+        ("p2", [jlards_buy(gold, "p2"), jlards_buy(robux, "p2")]),
+        ("p1", [jlards_buy(tix)] * 9),
+    )
+    after = side(
+        "after.json",
+        ("p1", [jlards_buy(tix), jlards_buy(tix, radiant=True), jlards_buy(silver)]),
+        ("p2", [jlards_buy(robux, "p2"), jlards_buy(gold, "p1")]),
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_JLARDS": f"{before},{after}"})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    table = moved_table(
+        streams(executed), "most-moved buys of after.json over before.json, a game: policy a's on 2 shared seeds"
+    )
+    assert [(row[0], *row[-3:]) for row in table] == [
+        (gold, "1.50", "0.00", "-1.50"),
+        (tix, "0.00", "1.00", "+1.00"),
+    ]
+
+
+def test_the_sweep_notebook_says_so_when_a_jlards_file_has_no_decisions(monkeypatch, tmp_path):
+    old = write_report(tmp_path / "old.json", jlards_report([jlards_row()]))
+    new = write_report(
+        tmp_path / "new.json", jlards_report([{**jlards_row(), "decisions": [jlards_buy("jlorejlards-003")]}])
+    )
+    for files in (f"{old}", f"{old},{new}"):
+        executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_JLARDS": files})
+        assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+        text = streams(executed)
+        assert "old.json holds no decision rows: the jlards-sim that wrote it predates R10634000" in text
+        assert "most-moved buys of" not in text
+        assert jlards_triage(text, "old.json") == [
+            "  no decision rows, so it cannot tell whether a decision fell back or panicked"
+        ]
+    assert "no buys to compare between old.json and new.json" in text
+
+
+def jlards_triage(text, name):
+    """The fallback and panic triage of the Jlards file `name`: the lines under its last fault count."""
+    lines = text.splitlines()
+    start = max(at for at, line in enumerate(lines) if re.fullmatch(rf"{re.escape(name)}: \d+ fault\(s\)", line)) + 1
+    return lines[start : lines.index("", start)]
+
+
+def test_the_sweep_notebook_says_no_jlards_decision_fell_back_on_the_fixture(monkeypatch):
+    executed = run(NOTEBOOKS[2], monkeypatch)
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    assert jlards_triage(streams(executed), "jlards-small.json")[:3] == [
+        "  policy a: 0 fallback(s), 0 search panic(s)",
+        "  policy b: 0 fallback(s), 0 search panic(s)",
+        "  no decision fell back or panicked",
+    ]
+
+
+def test_the_sweep_notebook_triages_jlards_fallbacks_and_panics_by_file_and_policy(monkeypatch, tmp_path):
+    end = {"type": "endTurn"}
+
+    def side(name, *games):
+        rows = [
+            {**jlards_row(at, f"jlards:{at}", seat, "p1"), "decisions": decisions}
+            for at, (seat, decisions) in enumerate(games)
+        ]
+        return write_report(tmp_path / name, jlards_report(rows))
+
+    # The two sides share their seeds. Policy a is p1 in game 0 and p2 in game 1.
+    clean = side("before.json", ("p1", [jlards_buy("jlorejlards-003")]), ("p2", [jlards_decision(end, "p2")]))
+    fell = side(
+        "after.json",
+        ("p1", [jlards_decision(None, "p2", turn=5, reason=None, fallback=True)]),
+        (
+            "p2",
+            [
+                jlards_decision({"type": "buy", "pile": "jlorejlards-003"}, "p2", turn=3, fallback=True),
+                jlards_decision(end, "p2", turn=4, simPanics=2),
+                jlards_decision(end, "p1", turn=4),
+            ],
+        ),
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_JLARDS": f"{clean},{fell}"})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = streams(executed)
+    assert jlards_triage(text, "before.json") == [
+        "  policy a: 0 fallback(s), 0 search panic(s)",
+        "  policy b: 0 fallback(s), 0 search panic(s)",
+        "  no decision fell back or panicked",
+    ]
+    assert jlards_triage(text, "after.json") == [
+        "  policy a: 1 fallback(s), 2 search panic(s)",
+        "  policy b: 1 fallback(s), 0 search panic(s)",
+        "  games with a fallback or panic, by seed: jlards:0, jlards:1",
+        "    game 0 (jlards:0), turn 5, p2, policy b: fell back, 0 panic(s); chose nothing, no reason",
+        "    game 1 (jlards:1), turn 3, p2, policy a: fell back, 0 panic(s); chose buy jlorejlards-003, reason search",
+        "    game 1 (jlards:1), turn 4, p2, policy a: did not fall back, 2 panic(s); chose endTurn, reason search",
+    ]
+
+
+def test_the_sweep_notebook_does_not_call_a_jlards_file_clean_on_faults_no_decision_marks(monkeypatch, tmp_path):
+    rows = [{**jlards_row(), "decisions": [jlards_buy("jlorejlards-003")]}]
+    faulted = write_report(tmp_path / "faulted.json", jlards_report(rows, faults=1))
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_JLARDS": faulted})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    assert jlards_triage(streams(executed), "faulted.json")[2:] == [
+        "  no decision fell back or panicked",
+        "  its 1 fault(s) are on no decision row: jlards-sim names them on stderr",
+    ]
 
 
 def test_the_sweep_notebook_says_so_when_the_jlards_files_hold_no_game(monkeypatch, tmp_path):

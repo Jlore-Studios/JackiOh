@@ -11,7 +11,7 @@ use super::{
 };
 use crate::config::{
     BG_BOT_GIANT, BG_BOT_GOLD, BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_BOT_STAT, BG_BOT_TASTE_TRIBE,
-    BG_BOT_TIER_ROUNDS, BG_HAND_MAX, BG_LANES, BG_ROUNDS_MAX,
+    BG_BOT_TIER_ROUNDS, BG_HAND_MAX, BG_LANES, BG_ROUNDS_MAX, BG_TIER_MAX,
 };
 
 const BEST: usize = BG_BOT_NOISE.len();
@@ -393,6 +393,47 @@ fn a_bot_does_not_sell_into_its_next_tier() {
     assert!(!first(due));
 }
 
+/// Selling the least-missed Unit for a due tier moved no strength past chance over 4000 paired lobbies (#10560),
+/// so a bot keeps it: due and one sale short, a round early, further short than a sale, and at the top tier.
+#[test]
+fn a_bot_does_not_sell_for_its_next_tier() {
+    let due = BG_BOT_TIER_ROUNDS[1];
+    let cases = [
+        (2, due, 0),
+        (2, due - 1, 0),
+        (2, due, 1),
+        (BG_TIER_MAX, BG_BOT_TIER_ROUNDS[4], 0),
+    ];
+    for (tier, round, further) in cases {
+        let mut lobby = bare("tier-short", tier, 0);
+        lobby.state.round = round;
+        lobby.seat_mut(0).hero = Some("bg-hero-big-d-fender".into());
+        for (id, lane) in STRONG.into_iter().take(BG_LANES - 1).zip(1..) {
+            lobby.field(0, id, lane);
+        }
+        let token = lobby.field(0, "bg-sheep-token", BG_LANES as i32);
+        lobby.with(|table| {
+            let shop = &mut table.seat_mut(0).shop;
+            let mut cards = std::mem::take(&mut shop.units);
+            cards.extend(shop.spell.take());
+            cards.extend(shop.backrow.take());
+            for card in &cards {
+                table.give_back(card);
+            }
+        });
+        let own = bg_view(&lobby.state, &lobby.content, 0).own;
+        assert_eq!(own.shop.tier_up_price.is_none(), tier == BG_TIER_MAX);
+        let mut board = own.board.iter().flatten();
+        let sale = board.find(|card| card.uid == token).expect("the token").gold;
+        lobby.seat_mut(0).gold = own.shop.tier_up_price.map_or(0, |price| price - sale - further);
+        let first = bg_bot_action(&lobby.state, &lobby.content, 0, BEST);
+        assert!(
+            !matches!(first, Some(BgAction::Sell { .. })),
+            "tier {tier}, round {round}: {first:?}"
+        );
+    }
+}
+
 /// Field Spells on every slot, so no Unit has room there.
 fn fill_backrow(lobby: &mut Lobby) {
     lobby.with(|table| {
@@ -741,6 +782,68 @@ fn r9250001_a_shop_ends_within_its_budget() {
     assert!(lobby.seat(0).counts.actions <= BG_BOT_SHOP_BUDGET);
     lobby.seat_mut(1).bot = Some(1);
     assert!(bg_bot_step(&lobby.state, &lobby.content).is_some());
+}
+
+/// Whether the best bot plays Rain Check on the one Unit shown before it first refreshes, with 4 gold and `STRONG` on
+/// its lanes.
+fn keeps_before_refreshing(shown: &str, price: Option<i32>) -> bool {
+    let mut lobby = bare("keeps before a refresh", 5, 4);
+    lobby.field_strong(0);
+    lobby.content.units.get_mut(shown).expect("a Unit").price = price;
+    let unit = lobby.show(0, shown);
+    let spell = lobby.give(0, "bg-rain-check");
+    let done = plays(&mut lobby, BEST);
+    let refresh = lobby.refresh();
+    let first = done.iter().position(|action| *action == refresh);
+    let first = first.unwrap_or_else(|| panic!("no refresh: {done:?}"));
+    let keep = BgAction::Play {
+        uid: spell,
+        lane: None,
+        target: Some(unit),
+    };
+    done[..first].contains(&keep)
+}
+
+/// A Unit worth buying that costs more than its gold is kept while the shop still shows it.
+#[test]
+fn a_bot_keeps_a_unit_it_cannot_pay_for_before_it_refreshes() {
+    assert!(keeps_before_refreshing("bg-gargantuar", Some(5)));
+}
+
+/// A Unit it does not want is not kept first, within its gold or past it.
+#[test]
+fn a_bot_keeps_no_unit_it_passed_over_before_it_refreshes() {
+    assert!(!keeps_before_refreshing("bg-sheep-token", None));
+    assert!(!keeps_before_refreshing("bg-sheep-token", Some(5)));
+}
+
+/// With no refresh coming the shop stays, so the keep waits until the cheaper buys are made.
+#[test]
+fn a_bot_with_no_refresh_coming_buys_before_it_keeps() {
+    let mut lobby = bare("no refresh coming", 5, 3);
+    lobby.field_strong(0);
+    let hero = lobby.content.heroes.get_mut(QUIET_HERO).expect("a hero");
+    hero.power.price = Some(1);
+    let rule = serde_json::json!({
+        "on": "power", "effects": [{"type": "buff", "to": {"who": "board"}, "attack": 1}]
+    });
+    hero.power.rules = vec![serde_json::from_value(rule).expect("a rule")];
+    lobby
+        .content
+        .units
+        .get_mut("bg-gargantuar")
+        .expect("a Unit")
+        .price = Some(5);
+    let unit = lobby.show(0, "bg-gargantuar");
+    let spell = lobby.give(0, "bg-rain-check");
+    let power = lobby.power(None);
+    let keep = BgAction::Play {
+        uid: spell,
+        lane: None,
+        target: Some(unit),
+    };
+    let done = plays(&mut lobby, BEST);
+    assert_eq!(done[..2], [power, keep], "{done:?}");
 }
 
 /// Every effect the backrow's part added has a worth: a bot with nothing better to do uses each card that has one.

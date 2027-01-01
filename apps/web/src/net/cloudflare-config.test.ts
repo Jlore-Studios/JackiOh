@@ -9,6 +9,7 @@ import JSON5 from "json5";
 import { describe, expect, it } from "vitest";
 
 import { GIS_SCRIPT_URL } from "../auth/googleIdentity.ts";
+import { TURNSTILE_SCRIPT_URL } from "../auth/turnstile.ts";
 import { ROBLOX_AVATAR_IMAGE_HOST } from "./auth.ts";
 import { CONNECT_SRC_PLACEHOLDER, GOOGLE_IDENTITY_SOURCE, connectSources } from "../../static-pages.ts";
 
@@ -119,17 +120,28 @@ const IMMUTABLE: Header[] = [{ key: "Cache-Control", value: "public, max-age=315
 
 /**
  * The CSP, exactly: `wasm-unsafe-eval` for WebAssembly (SURFACE.md §10.3); Google's button (R2983000)
- * needs its script, styles, frames and requests; Roblox headshots (R3507000) one image host.
+ * needs its script, styles, frames and requests; Cloudflare's check (R10420002, R10423001) its script and frame; Roblox headshots (R3507000) one image host.
  */
 const CSP =
-  "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; worker-src 'self'; " +
+  "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client https://challenges.cloudflare.com/turnstile/v0/; worker-src 'self'; " +
   "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/; img-src 'self' data: blob: https://tr.rbxcdn.com; media-src 'self' blob:; " +
-  "font-src 'self'; frame-src 'self' https://accounts.google.com/gsi/; connect-src %CONNECT_SRC%; object-src 'none'; " +
+  "font-src 'self'; frame-src 'self' https://accounts.google.com/gsi/ https://challenges.cloudflare.com; connect-src %CONNECT_SRC%; object-src 'none'; " +
   "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
 function csp(): string {
   return blocks()[0]?.headers.find((header) => header.key === "Content-Security-Policy")?.value ?? "";
 }
+
+/** One directive's sources. */
+function directive(name: string): string[] {
+  const part = csp()
+    .split("; ")
+    .find((line) => line.startsWith(`${name} `));
+  return part?.split(" ").slice(1) ?? [];
+}
+
+const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
+const TURNSTILE_FOLDER = `${TURNSTILE_ORIGIN}/turnstile/v0/`;
 
 describe("public/_headers", () => {
   it("has seven blocks: every path, the fonts, the bundle, the audio, the brand marks, the cursors and the build's version", () => {
@@ -204,19 +216,13 @@ describe("public/_headers", () => {
     const sources = csp()
       .split(";")
       .flatMap((directive) => directive.trim().split(/\s+/u).slice(1))
-      .filter((source) => source.startsWith("https:"));
+      .filter((source) => source.startsWith("https:") && !source.startsWith(TURNSTILE_ORIGIN));
     expect(sources).toEqual([GIS_SCRIPT_URL, GOOGLE_IDENTITY_SOURCE, `https://${ROBLOX_AVATAR_IMAGE_HOST}`, GOOGLE_IDENTITY_SOURCE]);
-    const directive = (name: string): string[] =>
-      csp()
-        .split("; ")
-        .find((part) => part.startsWith(`${name} `))
-        ?.split(" ")
-        .slice(1) ?? [];
-    expect(directive("script-src")).toEqual(["'self'", "'wasm-unsafe-eval'", GIS_SCRIPT_URL]);
+    expect(directive("script-src")).toEqual(["'self'", "'wasm-unsafe-eval'", GIS_SCRIPT_URL, TURNSTILE_FOLDER]);
     expect(directive("style-src")).toEqual(["'self'", "'unsafe-inline'", GOOGLE_IDENTITY_SOURCE]);
     // R3507000: exactly the one host, never a wildcard or `https:` as a whole.
     expect(directive("img-src")).toEqual(["'self'", "data:", "blob:", "https://tr.rbxcdn.com"]);
-    expect(directive("frame-src")).toEqual(["'self'", GOOGLE_IDENTITY_SOURCE]);
+    expect(directive("frame-src")).toEqual(["'self'", GOOGLE_IDENTITY_SOURCE, TURNSTILE_ORIGIN]);
     const connect = connectSources("https://jackioh.com", "https://fuzpvmjdejvbjcarypyi.supabase.co").split(" ");
     expect(connect.filter((source) => source.startsWith("https:"))).toEqual([
       "https://fuzpvmjdejvbjcarypyi.supabase.co",
@@ -224,6 +230,19 @@ describe("public/_headers", () => {
     ]);
     expect(GIS_SCRIPT_URL).toBe("https://accounts.google.com/gsi/client");
     expect(GOOGLE_IDENTITY_SOURCE).toBe("https://accounts.google.com/gsi/");
+  });
+
+  it("R10420002 R10423001 widens the CSP by Turnstile's script and frame alone", () => {
+    const named = csp()
+      .split("; ")
+      .flatMap((part) => part.split(" ").slice(1).map((source) => [part.split(" ")[0], source]))
+      .filter(([, source]) => source?.includes("cloudflare"));
+    expect(named).toEqual([
+      ["script-src", TURNSTILE_FOLDER],
+      ["frame-src", TURNSTILE_ORIGIN],
+    ]);
+    // The script asked for is inside the folder the policy names.
+    expect(TURNSTILE_SCRIPT_URL.startsWith(TURNSTILE_FOLDER)).toBe(true);
   });
 
   it("#5132 lets in no Cloudflare Web Analytics beacon: the privacy page promises no third-party trackers", () => {

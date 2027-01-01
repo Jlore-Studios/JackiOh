@@ -122,27 +122,30 @@
 //! card, at most `CHANGED_HANDICAP_MAX_SEEDS` seeds, through the handicapped wave (`reproduce:` names
 //! `--handicap --cards …`). Each of the three widens its window past its cap and fails the gate as the wave does.
 //!
-//! Then the changed-Battlegrounds rotation (#10255): when the change touches Battlegrounds content, one
-//! bounded run of lobbies over the changed `bg-*` ids, after the duel rotations. `CHANGED_BG_DEALS_PER_ID`
+//! Then the changed-Battlegrounds rotation (#10255, #10682): when the change touches Battlegrounds content,
+//! one bounded run of lobbies over the changed `bg-*` ids, after the duel rotations. `CHANGED_BG_DEALS_PER_ID`
 //! lobbies force each id, at most `CHANGED_BG_MAX_SEEDS` lobbies, each lobby forcing a window of the ids
-//! the way `--units` and friends force them, with the fold check on and the sim's fault checks; a failure
-//! prints a `reproduce:` line replaying it under `battlegrounds sim`, and ids no lobby held print in a
-//! `changed battlegrounds passed over:` line, so the duel line never changes. A change with no `bg-*` id
-//! plays nothing new.
+//! the way `--units` and friends force them, played through the Battlegrounds fuzz driver: forged shop
+//! actions among the bots' own, each step held to the log's fold, the pool's wholeness, singly awarded
+//! places, rival-view secrecy, the known refusal wording and no refused fight or wrong augment offer, and
+//! each lobby to an end; a failure prints a `reproduce:` line replaying it under `battlegrounds fuzz`, and
+//! ids no lobby held print in a `changed battlegrounds passed over:` line, so the duel line never changes.
+//! A change with no `bg-*` id plays nothing new.
 //!
 //! Then the changed-Jlards rotation (#10476): when the change touches Jlards cards, at most
 //! `CHANGED_JLARDS_MAX_GAMES` Jlards games on seeds picked from `1..=CHANGED_JLARDS_SEARCH_SEEDS`, since a
 //! shop cannot be forced: every changed id is held once before any is held
 //! `CHANGED_JLARDS_DEALS_PER_CARD` times. A failure prints a `reproduce:` line with `--jlards`, and ids no
-//! played seed held print in a `changed jlards passed over:` line. A change with no Jlards id plays
-//! nothing new.
+//! played seed held print in a `changed jlards passed over:` line. Each of those seeds is then played again
+//! by the `quick` AI on both seats, its `reproduce:` line naming `jlards-sim`. A change with no Jlards id
+//! plays nothing new.
 //!
 //! # The daily run's size (#3113, R6079000)
 //!
 //! The daily run deals each pool card `DAILY_DEALS_PER_CARD` deck slots (`daily_seeds(pool)`). super.yml
-//! asks the binary under test, `fuzz --daily k/K --minutes T`, for shard k's seeds, new each week past
-//! shard 1 (R9227000); time is the one limit (K and T: scripts/super-limits.toml). Each wave's summary
-//! has `Coverage::deals_line`.
+//! asks the binary under test, `fuzz --daily k/K --minutes T`, for shard k's seeds of the plain and
+//! handicapped, the Duos and the Jlards waves, new each week past shard 1 (R9227000); time is the one
+//! limit (K and T: scripts/super-limits.toml). Each wave's summary has `Coverage::deals_line`.
 //!
 //! # Pool coverage (#2426)
 //!
@@ -161,10 +164,10 @@ use std::time::Instant;
 
 use anyhow::{Context, bail};
 use indexmap::{IndexMap, IndexSet};
+use jackioh_ai::{JlardsPolicy, JlardsRecord, play_jlards};
 use jackioh_cards::{CATALOG, register_all, shipped_versions};
 use jackioh_engine::config::JLARDS_EDITION;
 use jackioh_engine::jlards::JlardsSetup;
-use jackioh_engine::jlards::pool::{DRAFT_POOL, PROPHET_POOL, RESOURCE_PILES, VALOR_PILES};
 use jackioh_engine::testkit::{
     I6_GATE_STRIDE, I8_GATE_STRIDE, I14_GATE_STRIDE, ListedFinding, create_invariant_monitor,
     malformed_actions, malformed_answers, preview_every_set, prompt_blocked_action, set_ships,
@@ -173,24 +176,26 @@ use jackioh_engine::{
     AI_DIFFICULTY, AI_PLAYOUT_STEP_CAP, Action, ActionBody, BACKROW_ZONES, CardDef, CardInstance, CardType,
     CreateGameOptions, DECK_SIZE, DeckMark, Difficulty, DuosActionBody, DuosDecks, DuosEvent, DuosSeat,
     DuosState, EARLIER_DECK_SIZE, FoldArgs, FoldError, FoldResult, Format, GameEvent, GameState,
-    HUMAN_HANDICAP, Handicap, LastBoardEntry, LastBoardInput, PLAYER_IDS, PerPlayerOpt, Phase, PlayerId,
-    ReduceResult, Rng, SetName, SetupKind, TURN_CAP_PLAYER_TURNS, UNIT_ZONES, begin_game, create_game,
-    create_recorded_game, find_instance, fold, has_standing_draw_offer, hash_state, legal_actions,
-    made_by_a_rule, mulligan_owed, opponent_of, reduce, seat_to_act, subsystems, validate_setup,
+    HUMAN_HANDICAP, Handicap, LastBoardEntry, LastBoardInput, PLAYER_IDS, PerPlayer, PerPlayerOpt, Phase,
+    PlayerId, ReduceResult, Rng, SetName, SetupKind, TURN_CAP_PLAYER_TURNS, UNIT_ZONES, begin_game,
+    create_game, create_recorded_game, find_instance, fold, has_standing_draw_offer, hash_state,
+    legal_actions, made_by_a_rule, mulligan_owed, opponent_of, reduce, seat_to_act, subsystems,
+    validate_setup,
 };
-use jackioh_run::battlegrounds::{BgContent, bg_content};
+use jackioh_run::battlegrounds::{BgContent, bg_content, bg_step};
 use jackioh_run::config::{BG_HAND_MAX, RUN_ARTIFACT_LEVEL_MAX, RUN_DECK_MAX, RUN_STARTER_SIZE, RUN_TIERS};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use crate::agent::panic_message;
-use crate::battlegrounds::{SimArgs, play_forced};
+use crate::battlegrounds::fuzz::{FuzzArgs, Stepper, play_wave as play_bg_wave};
 use crate::carried;
 use crate::changed;
 use crate::fused_pairs;
 use crate::gate::MS_PER_SECOND;
 use crate::golden::{carrier_or_refusal, force_into, resolve_force};
+use crate::jlards_sim::record_fault;
 
 /// `cargo jackioh fuzz [--from N] [--seeds N] [--handicap | --duos | --jlards | --regress] [--cards ids|set [--radiant]]`
 /// (SURFACE §12).
@@ -534,82 +539,27 @@ fn play_changed_handicap_rotation(forcing: &Forcing) -> Vec<String> {
     failed
 }
 
-/// What one Jlards seed's game can hold: its piles, the starting deck, and any card no pile sells that one of
-/// those names in its `refs` (Cursed Pig, which the witches make). Creating a game is cheap, so this asks
-/// `create_game` rather than copying the shop's dealing rules.
+/// What one Jlards seed's game can hold, over this wave's streams (`jlards_shops` owns the picker).
 fn jlards_held_ids(seed: u32) -> IndexSet<String> {
-    let setup = GameSetup::jlards(seed);
-    let state = create_game(&setup.create_options((Vec::new(), Vec::new())));
-    let mut held: IndexSet<String> = jackioh_engine::jlards::deal::starting_deck()
-        .into_iter()
-        .collect();
-    if let Some(jlards) = &state.jlards {
-        held.extend(jlards.piles.iter().map(|pile| pile.def_id.clone()));
-    }
-    let sold = jlards_sold_ids();
-    let made: Vec<String> = held
-        .iter()
-        .filter_map(|id| CATALOG.get(id.as_str()))
-        .flat_map(|def| def.refs.iter().flatten())
-        .filter(|id| !sold.contains(id.as_str()))
-        .cloned()
-        .collect();
-    held.extend(made);
-    held
-}
-
-/// Every id a Jlards shop can sell, whatever its set.
-fn jlards_sold_ids() -> IndexSet<&'static str> {
-    RESOURCE_PILES
-        .iter()
-        .chain(VALOR_PILES)
-        .map(|pile| pile.def_id)
-        .chain(DRAFT_POOL.iter().copied())
-        .chain(PROPHET_POOL.iter().map(|card| card.def_id))
-        .collect()
+    crate::jlards_shops::held_ids_for_seed(&GameSetup::jlards(seed).stream(""))
 }
 
 /// What each seed the rotation may play can hold.
 fn jlards_shops() -> Vec<(u32, IndexSet<String>)> {
-    let _preview = preview_every_set();
-    register_all();
     (1..=CHANGED_JLARDS_SEARCH_SEEDS)
         .map(|seed| (seed, jlards_held_ids(seed)))
         .collect()
 }
 
-/// The seeds of `shops` to play for `ids`, ascending, at most `CHANGED_JLARDS_MAX_GAMES`. Each pick is the
-/// seed holding the most ids not held yet, then the most still short of `CHANGED_JLARDS_DEALS_PER_CARD`
-/// games, then the lowest.
+/// The seeds of `shops` to play for `ids`, ascending, at most `CHANGED_JLARDS_MAX_GAMES`
+/// (`jlards_shops` owns the picker).
 fn jlards_rotation_seeds(shops: &[(u32, IndexSet<String>)], ids: &[String]) -> Vec<u32> {
-    let mut games: IndexMap<&str, u32> = ids.iter().map(|id| (id.as_str(), 0)).collect();
-    let mut chosen: Vec<u32> = Vec::new();
-    while chosen.len() < CHANGED_JLARDS_MAX_GAMES {
-        let holding = |held: &IndexSet<String>, below: u32| {
-            games
-                .iter()
-                .filter(|(id, count)| **count < below && held.contains(**id))
-                .count()
-        };
-        let best = shops
-            .iter()
-            .filter(|(seed, _)| !chosen.contains(seed))
-            .map(|(seed, held)| {
-                let short = holding(held, CHANGED_JLARDS_DEALS_PER_CARD);
-                ((holding(held, 1), short, std::cmp::Reverse(*seed)), held)
-            })
-            .filter(|((_, short, _), _)| *short > 0)
-            .max_by_key(|(rank, _)| *rank);
-        let Some(((_, _, std::cmp::Reverse(seed)), held)) = best else {
-            break;
-        };
-        chosen.push(seed);
-        for (id, count) in &mut games {
-            *count += u32::from(held.contains(*id));
-        }
-    }
-    chosen.sort_unstable();
-    chosen
+    crate::jlards_shops::rotation_seeds(
+        shops,
+        ids,
+        usize::try_from(CHANGED_JLARDS_DEALS_PER_CARD).unwrap_or(usize::MAX),
+        CHANGED_JLARDS_MAX_GAMES,
+    )
 }
 
 /// The summary's passed-over line for the Jlards rotation, if any.
@@ -628,6 +578,9 @@ struct JlardsRotation {
     passed: usize,
     passed_over: Vec<String>,
     failed: Vec<String>,
+    ai_passed: usize,
+    /// Each failed AI game and its `reproduce:` line.
+    ai_faults: Vec<String>,
 }
 
 /// The changed-Jlards rotation (#10476). Prints the run, its `reproduce:` and passed-over lines, and which
@@ -650,6 +603,7 @@ fn play_changed_jlards_rotation(jlards_ids: &[String]) -> JlardsRotation {
     };
     if !rotation.seeds.is_empty() {
         play_jlards_rotation_seeds(&held, &mut rotation);
+        play_jlards_ai_seeds(&mut rotation, quick_jlards_game);
     }
     if let Some(line) = jlards_passed_over_line(&rotation.passed_over) {
         println!("{line}");
@@ -710,6 +664,68 @@ fn play_jlards_rotation_seeds(held: &[String], rotation: &mut JlardsRotation) {
     );
 }
 
+fn quick_jlards_game(seed: &str) -> JlardsRecord {
+    let quick = JlardsPolicy::parse("quick").expect("quick parses");
+    play_jlards(seed, &PerPlayer::new(quick, quick))
+}
+
+/// Plays the rotation seed `seed` again: `--join -` makes `jlards-sim` seed it as `GameSetup::stream` does.
+pub(crate) fn jlards_ai_replay(seed: u32) -> String {
+    format!("cargo jackioh jlards-sim --seed jackioh-fuzz --from {seed} --games 1 --join -")
+}
+
+/// Plays `rotation.seeds` with the AI (#10635), under no set preview, as the replay line does. `play` is a
+/// parameter so a test can plant a fault.
+fn play_jlards_ai_seeds(rotation: &mut JlardsRotation, play: fn(&str) -> JlardsRecord) {
+    record_panic_locations();
+    let started_at = Instant::now();
+    let seeds = rotation.seeds.clone();
+    let ran = u32::try_from(seeds.len()).unwrap_or(u32::MAX);
+    let played = seeds.clone();
+    let outcome = crate::seed_watch::watched(
+        "changed jlards AI, by index",
+        0,
+        ran,
+        |at| jlards_ai_replay(seeds[at as usize]),
+        move |at| {
+            let game = GameSetup::jlards(played[at as usize]).stream("");
+            // `play_jlards` catches the policy's panics only, not the engine's.
+            panic::catch_unwind(AssertUnwindSafe(|| play(&game))).map_or_else(
+                |payload| Some(format!("panicked: {}", panic_message(payload.as_ref()))),
+                |record| record_fault(&record),
+            )
+        },
+    );
+    for ((at, seed), result) in (0..).zip(&seeds).zip(outcome.results) {
+        let fault = match result {
+            Some(None) => {
+                rotation.ai_passed += 1;
+                continue;
+            }
+            Some(Some(fault)) => fault,
+            None if outcome.stalled.contains(&at) => "stalled".to_string(),
+            None => "was not run, for another game stalled".to_string(),
+        };
+        let lines = format!(
+            "jlards AI game of seed {seed} {fault}\n  reproduce: {}",
+            jlards_ai_replay(*seed)
+        );
+        println!("{lines}");
+        rotation.ai_faults.push(lines);
+    }
+    println!(
+        "  {} of {ran} passed with the AI; {}s",
+        rotation.ai_passed,
+        round(started_at.elapsed().as_secs_f64())
+    );
+    if !rotation.ai_faults.is_empty() {
+        rotation.failed.push(format!(
+            "the changed Jlards rotation: {} of {ran} AI games failed",
+            rotation.ai_faults.len()
+        ));
+    }
+}
+
 /// The sorted `bg_ids` the Battlegrounds rotation can force, and the ones no lobby can hold, with why.
 /// Unknown ids never deal; ids no lobby of the run held are named after it.
 fn split_bg_ids(content: &BgContent, bg_ids: &[String]) -> (Vec<String>, Vec<PassedOver>) {
@@ -750,9 +766,9 @@ fn bg_window(known: &[String], per_seed: usize, seed: u32) -> Vec<String> {
         .collect()
 }
 
-/// `window` split by kind, an id in each map that holds it, with the `battlegrounds sim` line replaying
-/// lobby `seed` with it.
-fn bg_lobby_args(content: &BgContent, seed: u32, window: &[String]) -> (SimArgs, String) {
+/// `window` split by kind, an id in each map that holds it, with the `battlegrounds fuzz` line
+/// replaying lobby `seed` with it.
+fn bg_lobby_args(content: &BgContent, seed: u32, window: &[String]) -> (FuzzArgs, String) {
     let mut units = Vec::new();
     let mut heroes = Vec::new();
     let mut augments = Vec::new();
@@ -775,31 +791,18 @@ fn bg_lobby_args(content: &BgContent, seed: u32, window: &[String]) -> (SimArgs,
             spells.push(id.clone());
         }
     }
-    let mut reproduce =
-        format!("cargo jackioh battlegrounds sim --games 1 --from {seed} --seed {CHANGED_BG_SEED}");
-    for (flag, ids) in [
-        ("units", &units),
-        ("heroes", &heroes),
-        ("augments", &augments),
-        ("backrow", &backrow),
-        ("spells", &spells),
-    ] {
-        if !ids.is_empty() {
-            reproduce.push_str(&format!(" --{flag} {}", ids.join(",")));
-        }
-    }
-    (
-        SimArgs::forced(
-            CHANGED_BG_SEED.to_string(),
-            seed,
-            units,
-            heroes,
-            augments,
-            backrow,
-            spells,
-        ),
-        reproduce,
-    )
+    let args = FuzzArgs {
+        seeds: 1,
+        from: seed,
+        seed: CHANGED_BG_SEED.to_string(),
+        units,
+        heroes,
+        augments,
+        backrow,
+        spells,
+    };
+    let reproduce = crate::battlegrounds::fuzz::reproduce_line(&args, seed);
+    (args, reproduce)
 }
 
 /// The summary's passed-over line for the Battlegrounds rotation, if any.
@@ -817,9 +820,10 @@ fn bg_passed_over_line(passed_over: &[PassedOver]) -> Option<String> {
     ))
 }
 
-/// The changed Battlegrounds rotation (#10255): one bounded run of lobbies forcing the changed `bg-*`
-/// ids, with the fold check on and the sim's fault checks. Returns the messages of what failed; prints
-/// the run and its `reproduce:` and passed-over lines. Nothing when `bg_ids` is empty.
+/// The changed Battlegrounds rotation (#10255, #10682): one bounded run of fuzz-driver lobbies forcing
+/// the changed `bg-*` ids, each step held to the fold, the pool, the places, the views, the refusal
+/// wording, the fights and the augment offers. Returns the messages of what failed; prints the run and its `reproduce:` and passed-over
+/// lines. Nothing when `bg_ids` is empty.
 fn play_changed_bg_rotation(bg_ids: &[String]) -> Vec<String> {
     if bg_ids.is_empty() {
         return Vec::new();
@@ -830,6 +834,11 @@ fn play_changed_bg_rotation(bg_ids: &[String]) -> Vec<String> {
 
 /// `play_changed_bg_rotation` over `content`, so a test can plant a fault in it.
 fn play_changed_bg_on(content: &BgContent, bg_ids: &[String]) -> Vec<String> {
+    play_changed_bg_with(content, bg_ids, bg_step)
+}
+
+/// `play_changed_bg_on` with `stepper` in `bg_step`'s place, so a test can plant a fault in a step.
+fn play_changed_bg_with(content: &BgContent, bg_ids: &[String], stepper: Stepper) -> Vec<String> {
     let (known, mut passed_over) = split_bg_ids(content, bg_ids);
     if known.is_empty() {
         if let Some(line) = bg_passed_over_line(&passed_over) {
@@ -854,14 +863,12 @@ fn play_changed_bg_on(content: &BgContent, bg_ids: &[String]) -> Vec<String> {
     let mut faults = 0;
     for seed in 1..=seeds {
         let window = bg_window(&known, per_seed, seed);
-        let (args, reproduce) = bg_lobby_args(content, seed, &window);
-        match play_forced(content, &args) {
-            Ok(game) => held.extend(game.forced),
-            Err(fault) => {
-                println!("{fault}");
-                println!("  reproduce: {reproduce}");
-                faults += 1;
-            }
+        let (args, _) = bg_lobby_args(content, seed, &window);
+        let (lobbies, failed) = play_bg_wave(content, &args, stepper);
+        held.extend(lobbies.iter().flat_map(|lobby| lobby.held.iter().cloned()));
+        for fault in &failed {
+            println!("{fault}");
+            faults += 1;
         }
     }
     passed_over.extend(
@@ -980,6 +987,12 @@ pub const DAILY_PAIR_MS_A_SEED: u64 = 1_270;
 /// One Duos seed there, the same way: run 50491612523's `fuzz (3/6)`, 1,692 ms.
 pub const DAILY_DUOS_MS_A_SEED: u64 = 1_700;
 
+/// The daily Jlards wave's seeds (§19, #10624), twenty times the merge queue's slice.
+pub const DAILY_JLARDS_SEEDS: u32 = 4_000;
+
+/// One Jlards seed there: run 53059463349's `rust (fuzz slice 1/4)`, 164 ms, the slowest of 12 shards.
+pub const DAILY_JLARDS_MS_A_SEED: u64 = 170;
+
 /// A shard's job's time before its first seed.
 pub const DAILY_SHARD_SETUP_MS: u64 = 120_000;
 
@@ -1011,14 +1024,16 @@ pub struct DailyPlan {
     pub seeds: u32,
     pub duos_from: u32,
     pub duos_seeds: u32,
+    pub jlards_from: u32,
+    pub jlards_seeds: u32,
 }
 
 impl DailyPlan {
     /// The plan as super.yml reads it.
     pub fn lines(&self) -> String {
         format!(
-            "from={}\nseeds={}\nduos_from={}\nduos_seeds={}\n",
-            self.from, self.seeds, self.duos_from, self.duos_seeds
+            "from={}\nseeds={}\nduos_from={}\nduos_seeds={}\njlards_from={}\njlards_seeds={}\n",
+            self.from, self.seeds, self.duos_from, self.duos_seeds, self.jlards_from, self.jlards_seeds
         )
     }
 }
@@ -1027,6 +1042,7 @@ impl DailyPlan {
 fn daily_shard_minutes(seeds: u32, shards: u32) -> u64 {
     let ms = u64::from(seeds.div_ceil(shards)) * DAILY_PAIR_MS_A_SEED
         + u64::from(DAILY_DUOS_SEEDS.div_ceil(shards)) * DAILY_DUOS_MS_A_SEED
+        + u64::from(DAILY_JLARDS_SEEDS.div_ceil(shards)) * DAILY_JLARDS_MS_A_SEED
         + DAILY_SHARD_SETUP_MS;
     ms.div_ceil(MS_PER_MINUTE)
 }
@@ -1058,18 +1074,22 @@ pub fn daily_plan(
             |more| format!("{more} shards fit"),
         );
         return Err(format!(
-            "the pool of {pool} cards needs {seeds} seeds a day: one of {shards} shards would play {} of them plain and handicapped and {} Duos seeds, about {needs} minutes of its job's {minutes}. Raise `fuzz` under [shards] in scripts/super-limits.toml ({ask})",
+            "the pool of {pool} cards needs {seeds} seeds a day: one of {shards} shards would play {} of them plain and handicapped, {} Duos seeds and {} Jlards seeds, about {needs} minutes of its job's {minutes}. Raise `fuzz` under [shards] in scripts/super-limits.toml ({ask})",
             seeds.div_ceil(shards),
             DAILY_DUOS_SEEDS.div_ceil(shards),
+            DAILY_JLARDS_SEEDS.div_ceil(shards),
         ));
     }
     let per = seeds.div_ceil(shards);
     let duos_per = DAILY_DUOS_SEEDS.div_ceil(shards);
+    let jlards_per = DAILY_JLARDS_SEEDS.div_ceil(shards);
     Ok(DailyPlan {
         from: shard_start(per, shard, shards, week)?,
         seeds: per,
         duos_from: shard_start(duos_per, shard, shards, week)?,
         duos_seeds: duos_per,
+        jlards_from: shard_start(jlards_per, shard, shards, week)?,
+        jlards_seeds: jlards_per,
     })
 }
 
@@ -7017,7 +7037,7 @@ pub(crate) mod tests {
         use super::*;
         use jackioh_engine::testkit::{
             ANSWERED_MULLIGAN_ACTION, I8_NONCE, I14_NONCE, PROMPT_OPEN_END_TURN_ACTION,
-            PROMPT_OPEN_PLAY_ACTION, UNDEALT_KEEP_ACTION,
+            PROMPT_OPEN_PLAY_ACTION, UNDEALT_KEEP_ACTION, UNOFFERED_ROW_ACTION,
         };
 
         /// The seeds searched for a game with a prompt open that is no mulligan.
@@ -7169,6 +7189,78 @@ pub(crate) mod tests {
                 assert_caught(seed, probe, name);
             }
             assert_caught_at_a_prompt(lenient, MALFORMED_ANSWER_PROBE);
+        }
+
+        /// A reducer that accepts the `unoffered-row` probe's cross-row plays, which the engine
+        /// refuses (§3.2, R3543000, R10014000): a face-up, non-Equip play naming the other row of
+        /// a card the row gate keeps there. Any other action reduces as sent.
+        fn accepts_unoffered_row(state: &GameState, action: &Action) -> ReduceResult {
+            if action.nonce.starts_with("fuzz-probe-")
+                && let ActionBody::Play {
+                    instance_id,
+                    zone: Some(zone),
+                    equip,
+                    face_down,
+                    ..
+                } = &action.body
+                && *equip != Some(true)
+                && face_down.is_none()
+                && let Some(card) = find_instance(state, instance_id)
+                && jackioh_engine::play_choices::needs_zone(state, card)
+            {
+                let own = jackioh_engine::play_choices::row_for_card(state, card);
+                let lawful = if own == jackioh_engine::Row::Units {
+                    jackioh_engine::layers::is_flexible(state, card)
+                } else {
+                    jackioh_engine::layers::is_flexible_field_spell(state, card)
+                };
+                if zone.row != own && !lawful {
+                    return ReduceResult {
+                        state: state.clone(),
+                        events: Vec::new(),
+                        error: None,
+                    };
+                }
+            }
+            reduce(state, action)
+        }
+
+        #[test]
+        fn cross_row_acceptance_fails_the_probe() {
+            register_all();
+            let mut reached = None;
+            for seed in 1..=20 {
+                let setup = GameSetup {
+                    strides: Strides::EVERY_STATE,
+                    ..GameSetup::gate(seed)
+                };
+                match run_seed(&setup, decks_for_seed(seed), accepts_unoffered_row) {
+                    Err(failure) => {
+                        assert_eq!(failure.stage, FailureStage::Probe, "{}", failure.message);
+                        assert!(
+                            failure
+                                .message
+                                .starts_with(&format!("{MALFORMED_ACTION_PROBE} probe after step ")),
+                            "{}",
+                            failure.message
+                        );
+                        assert!(
+                            failure.message.contains(UNOFFERED_ROW_ACTION),
+                            "{}",
+                            failure.message
+                        );
+                        reached = Some(seed);
+                        break;
+                    }
+                    Ok(_) => continue,
+                }
+            }
+            let seed = reached.expect("a seed reaches an unoffered-row probe");
+            let setup = GameSetup {
+                strides: Strides::EVERY_STATE,
+                ..GameSetup::gate(seed)
+            };
+            assert!(run_seed(&setup, decks_for_seed(seed), reduce).is_ok());
         }
 
         #[test]
@@ -10883,12 +10975,11 @@ pub(crate) mod tests {
             const { assert!(CHANGED_DUOS_DEALS_PER_CARD <= CHANGED_DEALS_PER_CARD) };
         }
 
-        /// The Battlegrounds rotation is bounded under its caps, folds every lobby, names what no
-        /// lobby held, and fails a planted fault with a `reproduce:` line that replays it (#10255).
+        /// The Battlegrounds rotation is bounded under its caps, folds every lobby through the fuzz
+        /// driver, names what no lobby held, and replays a lobby through its `reproduce:` line
+        /// (#10255, #10682).
         #[test]
         fn changed_bg_rotation_is_bounded_and_folds() {
-            use jackioh_run::battlegrounds::{BgAugmentCategory, BgAugmentTier};
-
             register_all();
             const {
                 assert!(CHANGED_BG_DEALS_PER_ID <= CHANGED_DEALS_PER_CARD);
@@ -10935,6 +11026,39 @@ pub(crate) mod tests {
                 "clean content holds every lobby, folds included"
             );
 
+            let (known, _) = split_bg_ids(&content, &named);
+            let per_seed = widened_per_seed(
+                known.len(),
+                CHANGED_BG_DEALS_PER_ID,
+                CHANGED_BG_MAX_SEEDS,
+                CHANGED_BG_WINDOW_CEILING,
+            );
+            let (args, reproduce) = bg_lobby_args(&content, 1, &bg_window(&known, per_seed, 1));
+            assert_eq!((args.seeds, args.from), (1, 1));
+            assert_eq!(args.seed, CHANGED_BG_SEED);
+            assert!(
+                reproduce.contains("battlegrounds fuzz")
+                    && reproduce.contains("--from 1")
+                    && reproduce.contains("--seed changed-bg")
+                    && reproduce.contains("--units bg-jewelosco-scarab")
+                    && reproduce.contains("--augments bg-aug-stimmycheck")
+                    && reproduce.contains("--heroes bg-hero-gary"),
+                "{reproduce}"
+            );
+            let (lobbies, faults) = play_bg_wave(&content, &args, bg_step);
+            assert!(faults.is_empty(), "{}", faults.join("\n"));
+            assert!(!lobbies.is_empty(), "a forced lobby held");
+        }
+
+        /// The Battlegrounds rotation fails on the content faults `battlegrounds sim` fails on: a wrong
+        /// augment offer, a fight the engine refused and a lobby that never ends, each replayed by its
+        /// lobby's `battlegrounds fuzz` line (#10682).
+        #[test]
+        fn changed_bg_rotation_fails_on_the_sims_content_faults() {
+            use jackioh_run::battlegrounds::{BgAction, BgAugmentCategory, BgAugmentTier, BgStep};
+
+            register_all();
+            let content = bg_content();
             let mut broken = content.clone();
             broken.augments.clear();
             for tier in [
@@ -10950,34 +11074,148 @@ pub(crate) mod tests {
                     broken.augments.insert(augment.id.clone(), augment);
                 }
             }
-            let changed = ids(&["bg-aug-test-Silver-0"]);
-            let failed = play_changed_bg_on(&broken, &changed);
+            let refusing: Stepper = |state, content, entry| {
+                let mut after = bg_step(state, content, entry)?;
+                for fight in &mut after.fights {
+                    fight.refused = Some("planted".to_string());
+                }
+                Ok(after)
+            };
+            // Neither a phase's end nor a concede moves the lobby on, so it never ends.
+            let stuck: Stepper = |state, content, entry| match &entry.step {
+                BgStep::EndPhase
+                | BgStep::Act {
+                    action: BgAction::Concede,
+                    ..
+                } => Ok(state.clone()),
+                _ => bg_step(state, content, entry),
+            };
+            let planted: [(&BgContent, &str, Stepper, &str); 3] = [
+                (
+                    &broken,
+                    "bg-aug-test-Silver-0",
+                    bg_step,
+                    "an offer breaks its guards",
+                ),
+                (
+                    &content,
+                    "bg-jewelosco-scarab",
+                    refusing,
+                    "a fight refused: planted",
+                ),
+                (&content, "bg-jewelosco-scarab", stuck, "no end after "),
+            ];
+            for (content, id, stepper, words) in planted {
+                let changed = ids(&[id]);
+                let failed = play_changed_bg_with(content, &changed, stepper);
+                assert_eq!(
+                    failed,
+                    ["the changed Battlegrounds rotation: 4 of 4 lobbies failed"],
+                    "{words}"
+                );
+                let (args, reproduce) = bg_lobby_args(content, 1, &changed);
+                assert!(
+                    reproduce.starts_with("cargo jackioh battlegrounds fuzz --seed changed-bg --from 1 ")
+                        && reproduce.ends_with(id),
+                    "{reproduce}"
+                );
+                let (_, faults) = play_bg_wave(content, &args, stepper);
+                assert_eq!(faults.len(), 1, "{faults:?}");
+                let (first, line) = faults[0].split_once("\n  reproduce: ").expect("a reproduce line");
+                assert_eq!(line, reproduce);
+                assert!(first.contains(words), "{first}");
+                assert!(failures_py_pattern("BG_LOBBY").is_match(first), "{first}");
+            }
+        }
+
+        /// The Battlegrounds rotation forges refusals on forced lobbies: a planted wrong refusal on
+        /// a forced id fails the rotation with a `battlegrounds fuzz` reproduce line that replays it
+        /// under the fuzz driver (#10682).
+        #[test]
+        fn changed_bg_rotation_forges_refusals_on_forced_ids() {
+            use crate::battlegrounds::fuzz::UNKNOWN_UID;
+            use jackioh_run::battlegrounds::{BgAction, BgStep, bg_view};
+
+            register_all();
+            let content = bg_content();
+            let changed = ids(&["bg-jewelosco-scarab"]);
+            // A stepper that wrongly applies every forged target-carrier instead of refusing it.
+            let wrong: Stepper = |state, content, entry| {
+                let BgStep::Act { seat, action } = &entry.step else {
+                    return bg_step(state, content, entry);
+                };
+                let forged = match action {
+                    BgAction::PickFind { uid } => *uid >= UNKNOWN_UID,
+                    BgAction::Play {
+                        target: Some(target), ..
+                    } => *target >= UNKNOWN_UID,
+                    BgAction::HeroPower {
+                        round,
+                        target: Some(target),
+                    } if *round == state.round => *target >= UNKNOWN_UID,
+                    BgAction::HeroPower { round, target: None } if *round == state.round => {
+                        let own = bg_view(state, content, *seat).own;
+                        own.power_targets.is_some() && own.power_refusal.is_none()
+                    }
+                    BgAction::HeroPower { round, .. } => *round != state.round,
+                    BgAction::TierUp { tier } => *tier <= state.seats[*seat].tier,
+                    _ => false,
+                };
+                if forged {
+                    return Ok(state.clone());
+                }
+                bg_step(state, content, entry)
+            };
+            let failed = play_changed_bg_with(&content, &changed, wrong);
             assert_eq!(failed.len(), 1, "{failed:?}");
             assert!(
-                failed[0].starts_with("the changed Battlegrounds rotation: 4 of 4 lobbies failed"),
+                failed[0].starts_with("the changed Battlegrounds rotation: ")
+                    && failed[0].ends_with("lobbies failed"),
                 "{}",
                 failed[0]
             );
-            let (known, _) = split_bg_ids(&broken, &changed);
+            let (known, _) = split_bg_ids(&content, &changed);
             let per_seed = widened_per_seed(
                 known.len(),
                 CHANGED_BG_DEALS_PER_ID,
                 CHANGED_BG_MAX_SEEDS,
                 CHANGED_BG_WINDOW_CEILING,
             );
-            let (lobby, reproduce) = bg_lobby_args(&broken, 1, &bg_window(&known, per_seed, 1));
-            assert!(!lobby.quick, "the fold check stays on");
+            let seeds =
+                rotation_seeds(known.len(), per_seed, CHANGED_BG_DEALS_PER_ID).min(CHANGED_BG_MAX_SEEDS);
+            let mut replayed = Vec::new();
+            for seed in 1..=seeds {
+                let (args, reproduce) = bg_lobby_args(&content, seed, &bg_window(&known, per_seed, seed));
+                assert!(
+                    reproduce.contains("battlegrounds fuzz")
+                        && reproduce.contains("--seed changed-bg")
+                        && reproduce.contains("--units bg-jewelosco-scarab"),
+                    "{reproduce}"
+                );
+                assert!(
+                    reproduce.starts_with("cargo jackioh battlegrounds fuzz --seed changed-bg "),
+                    "{reproduce}"
+                );
+                let (_, faults) = play_bg_wave(&content, &args, wrong);
+                replayed.extend(faults);
+            }
+            assert!(!replayed.is_empty(), "the reproduce lines replay no fault");
             assert!(
-                reproduce.contains("--from 1")
-                    && reproduce.contains("--seed changed-bg")
-                    && reproduce.contains("--augments bg-aug-test-Silver-0"),
-                "{reproduce}"
+                replayed.iter().all(|fault| fault.contains("was not refused")),
+                "{replayed:?}"
             );
-            let replay = match play_forced(&broken, &lobby) {
-                Err(fault) => fault,
-                Ok(_) => panic!("the reproduce line replays the fault"),
-            };
-            assert!(replay.starts_with("changed-bg-1: round 3, "), "{replay}");
+            // #10683: `scripts/failures.py` files the lobby by this line and its command.
+            for fault in &replayed {
+                let first = fault.lines().next().unwrap_or_default();
+                let caught = failures_py_pattern("BG_LOBBY")
+                    .captures(first)
+                    .unwrap_or_else(|| panic!("BG_LOBBY rejects the fault: {fault}"));
+                assert_eq!(
+                    first,
+                    format!("changed-bg-{}: {}", &caught[1], &caught[2]),
+                    "{fault}"
+                );
+            }
         }
 
         fn synthetic_forcing(count: usize, per_seed: usize) -> Forcing {
@@ -11132,7 +11370,10 @@ pub(crate) mod tests {
                 let holding = shops.iter().filter(|(_, held)| held.contains(id));
                 holding.map(|(seed, _)| *seed).collect()
             };
-            let mut set: Vec<String> = jlards_sold_ids().into_iter().map(str::to_string).collect();
+            let mut set: Vec<String> = crate::jlards_shops::sold_ids()
+                .into_iter()
+                .map(str::to_string)
+                .collect();
             set.retain(|id| CATALOG[id.as_str()].set == SetName::JloreJlards);
             assert!(!set.is_empty());
             // Sold by no pile: the cards that make it stand for it.
@@ -11212,6 +11453,7 @@ pub(crate) mod tests {
             assert!(rotation.failed.is_empty(), "{:?}", rotation.failed);
             assert_eq!(rotation.seeds.len(), CHANGED_JLARDS_DEALS_PER_CARD as usize);
             assert_eq!(rotation.passed, rotation.seeds.len());
+            assert_eq!(rotation.ai_passed, rotation.seeds.len());
             assert_eq!(rotation.passed_over, ["no-such-card"]);
             assert_eq!(
                 jlards_passed_over_line(&rotation.passed_over).as_deref(),
@@ -11221,7 +11463,105 @@ pub(crate) mod tests {
             for seed in &rotation.seeds {
                 assert!(jlards_held_ids(*seed).contains("jlorejlards-009"), "seed {seed}");
             }
-            assert!(play_changed_jlards_rotation(&[]).seeds.is_empty());
+            let none = play_changed_jlards_rotation(&[]);
+            assert!(none.seeds.is_empty());
+            assert_eq!(none.ai_passed, 0);
+        }
+
+        #[test]
+        fn changed_jlards_ai_games_open_the_shop_that_holds_the_card() {
+            let changed = "jlorejlards-009";
+            let shops = jlards_shops();
+            let seed = jlards_rotation_seeds(&shops, &ids(&[changed]))[0];
+            let record = quick_jlards_game(&GameSetup::jlards(seed).stream(""));
+            let piles: Vec<&str> = record.piles.iter().map(|pile| pile.def_id.as_str()).collect();
+            assert!(piles.contains(&changed), "seed {seed}: {piles:?}");
+            let _preview = preview_every_set();
+            let setup = GameSetup::jlards(seed);
+            let state = create_game(&setup.create_options((Vec::new(), Vec::new())));
+            let dealt = state.jlards.expect("a Jlards game has a shop").piles;
+            assert_eq!(record.piles, dealt, "seed {seed}");
+        }
+
+        #[test]
+        fn changed_jlards_ai_faults_fail_the_rotation() {
+            fn clean(seed: &str) -> JlardsRecord {
+                JlardsRecord {
+                    seed: seed.to_string(),
+                    result: Some(GameResult {
+                        winner: Winner::Draw,
+                        reason: GameOverReason::TurnCap,
+                    }),
+                    turns: 1,
+                    piles: Vec::new(),
+                    bought: Default::default(),
+                    played: Default::default(),
+                    valor: Default::default(),
+                    health: Default::default(),
+                    rows: Vec::new(),
+                    log: Vec::new(),
+                    decisions: Default::default(),
+                    nodes: Default::default(),
+                    most_nodes: Default::default(),
+                    decision_rows: Vec::new(),
+                    fallbacks: 0,
+                    faults: Vec::new(),
+                }
+            }
+            type Planted = fn(&str) -> JlardsRecord;
+            let cases: [(Planted, &str); 5] = [
+                (
+                    |seed| JlardsRecord {
+                        faults: vec!["1 panic(s) caught".to_string()],
+                        ..clean(seed)
+                    },
+                    "faulted: 1 panic(s)",
+                ),
+                (
+                    |seed| JlardsRecord {
+                        faults: vec!["refused EndTurn".to_string()],
+                        ..clean(seed)
+                    },
+                    "faulted: refused",
+                ),
+                (
+                    |seed| JlardsRecord {
+                        fallbacks: 1,
+                        ..clean(seed)
+                    },
+                    "fell back 1",
+                ),
+                (
+                    |seed| JlardsRecord {
+                        result: None,
+                        ..clean(seed)
+                    },
+                    "never finished",
+                ),
+                (|_| panic!("planted"), "panicked: planted"),
+            ];
+            let replayed = |play| {
+                let mut rotation = JlardsRotation {
+                    seeds: vec![3, 8],
+                    ..JlardsRotation::default()
+                };
+                play_jlards_ai_seeds(&mut rotation, play);
+                rotation
+            };
+            let passed = replayed(clean);
+            assert_eq!(passed.ai_passed, 2);
+            assert!(passed.failed.is_empty() && passed.ai_faults.is_empty());
+            for (play, said) in cases {
+                let rotation = replayed(play);
+                assert_eq!(rotation.ai_passed, 0, "{said}");
+                assert_eq!(rotation.failed.len(), 1, "{said}");
+                assert_eq!(rotation.ai_faults.len(), 2, "{said}");
+                for (lines, seed) in rotation.ai_faults.iter().zip([3, 8]) {
+                    assert!(lines.contains(said), "{lines}");
+                    let replay = format!("  reproduce: {}", jlards_ai_replay(seed));
+                    assert!(lines.ends_with(&replay), "{lines}");
+                }
+            }
         }
 
         #[test]
@@ -11660,11 +12000,17 @@ pub(crate) mod tests {
             for shards in 1..=9 {
                 let mut next = 1;
                 let mut duos_next = 1;
+                let mut jlards_next = 1;
                 for shard in 1..=shards {
                     let plan = daily_plan(1_279, shard, shards, u32::MAX, 0).expect("no time limit");
-                    assert_eq!((plan.from, plan.duos_from), (next, duos_next), "{shard}/{shards}");
+                    assert_eq!(
+                        (plan.from, plan.duos_from, plan.jlards_from),
+                        (next, duos_next, jlards_next),
+                        "{shard}/{shards}"
+                    );
                     next += plan.seeds;
                     duos_next += plan.duos_seeds;
+                    jlards_next += plan.jlards_seeds;
                 }
                 assert!(
                     (19_953..19_953 + shards).contains(&(next - 1)),
@@ -11674,10 +12020,14 @@ pub(crate) mod tests {
                     (DAILY_DUOS_SEEDS..DAILY_DUOS_SEEDS + shards).contains(&(duos_next - 1)),
                     "{shards}: {duos_next}"
                 );
+                assert!(
+                    (DAILY_JLARDS_SEEDS..DAILY_JLARDS_SEEDS + shards).contains(&(jlards_next - 1)),
+                    "{shards}: {jlards_next}"
+                );
             }
             assert_eq!(
-                daily_plan(1_279, 2, 4, 122, 0).expect("four shards fit").lines(),
-                "from=4990\nseeds=4989\nduos_from=501\nduos_seeds=500\n"
+                daily_plan(1_279, 2, 4, 125, 0).expect("four shards fit").lines(),
+                "from=4990\nseeds=4989\nduos_from=501\nduos_seeds=500\njlards_from=1001\njlards_seeds=1000\n"
             );
             assert_eq!(daily_shard("2/4").expect("k/K"), (2, 4));
             for bad in ["", "2", "a/4", "2/"] {
@@ -11717,6 +12067,10 @@ pub(crate) mod tests {
                 "the last shard starts later: {today:?} {grown:?}"
             );
             assert_eq!(grown.duos_seeds, today.duos_seeds, "the Duos wave does not grow");
+            assert_eq!(
+                grown.jlards_seeds, today.jlards_seeds,
+                "the Jlards wave does not grow"
+            );
         }
 
         /// R6079000: no file states the day's size.
@@ -11735,17 +12089,19 @@ pub(crate) mod tests {
         /// R6079000: passing the time limit asks for a shard.
         #[test]
         fn r6079000_a_shard_past_its_minutes_asks_for_the_shards_that_fit() {
-            // 4,989 seeds at 1,270 ms, 500 Duos seeds at 1,700 ms and the setup: 122 minutes.
-            assert_eq!(daily_shard_minutes(19_953, 4), 122);
-            assert!(daily_plan(1_279, 1, 4, 122, 0).is_ok());
-            let message = daily_plan(1_279, 1, 4, 121, 0).expect_err("121 minutes are one short");
+            // 4,989 seeds at 1,270 ms, 500 Duos seeds at 1,700 ms, 1,000 Jlards seeds at 170 ms and the
+            // setup: 125 minutes, 122 without the Jlards seeds.
+            assert_eq!(daily_shard_minutes(19_953, 4), 125);
+            assert!(daily_plan(1_279, 1, 4, 125, 0).is_ok());
+            let message = daily_plan(1_279, 1, 4, 124, 0).expect_err("124 minutes are one short");
             for part in [
                 "1279 cards",
                 "19953 seeds",
                 "one of 4 shards",
                 "4989 of them",
                 "500 Duos seeds",
-                "about 122 minutes of its job's 121",
+                "1000 Jlards seeds",
+                "about 125 minutes of its job's 124",
                 "Raise `fuzz` under [shards] in scripts/super-limits.toml (5 shards fit)",
             ] {
                 assert!(message.contains(part), "{part}: {message}");
@@ -11761,7 +12117,7 @@ pub(crate) mod tests {
 
         type Range = std::ops::Range<u32>;
 
-        fn ranges(shards: u32, week: u32) -> [Vec<Range>; 2] {
+        fn ranges(shards: u32, week: u32) -> [Vec<Range>; 3] {
             let plans: Vec<DailyPlan> = (1..=shards)
                 .map(|shard| daily_plan(1_279, shard, shards, u32::MAX, week).expect("the week fits"))
                 .collect();
@@ -11770,6 +12126,10 @@ pub(crate) mod tests {
                 plans
                     .iter()
                     .map(|p| p.duos_from..p.duos_from + p.duos_seeds)
+                    .collect(),
+                plans
+                    .iter()
+                    .map(|p| p.jlards_from..p.jlards_from + p.jlards_seeds)
                     .collect(),
             ]
         }
@@ -11820,10 +12180,14 @@ pub(crate) mod tests {
 
         #[test]
         fn r9227000_the_week_moves_no_count_and_no_time_estimate() {
-            let refusal = |week| daily_plan(1_279, 2, 4, 121, week).expect_err("121 minutes are one short");
+            let refusal = |week| daily_plan(1_279, 2, 4, 124, week).expect_err("124 minutes are one short");
             for week in WEEKS {
-                let plan = daily_plan(1_279, 2, 4, 122, week).expect("four shards fit");
-                assert_eq!((plan.seeds, plan.duos_seeds), (4_989, 500), "week {week}");
+                let plan = daily_plan(1_279, 2, 4, 125, week).expect("four shards fit");
+                assert_eq!(
+                    (plan.seeds, plan.duos_seeds, plan.jlards_seeds),
+                    (4_989, 500, 1_000),
+                    "week {week}"
+                );
                 assert_eq!(refusal(week), refusal(0), "week {week}");
             }
         }

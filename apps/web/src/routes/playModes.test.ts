@@ -93,11 +93,12 @@ describe("R3729000 the Play hub's catalog", () => {
   });
 
   it("R9987000 each card says these words, and no line is a sentence", () => {
-    const all = playCards({ signedIn: true, dailyWaiting: 0, battlegrounds: true });
+    const all = playCards({ signedIn: true, guests: true, dailyWaiting: 0, battlegrounds: true });
     expect(Object.fromEntries(all.map((card) => [card.id, card.line]))).toEqual({
       bo1: "One game, ranked",
       bo3: `Win once with each of ${String(LOADOUT_DECKS)} decks`,
       random: "Both players get a random deck",
+      casual: "No rank at stake",
       battlegrounds: "Auto-battler, last one standing wins",
       daily: "1 to 14 days a move",
       lobby: "Share a code to play",
@@ -112,7 +113,7 @@ describe("R3729000 the Play hub's catalog", () => {
   });
 
   it("R10049000 each way to play has words of its own, short, and none of its line's or its name's", () => {
-    const all = playCards({ signedIn: true, dailyWaiting: 0, battlegrounds: true });
+    const all = playCards({ signedIn: true, guests: true, dailyWaiting: 0, battlegrounds: true });
     expect(new Set(all.map((card) => card.tag)).size).toBe(all.length);
     for (const { id, name, line, tag } of all) {
       expect(tag, id).toBe(modeTag(id));
@@ -131,6 +132,23 @@ describe("R3729000 the Play hub's catalog", () => {
     // The solo cards draw no module number: the run's length stays in the module for the signed-in Assault
     // screen, and the only module call here (`dailyLine`'s) belongs to the signed-in daily card.
     expect(wasmCalls).toEqual([]);
+  });
+
+  it("R10420005 while guest play is on a visitor sees every card, Casual first, and what needs an account is a way to sign in", () => {
+    wasmCalls.length = 0;
+    const visitor = playCards({ signedIn: false, guests: true, dailyWaiting: 0, battlegrounds: true, jlards: true });
+    expect(wasmCalls, "the hub does not wait for the engine's module").toEqual([]);
+    const person = playCards({ signedIn: true, guests: true, dailyWaiting: 0, battlegrounds: true, jlards: true });
+    expect(visitor.map((card) => card.id).sort()).toEqual(person.map((card) => card.id).sort());
+    expect(visitor[0]?.id).toBe("casual");
+    const online = person.filter((card) => card.group === "online").map((card) => card.id);
+    expect(online.indexOf("casual")).toBe(online.indexOf("random") + 1);
+    expect(person.some((card) => card.needsAccount)).toBe(false);
+    for (const card of visitor) {
+      const theirs = card.group === "solo" || ["casual", "battlegrounds", "lobby"].includes(card.id);
+      expect(card.needsAccount === true, card.id).toBe(!theirs);
+      if (!theirs) expect([card.needs, card.go, card.action], card.id).toEqual(["An account", "Sign in", { kind: "link", href: paths.login }]);
+    }
   });
 
   it("R3729000 the Assault card names no count: the run's length lives in the module, which a visitor never waits on", () => {

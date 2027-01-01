@@ -60,15 +60,14 @@ function serveAs(): void {
         return Promise.resolve(
           jsonResponse(200, {
             profile: { id: "profile-1", status: "active" },
-            needsInviteCode: false,
             emailVerified: true,
             currentMatchId: null,
             email: "player@example.test",
           }),
         );
       }
-      if (url.endsWith("/api/codes/status")) {
-        return Promise.resolve(jsonResponse(200, { redemptionEnabled: true, retryAfterMs: 0 }));
+      if (url.endsWith("/api/account/activation")) {
+        return Promise.resolve(jsonResponse(200, { siteKey: null, paused: false }));
       }
       if (url.endsWith("/api/catalog")) {
         return Promise.resolve(jsonResponse(200, { version: "v1", defs: {} }));

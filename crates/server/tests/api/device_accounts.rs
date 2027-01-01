@@ -1,25 +1,23 @@
 //! Device accounts (`src/device_accounts/`, #10417): making one, the routes its key reaches, the check with
 //! Cloudflare (a stand-in here) and the hourly limit. Deletion is in `retention.rs`, the games' cap in `src/seats.rs`.
 
-use std::collections::BTreeSet;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use axum::extract::State;
-use axum::response::IntoResponse;
 use serde_json::{Value, json};
 
 use jackioh_server::actor::ws_server::WS_CLOSE;
 use jackioh_server::api::consent::utc_year_month;
 use jackioh_server::api::http::AuthLevel;
-use jackioh_server::app::{self, App, ROUTES, SOCKET_PATHS, now_ms};
+use jackioh_server::app::{App, ROUTES, SOCKET_PATHS, now_ms};
 use jackioh_server::bot_api::token_hash;
 use jackioh_server::config::{
     DEVICE_ACCOUNT_TOUCH_EVERY_MS, DEVICE_ACCOUNTS_PER_ADDRESS_PER_HOUR, MIN_ACCOUNT_AGE_YEARS, MS_PER_HOUR,
     TERMS_VERSION, TURNSTILE_TOKEN_MAX_BYTES,
 };
 use jackioh_server::db::store::{ProfileKind, ProfileStatus, TermsSource};
+use jackioh_server::device_accounts::turnstile::log_if_closed;
 use jackioh_server::env::load_env;
 
 use crate::actor::duos::{PROMPTLY, serve};
@@ -27,66 +25,43 @@ use crate::support::common::code_is;
 use crate::support::deps::{call, env_with, json_request, record_logs, send};
 use crate::support::store::{account, fake_lock, q, uuid};
 use crate::support::test_app::{TestAppOptions, test_app_with, test_env};
+use crate::support::turnstile::{Cloudflare, OUR_HOST, SECRET, SITE_KEY, cloudflare};
 
 const DEVICES: &str = "/api/device-accounts";
-const SITE_KEY: &str = "0x-a-site-key";
-const SECRET: &str = "0x-a-secret";
-const OUR_HOST: &str = "play.jackioh.test";
 
-/// Every signed-in route a device account may reach, written out here so that opening one changes this test.
-const OPEN_TO_DEVICES: [(&str, &str); 3] =
-    [("GET", "/api/auth/me"), ("POST", "/api/queue"), ("DELETE", "/api/queue")];
-
-/// What the stand-in for `siteverify` was asked, and whether it is up.
-#[derive(Default)]
-struct Cloudflare {
-    asked: Mutex<Vec<Value>>,
-    spent: Mutex<BTreeSet<String>>,
-    down: AtomicBool,
-}
-
-impl Cloudflare {
-    fn asked(&self) -> usize {
-        self.asked.lock().expect("the requests").len()
-    }
-}
-
-/// Answers by the token's name: `good-…` once, `elsewhere-…` for another site, `hang` never, any other refused.
-async fn siteverify(State(cloudflare): State<Arc<Cloudflare>>, body: String) -> axum::response::Response {
-    let asked: Value = serde_json::from_str(&body).expect("a JSON body");
-    let token = asked["response"].as_str().expect("a token").to_string();
-    let secret = asked["secret"].clone();
-    cloudflare.asked.lock().expect("the requests").push(asked);
-    if token == "hang" {
-        std::future::pending::<()>().await;
-    }
-    if cloudflare.down.load(Ordering::SeqCst) {
-        return (axum::http::StatusCode::BAD_GATEWAY, "<html>bad gateway</html>").into_response();
-    }
-    let refused = |code: &str| json!({ "success": false, "error-codes": [code] });
-    let passed = |hostname: &str| json!({ "success": true, "hostname": hostname, "error-codes": [] });
-    let answer = if secret != json!(SECRET) {
-        refused("invalid-input-secret")
-    } else if !cloudflare.spent.lock().expect("the tokens").insert(token.clone()) {
-        refused("timeout-or-duplicate")
-    } else if token.starts_with("good-") {
-        passed(OUR_HOST)
-    } else if token.starts_with("elsewhere-") {
-        passed("elsewhere.example")
-    } else {
-        refused("invalid-input-response")
-    };
-    axum::Json(answer).into_response()
-}
-
-async fn cloudflare() -> (Arc<Cloudflare>, String) {
-    let state = Arc::new(Cloudflare::default());
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a free port");
-    let url = format!("http://{}/siteverify", listener.local_addr().expect("its address"));
-    let router = axum::Router::new().fallback(siteverify).with_state(Arc::clone(&state));
-    tokio::spawn(async move { axum::serve(listener, router).await });
-    (state, url)
-}
+/// Every signed-in route a device account may reach, written out here so that opening one changes this test, and
+/// what the walk below is answered there: it names no lobby or match that exists and sends an empty body. One is not
+/// here: `POST /api/battlegrounds/queue` answers an empty body as the ranked queue (R10421000).
+const OPEN_TO_DEVICES: [(&str, &str, u16); 28] = [
+    ("GET", "/api/auth/me", 200),
+    ("POST", "/api/queue", 200),
+    ("DELETE", "/api/queue", 200),
+    ("POST", "/api/lobbies", 400),
+    ("GET", "/api/lobbies", 200),
+    ("GET", "/api/lobbies/:code", 404),
+    ("POST", "/api/lobbies/:code/enter", 404),
+    ("POST", "/api/lobbies/:code/leave", 404),
+    ("POST", "/api/lobbies/:code/remove", 400),
+    ("POST", "/api/lobbies/:code/settings", 404),
+    ("POST", "/api/lobbies/:code/pick", 404),
+    ("POST", "/api/lobbies/:code/ready", 400),
+    ("POST", "/api/lobbies/:code/start", 404),
+    ("POST", "/api/matches/:matchId/rematch", 400),
+    ("GET", "/api/matches/:matchId/rematch", 404),
+    ("DELETE", "/api/battlegrounds/queue", 200),
+    ("GET", "/api/battlegrounds/games/:id", 404),
+    ("POST", "/api/battlegrounds/lobbies", 201),
+    ("GET", "/api/battlegrounds/lobbies", 200),
+    ("GET", "/api/battlegrounds/lobbies/:code", 404),
+    ("POST", "/api/battlegrounds/lobbies/:code/join", 404),
+    ("POST", "/api/battlegrounds/lobbies/:code/leave", 404),
+    ("POST", "/api/battlegrounds/lobbies/:code/remove", 404),
+    ("POST", "/api/battlegrounds/lobbies/:code/move", 404),
+    ("POST", "/api/battlegrounds/lobbies/:code/settings", 404),
+    ("POST", "/api/battlegrounds/lobbies/:code/bot", 404),
+    ("POST", "/api/battlegrounds/lobbies/:code/ready", 400),
+    ("POST", "/api/battlegrounds/lobbies/:code/start", 404),
+];
 
 async fn app_at(url: String, extra: &[(&str, &str)]) -> Arc<App> {
     let ours = format!("https://{OUR_HOST}");
@@ -283,8 +258,7 @@ async fn r10417001_a_device_account_reaches_only_the_listed_routes() {
         if status == 403 && code_is(&body, "device_forbidden") {
             continue;
         }
-        assert_eq!(status, 200, "{method} {path}: {body}");
-        reached.push((method, path));
+        reached.push((method, path, status));
     }
     reached.sort_unstable();
     let mut open = OPEN_TO_DEVICES;
@@ -341,7 +315,7 @@ async fn r10417002_a_refused_a_reused_and_another_hosts_token_make_nothing() {
         assert!(code_is(&body, "check_failed"), "{token}: {body}");
     }
     assert_eq!(devices(&app).await, 1);
-    let other = logs.named("device_accounts.other_host");
+    let other = logs.named("turnstile.other_host");
     assert_eq!(other.len(), 1);
     assert_eq!(other[0].data["hostname"], json!("elsewhere.example"));
 }
@@ -367,7 +341,7 @@ async fn r10417002_cloudflare_not_answering_makes_nothing_and_existing_keys_stil
     tokio::time::resume();
 
     assert_eq!(devices(&app).await, 1);
-    assert_eq!(logs.named("device_accounts.check_unanswered").len(), 2);
+    assert_eq!(logs.named("turnstile.unanswered").len(), 2);
     assert_eq!(device_call(&app, "GET", "/api/auth/me", &key).await.0, 200);
     assert_eq!(call(&app, "GET", "/api/auth/me", Some(&person.token), Value::Null).await.0, 200);
 
@@ -383,7 +357,7 @@ async fn r10417002_a_wrong_secret_is_ours_to_fix_and_never_the_visitors() {
     let app = app_at(url, &[("TURNSTILE_SECRET_KEY", "0x-an-old-secret")]).await;
     let (status, body) = post(&app, grown("good-1")).await;
     assert!(status == 503 && code_is(&body, "unavailable"), "{status} {body}");
-    let said = logs.named("device_accounts.check_unanswered");
+    let said = logs.named("turnstile.unanswered");
     assert_eq!(said.len(), 1);
     assert!(said[0].data["reason"].to_string().contains("invalid-input-secret"), "{:?}", said[0]);
 }
@@ -396,21 +370,19 @@ async fn r10417002_a_missing_secret_boots_closed_and_logs_why() {
         ("", " ", "TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY"),
     ] {
         let logs = record_logs();
-        let env =
-            test_env(&[("GUEST_PLAY", "on"), ("TURNSTILE_SITE_KEY", site), ("TURNSTILE_SECRET_KEY", secret)]);
-        let app = app::build(env).await.expect("the server starts");
-        let said = logs.named("device_accounts.closed");
+        let keys = [("TURNSTILE_SITE_KEY", site), ("TURNSTILE_SECRET_KEY", secret)];
+        let app = app_at("http://127.0.0.1:1".to_string(), &keys).await;
+        log_if_closed(&app);
+        // R10423001: the same line tells of sign-up, which the same keys close.
+        let said = logs.named("sign_up.closed");
         assert_eq!(said.len(), 1, "{missing}");
-        assert_eq!((said[0].level, &said[0].data["missing"]), ("warn", &json!(missing)));
+        assert_eq!((said[0].level, &said[0].data["missing"]), ("alert", &json!(missing)));
 
         let (status, _, body) = call(&app, "GET", DEVICES, None, Value::Null).await;
         assert_eq!((status, body), (200, json!({ "open": false, "siteKey": null })));
         let (status, body) = post(&app, grown("good-1")).await;
         assert!(status == 503 && code_is(&body, "unavailable"), "{status} {body}");
     }
-    let logs = record_logs();
-    app::build(test_env(&[])).await.expect("the server starts");
-    assert!(logs.named("device_accounts.closed").is_empty(), "switched off, there is nothing to say");
 }
 
 #[tokio::test]

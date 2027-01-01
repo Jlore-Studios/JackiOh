@@ -5,11 +5,11 @@
 //!
 //! It then flips `profiles.status` to 'active', a real activation: migration 0002's
 //! `profiles_grant_launch_collection` trigger fires on it and calls `app.grant_launch_collection`, so the
-//! account gets the starter cards (R1310000). It skips the invite gate (§9.4's six-step redemption), which
-//! has its own tests, and grants every other card of the current version (reason `admin`), so the decks
+//! account gets the starter cards (R1310000). It skips Turnstile and the address limit (R10423000), which
+//! have their own tests, and grants every other card of the current version (reason `admin`), so the decks
 //! saved for it below can be queued.
 //!
-//! These accounts skip the invite gate, so the script refuses to run unless you opt in for one
+//! These accounts skip those checks, so the script refuses to run unless you opt in for one
 //! named project, and the password comes from your environment, never from this file:
 //!
 //!   SEED_ACCOUNTS_PROJECT   must equal SUPABASE_URL's host (e.g. abcd.supabase.co). Set it only in
@@ -30,7 +30,7 @@ use sqlx::{Connection, Row};
 
 use jackioh_engine::validator::TRIO_DECKS;
 
-use crate::cli::mint_code::is_integer;
+use crate::cli::is_integer;
 use crate::config::{
     AUTH_PASSWORD_MAX_LENGTH, AUTH_PASSWORD_MIN_LENGTH, MAX_SAVED_DECKS, MAX_SAVED_TRIOS,
     MIN_ACCOUNT_AGE_YEARS, TERMS_VERSION,
@@ -86,7 +86,7 @@ pub fn seed_accounts_settings(
     let mut problems: Vec<String> = Vec::new();
 
     if node_env == "production" {
-        problems.push("NODE_ENV is production: these accounts skip the invite gate.".to_string());
+        problems.push("NODE_ENV is production: these accounts skip sign-up.".to_string());
     }
 
     let url = reqwest::Url::parse(supabase_url)

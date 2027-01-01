@@ -1248,18 +1248,38 @@ fn freeze(deck: &SavedDeck) -> FrozenDeck {
     }
 }
 
-/// What a ticket of the card game's queue asks for: a mode's own choice, or for Casual a ready-made deck
-/// (R10418000), which no room, lobby, challenge or bot token takes.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// What a queue ticket or a 1v1 lobby's pick asks for: a mode's own choice, or for Casual and a lobby
+/// `{ mode: "bo1", readyDeck }` (R10418000, R10419000), which no room, challenge or bot token takes. A lobby stores
+/// it so; one stored before ready-made decks reads as the mode's.
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(untagged)]
 pub enum TicketChoice {
-    Mode(ModeChoiceInput),
     Ready {
-        id: &'static str,
-        cards: &'static [&'static str],
+        mode: QueueMode,
+        #[serde(rename = "readyDeck")]
+        id: String,
     },
+    Mode(ModeChoiceInput),
 }
 
-/// R10418000: `POST /api/queue`'s choice: [`read_mode_choice`]'s, or `{ mode: "bo1", readyDeck }` with the id of one
+impl TicketChoice {
+    pub(crate) fn mode(&self) -> QueueMode {
+        match self {
+            TicketChoice::Ready { mode, .. } => *mode,
+            TicketChoice::Mode(choice) => choice.mode(),
+        }
+    }
+}
+
+fn ready_cards(id: &str) -> Result<&'static [&'static str], ApiError> {
+    READY_DECKS
+        .iter()
+        .find(|(ready, _)| *ready == id)
+        .map(|(_, cards)| *cards)
+        .ok_or_else(|| bad_request("\"readyDeck\" must be the id of a ready-made deck"))
+}
+
+/// R10418000: `POST /api/queue`'s choice, and a 1v1 lobby's (R10419000, never `ranked`): [`read_mode_choice`]'s, or `{ mode: "bo1", readyDeck }` with the id of one
 /// of `READY_DECKS`. A 400 in ranked, where a deck's cards are ones the player owns, beside a `deckId`, and for an
 /// id that names none.
 pub fn read_ticket_choice(app: &App, body: &Value, ranked: bool) -> Result<TicketChoice, ApiError> {
@@ -1270,21 +1290,24 @@ pub fn read_ticket_choice(app: &App, body: &Value, ranked: bool) -> Result<Ticke
     };
     no_format(body, "Best of 1")?;
     if ranked {
-        return Err(bad_request("a ready-made deck is only for Casual"));
+        return Err(bad_request(
+            "a ready-made deck is only for Casual and private lobbies",
+        ));
     }
     if named("deckId").is_some() {
         return Err(bad_request(
             "Best of 1 takes \"deckId\" or \"readyDeck\", not both",
         ));
     }
-    READY_DECKS
-        .iter()
-        .find(|(id, _)| ready.as_str() == Some(*id))
-        .map(|&(id, cards)| TicketChoice::Ready { id, cards })
-        .ok_or_else(|| bad_request("\"readyDeck\" must be the id of a ready-made deck"))
+    let id = ready.as_str().unwrap_or_default();
+    ready_cards(id)?;
+    Ok(TicketChoice::Ready {
+        mode: QueueMode::Bo1,
+        id: id.to_string(),
+    })
 }
 
-/// [`freeze_choice`] for a ticket. A ready-made deck is held to the same rules but L5: whoever brings it need not own
+/// [`freeze_choice`] for a ticket or a 1v1 lobby's pick. A ready-made deck is held to the same rules but L5: whoever brings it need not own
 /// its cards.
 pub async fn freeze_ticket(
     app: &App,
@@ -1293,7 +1316,7 @@ pub async fn freeze_ticket(
 ) -> Result<FrozenChoice, ApiError> {
     let (id, cards) = match choice {
         TicketChoice::Mode(choice) => return freeze_choice(app, profile_id, choice).await,
-        TicketChoice::Ready { id, cards } => (*id, *cards),
+        TicketChoice::Ready { id, .. } => (id, ready_cards(id)?),
     };
     let deck = validator::LoadoutDeck {
         name: Some(id.to_string()),
@@ -1411,24 +1434,25 @@ pub fn already_in_match() -> ApiError {
     ApiError::new(ApiErrorCode::AlreadyInMatch, "finish your current match first")
 }
 
-/// R10417003: a door's answer when the cap on device accounts in games holds one of its players out.
-pub fn device_accounts_full() -> ApiError {
+/// R10417003, R10639000: a door's answer when the guest places are full, all of them or one network's, and hold one
+/// of its players out. Whoever is at the door reads it, so it does not say "you".
+pub fn guest_places_full() -> ApiError {
     ApiError::new(
         ApiErrorCode::Unavailable,
-        "Too many guests are playing right now. Try again in a few minutes.",
+        "Guest places are full right now. Try again soon, or sign in to play with an account.",
     )
 }
 
 /// The player's own refused seat: the game they are in, or R10417003's cap.
 pub fn seat_refusal(taken: &Taken) -> ApiError {
-    taken.seat.as_ref().map_or_else(device_accounts_full, in_game)
+    taken.seat.as_ref().map_or_else(guest_places_full, in_game)
 }
 
 /// [`already_in_match`], unless R10417003's cap refused the seat.
 pub fn pair_refusal(taken: &Taken) -> ApiError {
     match taken.seat {
         Some(_) => already_in_match(),
-        None => device_accounts_full(),
+        None => guest_places_full(),
     }
 }
 
@@ -1514,7 +1538,7 @@ mod tests {
             seat_refusal(&taken),
             pair_refusal(&taken),
         ] {
-            assert_eq!(said(&refused), said(&device_accounts_full()));
+            assert_eq!(said(&refused), said(&guest_places_full()));
         }
     }
 }

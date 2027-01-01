@@ -14,6 +14,7 @@ use jackioh_engine::wire::{
 use crate::face::chinese::{list_separator, reader_keyword};
 use crate::face::glitch::glitch_words;
 use crate::face::glossary;
+use crate::face::known::{number_name, number_words};
 use crate::face::live::HIDDEN_CARD;
 use crate::face::types::Span;
 
@@ -109,19 +110,6 @@ fn mark_name(names: &Names<'_>, mark: &str) -> String {
         "endOfTurn" => names.say("End of turn"),
         _ => names.say("Mark"),
     }
-}
-
-fn key_words(key: &str) -> String {
-    let mut out = String::with_capacity(key.len() + 2);
-    let mut before: Option<char> = None;
-    for c in key.chars() {
-        if before.is_some_and(|b| b.is_ascii_lowercase()) && c.is_ascii_uppercase() {
-            out.push(' ');
-        }
-        out.push(c);
-        before = Some(c);
-    }
-    out.to_lowercase()
 }
 
 /// Why the game ended. `winner` tells two fleers' draw from the other player's flight (R1843002).
@@ -1063,7 +1051,7 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                     "{card}'s {key} became {value}",
                     vec![
                         p("card", card),
-                        p("key", names.say(&key_words(key))),
+                        p("key", number_words(names.words, key).unwrap_or_else(|| names.say(&number_name(key)))),
                         p("value", *value),
                     ],
                 ))

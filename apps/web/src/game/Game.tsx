@@ -161,12 +161,12 @@ function sameHoveredAttack(a: HoveredAttack | undefined, b: HoveredAttack | unde
  * events it speaks for are the turn's start, its end by no moves left, its being cut short and the AI's taking it; R3925000:
  * and a loop stopped at the loop cap.
  */
-function isTurnEvent(
-  event: GameEvent,
-): event is Extract<
+type TurnEvent = Extract<
   GameEvent,
   { type: "turnStarted" | "turnAutoEnded" | "turnCutShort" | "autopilotEngaged" | "loopCapped" }
-> {
+>;
+
+function isTurnEvent(event: GameEvent): event is TurnEvent {
   return (
     event.type === "turnStarted" ||
     event.type === "turnAutoEnded" ||
@@ -354,7 +354,9 @@ export type GameEmotes = {
   mute: (player: PlayerId) => void;
 };
 
-const NOTHING_PLAYED: { popping: readonly AnimationEntry[]; ahead: readonly AnimationEntry[] } = { popping: [], ahead: [] };
+type Played = { popping: readonly AnimationEntry[]; ahead: readonly AnimationEntry[]; turn: TurnEvent | undefined };
+
+const NOTHING_PLAYED: Played = { popping: [], ahead: [], turn: undefined };
 
 /** What the board is offered while it is still showing an older view than `legal` describes. */
 const NOTHING_LEGAL: readonly ActionBody[] = [];
@@ -516,9 +518,10 @@ export default function Game({
   /**
    * The entries played since the board last caught up. `popping` are those whose numbers and notices stay up, so
    * one action's all do until `shown` is the newest view; along a trail the next cast or turn takes the ones
-   * already on the board away. `ahead` are those the shown board does not hold yet (R10440001).
+   * already on the board away. `ahead` are those the shown board does not hold yet (R10440001). `turn` is the last
+   * turn event of them all, whatever the board holds, for the banner (R3910000).
    */
-  const [{ popping, ahead }, setPlayed] = useState<{ popping: readonly AnimationEntry[]; ahead: readonly AnimationEntry[] }>(NOTHING_PLAYED);
+  const [{ popping, ahead, turn: burstTurn }, setPlayed] = useState<Played>(NOTHING_PLAYED);
   // #258: the OS preference is followed live, as the queue below follows the setting.
   const osReducesMotion = useOsReducedMotion();
   // #2932: the rail rides the top strip on a phone held upright, when the route asks for it and has one.
@@ -768,7 +771,7 @@ export default function Game({
         if (prev.popping.includes(entry)) return prev;
         const opens = entry.cast !== undefined || entry.events.some((event) => event.type === "turnStarted");
         const kept = opens ? prev.popping.filter((played) => prev.ahead.includes(played)) : prev.popping;
-        return { popping: [...kept, entry], ahead: [...prev.ahead, entry] };
+        return { popping: [...kept, entry], ahead: [...prev.ahead, entry], turn: entry.events.findLast(isTurnEvent) ?? prev.turn };
       });
       if (entry !== null) {
         const giga = entry.events.find(
@@ -1201,9 +1204,7 @@ export default function Game({
     [emotes, emoteMenu, shown, interaction, p1Show, p2Show, p1Muted, p2Muted],
   );
 
-  // The newest turn event the burst has reached: the banner must not fall back to the held-back
-  // view's turn before the board catches up (#37).
-  const burstTurn = ahead.flatMap((entry) => entry.events).findLast(isTurnEvent);
+  // `burstTurn` first: the banner must not fall back to the held-back view's turn before the board catches up (#37).
   // The standing view's window spans several actions: an autopilotEngaged in it may be long past (an aura hands the turn
   // back, R1844000), so only the burst's own entries say the AI plays now (R3910000); a loopCapped likewise speaks only
   // while its burst plays (R3925000), the turn's own words standing after it.

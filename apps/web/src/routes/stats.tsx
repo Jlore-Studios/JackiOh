@@ -34,7 +34,7 @@
 // that card's drill-down; while the panel is open, "Tokens this card makes" gives way as the details do. R5692000: and
 // after Outputs, Outcomes, what the card rolled (Rolled effects, Coin flips, Dice, Crits, Chances), each outcome against its siblings.
 
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { KEYWORD_KINDS, SHIPPED_SETS, fillParams, type CardDef, type CardDefs, type KeywordKind } from "@jackioh/shared";
 import Username from "../auth/Username.tsx";
 import { CardDefsProvider } from "../cards/index.ts";
@@ -708,7 +708,7 @@ function choiceLabel(kind: PublicVariantGroup["kind"], row: PublicVariantRow, de
       case "never":
         return t("Never activated");
       default:
-        return kind === "activate" ? filled(row.label) : row.label;
+        return t(kind === "activate" ? filled(row.label) : row.label);
     }
   }
   return row.options.map((option) => filled(modeText(def?.id, option, radiant).label)).join(" + ");
@@ -984,7 +984,7 @@ function RolledTable({
           <tbody>
             {rows.map((row) => (
               <tr key={row.key} data-key={row.key} data-testid={statsTestid.extendedRolledRow}>
-                <th scope="row">{named ? chaosEntryName(row) : row.label}</th>
+                <th scope="row">{named ? chaosEntryName(row) : t(row.label)}</th>
                 <td>{rolledShareText(row.expected)}</td>
                 <td>{rolledShareText(row.share)}</td>
                 <td>{formatNumber(row.games)}</td>
@@ -1016,15 +1016,15 @@ const CHAOS_GROUP_ORDER: readonly ChaosGroup[] = ["golem", "more", "other", "uni
 function chaosEntryName(row: PublicRolledRow): string {
   switch (row.group) {
     case "golem":
-      return t("{group} — {words}", { group: t("Golem"), words: row.label });
+      return t("{group} — {words}", { group: t("Golem"), words: t(row.label) });
     case "more":
-      return t("{group} — {words}", { group: t("More Call to Chaos"), words: row.label });
+      return t("{group} — {words}", { group: t("More Call to Chaos"), words: t(row.label) });
     case "other":
-      return t("{group} — {words}", { group: t("Other Call to Chaos"), words: row.label });
+      return t("{group} — {words}", { group: t("Other Call to Chaos"), words: t(row.label) });
     case "unique":
-      return t("Unique {n} — {words}", { n: formatNumber(row.unique ?? 0), words: row.label });
+      return t("Unique {n} — {words}", { n: formatNumber(row.unique ?? 0), words: t(row.label) });
     case undefined:
-      return row.label;
+      return t(row.label);
   }
 }
 
@@ -1462,7 +1462,8 @@ function StatsPage({ cardText, games }: { cardText: CardText; games: ReactNode }
     extendedRows,
   ]);
 
-  useEffect(() => {
+  // Before anybody can press another game's tab: a later effect would write this page's address over that one's.
+  useLayoutEffect(() => {
     updateUrl();
   }, [updateUrl]);
 

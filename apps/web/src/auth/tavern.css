@@ -1,5 +1,5 @@
 /* The tavern: the look the way in shares. The landing (routes/landing.tsx), sign-in, reset, the
-   invite-code screen and the account screen all put `.tavern` on their root, so a player walks from
+   activation screen and the account screen all put `.tavern` on their root, so a player walks from
    the landing's hearth into a sign-in form that belongs to the same room rather than a bare
    developer form.
 
@@ -160,7 +160,7 @@
     var(--stud) 100% 100% / 11px 11px no-repeat;
 }
 
-/* A board in two parts (sign-in, reset, the code screen): what is going on, then the form. One
+/* A board in two parts (sign-in, reset): what is going on, then the form. One
    column everywhere but a phone held sideways (foot of file), so the parts are not boxes of their
    own here: their children sit in the board's column exactly as if the parts were not there. */
 .tavern.app-shell .panel--split > .auth-board__head,
@@ -394,7 +394,7 @@
    builder's "+" does. The area reaches 14px up and down unless the link's column is tighter: such a
    column sets `--prose-reach` to at most half its gap, so the area stops short of the controls above
    and below (R2122000). Here rather than in auth.css because every tavern screen loads this file and
-   the invite and account screens do not load that one. */
+   the activation and account screens do not load that one. */
 @media (pointer: coarse), (max-width: 600px), (max-height: 500px) {
   .tavern.app-shell .link-button {
     display: inline-flex;
@@ -631,7 +631,7 @@
 }
 
 /* The account card's actions, each the card's full width like the auth forms' own buttons: the gold
-   one for the way on (Redeem an invite code), the secondary for Sign out (integration QA: they were
+   one for the way on (Finish signing up), the secondary for Sign out (integration QA: they were
    shrink-wrapped, a second button style in the same card). */
 .tavern.app-shell .account-actions {
   display: flex;
@@ -694,11 +694,11 @@
 /* A phone on its side, the board in two parts: the wordmark, the title and any notice on the left,
    the form on the right, so the button is on the first screen (390 px tall) instead of one scroll
    down. The on-screen keyboard covers most of that height, so every pixel above the field counts.
-   Sign-in and reset also move Back beside the board rather than above it; the code screen keeps its
+   Sign-in and reset also move Back beside the board rather than above it; `/activate` keeps its
    top bar, which also says who is signed in. */
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 601px) {
   .tavern.app-shell.auth-screen,
-  .tavern.app-shell.invite-screen {
+  .tavern.app-shell.activate-screen {
     padding-top: 4px;
     padding-bottom: 20px;
     gap: 4px;

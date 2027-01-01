@@ -43,7 +43,7 @@
 //!   I13 a card a seat may play with no listed play carries `playReason`, and only then (§10.8, R979000,
 //!      R1571000, R2975000); not for a tutorial seat (R2533000).
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
-//!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17, I24) and to I19,
+//!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17, I24, I35) and to I19,
 //!      I21, I22, I23 and the I29 step, plus, on every `I14_LISTING_STRIDE`-th sampled branch, the result's
 //!      own listing (I13, I15, I25, I27 and the I29 and I32 listing halves) and I34. At setup and every
 //!      `I14_GATE_STRIDE`-th state; in Duos on every seat's `duos_legal_actions` through `duos_reduce`, each
@@ -112,6 +112,9 @@
 //!      marking card's, and a forced attack's `attackDeclared`, the forcing card's; a span with no instance
 //!      is not judged. Played path, each Duos duel and I14's sampled branches (`I14_LISTING_STRIDE`); a duel
 //!      whose step is not one `applied` entry (a pass, a round's end) goes unjudged.
+//!   I35 a Two-Man pair keeps its shape (R10343020, R10343021, R10343023, `pair_shape_findings`): no rear
+//!      without a front, atop its pile or of several zones, and its hits go to its front, or to no one behind a
+//!      Field Spell. A covered pair is lawful.
 
 use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -911,6 +914,64 @@ fn card_record_findings(state: &GameState) -> Vec<String> {
     found
 }
 
+/// I35 (R10343020, R10343021, R10343023): each `two_man` card that breaks its pair's shape. One below an unflagged
+/// card is lawful wherever it lies, a covered pair's included. Off the field, I16 names the flag (R78).
+pub fn pair_shape_findings(state: &GameState) -> Vec<String> {
+    let mut found = Vec::new();
+    let flagged = |card: &CardInstance| card.two_man == Some(true);
+    for player in PLAYER_IDS {
+        for row in BOTH_ROWS {
+            for lane in 1..=crate::zones::row_size(row) {
+                let at = ZoneSlot { player, row, lane };
+                let top = crate::zones::card_at(state, at);
+                let beneath = crate::zones::beneath_at(state, at);
+                let carried = crate::zones::carried_at(state, at);
+                let mut report = |label: &str, card: &CardInstance, why: &str| {
+                    found.push(format!(
+                        "I35 {label}: {} in {player}'s {row} lane {lane} on turn {} {why}",
+                        name_of(card),
+                        state.turn
+                    ));
+                };
+                let unfronted = beneath.iter().filter(|_| top.is_none());
+                for rear in unfronted.chain(carried).filter(|card| flagged(card)) {
+                    report("rear without a front", rear, "stands behind no card (R10343020)");
+                }
+                for card in top.into_iter().chain(beneath).chain(carried) {
+                    if flagged(card) && crate::giga::size_of(card).is_multi_zone() {
+                        report(
+                            "rear of several zones",
+                            card,
+                            "fills more than the zone it shares (R10343020, R10343022)",
+                        );
+                    }
+                }
+                let Some(top) = top else {
+                    continue;
+                };
+                if flagged(top) {
+                    report("flag on a pile top", top, "tops its pile as a rear (R10343020)");
+                    continue;
+                }
+                for rear in crate::zones::rears_among(beneath) {
+                    let lawful = match crate::zones::taker_of(state, rear) {
+                        Some(taker) => taker.id == top.id,
+                        None => crate::faces::card_type_of(state, top) == CardType::FieldSpell,
+                    };
+                    if !lawful {
+                        report(
+                            "wrong taker",
+                            rear,
+                            "passes its hits neither to its front nor, behind a Field Spell, to no one (R10343021, R10343023)",
+                        );
+                    }
+                }
+            }
+        }
+    }
+    found
+}
+
 /// I17: why §4.5 step 1 (`state_check::leave_defense`) would switch this unit out of Defense.
 fn forbidden_defense(auras: &AuraTable<'_>, unit: &CardInstance, barred: bool) -> Option<&'static str> {
     if auras.unit_has(unit, KeywordKind::Indestructible) && !crate::layers::taunt_works(unit) {
@@ -1162,7 +1223,7 @@ pub fn card_option_findings(state: &GameState) -> Vec<String> {
         .collect()
 }
 
-/// The stateless invariants (§10.2: I5, I7, I10, I11, I16, I17, I24, I33), for the played path and I14's
+/// The stateless invariants (§10.2: I5, I7, I10, I11, I16, I17, I24, I33, I35), for the played path and I14's
 /// branches.
 pub fn branch_state_findings(events: &[GameEvent], state: &GameState) -> Vec<String> {
     let mut found = Vec::new();
@@ -1173,6 +1234,7 @@ pub fn branch_state_findings(events: &[GameEvent], state: &GameState) -> Vec<Str
     found.extend(opponent_prompt_findings(state));
     found.extend(unit_token_pile_findings(state));
     found.extend(card_record_findings(state));
+    found.extend(pair_shape_findings(state));
     found.extend(state_check_findings(events, state));
     found
 }
@@ -5463,6 +5525,7 @@ pub fn malformed_answers(
 pub const UNOFFERED_TARGET_ACTION: &str = "unoffered-target";
 pub const UNOFFERED_MODE_ACTION: &str = "unoffered-mode";
 pub const UNOFFERED_ZONE_ACTION: &str = "unoffered-zone";
+pub const UNOFFERED_ROW_ACTION: &str = "unoffered-row";
 pub const NEGATIVE_X_ACTION: &str = "negative-x";
 pub const UNOFFERED_TRIBUTE_ACTION: &str = "unoffered-tribute";
 pub const UNOFFERED_PLAGUE_ACTION: &str = "unoffered-plague";
@@ -5490,6 +5553,57 @@ fn with_unoffered<T: Clone>(picks: Option<&[T]>, unoffered: T) -> Vec<T> {
         None => out.push(unoffered),
     }
     out
+}
+
+/// R3543000, R10014000 (§3.2, §10.5 `refuse_zone`): the other row's first open lane at the card's
+/// entry size, for a play that may not stand there: never for an Equip (the zone follows the host),
+/// a zoneless Spell or stacker, a card the gate lets cross rows, or a play already listed outside
+/// its lawful row (a carried or stack-base Unit: forging back would name a lawful zone the gate
+/// accepts). Face-down sets are Traps (backrow only), so the Flexible carve-out never skips them.
+/// `None` when no such lane stands open: a refused-for-occupancy probe would prove nothing about
+/// the row.
+fn unoffered_row_zone(state: &GameState, player: PlayerId, play: &PlayAction) -> Option<ZoneChoice> {
+    if play.equip == Some(true) {
+        return None;
+    }
+    let card = find_instance(state, &play.instance_id)?;
+    if !crate::play_choices::needs_zone(state, card) {
+        return None;
+    }
+    // A set reads the Trap's row; an unnamed face-up zone the card's own.
+    let named = match play.zone.map(|zone| zone.row) {
+        Some(row) => row,
+        None if play.face_down.is_some() => Row::Backrow,
+        None => crate::play_choices::row_for_card(state, card),
+    };
+    // The row the gate requires of this play: a set is a Trap (backrow only, R3806000), anything
+    // else the card's own. A listed carrier or stack-base play already stands outside it, so the
+    // way back is lawful and forges nothing.
+    let lawful = if play.face_down.is_some() {
+        Row::Backrow
+    } else {
+        crate::play_choices::row_for_card(state, card)
+    };
+    if named != lawful {
+        return None;
+    }
+    let other = crate::giga::other_row(named);
+    // The gate's carve-outs, face-up only (R3806000).
+    if play.face_down.is_none() {
+        if crate::play_choices::row_for_card(state, card) == Row::Units {
+            if crate::layers::is_flexible(state, card) {
+                return None;
+            }
+        } else if crate::layers::is_flexible_field_spell(state, card) {
+            return None;
+        }
+    }
+    let anchor = crate::giga::open_anchor(state, player, card, other)?;
+    Some(ZoneChoice {
+        row: other,
+        lane: anchor.lane,
+        player: None,
+    })
 }
 
 /// `chosen`, a listed action of `player`'s, with one declared choice made impossible (not merely unlisted),
@@ -5533,6 +5647,17 @@ pub fn malformed_actions(
                 ..play.clone()
             },
         );
+        // R3543000, R10014000 (§3.2, §10.5): the same play into the other row, where only a
+        // Flexible Unit or a Flexible Field Spell may stand. `judge_probe` fails an acceptance.
+        if let Some(zone) = unoffered_row_zone(state, player, &play) {
+            push(
+                UNOFFERED_ROW_ACTION,
+                PlayAction {
+                    zone: Some(zone),
+                    ..play.clone()
+                },
+            );
+        }
         // R43: an X a cost hook fixes is ignored whatever the play names, so only a chosen X is forged.
         if play.x.is_some() {
             push(
@@ -7640,7 +7765,7 @@ impl InvariantMonitor {
         found
     }
 
-    /// Feeds an action's events to the shadow; runs I2, I4, I5, I7, I9–I12, I16–I21, I23, I24, I29, I31 and I22 per random
+    /// Feeds an action's events to the shadow; runs I2, I4, I5, I7, I9–I12, I16–I21, I23, I24, I29, I31, I35 and I22 per random
     /// `target` draw (I19, I21: `before`'s run record, R5432000, R5500000).
     pub fn after(&mut self, events: &[GameEvent], state: &GameState) -> Vec<String> {
         let record = crate::testkit::seams::take_run_record();
@@ -7798,8 +7923,12 @@ impl InvariantMonitor {
                 } => {
                     // R383: entering the unit row is an entry, bar a carried Unit (C+ #33) or an unfired
                     // Animated card at its turn start (R1062, R1126); a set Unit's reveal is one (R4237000).
+                    // The turn's own stage animates a Trap that fired earlier in that start: no entry (R1062).
+                    let staged = log
+                        .span_at(index)
+                        .is_some_and(|span| log.spans[span].by == SpanBy::Game(GameStep::Turn));
                     if *carried != Some(true)
-                        && (self.fired.contains(instance_id)
+                        && ((self.fired.contains(instance_id) && !staged)
                             || !self.on_its_side_before_this_turn(
                                 instance_id,
                                 *player,
@@ -8484,7 +8613,7 @@ impl DuosInvariantMonitor {
             .collect()
     }
 
-    /// Feeds an action's events to both duels' monitors (I2, I4, I5, I7, I9–I12, I16, I17, I19–I21, I23, I24, I29, I32), I22
+    /// Feeds an action's events to both duels' monitors (I2, I4, I5, I7, I9–I12, I16, I17, I19–I21, I23, I24, I29, I32, I35), I22
     /// per draw by duel, and pool bounds (§13.4).
     pub fn after(&mut self, events: &[DuosEvent], state: &DuosState) -> Vec<String> {
         // I22: the draws, taken before the duels' `after`s would file all under the first; seeds name duels.

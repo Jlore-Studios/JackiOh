@@ -17,7 +17,7 @@ use super::data::{CHINESE_GLOSSARY, CHINESE_SPELLINGS, find};
 use super::fused::{FUSED_LINE, FUSED_NAME};
 use super::glossary::row_of;
 use super::heroic::HeroicForm;
-use super::pattern_keys::matching_order;
+use super::patterns::{Pattern, patterns_of};
 use super::quest::StageForm;
 use super::refs::{RADIANT_WORD, RefStyle};
 use super::types::{GlossaryEntry, Locale};
@@ -103,8 +103,8 @@ pub struct Language {
     pub terms: Terms,
     pub sentences: IndexMap<String, String>,
     pub cards: IndexMap<String, CardWords>,
-    /// The sentences that match a finished one, in matching order (`pattern_keys.rs`).
-    pub(super) patterns: Vec<String>,
+    /// The sentences that match a finished one, in matching order.
+    pub(super) patterns: Vec<Pattern>,
     /// R10101000: every label and spelling with its term, longest first.
     spellings: Vec<(String, &'static str)>,
 }
@@ -141,10 +141,7 @@ fn english_text(def: &CardDef, radiant: bool) -> &str {
 impl Language {
     pub fn parse(json: &str) -> Result<Language, String> {
         let file: File = serde_json::from_str(json).map_err(|error| error.to_string())?;
-        let patterns = matching_order(file.sentences.keys())
-            .into_iter()
-            .cloned()
-            .collect();
+        let patterns = patterns_of(file.sentences.keys().map(String::as_str));
         Ok(Language {
             spellings: spellings_of(&file.terms),
             locale: file.locale,
@@ -170,6 +167,26 @@ impl Language {
         } else {
             card.base.as_ref()
         })
+    }
+}
+
+fn borrowed_name(own: &Language, naming: chinese::BorrowedNaming<'_>) -> Option<String> {
+    match naming {
+        chinese::BorrowedNaming::Card(id) => own.card_name(id).map(str::to_string),
+        chinese::BorrowedNaming::Tag(tag) => {
+            let word = there(own.terms.tags.get(tag.as_str()))?;
+            Some(fill(
+                there(own.terms.fused_name.as_ref())?,
+                &[(FUSED_NAME, word.to_string())],
+            ))
+        }
+        chinese::BorrowedNaming::Type(type_) => {
+            let word = there(own.terms.types.get(type_.as_str()))?;
+            Some(fill(
+                there(own.terms.fused_name.as_ref())?,
+                &[(FUSED_NAME, word.to_string())],
+            ))
+        }
     }
 }
 
@@ -380,28 +397,18 @@ impl<'a> Tongue<'a> {
             Tongue::Other(own) => own
                 .card_name(def_id)
                 .map(str::to_string)
-                .or_else(|| self.borrowed_name(own, def?))
+                .or_else(|| borrowed_name(own, chinese::borrowed_naming(def?)?))
                 .unwrap_or_else(|| english.to_string()),
         }
     }
 
-    fn borrowed_name(self, own: &Language, def: &CardDef) -> Option<String> {
-        match chinese::borrowed_naming(def)? {
-            chinese::BorrowedNaming::Card(id) => own.card_name(id).map(str::to_string),
-            chinese::BorrowedNaming::Tag(tag) => {
-                let word = there(own.terms.tags.get(tag.as_str()))?;
-                Some(fill(
-                    there(own.terms.fused_name.as_ref())?,
-                    &[(FUSED_NAME, word.to_string())],
-                ))
-            }
-            chinese::BorrowedNaming::Type(type_) => {
-                let word = there(own.terms.types.get(type_.as_str()))?;
-                Some(fill(
-                    there(own.terms.fused_name.as_ref())?,
-                    &[(FUSED_NAME, word.to_string())],
-                ))
-            }
+    /// R9157001: a Fused token's name ("Fused Dragon"); `None` for any other name, and in English.
+    pub fn fused_name(self, english: &str) -> Option<String> {
+        let naming = chinese::fused_naming(english)?;
+        match self {
+            Tongue::English => None,
+            Tongue::Chinese => chinese::chinese_borrowed_name(naming),
+            Tongue::Other(own) => borrowed_name(own, naming),
         }
     }
 

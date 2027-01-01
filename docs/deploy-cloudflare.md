@@ -11,7 +11,7 @@ something goes wrong. The database and sign-in are on Supabase.
 | Purpose | The team sees main as it was at most six hours ago | What players use |
 | Address | https://staging.jackioh.com, behind Cloudflare Access: only the team signs in | https://jackioh.com |
 | Worker | `jackioh-staging` (`wrangler.jsonc` `env.staging`) | `jackioh` (`wrangler.jsonc`'s top level) |
-| Builds from | `_staging`, each time it moves (`deploy-staging.yml`): every six hours, main's newest commit whose CI passed, its merge-queue build or its push run (`promote-staging.yml`) | `_production`, by itself at most once every 24 hours: the newest commit of `_staging` whose super run passed every gating job, or sooner on `/promote` (`promote-production.yml`) |
+| Builds from | `_staging`, each time it moves (`deploy-staging.yml`): every six hours, main's newest commit whose CI passed, its merge-queue build or its push run (`promote-staging.yml`) | `_production`, only when a person promotes: a commit of `_staging` whose super run passed every gating job (`promote-production.yml`) |
 | Game server | one `jackioh-staging-server` container | one `jackioh-server` container |
 | Database and sign-in | AWS Amplify's `staging` environment (`infra/amplify/amplify.jsonc`, #8149); it was Supabase JackiOh-Staging, `exmjdaswedxhnzmpzqrq`, kept until a person deletes it | AWS Amplify's `production` environment, the same way; it was Supabase JackiOh-Production, `fuzpvmjdejvbjcarypyi` (section 8), kept until a person deletes it |
 | Routing and headers | `apps/web/public/_redirects` and `_headers`, `wrangler.jsonc` | the same |
@@ -37,7 +37,7 @@ owners' call of 2026-11-05):
 | --- | --- | --- | --- |
 | `main` | none | every merge, through the merge queue | the five required checks |
 | `_staging` | staging.jackioh.com | every six hours, by fast-forward to a snapshot of `main` (`promote-staging.yml`); while the super run on it is red, only to test the night bot's fix (section 2.2, the freeze) | that commit's merge-queue build or push-to-main CI run passed (#6039) |
-| `_production` | jackioh.com | on each passing gating run on `_staging`, at most once every `PROMOTE_EVERY_MINUTES` (24 hours, counted from its last move of any kind), or sooner on `/promote` (`promote-production.yml`) | the super run passed every gating job on that commit (§2.2) |
+| `_production` | jackioh.com | when a person promotes a commit of `_staging`: the dashboard's Promote button, `/promote` or the Actions tab (`promote-production.yml`) | the super run passed every gating job on that commit (§2.2) |
 
 `_staging` is a pointer to "the commit of main that is live on staging.jackioh.com", and it only ever
 moves forward along main, so every commit on it is a commit of main. `_production` is a pointer to
@@ -82,11 +82,9 @@ The two, like the bots' state branches (`_bot-state`, `_bot-journal`, `_bot-usag
    staging's commit has none. `gh workflow run super.yml --ref <branch>` with no input runs both. (A
    dispatch runs the workflow file of the commit it tests, so on a staging commit from before #6016,
    whose `super.yml` has no `halves` input, the move and the schedule start the run whole.) When
-   every gating job passed, the run's completion wakes `promote-production.yml`, which promotes the
-   commit it tested without waiting on the report-only half (the daily promotion, section 2.1), unless
-   production moved less than `PROMOTE_EVERY_MINUTES` (24 hours, the owner's call of 2026-12-29) ago: each promotion restarts the
-   server, so the cap is the cap on restarts a day, and a run inside it is promoted on the first
-   wake-up past it (a person's `/promote` never waits). The move starts the run with
+   every gating job passed, a person can put the commit it tested live at once, without waiting on the
+   report-only half (section 2.1). Production never moves by itself (the owner's call of 2026-12-31; it
+   did from 2026-11-03 until then, at the end at most once a day). The move starts the run with
    `BOT_GITHUB_TOKEN`, since the completion of a run the Actions token started wakes no workflow. A promotion is a pull request from
    `promote/<date>-<sha>` into `_production` listing the commits, opened with the Actions token so that
    super does not run on it a second time, and merged at once with a merge commit. When a job failed,
@@ -98,10 +96,9 @@ The two, like the bots' state branches (`_bot-state`, `_bot-journal`, `_bot-usag
    failed" for the night bot, also `priority:high` and also taken before everything else; a staging move that fails opens "CI: staging
    promotion failed" for it too. No workflow hands Squishy a failure: it takes only what a person
    hands it (#3676).
-4. Sooner, by hand: a `/promote` on the open issue labeled `production merge` takes `_staging`'s commit
-   (or the commit of `_staging` named) and opens the same pull request,
-   with the bot's token, so the super run runs on it. When every gating job passed, `promote-production.yml`
-   merges it. When one failed, it says so on the issue and the pull request waits, and super's report
+4. A promotion of a commit no run on `_staging` has passed on yet (a `/promote` just after a move) opens
+   the same pull request with the bot's token, so the super run runs on it. When every gating job passed
+   there, or on `_staging`, `promote-production.yml` merges it. When one failed, it says so on the issue and the pull request waits, and super's report
    opens "CI: super run failed on a production candidate" for the night bot, as `priority:high` and
    `difficulty:hard`, unless "CI: daily super run failed" is open: then it reports there, and a red run
    on `_staging` that finds the candidate's issue open takes it over under the daily title. One red
@@ -116,13 +113,15 @@ The first request after a deploy finds the old server still running (a container
 started with), so the Worker stops it and starts the new one: every live match rebuilds from its
 seed and log when its sockets return (SPEC §9.5), as after any restart.
 
-### 2.1 The production issue: the daily promotion, promote, skip-super and cancel
+### 2.1 Promoting: the button, the production issue, promote, skip-super and cancel
 
-Production promotes itself from the super runs on `_staging` (the owners' call of 2026-11-03, on
-`main` until #3275 moved it to `_staging`; it was by hand only from 2026-11-02, #2750; a gating run
-per staging move and the six-hour cap since #6016): each run on `_staging` that passes every gating
-job is promoted once, the newest one past the cap, and a red one promotes nothing until
-the night bot's fix, once `_staging` has it, lets the next one pass. One
+Production moves only when a person promotes (the owner's call of 2026-12-31: "replace the automatic
+every 24 hour prod merge to a manual one"; it moved by itself from 2026-11-03 until then, and by hand
+only from 2026-11-02, #2750). Three ways, which do the same: the **Promote** button on the studio's
+dashboard, which shows what waits and starts `promote-production.yml` with the commit the super run
+passed on; a `/promote` comment on the production issue; and Actions -> promote production -> Run
+workflow. A commit of `_staging` the super run passed on there goes live at once; any other once its own
+super run passes, and a red one goes nowhere until the night bot's fix has reached `_staging`. One
 issue labeled `production merge` is open at a time. Its title says where production stands
 ("Production: commits on main are not live yet", "the super run is testing 1a2b3c4 (#2901)", "the
 super run failed on 1a2b3c4 (#2901)", "everything on main is live"); the count of what waits is in
@@ -136,9 +135,8 @@ a hidden state line; leave it alone. Under it the issue says which commit of `ma
 what production does next, then lists every pull request on `main` that is not on production yet,
 with where it stands on staging (live, deploying, the next move of `_staging`, or its checks running
 or failed) and on production (being tested in the open promotion, the next promotion once it is on
-`_staging`, after staging, or its checks running or failed), and ends with how both sites move and the commands. Its state line also keeps
-the last super run on `_staging` it promoted from (`daily`), so a `/cancel` of a daily promotion stays
-cancelled until the next day's run.
+`_staging`, after staging, or its checks running or failed), and ends with how both sites move and the commands. When the super run passed on a commit of `_staging`
+that production lacks, it names that commit as ready.
 
 Each catalog version is also a GitHub release (`.github/workflows/releases.yml`): a pre-release, "on
 staging", while only `main` holds it, and a release once a merge brings it to `_production`, the newest
@@ -148,20 +146,17 @@ Anyone with write access comments on the issue:
 
 | Comment | Effect |
 | --- | --- |
-| `/promote` (or `/fast-forward`) | Opens the promotion pull request of `_staging`'s commit into `_production`. The super run tests it; it merges and deploys once every gating job passes. |
+| `/promote` (or `/fast-forward`) | Promotes `_staging`'s commit: opens its pull request into `_production`, which merges and deploys at once when the super run on `_staging` passed on it, else once every gating job of its own run passes. |
 | `/promote <sha>` | The same, for that commit of `_staging`. A newer commit of `main` must reach `_staging` first (Actions -> promote staging -> Run workflow). |
 | `/skip-super <reason>` | The emergency way: merges the open pull request, or `_staging`'s commit, now, without the super run. The reason is required; the issue and the pull request record who, why and which commit. |
 | `/cancel` | Closes the open pull request. Nothing merges. |
 
 Each command is acknowledged with a 👍 (😕 when refused) and a reply saying what came of it. A newer
-`/promote`, or the daily promotion of a newer commit, closes the open pull request as superseded; the
-daily promotion of a commit an open `/promote` already carries leaves it to its own super run. After a
+`/promote` closes the open pull request as superseded. After a
 red super run the pull request stays open: re-running the run's failed jobs (the run's page, Re-run
-failed jobs) merges it once they pass, and the next daily run that passes, or a `/promote` once the
-fix is on `_staging`, takes the newer commit instead. `/hold`, `/resume` and `/delay`, from the old daily
-countdown, are answered that there is nothing to hold: production follows the super run. To stop the
-daily promotion for a while, disable `promote-production.yml` (Actions -> promote production -> the
-menu -> Disable workflow), which stops `/promote` too.
+failed jobs) merges it once they pass, and a `/promote` once the
+fix is on `_staging` takes the newer commit instead. `/hold`, `/resume` and `/delay`, from the old daily
+countdown, are answered that there is nothing to hold: production moves only when someone promotes it.
 Actions -> promote production -> Run workflow does the same as `/promote` for its `sha`, or as
 `/skip-super` when its `skip_super_reason` is filled; its `redeploy` deploys production as it is.
 Staging takes no command: `promote-staging.yml` moves it every six hours, and Actions -> promote
@@ -173,8 +168,8 @@ staging -> Run workflow moves it now (to its `sha`, or main's newest green commi
 
 - Only the gating jobs of a super run hold anything (the owner's call of 2026-11-28, #5287): every
   job but the report-only ones, fuzz, ai gates, daily tests, coverage and notebooks. A report-only job
-  carries `continue-on-error`, so its failure leaves the run green: staging does not freeze, the daily
-  promotion goes ahead and a promotion pull request merges. Its failure is reported all the same, on
+  carries `continue-on-error`, so its failure leaves the run green: staging does not freeze, the commit
+  can be promoted and a promotion pull request merges. Its failure is reported all the same, on
   its own issue, "CI: super run's report-only jobs failed", handed to the night bot as
   `priority:high`, and a run whose report-only jobs all pass closes it. From 2026-11-18 to 2026-11-27
   one run on `_staging` in 24 passed every job, almost always red on a rare finding of a statistical
@@ -183,8 +178,7 @@ staging -> Run workflow moves it now (to its `sha`, or main's newest green commi
 - While the newest finished super run on `_staging` failed, `_staging` holds still (the freeze, the
   owners' call of 2026-11-10): the schedule and main's green CI runs leave it be until the night bot's
   fix closes the run's issue, "CI: daily super run failed"; then it takes main's newest green commit
-  pushed after the close, at once, and starts the super run on it. A run that passes ends the freeze
-  and promotes production; a run still red opens a new issue. A red run with no issue (its `report`
+  pushed after the close, at once, and starts the super run on it. A run that passes ends the freeze; a run still red opens a new issue. A red run with no issue (its `report`
   never ran) gets one from `scripts/promote-staging.sh`, and the daily run never tests a commit a
   finished run already tested. A red run on a commit pushed before the previous issue closed (one
   that started before that fix merged, #4284) never tested the fix: `_staging` moves to test it as at
@@ -194,7 +188,7 @@ staging -> Run workflow moves it now (to its `sha`, or main's newest green commi
   candidate it already has is a no-op, and a `_staging` that holds anything `main` does not fails the
   run. Its ruleset (`infra/github.json`) refuses deletion and force pushes.
 - The production candidate must be on `_staging` and have a successful push-to-main CI run, and a
-  super run in which every gating job passed, on `_staging` (the daily promotion) or on its promotion pull
+  super run in which every gating job passed, on `_staging` or on its promotion pull
   request, unless a person merged it with `/skip-super` and a reason.
 - `_production` only receives merges of commits of `_staging`: if someone committed to `_production`,
   the run fails and changes nothing. It never force-pushes.
@@ -213,7 +207,7 @@ staging -> Run workflow moves it now (to its `sha`, or main's newest green commi
 | --- | --- | --- |
 | Cloudflare | the Workers Paid plan (Containers need it) | both Workers |
 | Cloudflare | each Worker's secrets: `SUPABASE_SECRET_KEY`, `DATABASE_URL`, `CODE_PEPPER`, `SUPABASE_JWT_SECRET` (#5724), `ENGINE_SECRET_KEY` (#5717), and optionally `ENGINE_SECRET_KEYS_OLD`, `DATABASE_POOL_MAX` (#9580, section 5), `CREATE_ISSUES_TOKEN`, `DEV_PROFILE_IDS`, `ALERT_RESEND_API_KEY`, `ALERT_EMAILS` (`apps/edge/README.md`, Settings) | the servers |
-| Cloudflare | before `GUEST_PLAY` goes `on` for a site: a Turnstile widget for its hostname (Turnstile -> Add widget), its site key in that site's `TURNSTILE_SITE_KEY` in `wrangler.jsonc` and its secret as the Worker secret `TURNSTILE_SECRET_KEY` (`wrangler secret put`). Without them the server runs and makes no device account | device accounts (R10417002, #10417) |
+| Cloudflare | a Turnstile widget for each site's hostname (Turnstile -> Add widget), its site key in that site's `TURNSTILE_SITE_KEY` in `wrangler.jsonc` and its secret as the Worker secret `TURNSTILE_SECRET_KEY` (`wrangler secret put`). Without them the server runs, logs which is missing, and no account becomes active | new accounts (R10423001, #10423), and device accounts once `GUEST_PLAY` is `on` (R10417002, #10417) |
 | Resend | a sending-only API key for jackioh.com, the Worker secret `ALERT_RESEND_API_KEY`, beside the sign-in mail's (section 8) | the server's alert emails (`crates/server/README.md`, Alerts) |
 | Resend | another sending-only key for jackioh.com, the Worker secret `PLAYER_RESEND_API_KEY`; unset, no player is emailed. The free plan's 100 a day are shared with the alerts and the sign-in mail, so the server sends at most `DAILY_PLAYER_EMAILS_PER_DAY` (50) of these a UTC day, half the plan, and push still goes past it (#3843) | the daily games' "your move" emails (`crates/server/README.md`, Daily games; #3727) |
 | Cloudflare | the Worker secrets `VAPID_PRIVATE_KEY` and `VAPID_PUBLIC_KEY`, one pair per Worker, generated once: `openssl ecparam -name prime256v1 -genkey -noout -out vapid.pem`, then the raw private scalar (`openssl ec -in vapid.pem -outform DER \| tail -c +8 \| head -c 32 \| basenc --base64url \| tr -d '=\n'`) and the raw public point (`openssl ec -in vapid.pem -pubout -outform DER \| tail -c 65 \| basenc --base64url \| tr -d '=\n'`); unset, no push is sent. A new pair orphans every device's subscription, each player turning push on again | the daily games' Web Push (`crates/server/README.md`, Daily games; #3727) |
@@ -224,7 +218,7 @@ staging -> Run workflow moves it now (to its `sha`, or main's newest green commi
 | GitHub secret | `CLOUDFLARE_BILLING_TOKEN`: a custom token with the account's Billing: Read alone | `cf-spend.yml` |
 | GitHub secret | `CLOUDFLARE_ANALYTICS_TOKEN`: a custom token with the account's Account Analytics: Read, and Containers: Read so the alert can name each site | `cf-spend.yml` |
 | GitHub secret | `BOT_GITHUB_TOKEN` (already set) | moving `_production` |
-| GitHub secret | `CODE_PEPPER`: both Workers' pepper, the one copy that can be read back (a Worker's secret cannot) | a person setting it on a new Worker, or `mint-code` |
+| GitHub secret | `CODE_PEPPER`: both Workers' pepper, the one copy that can be read back (a Worker's secret cannot) | a person setting it on a new Worker |
 | Cloudflare Zero Trust | who Access lets into staging: the policy `JackiOh staging: the team` (`infra/cloudflare.json` records the policy, not the addresses) | Access |
 
 Everything else is in the repo: the Workers, their settings that are not secrets (`vars`), the
@@ -263,7 +257,7 @@ pnpm exec wrangler secret put ENGINE_SECRET_KEY --config ../../wrangler.jsonc --
 key (Project Settings -> API Keys), and its **session pooler** URI (Connect -> Session pooler), which
 works over IPv4. The direct host is IPv6-only, and a container's outbound IPv6 is not something to
 depend on. `CODE_PEPPER` is the repository secret of that name (section 3), the same on both Workers,
-since every invite code's hash depends on it. `SUPABASE_JWT_SECRET` is the Worker's own project's HS256 JWT secret (Project Settings -> JWT Keys), which that project signs sign-in tokens with: HMAC holds if every elliptic curve and RSA is broken, and a published public key does not (#5714, #5724). Whoever holds it can sign in as anyone, so it goes nowhere but the Worker.
+since every address's hash depends on it. `SUPABASE_JWT_SECRET` is the Worker's own project's HS256 JWT secret (Project Settings -> JWT Keys), which that project signs sign-in tokens with: HMAC holds if every elliptic curve and RSA is broken, and a published public key does not (#5714, #5724). Whoever holds it can sign in as anyone, so it goes nowhere but the Worker.
 
 `ENGINE_SECRET_KEY` is the AES-256 key every game's seed and checkpoint is sealed under in the database
 (#5717, R5717000): 32 random bytes in base64, `openssl rand -base64 32`, a different one per Worker. Keep
@@ -273,7 +267,7 @@ no finished game's replay opens. The server refuses to start without it, and whi
 value sealed under a key it does not hold. To rotate it (R5717001), set the new key as
 `ENGINE_SECRET_KEY` and the old one as `ENGINE_SECRET_KEYS_OLD` (comma-separated for several) in one
 deploy: the next boot re-seals every value under the new key, and the deploy after that may drop the old
-one. Backups and point-in-time recovery taken before #5717 deployed still hold every seed in the clear
+one, unless `kept_bans` still has rows made with it (R10222009, `docs/incident-runbook.md`). Backups and point-in-time recovery taken before #5717 deployed still hold every seed in the clear
 (migration 0110 rewrites the live tables only): let them age out, or take a fresh one and delete the older. A secret reaches a container when it starts, so after
 setting one, run **deploy staging** by hand, or **promote production** with **redeploy** ticked.
 
@@ -325,10 +319,9 @@ JackiOh-Production.
 ## 5. Day-to-day operation
 
 - **Normal day:** merge to main as usual. Staging takes it within six hours of its CI passing;
-  production takes the newest commit of `_staging` a super run passed, once 24 hours have passed since
-  it last moved (section 2.1). A red daily
-  run goes to the night bot as `priority:high`, and production waits for the next one that passes; a
-  promotion or deploy that fails goes to the night bot too.
+  production takes it when a person promotes it (section 2.1), at once when the super run on `_staging`
+  passed on it. A red run there goes to the night bot as `priority:high`, and production waits for the
+  next one that passes; a promotion or deploy that fails goes to the night bot too.
 - **Ship to production sooner:** move `_staging` (Actions -> promote staging -> Run workflow) if the
   change is not on it yet, then `/promote` on the production issue. The super run tests the pull
   request (an hour or so) and it merges and deploys once every gating job passed. A red job goes to the night
@@ -362,9 +355,9 @@ JackiOh-Production.
   the deploy rebuilds the web and the server from that commit, and the first request restarts the
   server on it. Workers & Pages -> the Worker -> Deployments -> Rollback is quicker for the Worker
   and its static files, but check in the deployment's details that it took the container's image
-  back too before relying on it. Either way, nobody `/promote`s until the fix has merged, and the
-  next daily promotion deploys main as it stands: if the revert cannot be on main before the next
-  daily super run passes, disable `promote-production.yml` until it is (section 2.1).
+  back too before relying on it. Either way, nobody promotes until the fix has merged and is on
+  `_staging`; to make that certain, disable `promote-production.yml` (Actions -> promote production -> the
+  menu -> Disable workflow) until it is.
 - **Change a secret:** `wrangler secret put` (section 4, A Worker's secrets), then redeploy that site (Run
   workflow on deploy staging, or promote production with **redeploy**); the first request after it
   restarts a running server on the new settings.
@@ -579,7 +572,7 @@ from staging; Actions -> cutover, step `stats-logins`, gives each a password of 
 their addresses sealed to a key a person holds, who opens them into `PRODUCTION_STATS_IMPORT_DATABASE_URL`
 and `STATS_DATABASE_URL` (done on 2026-11-03).
 
-**Email.** Both projects send their sign-in mail (confirmations, password resets, invites) through
+**Email.** Both projects send their sign-in mail (confirmations, password resets) through
 Resend, from `JackiOh <no-reply@jackioh.com>`, at most 30 an hour each: Supabase's own mailer reaches
 only the project's team, two an hour. Resend's records in the jackioh.com zone, and a DMARC policy
 that only reports, are `infra/cloudflare.json`'s. Actions -> cutover, step `email` (the repository

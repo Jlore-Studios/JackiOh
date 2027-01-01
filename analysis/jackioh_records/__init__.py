@@ -17,7 +17,7 @@ name, `load_generations` the AI's generations (`crates/ai/generation.json` and `
 `load_duos_gate` the Duos gate's games and their AI team's decisions (`cargo jackioh gate --duos`,
 R6382000), with the floors it is held to in `duos_win_floors`, and `load_1v1_gate` the 1v1 gate's games
 and their kept subject decisions (`cargo jackioh gate`, R7024000), with the wins each matchup needs in
-`gate_needed`, and `load_jlards` a Jlards screen side's games and its shop cards
+`gate_needed`, and `load_jlards` a Jlards screen side's games, its shop cards and its decisions
 (`cargo jackioh jlards-sim --json`, training/improve.md's Jlards screen, R4319000), with the decided
 floor it is held to in `jlards_screen_min_decided`; none is a record file.
 
@@ -50,6 +50,7 @@ __all__ = [
     "card_stats",
     "duos_win_floors",
     "gate_needed",
+    "jlards_purchase_kinds",
     "jlards_screen_min_decided",
     "load",
     "load_1v1_gate",
@@ -60,6 +61,7 @@ __all__ = [
     "load_sweep",
     "load_sweep_pass2",
     "load_sweep_suspects",
+    "sweep_faces",
 ]
 
 SEATS = ("p1", "p2")
@@ -292,9 +294,9 @@ def load_catalog(path: str | Path = CATALOG_PATH) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["id", "name", "set", "rarity", "cost", "type", "tags"]).set_index("id")
 
 
-# The faces a sweep deals its forced card on (#4466): a line with no `face` is a base one.
-SWEEP_FACES = ("base", "radiant")
-
+# The faces a sweep deals its forced card on (#4466), read off the Rust so none is restated:
+# SWEEP_SOURCE_PATH is defined with `ai_sweep` below; `sweep_faces` reads `SweepFace::as_str`
+# in `sweep.rs`, and a line with no `face` reads as `base`.
 SWEEP_COLUMNS = {
     "card": "str",
     "tier": "str",
@@ -327,7 +329,7 @@ SWEEP_COLUMNS = {
 def _sweep_row(line: dict) -> dict:
     count = line["evalDeltaCount"]
     face = line.get("face", "base")
-    if face not in SWEEP_FACES:
+    if face not in sweep_faces():
         raise ValueError(f"face {face!r}")
     seed, seat, message = _pass2_failure(line.get("firstFailure"))
     return {
@@ -450,6 +452,22 @@ def ai_sweep(path: str | Path = SWEEP_SOURCE_PATH) -> dict[str, float]:
     return rules
 
 
+@functools.cache
+def sweep_faces(path: str | Path = SWEEP_SOURCE_PATH) -> tuple[str, ...]:
+    """The faces a sweep deals its forced card on (#4466), read off `SweepFace::as_str` in `sweep.rs`."""
+    text = Path(path).read_text(encoding="utf-8")
+    impl = re.search(r"impl SweepFace \{(.*?)\n\}", text, re.DOTALL)
+    if impl is None:
+        raise ValueError(f"{path}: no SweepFace face")
+    block = re.search(r"pub fn as_str\(self\)[^{]*\{.*?match self \{(.*?)\n    \}", impl[1], re.DOTALL)
+    if block is None:
+        raise ValueError(f"{path}: no SweepFace face")
+    faces = tuple(re.findall(r'SweepFace::\w+ => "([^"]+)"', block[1]))
+    if not faces:
+        raise ValueError(f"{path}: no SweepFace face")
+    return faces
+
+
 # The cards the AI keeps in hand on purpose, which the sweep never flags `neverPlayed` (R10405000), read off the Rust
 # so none is restated.
 AI_CONFIG_PATH = Path(__file__).resolve().parents[2] / "crates" / "ai" / "src" / "config.rs"
@@ -554,7 +572,7 @@ PASS2_OPTIONAL = (
 
 def _pass2_entry(tier: str, entry: dict) -> tuple[tuple[str, str, str], dict]:
     face = entry.get("face", "base")
-    if face not in SWEEP_FACES:
+    if face not in sweep_faces():
         raise ValueError(f"face {face!r}")
     numbers = {
         column: entry.get(name, 0) if column in PASS2_OPTIONAL else entry[name]
@@ -715,7 +733,7 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
                         total[column] += value
     rows = []
     for (card, tier, face), total in totals.items():
-        other_face = next(other for other in SWEEP_FACES if other != face)
+        other_face = next(other for other in sweep_faces() if other != face)
         flags = _pass2_flags(card, total, totals.get((card, tier, other_face)), rules)
         half_flags = _pass2_half_flags(card, total, rules)
         if flags:
@@ -1434,11 +1452,26 @@ def gate_needed(matchup: str, games: int, path: str | Path = GATE_SOURCE_PATH) -
     return needed
 
 
-# The pile kinds a Jlards report's `purchases` names (`kind_name` in `jlards_sim.rs`): a side's mean
-# buys, by kind. A report naming another kind is refused, so `--json` shape drift fails loudly.
-JLARDS_PURCHASE_KINDS = ("resource", "valor", "draft", "prophet")
+# The pile kinds a Jlards report's `purchases` names (`kind_name` in `jlards_sim.rs`), read off the
+# Rust so none is restated: a side's mean buys, by kind. A report naming another kind is refused,
+# so `--json` shape drift fails loudly.
+JLARDS_KINDS_SOURCE_PATH = Path(__file__).resolve().parents[2] / "crates" / "tools" / "src" / "jlards_sim.rs"
 
-JLARDS_GAMES_COLUMNS = {
+
+@functools.cache
+def jlards_purchase_kinds(path: str | Path = JLARDS_KINDS_SOURCE_PATH) -> tuple[str, ...]:
+    """The pile kinds a Jlards report's `purchases` names, read off `kind_name` in `jlards_sim.rs`."""
+    text = Path(path).read_text(encoding="utf-8")
+    block = re.search(r"fn kind_name\(.*?match kind \{(.*?)\n\}", text, re.DOTALL)
+    if block is None:
+        raise ValueError(f"{path}: no kind_name")
+    kinds = tuple(re.findall(r'PileKind::\w+ => "([^"]+)"', block[1]))
+    if not kinds:
+        raise ValueError(f"{path}: no kind_name")
+    return kinds
+
+
+JLARDS_GAMES_BASE_COLUMNS = {
     "file": "str",
     "game": "int64",
     "seed": "str",
@@ -1456,11 +1489,15 @@ JLARDS_GAMES_COLUMNS = {
     "most_nodes": "int64",
     "decisions": "int64",
     "faults": "int64",
-    "purchases_resource": "float64",
-    "purchases_valor": "float64",
-    "purchases_draft": "float64",
-    "purchases_prophet": "float64",
 }
+
+
+def _jlards_games_columns() -> dict[str, str]:
+    """The games table's columns: the base columns plus one `purchases_<kind>` per parsed kind, in order."""
+    columns = dict(JLARDS_GAMES_BASE_COLUMNS)
+    for kind in jlards_purchase_kinds():
+        columns[f"purchases_{kind}"] = "float64"
+    return columns
 JLARDS_CARDS_COLUMNS = {
     "file": "str",
     "id": "str",
@@ -1477,18 +1514,37 @@ JLARDS_CARDS_COLUMNS = {
     "first_turn": "float64",
     "played": "float64",
 }
+JLARDS_DECISIONS_COLUMNS = {
+    "file": "str",
+    "game": "int64",
+    "seed": "str",
+    "policy": "str",
+    "seat": "str",
+    "turn": "int64",
+    "type": "str",
+    "pile": "str",
+    "radiant": "bool",
+    "reason": "str",
+    "nodes": "int64",
+    "determinizations": "int64",
+    "fallback": "bool",
+    "sim_panics": "int64",
+    "action": "object",
+}
 
 
 @dataclass(frozen=True)
 class JlardsScreen:
-    """A Jlards screen side's games and its shop cards (training/improve.md's Jlards screen, R4319000).
+    """A Jlards screen side's games, shop cards and decisions (training/improve.md's Jlards screen, R4319000).
 
     `games` is one row per `gameRows` entry of the side's files, joined to its file's report figures;
     `cards` is one row per report card row. `file` joins a card row to its file's games.
+    `decisions` is one row per decision of either policy (R10634000), joined to `games` on `seed`.
     """
 
     games: pd.DataFrame
     cards: pd.DataFrame
+    decisions: pd.DataFrame
 
 
 def _jlards_number(report: dict, shown: str, name: str) -> float:
@@ -1522,7 +1578,7 @@ def _jlards_report_figures(report: dict, shown: str) -> dict:
     if not isinstance(purchases, dict):
         raise ValueError(f"{shown} holds no `purchases`: rerun jlards-sim with --json")
     for kind in purchases:
-        if kind not in JLARDS_PURCHASE_KINDS:
+        if kind not in jlards_purchase_kinds():
             raise ValueError(f"{shown} holds purchases of an unknown kind {kind!r}")
     figures = {
         "a_won": a_won,
@@ -1535,7 +1591,7 @@ def _jlards_report_figures(report: dict, shown: str) -> dict:
         "decisions": _jlards_count(report, shown, "decisions"),
         "faults": _jlards_count(report, shown, "faults"),
     }
-    for kind in JLARDS_PURCHASE_KINDS:
+    for kind in jlards_purchase_kinds():
         value = purchases.get(kind, 0.0)
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise ValueError(f"{shown} holds no `purchases.{kind}`: rerun jlards-sim with --json")
@@ -1577,6 +1633,44 @@ def _jlards_game_row(row: dict, here: str) -> dict:
     }
 
 
+def _jlards_decision_row(row: dict, a_seat: str, here: str) -> dict:
+    """One entry of a game row's `decisions` (R10634000), under the policy that made it."""
+    if not isinstance(row, dict):
+        raise ValueError(f"{here}: not a Jlards decision ({row!r})")
+    if row.get("seat") not in ("p1", "p2"):
+        raise ValueError(f"{here} has no `seat`")
+    for name in ("turn", "nodes", "determinizations", "simPanics"):
+        value = row.get(name)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(f"{here} has no `{name}`")
+    if not isinstance(row.get("fallback"), bool):
+        raise ValueError(f"{here} has no `fallback`")
+    # Null is an answer (none given, no reason); a missing field is not.
+    if "reason" not in row or not isinstance(row["reason"], (str, type(None))):
+        raise ValueError(f"{here} has no `reason`")
+    action = row.get("action")
+    if "action" not in row or not (action is None or isinstance(action, dict) and isinstance(action.get("type"), str)):
+        raise ValueError(f"{here} has no `action`")
+    kind = action["type"] if action is not None else ""
+    pile = action.get("pile") if kind == "buy" else ""
+    if not isinstance(pile, str):
+        raise ValueError(f"{here} buys from no `pile`")
+    return {
+        "policy": "a" if row["seat"] == a_seat else "b",
+        "seat": row["seat"],
+        "turn": row["turn"],
+        "type": kind,
+        "pile": pile,
+        "radiant": kind == "buy" and action.get("radiant") is True,
+        "reason": row["reason"] or "",
+        "nodes": row["nodes"],
+        "determinizations": row["determinizations"],
+        "fallback": row["fallback"],
+        "sim_panics": row["simPanics"],
+        "action": action,
+    }
+
+
 def _jlards_card_row(card: dict, here: str) -> dict:
     """One report `cards` entry as a row, with its buyer shares split into won and of."""
     if not isinstance(card, dict):
@@ -1584,7 +1678,7 @@ def _jlards_card_row(card: dict, here: str) -> dict:
     for name in ("id", "name", "kind"):
         if not isinstance(card.get(name), str):
             raise ValueError(f"{here} has no `{name}`")
-    if card["kind"] not in JLARDS_PURCHASE_KINDS:
+    if card["kind"] not in jlards_purchase_kinds():
         raise ValueError(f"{here} holds an unknown kind {card['kind']!r}")
     for name in ("offered", "bought", "radiant"):
         value = card.get(name)
@@ -1621,7 +1715,8 @@ def _jlards_card_row(card: dict, here: str) -> dict:
 
 
 def load_jlards(paths: str | Path | Iterable[str | Path]) -> JlardsScreen:
-    """A Jlards screen side's games and shop cards (`cargo jackioh jlards-sim --json`'s report, R4319000).
+    """A Jlards screen side's games, shop cards and decisions (`cargo jackioh jlards-sim --json`'s report,
+    R4319000).
 
     `games` is one row per `gameRows` entry (game, seed, `aSeat`, winner, reason, actions), joined to
     its file's report-level figures: policy `a`'s share (`a_won` of `a_of`), draws, turns_each (the
@@ -1635,16 +1730,23 @@ def load_jlards(paths: str | Path | Iterable[str | Path]) -> JlardsScreen:
     (its buyers' wins where the other side bought none), first_turn (a side's mean own turn of its
     first copy) and played (plays for each copy bought). `file` joins a card row to its file's games.
 
+    `decisions` is one row per decision, in the order made (R10634000): game, seed, policy (`a` or `b`), seat,
+    turn (the game's, which counts both players'), type (the action chosen, refused or not; "" when the policy
+    answered nothing), pile (the card id a `buy` names, else "") and radiant (its face), reason ("" for random
+    play, an End turn the runner made and a policy that answered nothing), nodes, determinizations, fallback,
+    sim_panics and the whole action. A game row from before the rows has none here.
+
     One call is one side: the screen's before/after runs share seeds by design (training/improve.md),
     so each file is loaded with its own call and paired on `seed`. A blank file reads as no games, as
     a gate file of blank lines does. A file that is not JSON, or holds no `gameRows`, names the
     `--json` rerun; a row or card that cannot be read names its file and its `gameRows` index or card
-    index (`<file>: row N`); and a seed an earlier file holds raises a ValueError naming both.
+    index (`<file>: row N`), a decision its place in its row too; and a seed an earlier file holds raises a ValueError naming both.
     """
     if isinstance(paths, (str, Path)):
         paths = [paths]
     games: list[dict] = []
     cards: list[dict] = []
+    decisions: list[dict] = []
     where: dict[str, str] = {}
     for path in paths:
         with open(path, encoding="utf-8") as file:
@@ -1675,6 +1777,13 @@ def load_jlards(paths: str | Path | Iterable[str | Path]) -> JlardsScreen:
                 raise ValueError(f"{here}: game {seed} is also at {where[seed]}")
             where[seed] = here
             games.append({"file": shown, **game, **figures})
+            made = row.get("decisions", [])
+            if not isinstance(made, list):
+                raise ValueError(f"{here} has no `decisions` list")
+            joined = {"file": shown, "game": game["game"], "seed": seed}
+            for at, decision in enumerate(made):
+                decided = _jlards_decision_row(decision, game["a_seat"], f"{here}, decision {at + 1}")
+                decisions.append({**joined, **decided})
         for index, card in enumerate(report.get("cards", [])):
             here = f"{shown}: card {index + 1}"
             try:
@@ -1685,8 +1794,9 @@ def load_jlards(paths: str | Path | Iterable[str | Path]) -> JlardsScreen:
                 raise ValueError(f"{here}: not a Jlards card ({error!r})") from error
             cards.append({"file": shown, **row})
     return JlardsScreen(
-        games=_table(games, JLARDS_GAMES_COLUMNS),
+        games=_table(games, _jlards_games_columns()),
         cards=_table(cards, JLARDS_CARDS_COLUMNS),
+        decisions=_table(decisions, JLARDS_DECISIONS_COLUMNS),
     )
 
 

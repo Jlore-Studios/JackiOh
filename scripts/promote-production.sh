@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Moves production, at most once every 24 hours by itself and whenever someone asks, never past a red super run.
+# Moves production when a person asks, never by itself and never past a red super run.
 #
 # Production takes its commits from STAGING_BRANCH, `_staging` (#3275, the owners' call of 2026-11-05):
 # promote-staging.yml (scripts/promote-staging.sh) fast-forwards it every six hours to main's newest
@@ -7,30 +7,26 @@
 # holds still between moves, which gives the super run one commit to pass instead of a main that moves
 # many times an hour.
 #
-# The daily promotion. Each move of `_staging` starts super.yml's gating half there (#6016), and its
-# cron starts one on a commit that has none. When a run on `_staging` passes every gating job
-# (super.yml's header: every job but the report-only ones), the commit it tested goes to production,
-# on that run's completion, without waiting on the report-only half (a run named REPORT_ONLY_RUN
-# tested no gating job, so it is never read as a pass). Not more often than PROMOTE_EVERY_MINUTES,
-# though: each promotion restarts production's server, and every live match rebuilds from its seed
-# and log when its sockets return (docs/deploy-cloudflare.md), so the cap is the cap on restarts a
-# day. It is a day: production moves by itself at most once every 24 hours, counted from its last move
-# of any kind, and sooner only when a person asks (below), which no cap holds (the owner's call of
-# 2026-12-29; it was six hours from #6016 until then). A passing run inside it waits, and the first
-# wake-up past it (a green CI run on main, the next super run) promotes the newest passing run then.
-# promote-staging.sh starts those runs with the bot's token, since a run the Actions token starts
-# wakes nothing when it completes. This script
-# opens a pull request of it into production and merges it at once, since the run that gates
-# production already passed on exactly that commit, and the workflow's `deploy` job then puts it on
-# jackioh.com, the site and its game server together (wrangler.jsonc). Each such run is acted on once
-# (the issue's `daily`). A red run on `_staging` is the night bot's to fix, before anything else in
-# its queue (super.yml's `report`), and production waits for the next run that passes; a promotion or
-# a deploy that fails is the night bot's too (promote-production.yml's `report`, #3676). The owners
-# asked for the daily promotion on 2026-11-03, after a day of production by hand only (#2750).
+# By hand only (the owner's call of 2026-12-31: "replace the automatic every 24 hour prod merge to a
+# manual one"). Production moved by itself from 2026-11-03 until then, off each passing super run on
+# staging, at most once a day at the end. Now a person asks, one of three ways: the Promote button on
+# the studio's dashboard, which runs promote-production.yml with the commit; that workflow's Run button
+# in the Actions tab; or a `/promote` comment on the one issue labeled RELEASE_LABEL.
 #
-# By hand, sooner. A person comments `/promote` on the one issue labeled RELEASE_LABEL (or runs
-# promote-production.yml from the Actions tab); this opens a pull request of staging's commit into
-# production, super.yml runs on that pull request, and it merges once every gating job of it passed.
+# What a promotion waits for. Each move of `_staging` starts super.yml's gating half there (#6016), and
+# its cron starts one on a commit that has none, so the commit asked for has often been tested already.
+# When a run on `_staging` passed every gating job on it (super.yml's header: every job but the
+# report-only ones; a run named REPORT_ONLY_RUN tested no gating job, so it is never read as a pass),
+# this opens a pull request of it into production and merges it at once, with no second super run.
+# When none has, the pull request waits: super.yml runs on it, and it merges once every gating job
+# passed there, or on staging, whichever is first. The workflow's `deploy` job then puts it on
+# jackioh.com, the site and its game server together (wrangler.jsonc). Each promotion restarts
+# production's server, and every live match rebuilds from its seed and log when its sockets return
+# (docs/deploy-cloudflare.md). A red run on `_staging` is the night bot's to fix, before anything else
+# in its queue (super.yml's `report`), and so is a promotion or a deploy that fails
+# (promote-production.yml's `report`, #3676). promote-staging.sh starts staging's runs with the bot's
+# token, since a run the Actions token starts wakes nothing when it completes.
+#
 # docs/deploy-cloudflare.md is the plan and the runbook, and apps/web/src/net/promote-production.test.ts
 # holds this in place, against a throwaway repository and a stand-in for `gh`;
 # bot/tests/test_promotion_pull_requests.py holds which pull requests it merges, the same way.
@@ -46,23 +42,24 @@
 # that production does not (the queue), each with where it stands on staging and on production, then
 # how both move and the commands (#3156's follow-up: the owner found the CI column's `cancelled`
 # rows and the missing staging confusing). Its first line is a hidden
-# state line: the last comment read (`last`), the last super run it reported (`reported`: a red one,
-# or a passing one whose commit `vet` refused) and
-# the last passing super run on staging it promoted from (`daily`). Once it is ROTATE_DAYS old, a fresh
+# state line: the last comment read (`last`) and the last super run it reported (`reported`: a red one,
+# or a passing one whose commit `vet` refused). Once it is ROTATE_DAYS old, a fresh
 # issue takes its place with the same state line, and the old one is retitled with the days it
 # covered and closed with a link to the new one, so no thread gathers every comment and retitle
 # (#1543 had 43 comments in two weeks). A command someone still leaves on a closed one is carried out
 # all the same (COMMENT_ISSUE) and answered on the open one.
 # Anyone with write access comments on it:
-#   /promote [sha]         opens the promotion pull request: staging's commit, or that commit of
-#                          staging. `/fast-forward` says the same.
+#   /promote [sha]         promotes staging's commit, or that commit of staging: at once when the super
+#                          run on staging passed on it, else once its own passes. `/fast-forward` says
+#                          the same.
 #   /skip-super <reason>   the emergency way: merges the open promotion pull request, or staging's
 #                          commit, at once, without the super run. The reason is required; the issue
 #                          and the pull request record who, why and which commit.
 #   /cancel                closes the open promotion pull request; nothing merges.
 # `/hold`, `/resume` and `/delay`, from the countdown before 2026-11-02, are answered that there is
-# nothing to hold: production follows the super run (the hold below is a rollback's, not a command's). Each command gets a +1 reaction, or a confused
-# one when it was refused, and a reply saying what came of it.
+# nothing to hold: production moves only when someone asks (the hold below is a rollback's, not a
+# command's). Each command gets a +1 reaction, or a confused one when it was refused, and a reply
+# saying what came of it.
 #
 # The promotion pull request. The candidate is pushed as promote/<date>-<sha> and a pull request into
 # production opened. super.yml runs on every pull request into production; its `report` job hands a
@@ -72,11 +69,12 @@
 # two identities it opens them as; any other pull request into production is left alone. Each one
 # merges only once its commit passes `vet` again, as it did when it was opened: a commit of staging
 # whose push-to-main CI passed (merge_pr refuses a commit that has not). Every run of this script
-# then reconciles: when the open pull request's newest super run on its head commit passed, it
-# merges it with a merge commit (or, when `vet` refuses its commit, says why); when that run failed, it says
-# so on the issue, once a run attempt. The pull request stays open after a failure, so re-running the
-# run's failed jobs merges it once they pass, and the next daily promotion of a newer commit
-# supersedes it. The daily promotion's own pull request is opened with GH_TOKEN, so super tests
+# then reconciles: when the open pull request's newest super run on its head commit passed, or one on
+# staging did on that commit, it merges it with a merge commit (or, when `vet` refuses its commit, says
+# why); when the pull request's own run failed, it says so on the issue, once a run attempt. The pull
+# request stays open after a failure, so re-running the run's failed jobs merges it once they pass, and
+# a promotion of a newer commit supersedes it. The pull request of a commit super already passed on
+# staging is opened with GH_TOKEN, so super tests
 # nothing on it a second time: GitHub holds the `pull_request` runs of a pull request the Actions
 # token opens for a person's approval, and this merges it seconds later, so each of them (super's,
 # CI's, `pr title`'s, `triage`'s) ends `failure` with no job, as runs 46524254352, 46524253986 and
@@ -90,20 +88,19 @@
 #
 # What runs it (EVENT is github.event_name):
 #   issue_comment       a command on the production issue.
-#   workflow_run        a passing super run on staging, which is the daily promotion; a finished super
-#                       run on a promotion pull request, which is when one merges; or a green CI run on
-#                       main, which brings the queue up to date. Every run of any kind does the daily
-#                       promotion and reconciles, so a wake-up that GitHub's concurrency group dropped
-#                       (it keeps one waiting run, not all) is made up by the next.
-#   workflow_dispatch   by hand: `/promote` for INPUT_SHA, or staging's commit; with
-#                       INPUT_SKIP_REASON, `/skip-super` for it, recorded as ACTOR's.
+#   workflow_run        a finished super run on a promotion pull request, or a passing one on staging,
+#                       which is when an open promotion merges; or a green CI run on main, which brings
+#                       the queue up to date. None of them starts a promotion. Every run of any kind
+#                       reconciles, so a wake-up that GitHub's concurrency group dropped (it keeps one
+#                       waiting run, not all) is made up by the next.
+#   workflow_dispatch   by hand, the dashboard's button included: `/promote` for INPUT_SHA, or staging's
+#                       commit; with INPUT_SKIP_REASON, `/skip-super` for it, recorded as ACTOR's.
 #
 # The hold (#6018). A deploy whose live check showed the build broke the site rolls itself back
 # (promote-production.yml's `deploy`, scripts/deploy-rollback.sh) and opens HOLD_TITLE: production's
-# branch then holds a commit the site does not serve. While that issue is open nothing promotes, the
-# daily promotion, `/promote`, `/skip-super`, a manual run and a promotion whose super run passed
-# alike; a passing super run on staging it held is promoted once a person closes the issue. A
-# promotion pull request lists the migrations it carries (new files under MIGRATIONS_DIR), since a
+# branch then holds a commit the site does not serve. While that issue is open nothing promotes,
+# `/promote`, `/skip-super`, a manual run and a promotion whose super run passed alike; an open
+# promotion it held merges once a person closes the issue. A promotion pull request lists the migrations it carries (new files under MIGRATIONS_DIR), since a
 # deploy of a migration is never rolled back by itself.
 #
 # When production moves it writes `promoted=true` to GITHUB_OUTPUT, which is what starts the
@@ -122,8 +119,8 @@
 # It is also why super.yml runs on the pull request at all: a pull request the Actions token opens
 # runs no workflow's jobs. Everything else (the issue, its comments, reactions and the label, and
 # reading pull requests and runs) stays on GH_TOKEN, the Actions token, whose writes run no workflow,
-# so the night bot never sees the issue; so does the daily promotion's pull request, which super
-# already passed on, so that no second super run tests it (the runs it leaves have no job, above). The bot's pull request starts no loop: CI and super run on it as on
+# so the night bot never sees the issue; so does the pull request of a commit super already passed on
+# staging, so that no second super run tests it (the runs it leaves have no job, above). The bot's pull request starts no loop: CI and super run on it as on
 # any pull request into production, and neither starts this script except through workflow_run, which
 # only reconciles; the push of a promote branch or of production starts nothing (every workflow's
 # `push` names branches); and the bot's harness ignores its own events.
@@ -152,11 +149,8 @@ trap 'echo "::error::scripts/promote-production.sh line $LINENO: \`$BASH_COMMAND
 # The run-name of a super run that ran only its report-only half (super.yml's `run-name`).
 : "${REPORT_ONLY_RUN:=super (report-only)}"
 export REPORT_ONLY_RUN
-# The least time between production's last move and a daily promotion (the header says why): a day.
-# A person's `/promote`, `/skip-super` or manual run never waits for it.
-: "${PROMOTE_EVERY_MINUTES:=1440}"
 # main, whose commits staging takes; STAGING_BRANCH, the branch production takes its commits
-# from, whose passing super runs it follows (the daily promotion); and PRODUCTION_BRANCH, the
+# from, whose passing super runs let one go at once; and PRODUCTION_BRANCH, the
 # branch the `jackioh` Worker serves. The long-lived branches start with `_`, so GitHub lists
 # them first (#3652).
 : "${MAIN_BRANCH:=main}"
@@ -178,8 +172,8 @@ export REPORT_ONLY_RUN
 : "${MERGE_RETRY_SECONDS:=5}"
 : "${PROMOTE_TOKEN:=${GH_TOKEN:-}}"
 # Who opens a promotion pull request, as `gh` names an author, commas between them: github-actions[bot]
-# (`app/github-actions`), GH_TOKEN's, which opens the daily promotion's (and every other one when the
-# workflow has no BOT_GITHUB_TOKEN); and the account BOT_GITHUB_TOKEN, PROMOTE_TOKEN, belongs to
+# (`app/github-actions`), GH_TOKEN's, which opens a commit's that super already passed on staging (and
+# every other one when the workflow has no BOT_GITHUB_TOKEN); and the account BOT_GITHUB_TOKEN, PROMOTE_TOKEN, belongs to
 # (docs/repository-secrets.md: the night bot's, .harness/config.json's bot_login), which opens the
 # rest. `pending` takes no pull request another login opened.
 : "${PROMOTERS:=app/github-actions,jgoetzmann-bot}"
@@ -196,8 +190,6 @@ REPO=$GITHUB_REPOSITORY
 SUMMARY=${GITHUB_STEP_SUMMARY:-/dev/null}
 
 fail() { echo "::error::$*" >&2; exit 1; }
-[ "$PROMOTE_EVERY_MINUTES" -ge 1440 ] \
-  || fail "PROMOTE_EVERY_MINUTES is $PROMOTE_EVERY_MINUTES: it must be a day (1440) or more, since production moves by itself at most once every 24 hours (the owner's call of 2026-12-29)."
 # Runs a git or gh command; when it fails, the error names it and quotes what it printed. Its output
 # goes to stdout as usual. (Logs need a download; an annotation shows on the run page and in the API.)
 try() {
@@ -303,8 +295,8 @@ pending() {
 
 # Opens the promotion pull request for commit CAND of staging. Sets RESULT to opened, testing (one is
 # open for it already), uptodate, waiting or noproduction, and PR_NUMBER, BRANCH, COUNT and CATALOG.
-# With TESTED set (the link of a super run on staging that passed on CAND), it is the daily promotion's:
-# opened with GH_TOKEN, whose pull request runs no workflow's jobs, since super already passed on CAND.
+# With TESTED set (the link of a super run on staging that passed on CAND), it is opened with GH_TOKEN,
+# whose pull request runs no workflow's jobs, since super already passed on CAND.
 open_candidate() {
   local cand=$CAND current p num head sha body url opener=promoter migrations
   PR_NUMBER='' BRANCH='' COUNT=0 CATALOG=$(catalog "$cand")
@@ -338,9 +330,9 @@ open_candidate() {
     echo "Promotes \`$STAGING_BRANCH\` up to \`${cand:0:12}\`, a commit of \`main\`, into \`$PRODUCTION_BRANCH\`, which is what players are served: the site and its server, together."
     echo
     if [ -n "${TESTED:-}" ]; then
-      echo "The daily promotion: the super run on \`$STAGING_BRANCH\` passed every gating job on this commit ($TESTED), so this merges at once, with no second super run, and \`promote-production.yml\` then deploys it."
+      echo "The super run on \`$STAGING_BRANCH\` passed every gating job on this commit ($TESTED), so this merges at once, with no second super run, and \`promote-production.yml\` then deploys it."
     else
-      echo "The daily super run (\`super.yml\`) tests this pull request. It merges once every gating job passes, and \`promote-production.yml\` then deploys it. A red run hands its fix to the night bot (\`priority:high\`); this stays open, and re-running the failed jobs merges it once they pass."
+      echo "The full test run (\`super.yml\`) tests this pull request. It merges once every gating job passes, and \`promote-production.yml\` then deploys it. A red run hands its fix to the night bot (\`priority:high\`); this stays open, and re-running the failed jobs merges it once they pass."
     fi
     echo
     echo "- Commit of main: \`${cand:0:12}\`"
@@ -435,80 +427,50 @@ skip_super() {
   merge_pr "$num" "$head" "$CAND"
 }
 
-# --- the daily promotion --------------------------------------------------------------------------
+# --- a promotion a person asked for ---------------------------------------------------------------
 
-# The newest super run on STAGING_BRANCH that passed every gating job, as "id sha url", or nothing. A run on
-# a promotion pull request is on its promote/ branch, never staging's; a report-only run passes
-# whatever its jobs found and tested no gating job, so it is left out.
-newest_staging_pass() {
-  try gh run list --workflow "$SUPER_WORKFLOW" --branch "$STAGING_BRANCH" --status success --limit 20 \
-    --json databaseId,headSha,url,displayTitle \
-    --jq '[.[] | select(.displayTitle != env.REPORT_ONLY_RUN)][0] // empty | "\(.databaseId) \(.headSha) \(.url)"'
+# The newest super run on STAGING_BRANCH that passed every gating job, on commit $1 when one is given, as
+# "id attempt sha url", or nothing. A run on a promotion pull request is on its promote/ branch, never
+# staging's; a report-only run passes whatever its jobs found and tested no gating job, so it is left out.
+staging_pass() {
+  try gh run list --workflow "$SUPER_WORKFLOW" --branch "$STAGING_BRANCH" --status success ${1:+--commit "$1"} --limit 20 \
+    --json databaseId,attempt,headSha,url,displayTitle \
+    --jq '[.[] | select(.displayTitle != env.REPORT_ONLY_RUN)][0] // empty | "\(.databaseId) \(.attempt) \(.headSha) \(.url)"'
 }
 
-# Minutes since production last moved (its head's commit time: a promotion's merge), or nothing
-# when there is no production.
-production_age() {
-  has_production || return 0
-  echo $(((NOW - $(git log -1 --format=%ct "origin/$PRODUCTION_BRANCH")) / 60))
-}
-
-# Promotes the commit the newest passing super run on staging tested, once a run (`daily`): it opens
-# the promotion pull request without a second super run and merges it. An open promotion already
-# carrying the commit is merged when it is that commit and left to its own run when it is newer; one
-# of an older commit is superseded.
-daily_promotion() {
-  local line id sha url num head psha p age
-  line=$(newest_staging_pass)
-  [ -n "$line" ] || return 0
-  read -r id sha url <<<"$line"
-  [ "$id" -gt "${daily//-/0}" ] || return 0
-  # Not acted on while held, so the run is promoted once the hold ends (#6018); the cap and the
-  # live check below set `daily` themselves (#6016).
-  if held; then echo "$WHY_NOT"; return 0; fi
-  # A run on a commit production already has (the newest one that passed may be days old) is done
-  # with, quietly: vetting it could only say why it is not promoted, about a commit that is live. The
-  # first run after #2959 said so of 2026-10-29's run on 52bd29e11fb2, whose CI had aged out.
-  if has_production && git merge-base --is-ancestor "$sha" "origin/$PRODUCTION_BRANCH" 2>/dev/null; then
-    daily=$id
-    return 0
-  fi
-  # The rate cap (the header): the run waits, unread, for the first wake-up past it.
-  age=$(production_age)
-  if [ -n "$age" ] && [ "$age" -lt "$PROMOTE_EVERY_MINUTES" ]; then
-    echo "The super run on $STAGING_BRANCH passed on ${sha:0:12} ($url); production moved $age minute(s) ago, so it is promoted once that is $PROMOTE_EVERY_MINUTES."
-    return 0
-  fi
-  daily=$id
-  WHY="the daily promotion"
-  if ! vet "$sha"; then
-    say "The super run on \`$STAGING_BRANCH\` passed on \`${sha:0:12}\` ([run]($url)), but it is not promoted: $WHY_NOT"
-    return 0
-  fi
-  p=$(pending)
-  if [ -n "$p" ]; then
-    read -r num head psha <<<"$p"
-    if [ "$psha" != "$CAND" ] && git merge-base --is-ancestor "$CAND" "$psha"; then
-      echo "#$num already carries ${CAND:0:12}; its own super run decides it."
-      return 0
-    fi
-  fi
-  TESTED="[run]($url)" open_candidate
+# Promotes commit CAND, which the caller vetted. When a super run on staging passed every gating job on
+# it, its pull request merges at once (RESULT=merged, SUPER_URL that run); otherwise it is left to its
+# own super run (open_candidate's RESULT).
+promote() {
+  local line
+  line=$(staging_pass "$CAND")
+  if [ -z "$line" ]; then open_candidate; return 0; fi
+  SUPER_URL=${line##* }
+  TESTED="[run]($SUPER_URL)" open_candidate
   case $RESULT in
-    opened | testing)
-      merge_pr "$PR_NUMBER" "$BRANCH" "$CAND"
-      say "Merged to production in #$PR_NUMBER, the daily promotion: the super run on \`$STAGING_BRANCH\` passed every gating job on \`${CAND:0:12}\` ([run]($url)). $COUNT commit(s), catalog $CATALOG; the deploy follows. $(run_link)"
-      ;;
-    waiting) daily=$((id - 1)) ;;
-    noproduction) say "The super run on \`$STAGING_BRANCH\` passed on \`${CAND:0:12}\` ([run]($url)), but \`$PRODUCTION_BRANCH\` does not exist yet: \`/skip-super\` with a reason creates it." ;;
+    opened | testing) merge_pr "$PR_NUMBER" "$BRANCH" "$CAND" ;;
   esac
+}
+
+# READY, the newest commit of staging production does not have on which the super run passed, and
+# READY_URL that run: what a promotion puts live at once. HOLDING, why nothing goes live while held.
+find_ready() {
+  local line sha url
+  if held; then HOLDING=$WHY_NOT; return 0; fi
+  line=$(staging_pass)
+  [ -n "$line" ] || return 0
+  read -r _ _ sha url <<<"$line"
+  git merge-base --is-ancestor "$sha" "origin/$STAGING_BRANCH" 2>/dev/null || return 0
+  if has_production && git merge-base --is-ancestor "$sha" "origin/$PRODUCTION_BRANCH"; then return 0; fi
+  READY=$sha READY_URL=$url
 }
 
 # --- reconciling with the super run --------------------------------------------------------------
 
-# Where the open promotion stands, from its newest super run on its head commit: STATUS is idle (none
-# open), testing or failed, with PR_NUMBER, CAND and SUPER_URL. A run that passed merges the pull
-# request (STATUS idle again); one that failed is said on the issue once a run attempt.
+# Where the open promotion stands, from staging's super run on its commit when that passed, else from
+# its own newest one: STATUS is idle (none open), testing or failed, with PR_NUMBER, CAND and SUPER_URL.
+# A run that passed merges the pull request (STATUS idle again); one that failed is said on the issue
+# once a run attempt.
 reconcile() {
   local p num head sha line id attempt status conclusion
   STATUS=idle SUPER_URL=''
@@ -516,11 +478,17 @@ reconcile() {
   [ -n "$p" ] || return 0
   read -r num head sha <<<"$p"
   PR_NUMBER=$num CAND=$sha STATUS=testing
-  line=$(try gh run list --workflow "$SUPER_WORKFLOW" --branch "$head" --event pull_request --commit "$sha" \
-    --limit 1 --json databaseId,attempt,status,conclusion,url \
-    --jq '.[0] // empty | "\(.databaseId) \(.attempt) \(.status) \(.conclusion) \(.url)"')
-  [ -n "$line" ] || return 0
-  read -r id attempt status conclusion SUPER_URL <<<"$line"
+  line=$(staging_pass "$sha")
+  if [ -n "$line" ]; then
+    read -r id attempt _ SUPER_URL <<<"$line"
+    status=completed conclusion=success
+  else
+    line=$(try gh run list --workflow "$SUPER_WORKFLOW" --branch "$head" --event pull_request --commit "$sha" \
+      --limit 1 --json databaseId,attempt,status,conclusion,url \
+      --jq '.[0] // empty | "\(.databaseId) \(.attempt) \(.status) \(.conclusion) \(.url)"')
+    [ -n "$line" ] || return 0
+    read -r id attempt status conclusion SUPER_URL <<<"$line"
+  fi
   [ "$status" = completed ] || return 0
   if [ "$conclusion" = success ]; then
     if held; then echo "#$num waits: $WHY_NOT"; return 0; fi
@@ -676,7 +644,7 @@ title_for() {
 }
 
 body_for() {
-  printf '<!-- promote-production last=%s reported=%s daily=%s -->\n' "$last" "$reported" "$daily"
+  printf '<!-- promote-production last=%s reported=%s -->\n' "$last" "$reported"
   printf '%s' "$SITES"
   case $STATUS in
     testing)
@@ -684,14 +652,19 @@ body_for() {
         "$PR_NUMBER" "${CAND:0:12}" "${SUPER_URL:+ ([run]($SUPER_URL))}"
       ;;
     failed)
-      printf '\n**Next for production:** the full test run (super) failed on `%s` ([run](%s)), so #%s waits. Its fix is the night bot'"'"'s ("%s", or "%s" while that one is open). Re-running the failed jobs merges #%s once they pass; the next daily run on `_staging` that passes, or a `/promote` once the fix is on `_staging`, takes a newer commit instead.\n' \
+      printf '\n**Next for production:** the full test run (super) failed on `%s` ([run](%s)), so #%s waits. Its fix is the night bot'"'"'s ("%s", or "%s" while that one is open). Re-running the failed jobs merges #%s once they pass; a `/promote` once the fix is on `_staging` takes a newer commit instead.\n' \
         "${CAND:0:12}" "$SUPER_URL" "$PR_NUMBER" "$SUPER_TITLE" "$GATE_TITLE" "$PR_NUMBER"
       ;;
     *)
       if [ "$WAITING" = 0 ]; then
         printf '\n**Next for production:** nothing to do: everything on `main` is live.\n'
+      elif [ -n "$HOLDING" ]; then
+        printf '\n**Next for production:** nothing yet. %s\n' "$HOLDING"
+      elif [ -n "$READY" ]; then
+        printf '\n**Next for production:** whatever a person promotes; it does not move by itself. `%s` is ready: the full test run (super) passed on it ([run](%s)), so `/promote %s` puts it live at once.\n' \
+          "${READY:0:12}" "$READY_URL" "${READY:0:12}"
       else
-        printf '\n**Next for production:** the newest full test run (super) on `_staging` that passed every gating job puts the commit it tested live, once 24 hours have passed since production last moved. Comment `/promote` to test and promote staging'"'"'s commit now.\n'
+        printf '\n**Next for production:** whatever a person promotes; it does not move by itself. No commit of `_staging` that production lacks has passed the full test run (super) yet, so a `/promote` now goes live once its own test run passes.\n'
       fi
       ;;
   esac
@@ -701,7 +674,7 @@ body_for() {
 ### How the sites move
 
 - **Staging** moves by itself every six hours: the `_staging` branch takes `main`'s newest commit whose checks (`ci.yml`) passed, and the site deploys it. While the full test run on `_staging` is red it holds still, until the night bot's fix closes "CI: daily super run failed"; then it takes `main`'s first green commit after that, and the full test run starts on it at once. *promote staging* in the Actions tab moves it now.
-- **Production** moves by itself at most once every 24 hours: the full test run (`super.yml`) runs on each new commit of `_staging`, and the newest one that passed every gating job goes live once 24 hours have passed since production last moved. `/promote` goes sooner, once the same test run passes on staging's commit.
+- **Production** moves only when a person asks. The full test run (`super.yml`) runs on each new commit of `_staging`. A `/promote` of a commit it passed every gating job on goes live at once; of any other, once that test run passes on it.
 
 ### Commands
 
@@ -709,21 +682,20 @@ Comment here. Only people with write access are heard; a command gets a 👍, or
 
 | Comment | Effect |
 | --- | --- |
-| `/promote` | Sooner than the daily promotion: opens a pull request of `_staging`'s commit into `_production`. The full test run (`super.yml`) tests it, and it merges and deploys once every gating job passes. A red run hands its fix to the night bot as `priority:high`, and the pull request waits. |
+| `/promote` | Promotes `_staging`'s commit: opens a pull request of it into `_production`, which merges and deploys at once when the full test run (`super.yml`) already passed on it, else once every gating job passes. A red run hands its fix to the night bot as `priority:high`, and the pull request waits. |
 | `/promote <sha>` | The same, for that commit of `_staging`. |
 | `/skip-super <reason>` | The emergency way: merges the open pull request, or `_staging`'s commit, now, without the full test run. The reason is required, and it is recorded here and on the pull request with who and which commit. |
 | `/cancel` | Closes the open pull request. Nothing merges. |
 
-A newer `/promote`, or the daily promotion of a newer commit, closes the open pull request as superseded. Running *promote production* from the Actions tab does the same as `/promote`, or as `/skip-super` with its reason box filled. A promotion or a deploy that fails opens "CI: production promotion failed" for the night bot (`promote-production.yml`'s `report`).
+A newer `/promote` closes the open pull request as superseded. Running *promote production* from the Actions tab does the same as `/promote`, or as `/skip-super` with its reason box filled. A promotion or a deploy that fails opens "CI: production promotion failed" for the night bot (`promote-production.yml`'s `report`).
 TEXT
   printf '\nA fresh issue takes over from this one every %s days, carrying its state, so the thread stays short: [the closed ones](%s) are the history. Plan: `docs/deploy-cloudflare.md`. Written by `scripts/promote-production.sh`; the first line is its state, so leave it be.\n' \
     "$ROTATE_DAYS" "${GITHUB_SERVER_URL:-https://github.com}/$REPO/issues?q=is%3Aissue+is%3Aclosed+label%3A%22${RELEASE_LABEL// /+}%22"
 }
 
 # Reads issue $1, or starts its state afresh when it has lost its state line. A line the countdown
-# wrote before 2026-11-02 (`due=… held=… last=…`) keeps its `last`, and one from before the daily
-# promotion (no `daily`) starts it at none: production already holding the commit a passing run
-# tested makes that run a no-op.
+# wrote before 2026-11-02 (`due=… held=… last=…`) keeps its `last`, and the `daily` of one from while
+# production moved by itself (until 2026-12-31) is dropped.
 load_issue() {
   local m info
   info=$(try gh issue view "$1" --json title,body,createdAt)
@@ -732,10 +704,9 @@ load_issue() {
   created=$(jq -r '.createdAt // empty | fromdateiso8601' <<<"$info" 2>/dev/null) \
     || echo "::warning::#$1's createdAt did not parse, so it is not handed over to a fresh issue."
   m=$(grep -o 'promote-production [^>]*' <<<"$body" | head -n1 || true)
-  last=0 reported=- daily=-
+  last=0 reported=-
   if [[ $m =~ last=([0-9]+) ]]; then last=${BASH_REMATCH[1]}; else echo "#$1 has lost its state line; starting it afresh."; fi
   if [[ $m =~ reported=([0-9.]+) ]]; then reported=${BASH_REMATCH[1]}; fi
-  if [[ $m =~ daily=([0-9]+) ]]; then daily=${BASH_REMATCH[1]}; fi
 }
 save_issue() {
   local f want text
@@ -749,7 +720,7 @@ save_issue() {
   fi
   title=$want body=$text
 }
-# Opens a production issue holding the state in hand (last, reported, daily), and makes it ISSUE.
+# Opens a production issue holding the state in hand (last, reported), and makes it ISSUE.
 new_issue() {
   local f url
   title=$(title_for) body=$(body_for) created=$NOW
@@ -767,7 +738,7 @@ find_issue() {
   local issues n
   issues=$(open_issues)
   if [ -z "$issues" ]; then
-    last=0 reported=- daily=-
+    last=0 reported=-
     new_issue
     echo "Opened #$ISSUE, the production issue."
   else
@@ -801,6 +772,7 @@ react() { gh api -X POST "repos/$REPO/issues/comments/$1/reactions" -f content="
 said_promote() {
   case $RESULT in
     opened) say "Opened #$PR_NUMBER ($1): $COUNT commit(s) of \`$STAGING_BRANCH\` up to \`${CAND:0:12}\`, catalog $CATALOG. The super run tests it now, and it merges and deploys once every gating job passes." ;;
+    merged) say "Merged to production in #$PR_NUMBER ($1): the super run on \`$STAGING_BRANCH\` passed every gating job on \`${CAND:0:12}\` ([run]($SUPER_URL)). $COUNT commit(s), catalog $CATALOG; the deploy follows. $(run_link)" ;;
     testing) say "#$PR_NUMBER already promotes \`${CAND:0:12}\`; the super run is on it." ;;
     uptodate) say "Nothing to merge: \`$PRODUCTION_BRANCH\` already has \`${CAND:0:12}\`." ;;
     waiting) say "Not promoting \`${CAND:0:12}\` yet: \`main\` has changed \`.github/workflows\` since it, and GitHub refuses this workflow's token that push. Ask again once \`$STAGING_BRANCH\` has main's change (promote-staging.yml moves it every six hours), or give the workflow BOT_GITHUB_TOKEN." ;;
@@ -843,7 +815,7 @@ apply_commands() {
         if [[ ${arg%% *} =~ ^[0-9a-fA-F]{7,40}$ ]]; then sha=${arg%% *}; fi
         WHY="/$cmd from @$who"
         if ! vet "$sha"; then react "$id" confused; say "$WHY_NOT"; continue; fi
-        open_candidate
+        promote
         said_promote "@$who"
         ;;
       skip-super)
@@ -869,7 +841,7 @@ apply_commands() {
         ;;
       *)
         react "$id" confused
-        say "There is nothing to hold, resume or delay: production follows the super run, promoting itself when the daily run on \`$STAGING_BRANCH\` passes, or a \`/promote\` here once its own run passes. \`/cancel\` closes an open promotion pull request."
+        say "There is nothing to hold, resume or delay: production moves only when someone promotes it. \`/cancel\` closes an open promotion pull request."
         continue
         ;;
     esac
@@ -892,7 +864,7 @@ dispatch() {
   fi
   WHY="a manual run by @$who"
   vet "$INPUT_SHA" || fail "$WHY_NOT"
-  open_candidate
+  promote
   case $RESULT in
     waiting) fail "Nothing opened: main has changed .github/workflows since ${CAND:0:12}, and GitHub refuses this workflow's token a push of workflow files that differ from main's. Run this again once $STAGING_BRANCH has main's change, or give the workflow BOT_GITHUB_TOKEN." ;;
     noproduction) fail "production does not exist yet: run this again with a skip_super_reason, which creates it." ;;
@@ -905,7 +877,7 @@ dispatch() {
 
 case $EVENT in
   issue_comment | workflow_run | workflow_dispatch) ;;
-  *) fail "promote-production.sh does not handle the $EVENT event: production follows a passing super run, by itself or on /promote." ;;
+  *) fail "promote-production.sh does not handle the $EVENT event: production moves only when someone asks (/promote, /skip-super or a manual run)." ;;
 esac
 
 # staging is the candidates' branch and production the one they go to: each fetched whole, as the
@@ -913,14 +885,14 @@ esac
 for b in "$STAGING_BRANCH" "$PRODUCTION_BRANCH"; do
   git fetch -q origin "+refs/heads/$b:refs/remotes/origin/$b" 2>/dev/null || true
 done
-SITES='' QUEUE='' STATUS=idle WAITING=0 WHY='' RESULT='' PR_NUMBER='' BRANCH='' CAND='' VETTED='' SUPER_URL='' COUNT=0 CATALOG='' created=''
+SITES='' QUEUE='' READY='' READY_URL='' HOLDING='' STATUS=idle WAITING=0 WHY='' RESULT='' PR_NUMBER='' BRANCH='' CAND='' VETTED='' SUPER_URL='' COUNT=0 CATALOG='' created=''
 find_issue
 case $EVENT in
   issue_comment) apply_commands ;;
   workflow_dispatch) dispatch ;;
 esac
-daily_promotion
 reconcile
+find_ready
 refresh_queue
 rotate_issue
 save_issue

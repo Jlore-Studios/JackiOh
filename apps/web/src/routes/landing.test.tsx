@@ -96,7 +96,6 @@ function serve(answer: MeAnswer): void {
         return Promise.resolve(
           jsonResponse(200, {
             profile: { id: "profile-1", status: "active" },
-            needsInviteCode: false,
             emailVerified: true,
             currentMatchId: null,
             email: "player@example.test",
@@ -403,7 +402,7 @@ describe("B37 the corner slot", () => {
     for (const path of [paths.together, paths.decks]) {
       expect(ctas.querySelector(`a[href="${path}"]`), `${path} has no door`).toBeNull();
     }
-    // The invite-only sentence lives on `/invite` and `/play`, not beside the doors.
+    // Nothing beside the doors asks for more than an account.
     expect(within(ctas).queryByText(/invite code/)).toBeNull();
   });
 
@@ -722,10 +721,47 @@ describe("R639 the homescreen rotation", () => {
     });
     expect(shownIds()).toEqual(dealt);
     fireEvent.mouseLeave(fan);
+    expect(shownIds()).toEqual(dealt);
     act(() => {
-      vi.advanceTimersByTime(ROTATION_INTERVAL_MS);
+      vi.advanceTimersByTime(ROTATION_INTERVAL_MS - 1);
+    });
+    expect(shownIds()).toEqual(dealt);
+    act(() => {
+      vi.advanceTimersByTime(1);
     });
     expect(shownIds()).not.toEqual(dealt);
+  });
+
+  it("R639 focus moving from one fan card to the next swaps nothing, however long the first was held", () => {
+    vi.useFakeTimers();
+    withGames(ROTATION_MIN_GAMES);
+    render(<LandingRoute random={seeded(5)} />);
+    const dealt = shownIds();
+    const first = screen.getByTestId(landingFanCardTestid(0));
+    fireEvent.focus(first);
+    act(() => {
+      vi.advanceTimersByTime(ROTATION_INTERVAL_MS * 2);
+    });
+    fireEvent.blur(first);
+    fireEvent.focus(screen.getByTestId(landingFanCardTestid(1)));
+    expect(shownIds()).toEqual(dealt);
+    act(() => {
+      vi.advanceTimersByTime(ROTATION_INTERVAL_MS * 2);
+    });
+    expect(shownIds()).toEqual(dealt);
+  });
+
+  it("R639 a tick still queued when the fan is held swaps nothing", () => {
+    vi.useFakeTimers();
+    withGames(ROTATION_MIN_GAMES);
+    render(<LandingRoute random={seeded(5)} />);
+    const dealt = shownIds();
+    // One act, so the tick and the hold reach the page in one render.
+    act(() => {
+      vi.advanceTimersByTime(ROTATION_INTERVAL_MS);
+      fireEvent.mouseEnter(screen.getByTestId(landingTestid.fan));
+    });
+    expect(shownIds()).toEqual(dealt);
   });
 });
 
@@ -895,7 +931,6 @@ describe("R765 the main menu's live-game banner", () => {
           return Promise.resolve(
             jsonResponse(200, {
               profile: { id: "profile-1", status: "active" },
-              needsInviteCode: false,
               emailVerified: true,
               currentMatchId,
               currentSeriesId,

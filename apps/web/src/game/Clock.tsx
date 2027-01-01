@@ -271,8 +271,6 @@ function attributes(line: ClockLine): Record<string, string> {
   };
 }
 
-const SIDE_LABEL: Readonly<Record<ClockSide, string>> = { you: "You", opponent: "Opponent" };
-
 /** §9.5: whose disconnect grace a grace line counts down. English; `t()` is called at render. */
 const GRACE_LABEL: Readonly<Record<ClockSide, string>> = {
   you: "You're reconnecting",
@@ -317,7 +315,7 @@ function SideLine({
   if (urgent === "none" || line.remainingMs === null) {
     return (
       <span className="clock-line clock-side" data-testid={`clock-${side}`} data-urgency="none" {...attributes(line)}>
-        <span className="clock-side-label">{t(SIDE_LABEL[side])}</span>
+        <span className="clock-side-label">{urgencyLabel(side)}</span>
         <span className="clock-digits">{text}</span>
       </span>
     );
@@ -333,7 +331,7 @@ function SideLine({
       {...attributes(line)}
     >
       <UrgencyGauge fraction={finalFraction(line.remainingMs)} />
-      <span className="clock-side-label">{t(urgencyLabel(side))}</span>
+      <span className="clock-side-label">{urgencyLabel(side)}</span>
       <span key={seconds} className="clock-digits">
         {text}
       </span>

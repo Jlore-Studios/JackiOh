@@ -199,7 +199,10 @@ never state, so a hidden card cannot be named by it.
   tag chips (each in its tag's short form on a row of two or more, its whole word in `full`, R5375000), keyword words, state badges and their sentences, the tuning chips and tooltips, the glossary
   entries (none for a term whose `tip` is false), a Heroic Power's rolled power and a Quest's stage. The translations of those strings are
   `data/zh-CN.json` (English sentence to words; a key with `{name}` tokens also matches a finished sentence,
-  as the engine's quest texts arrive); the web's UI strings stay in `apps/web/src/i18n/`. Any other language's are its `Language`'s (`face/language.rs`,
+  as the engine's quest texts arrive), and it is the one home of every sentence the engine or a card's script writes: `Words::said` (`face/words.rs`)
+  reads a finished one in the reader's words where every value in it is known (`face/known.rs`), and nothing where one is not, such as a
+  username. The screens ask it through `FaceCall::Sentence`, `tests/sentences.rs` plays the cards and lists what has no words, and
+  `crates/scans` holds every language that is on to the same keys (R10100000). The web's UI strings stay in `apps/web/src/i18n/`. Any other language's are its `Language`'s (`face/language.rs`,
   R9596000), whose missing words read in English, a face's text or a sentence at a time.
 - **What the rules box prints** is decided here too: `text` (the whole), `short` (a card's short form, issues
   #814 and #1017: `data/short-forms.json`, whose `names` say which card each shortened name links, R9650000), `summit` (the Summit's header and the next Ascent line), `questBox`
@@ -792,6 +795,7 @@ outcome (`crates/server/src/economy/grants.rs`); a Roblox script would write the
 | `bars::fill_bar(kind, &AccountCounters)` | a dev account's counters | the writes of a fill (R1310003), all `Cause::Dev` |
 | `track_rewards::reward_for_level(level)` | a level | what reaching it pays (R1302) |
 | `rewards::pay_game(&GameRecords, &GameSummary, seed)` | what the account was paid today (R1483000), its tracks and its quests | the game's Jlore held to the daily cap, its XP on every active track and the levels it reaches, the quests due as it ends, each quest's progress and what a completion pays: the `grants` in the order to write them and the `GameEconomy` a client animates (R1302006, R1304001); a bot's side pays nothing (R1454) |
+| `rewards::visitor_game_mode(mode, reason, turns)` | nothing | the mode a person's game against a visitor pays at: an unranked game as practice, or `None` when it was left early and pays nothing (R10640000) |
 | `rewards::pay_xp(&[SetTrack], xp, cause, reference)`, `starting_rewards(&[SetTrack])`, `complete_quest(&QuestBook, &[SetTrack], id, cause, reference, at)` | tracks (and quests) | the grants of an XP payout (the unlock of one older track, R1302003), of a new account's first level (R1310000), of a dev completion of a held quest |
 | `fleet::pay_fleet(&FleetTrack, &FleetPlay, won, reference)`, `fleet_play(seat, defs)`, `fleet_view(&FleetTrack)` | the account's Fleet track and the XP its games paid it today; a seat's `SeatSummary` | the Fleet XP a recorded game pays, held to `FLEET_TRACK_XP_DAILY_MAX`, and one cosmetic for each level it reaches (`LedgerGrant::Fleet`, `LedgerGrant::FleetReward`); what the seat did that counts; the track as `GET /api/tracks` answers it (R3335001). `pay_game` pays it for a ladder, unranked or Conquest game alone (`counts_fleet`) |
 | `quests::top_up_book(&QuestBook, seed, now)`, `replace_quest(&QuestBook, removed_today, id, seed, now)`, `give_quest(&QuestBook, seed, now)` | the account's quests, the day's replaces | the quests that fell due (R1304000), a held quest swapped for another (R2210000), a dev give; each arrival's draw is the engine's `Rng` over the host's seed and its `ref` logs `seed:<seed>:<cursor>` |

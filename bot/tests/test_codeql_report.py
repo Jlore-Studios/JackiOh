@@ -127,7 +127,9 @@ class FiledTests(unittest.TestCase):
     def test_an_alerts_own_issue_is_queued_for_the_night_bot(self):
         github = GitHub([alert(1, "critical"), alert(2)])
         play(github)
-        self.assertEqual(github.flag("--label"), [["architecture", "bot:build"]] * 2)
+        # A critical one goes to strong models alone, one of which must confirm a false positive (#10608).
+        self.assertEqual(github.flag("--label"),
+                         [["architecture", "bot:build", "difficulty:hard"], ["architecture", "bot:build"]])
         self.assertEqual(github.flag("--assignee"), [[], []])
 
     def test_an_issue_that_lists_many_is_a_persons_and_assigned(self):

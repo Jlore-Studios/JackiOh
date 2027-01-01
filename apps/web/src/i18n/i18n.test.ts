@@ -6,11 +6,12 @@ import { fileURLToPath } from "node:url";
 
 import { createElement } from "react";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import ts from "typescript";
 
 import { CATALOG } from "@jackioh/cards";
 import { SERIES_WINS_NEEDED } from "@jackioh/server-config";
+import { SHIPPED_SETS } from "@jackioh/shared";
 import { faceModel } from "../cards/model.ts";
 import { drawnName } from "../cards/chinese.ts";
 import { CardDetail } from "../cards/inspect/CardDetail.tsx";
@@ -141,22 +142,43 @@ function untranslated(sentences: readonly { at: string; key: string }[]): string
   return sentences.filter(({ key }) => !Object.hasOwn(zhCN, key)).map(({ at, key }) => `${at}: ${JSON.stringify(key)}`);
 }
 
-/** Each string literal of the object literal a socket client is given as `words`, read from its source with its `file:line`. */
-function socketWordsIn(path: string, text: string): { at: string; name: string; key: string }[] {
+type SocketSentence = { at: string; name: string; key: string };
+
+function parsed(path: string, text: string): ts.SourceFile {
   // Neither doc comments (the walk never enters one) nor parent pointers (it goes down only, and `getStart` is
   // handed the file): the same calls, parsed in less time.
   const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
-  const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-  const out: { at: string; name: string; key: string }[] = [];
+  return ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+}
+
+/** What the file's own top-level `const NAME = …` holds; an import has no line here, so it is not followed. */
+function constantIn(file: ts.SourceFile, name: string): ts.Expression | undefined {
+  return file.statements
+    .flatMap((statement) =>
+      ts.isVariableStatement(statement) && (statement.declarationList.flags & ts.NodeFlags.Const) !== 0 ? [...statement.declarationList.declarations] : [],
+    )
+    .find((declaration) => ts.isIdentifier(declaration.name) && declaration.name.text === name)?.initializer;
+}
+
+/** The literals an expression writes, or those of the constant it names, each at the line a reword would edit. */
+function socketSentences(file: ts.SourceFile, name: string, value: ts.Expression): SocketSentence[] {
+  const written = ts.isIdentifier(value) ? constantIn(file, value.text) : value;
+  return (written === undefined ? [] : literals(written)).map((literal) => {
+    const line = file.getLineAndCharacterOfPosition(literal.getStart(file)).line + 1;
+    return { at: `${relative(SRC, file.fileName)}:${String(line)}`, name, key: literal.text };
+  });
+}
+
+/** Each sentence of the object literal a socket client is given as `words`, read from its source with its `file:line`. */
+function socketWordsIn(path: string, text: string): SocketSentence[] {
+  const file = parsed(path, text);
+  const out: SocketSentence[] = [];
   const visit = (node: ts.Node): void => {
-    // `words: { signedOut: "…", refused: "…" }`: the socket's own sentences, which reach `t()` through a variable.
+    // `words: { signedOut: "…", refused: SOME_CONSTANT }`: the socket's own sentences, which reach `t()` through a variable.
     if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && node.name.text === "words" && ts.isObjectLiteralExpression(node.initializer)) {
       for (const prop of node.initializer.properties) {
         if (!ts.isPropertyAssignment(prop) || (!ts.isIdentifier(prop.name) && !ts.isStringLiteral(prop.name))) continue;
-        for (const literal of literals(prop.initializer)) {
-          const line = file.getLineAndCharacterOfPosition(literal.getStart(file)).line + 1;
-          out.push({ at: `${relative(SRC, path)}:${String(line)}`, name: prop.name.text, key: literal.text });
-        }
+        out.push(...socketSentences(file, prop.name.text, prop.initializer));
       }
     }
     ts.forEachChild(node, visit);
@@ -863,12 +885,14 @@ describe("R711000 internationalisation and reader language", () => {
     }
   });
 
-  it("#10546 the words the co-op and Battlegrounds sockets are given read in Chinese and Spanish", async () => {
+  it("#10546 #10641 every sentence a match socket owns reads in Chinese and Spanish", async () => {
     // Each socket's own sentences reach `t()` through a variable (the duos error into `<Game error={match.error}>`,
     // the Battlegrounds refusal mirroring the socket's error), which the literal scan below cannot see: read them from
-    // the `words` each client is given, so a reworded one fails here rather than falling back to English.
-    const clients = [join(SRC, "duos", "socket.ts"), join(SRC, "battlegrounds", "online.ts")];
-    const held = clients.flatMap((path) => {
+    // the `words` each client is given, and the two constants `game/gameSocket.ts` shows for all three, so a reworded
+    // one fails here rather than falling back to English.
+    const net = join(SRC, "game", "net.ts");
+    const clients = [net, join(SRC, "duos", "socket.ts"), join(SRC, "battlegrounds", "online.ts")];
+    const given = clients.flatMap((path) => {
       const found = socketWordsIn(path, readFileSync(path, "utf8"));
       expect(
         found.map(({ name }) => name).sort(),
@@ -876,7 +900,15 @@ describe("R711000 internationalisation and reader language", () => {
       ).toEqual(["refused", "signedOut"]);
       return found;
     });
-    expect(held).toHaveLength(4);
+    const netFile = parsed(net, readFileSync(net, "utf8"));
+    const SHARED = ["ACTION_UNCONFIRMED_ERROR", "NOT_CONNECTED_ERROR"];
+    const shared = SHARED.flatMap((name) => socketSentences(netFile, name, ts.factory.createIdentifier(name)));
+    expect(
+      shared.map(({ name }) => name),
+      "game/net.ts no longer declares each shared socket sentence as a string constant",
+    ).toEqual(SHARED);
+    const held = [...given, ...shared];
+    expect(held).toHaveLength(8);
     for (const { key } of held) expect(t(key)).toBe(key);
     await setLocale("zh-CN");
     const unread = held.flatMap(({ at, key }) => {
@@ -895,16 +927,21 @@ describe("R711000 internationalisation and reader language", () => {
     const text = [
       'createGameSocket({ words: { signedOut: "Your turn", refused: "Some new sentence" } });',
       'createGameSocket({ words: { signedOut: "Victory", refused: "Another new sentence" } });',
+      "createGameSocket({ words: { signedOut: DECLARED, refused: IMPORTED } });",
+      "export const DECLARED =",
+      '  "A third new sentence";',
     ].join("\n");
     expect(socketWordsIn(probe, text)).toEqual([
       { at: "probe-words.ts:1", name: "signedOut", key: "Your turn" },
       { at: "probe-words.ts:1", name: "refused", key: "Some new sentence" },
       { at: "probe-words.ts:2", name: "signedOut", key: "Victory" },
       { at: "probe-words.ts:2", name: "refused", key: "Another new sentence" },
+      { at: "probe-words.ts:5", name: "signedOut", key: "A third new sentence" },
     ]);
     expect(untranslated(socketWordsIn(probe, text))).toEqual([
       'probe-words.ts:1: "Some new sentence"',
       'probe-words.ts:2: "Another new sentence"',
+      'probe-words.ts:5: "A third new sentence"',
     ]);
   });
 
@@ -1126,6 +1163,106 @@ describe("R711000 internationalisation and reader language", () => {
       return !HAN.test(shown) || ENGLISH_RUN.test(rest) ? [`${at}: ${JSON.stringify(prompt)} -> ${JSON.stringify(shown)}`] : [];
     });
     expect(failures).toEqual([]);
+  });
+
+  it("R10100000 t() reads a finished engine sentence whole in every language that is on, and leaves a username alone", async () => {
+    const sentences = [
+      // A Heroic Power's label, a crafted Field Spell's two effects, a badge that is a card's printed text, a number's name.
+      "Deal 2 damage to all enemies. Your hero gains 2 Armor",
+      "Death: Add 2 random Books to your hand.",
+      "Buff every card in your hand and deck twice",
+      "Next Spell gains Echo +1",
+      "times (2)",
+    ];
+    const want: Record<string, string[]> = {
+      "zh-CN": [
+        "对所有敌人造成2点伤害。你的英雄获得2点护甲",
+        "亡语：将2张随机之书加入你的手牌。",
+        "强化你手牌和牌库中的每张牌两次",
+        "下一个法术获得回响+1",
+        "次数 (2)",
+      ],
+      es: [
+        "Inflige 2 de daño a todos los enemigos. Tu héroe gana 2 de Armadura",
+        "Estertor: Añade 2 Libros al azar a tu mano.",
+        "Potencia dos veces cada carta de tu mano y tu mazo",
+        "El próximo Hechizo gana Eco +1",
+        "Veces (2)",
+      ],
+      id: [
+        "Berikan 2 kerusakan ke semua musuh. Pahlawanmu mendapatkan 2 Zirah",
+        "Napas Terakhir: Tambahkan 2 Buku acak ke tanganmu.",
+        "Buff tiap kartu di tangan dan Deckmu dua kali",
+        "Sihir berikutnya mendapatkan Gema +1",
+        "Jumlah kali (2)",
+      ],
+      ja: [
+        "すべての敵に2ダメージを与える。自分のヒーローは装甲を2得る",
+        "断末魔：ランダムな本2冊を手札に加える。",
+        "手札とデッキのすべてのカードを2回強化する",
+        "次の呪文は残響+1を得る",
+        "回数 (2)",
+      ],
+      ko: [
+        "모든 적에게 피해 2 주기. 내 영웅이 방어도 2 얻기",
+        "죽음의 메아리: 무작위 책 2장을 내 손패에 넣습니다.",
+        "내 손패와 덱의 모든 카드를 두 번 버프하기",
+        "다음 주문이 잔상 +1 얻음",
+        "횟수 (2)",
+      ],
+      fr: [
+        "Inflige 2 dégâts à tous les ennemis. Ton héros gagne 2 Armure",
+        "Râle d'agonie\u00a0: ajoute 2 Livres au hasard à ta main.",
+        "Renforce deux fois chaque carte de ta main et de ton deck",
+        "Le prochain Sort gagne Écho +1",
+        "Fois (2)",
+      ],
+      tr: [
+        "Tüm düşmanlara 2 hasar ver. Kahramanın 2 Zırh kazanır",
+        "Son Nefes: Eline rastgele 2 Kitap ekle.",
+        "Elindeki ve destendeki her kartı iki kez güçlendir",
+        "Sonraki Büyü Yankı +1 kazanır",
+        "Kez (2)",
+      ],
+      vi: [
+        "Gây 2 sát thương lên mọi kẻ địch. Anh Hùng của bạn nhận 2 Giáp",
+        "Trăng Trối: Thêm 2 Sách ngẫu nhiên vào tay bạn.",
+        "Buff mọi lá trên tay và trong bộ bài của bạn hai lần",
+        "Phép tiếp theo nhận Vọng Âm +1",
+        "Số lần (2)",
+      ],
+      "pt-BR": [
+        "Cause 2 de dano a todos os inimigos. Seu herói ganha 2 de Armadura",
+        "Último Suspiro: Adicione 2 Livros aleatórios à sua mão.",
+        "Fortaleça duas vezes todas as cartas na sua mão e no seu deck",
+        "O próximo Feitiço ganha Eco +1",
+        "Vezes (2)",
+      ],
+      th: [
+        "สร้างความเสียหาย 2 หน่วยแก่ศัตรูทั้งหมด ฮีโร่ของคุณได้รับเกราะ 2 แต้ม",
+        "ลมหายใจสุดท้าย: เพิ่มหนังสือแบบสุ่ม 2 เล่มเข้ามือ",
+        "บัฟการ์ดทุกใบในมือและเด็คของคุณสองครั้ง",
+        "เวทมนตร์ใบต่อไปได้รับเสียงสะท้อน +1",
+        "จำนวนครั้ง (2)",
+      ],
+      "zh-TW": [
+        "對所有敵人造成2點傷害。你的英雄獲得2點護甲",
+        "死亡之聲：將2張隨機的書牌置入你的手牌。",
+        "強化你手牌和牌堆中的每張牌兩次",
+        "下一個法術獲得回音+1",
+        "次數 (2)",
+      ],
+    };
+    // A language turned on later owes its five here too.
+    expect(Object.keys(want).sort()).toEqual(SHOWN_LOCALES.filter((locale) => locale !== "en").sort());
+    for (const locale of Object.keys(want) as Locale[]) {
+      await setLocale(locale);
+      expect(sentences.map((sentence) => t(sentence)), locale).toEqual(want[locale]);
+      // A player's own words are no sentence of the engine's.
+      for (const name of ["Quilby", "Quilby the Bold"]) expect(t(name), locale).toBe(name);
+    }
+    await setLocale("en");
+    expect(sentences.map((sentence) => t(sentence))).toEqual(sentences);
   });
 
   // Core #65's prompts are built from its catalog name (`def_of`), out of the literal scan's reach; a rename needs their entries.
@@ -1991,9 +2128,14 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ko", "tr", "fr"]);
-    expect(HIDDEN).toEqual(["ja", "th", "vi"]);
-    for (const tag of HIDDEN) {
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ja", "ko", "th", "vi", "tr", "fr"]);
+    expect(HIDDEN).toEqual([]);
+    // Every language is on, so the last two stand in for the next unfinished one: each is taken off the list, then put back.
+    const shown = SHOWN_LOCALES as Locale[];
+    const all = [...shown];
+    onTestFinished(() => void shown.splice(0, shown.length, ...all));
+    for (const tag of ["ja", "vi"] as const) {
+      shown.splice(0, shown.length, ...all.filter((other) => other !== tag));
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
       expect(bestLocale([tag]), tag).toBe("en");
@@ -2071,6 +2213,25 @@ describe("R9596000 a language that is not finished", () => {
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Pengaturan", "id"]);
   });
 
+  it("R9596000 a Japanese browser opens in Japanese, and a reader of another picks it", async () => {
+    for (const tag of ["ja", "ja-JP"]) {
+      resetLocaleForTests();
+      vi.spyOn(window.navigator, "languages", "get").mockReturnValue([tag, "en"]);
+      await initLocale();
+      expect(getLocale(), tag).toBe("ja");
+      expect(document.documentElement.lang, tag).toBe("ja");
+      expect([t("Settings"), t("{count} cards", { count: 1 }), t("{count} cards", { count: 3 })], tag).toEqual(["設定", "1枚", "3枚"]);
+      expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+    }
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("ja")).resolves.toBe("ja");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["設定", "ja"]);
+  });
+
   it("R9596000 a Traditional Chinese browser opens in Traditional, and a reader of another picks it", async () => {
     const opens = async (tag: string): Promise<Locale> => {
       resetLocaleForTests();
@@ -2091,6 +2252,22 @@ describe("R9596000 a language that is not finished", () => {
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["設定", "zh-TW"]);
   });
 
+  it("R9596000 a Vietnamese browser opens in Vietnamese, and a reader of another picks it", async () => {
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["vi-VN", "en"]);
+    await initLocale();
+    expect(getLocale()).toBe("vi");
+    expect(document.documentElement.lang).toBe("vi");
+    expect([t("Settings"), t("{count} cards", { count: 3 })]).toEqual(["Cài đặt", "3 lá"]);
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("vi")).resolves.toBe("vi");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Cài đặt", "vi"]);
+  });
+
   it("#9610 a Korean browser opens in Korean, and a reader of another picks it", async () => {
     vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["ko-KR", "en"]);
     await initLocale();
@@ -2105,6 +2282,22 @@ describe("R9596000 a language that is not finished", () => {
     expect(getLocale()).toBe("en");
     await expect(setLocale("ko")).resolves.toBe("ko");
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["설정", "ko"]);
+  });
+
+  it("R9596000 a Thai browser opens in Thai, and a reader of another picks it", async () => {
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["th-TH", "en"]);
+    await initLocale();
+    expect(getLocale()).toBe("th");
+    expect(document.documentElement.lang).toBe("th");
+    expect([t("Settings"), t("{count} cards", { count: 3 })]).toEqual(["ตั้งค่า", "การ์ด 3 ใบ"]);
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("th")).resolves.toBe("th");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["ตั้งค่า", "th"]);
   });
 
   it("R9596000 a Turkish browser opens in Turkish, and a reader of another picks it", async () => {
@@ -2170,7 +2363,7 @@ describe("R9596000 a language that is not finished", () => {
     // card of the same English word apart (language-data.test.ts says why Traditional Chinese does). Its "Copper" is a border
     // and its "Silver" and "Gold" are ranks, where the cards of those names are coins.
     // Turkish writes the Undo button, the "Clockwork" card back and the "Second Wind" statistic in a sentence's small letters.
-    const homonyms = new Set(["es Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "zh-TW Duo", "zh-TW Copper", "zh-TW Silver", "zh-TW Gold", "ko Copper", "ko Silver", "ko Gold", "tr Burn", "tr Undo", "tr Clockwork", "tr Second Wind"]);
+    const homonyms = new Set(["es Burn", "th Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "th Exile", "zh-TW Duo", "zh-TW Copper", "zh-TW Silver", "zh-TW Gold", "ja Copper", "ja Silver", "ja Gold", "ko Copper", "ko Silver", "ko Gold", "tr Burn", "tr Undo", "tr Clockwork", "tr Second Wind"]);
     const folder = join(SRC, "../../../crates/cards/languages");
     const wrong: string[] = [];
     let compared = 0;
@@ -2188,6 +2381,14 @@ describe("R9596000 a language that is not finished", () => {
     }
     expect(compared).toBeGreaterThan(0);
     expect(wrong).toEqual([]);
+  });
+
+  it("#9612 a Thai sentence about a hit says damage, not an attack", () => {
+    // A review found Unan's "A hit that would kill" read as an attack's alone: a Trap's or a Spell's damage counts too.
+    const sentences = Object.entries(JSON.parse(readFileSync(join(SRC, "i18n/th.json"), "utf8")) as Dictionary);
+    const hits = sentences.filter(([key]) => /\b(a|each|every|first) hit\b/i.test(key) && !/attack/i.test(key));
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.filter(([, said]) => JSON.stringify(said).includes("การโจมตี"))).toEqual([]);
   });
 
   it("#9670 a Japanese sentence that names a card says the card's whole name", () => {
@@ -2221,6 +2422,10 @@ describe("R9596000 a language that is not finished", () => {
       右の家: "正しい家",
       虚栄カード: "Vaingloriousカード",
       立っている間: "カウンターが残っている間",
+      スモーク: "煙",
+      偉大なるクリップ理論: "大クリップ理論",
+      BUSTEDカード: "壊れカード",
+      市場は空: "マーケットプレイスは空",
     };
     const files = [join(SRC, "i18n/ja.json"), join(SRC, "../../../crates/cards/languages/ja.json")];
     const wrong = files.flatMap((file) => {
@@ -2252,5 +2457,138 @@ describe("R9596000 a language that is not finished", () => {
     // A shop is not a turn: a Battlegrounds trigger that says "of shop" never borrows the duel's words.
     const borrowed = Object.entries(sentences).filter(([key, value]) => /(Start|End) of shop/.test(key) && /ターン(開始|終了)時/.test(JSON.stringify(value)));
     expect(borrowed).toEqual([]);
+  });
+
+  it("#9614 Vietnamese says whose cost changes, and never words a change as a limit", () => {
+    // A review found "They cost (1) less" read as this card's own cost, "costs (1) less" as "costs less than (1)",
+    // and "can attack this" with no "this".
+    const slips = [/Chi phí (giảm|tăng) \(/, /chi phí (thấp|cao) hơn \(/, /tốn (ít|nhiều) hơn \(/, /(ít|nhiều) hơn \{\w+\}%/, /mới tấn công được(?! \p{L})/u];
+    for (const [index, bad] of [
+      "Phóng Đại (+2): Chi phí giảm ({discount}).",
+      "thành các Đơn Vị có chi phí thấp hơn ({step}).",
+      "Nó tốn ít hơn (1).",
+      "chịu ít hơn {damageCut}% sát thương",
+      "Chỉ Đơn Vị ở làn này mới tấn công được.",
+    ].entries()) expect(bad).toMatch(slips[index]!);
+    const files = [join(SRC, "i18n/vi.json"), join(SRC, "../../../crates/cards/languages/vi.json")];
+    const wrong = files.flatMap((file) => readFileSync(file, "utf8").split("\n").filter((line) => slips.some((slip) => slip.test(line))));
+    expect(wrong).toEqual([]);
+  });
+  it("#9614 Vietnamese calls a permanent off the board no card on it, and says when a card was played, not created", () => {
+    // A review found "Summon a random permanent" as "summon a card on the board", and "if you played a Created card
+    // this turn" as "a card created this turn".
+    const slips = [/thuộc loại bài trên sân/, /triệu hồi (\S+ )?bài trên sân/i, /đánh ra (\S+ )?bài trên sân/, /bài trên sân được đánh ra/, /được tạo ra trong lượt này/];
+    for (const [index, bad] of [
+      "Triệu hồi một Vật Phẩm Tiện Ích ngẫu nhiên thuộc loại bài trên sân.",
+      "Triệu hồi 3 bài trên sân ngẫu nhiên thuộc Sân Tập.",
+      "Lật khi đối thủ của bạn đánh ra một bài trên sân.",
+      "Sau khi một bài trên sân được đánh ra, Khóa ô của nó.",
+      "Nếu bạn đã đánh ra một lá được tạo ra trong lượt này, triệu hồi một Drone.",
+    ].entries()) expect(bad).toMatch(slips[index]!);
+    const files = [join(SRC, "i18n/vi.json"), join(SRC, "../../../crates/cards/languages/vi.json")];
+    const wrong = files.flatMap((file) => readFileSync(file, "utf8").split("\n").filter((line) => slips.some((slip) => slip.test(line))));
+    expect(wrong).toEqual([]);
+  });
+  it("#9614 Vietnamese puts random and Radiant on the card, not on its effect, and keeps max and all", () => {
+    // A review found "a random damaging Spell" as "a Spell of random damage", "a random luck-based card" as "a card
+    // based on random luck", "max mana -1" as "at most -1", "exile all your cards" as "exile your card", and "where
+    // each fits best" as "merged".
+    const slips = [
+      /(Phép|Môi Trường)( Rạng Rỡ)? gây sát thương (Rạng Rỡ )?ngẫu nhiên/,
+      /(vận may|may rủi) (Rạng Rỡ|ngẫu nhiên)/,
+      /\p{L} (có )?Phóng Đại ngẫu nhiên/u,
+      /(?<!mana )tối đa -\d/,
+      /Trục Xuất lá của bạn/,
+      /(?<!phù )hợp nhất/,
+      /do AI tạo (Rạng Rỡ )?ngẫu nhiên/,
+    ];
+    for (const [index, bad] of [
+      "Thêm một Phép Rạng Rỡ gây sát thương ngẫu nhiên.",
+      "Thêm một lá dựa vào vận may ngẫu nhiên vào tay bạn.",
+      "Thêm một lá có Phóng Đại ngẫu nhiên vào tay bạn.",
+      "hoặc {mana} mana, tối đa -1 mỗi lượt.",
+      "Khai Trận: Trục Xuất lá của bạn.",
+      "mỗi lá vào chỗ hợp nhất.",
+      "Thêm một lá do AI tạo Rạng Rỡ ngẫu nhiên vào tay bạn.",
+    ].entries()) expect(bad).toMatch(slips[index]!);
+    const files = [join(SRC, "i18n/vi.json"), join(SRC, "../../../crates/cards/languages/vi.json")];
+    const wrong = files.flatMap((file) => readFileSync(file, "utf8").split("\n").filter((line) => slips.some((slip) => slip.test(line))));
+    expect(wrong).toEqual([]);
+  });
+  it("#9614 Vietnamese says a stat change is one, how long a card stays Bound, and which cards a random pick is from", () => {
+    // A review found "got -2/-3" as "became -2/-3", "until its turns run out" as "until the turn ends", and "a random
+    // luck-based card" as "a card at random, by luck".
+    const slips = [/thành \{attack\}\/\{health\}/, /cho đến khi hết lượt/, /ngẫu nhiên dựa vào/];
+    for (const [index, bad] of [
+      "{target} thành {attack}/{health}",
+      "không thể đánh ra cho đến khi hết lượt",
+      "Thêm một lá ngẫu nhiên dựa vào vận may vào tay bạn.",
+    ].entries()) expect(bad).toMatch(slips[index]!);
+    const files = [join(SRC, "i18n/vi.json"), join(SRC, "../../../crates/cards/languages/vi.json")];
+    const wrong = files.flatMap((file) => readFileSync(file, "utf8").split("\n").filter((line) => slips.some((slip) => slip.test(line))));
+    expect(wrong).toEqual([]);
+  });
+  it("#9614 Vietnamese names a set with no keyword in it, and one name everywhere", () => {
+    // A review found Infinite Assault named "Đột Kích Vô Tận": the cards that say Rush ("Đột Kích") bolded it in the set's name.
+    const words = JSON.parse(readFileSync(join(SRC, "i18n/vi.json"), "utf8")) as Record<string, string>;
+    const file = JSON.parse(readFileSync(join(SRC, "../../../crates/cards/languages/vi.json"), "utf8")) as {
+      terms: { glossary: Record<string, string>; spellings: Record<string, string[]> };
+      cards: Record<string, { base?: string; radiant?: string }>;
+    };
+    const marked = [...Object.values(file.terms.glossary), ...Object.values(file.terms.spellings).flat()];
+    const inside = (name: string) => marked.filter((word) => ` ${name} `.includes(` ${word} `));
+    expect(inside("Đột Kích Vô Tận")).toEqual(["Đột Kích"]);
+    expect(SHIPPED_SETS.map((set) => words[set] ?? set).filter((name) => inside(name).length > 0)).toEqual([]);
+    const set = "Infinite Assault";
+    const naming = Object.values(CATALOG).flatMap((card) =>
+      (["base", "radiant"] as const).filter((face) => card[face].text.includes(set)).map((face) => ({ id: card.id, text: file.cards[card.id]?.[face] })),
+    );
+    expect(naming.length).toBeGreaterThan(0);
+    expect(naming.filter(({ text }) => text !== undefined && !text.includes(words[set]!))).toEqual([]);
+    // The mode's short name too: ten of its lines still said "Đột Kích" (#10726).
+    const mode = Object.entries(words).filter(([key]) => key.includes("Assault"));
+    expect(mode.length).toBeGreaterThan(0);
+    expect(mode.filter(([, said]) => !said.includes("Công Kích") || said.includes("Đột Kích"))).toEqual([]);
+  });
+  it("#10726 Vietnamese says the letters a card looks for are in its English words", () => {
+    // R4154100 reads the English name and text, so a reader who checks the Vietnamese ones picks a wrong target.
+    const words = JSON.parse(readFileSync(join(SRC, "i18n/vi.json"), "utf8")) as Record<string, string>;
+    const file = JSON.parse(readFileSync(join(SRC, "../../../crates/cards/languages/vi.json"), "utf8")) as {
+      sentences: Record<string, string>;
+      cards: Record<string, { base?: string; radiant?: string }>;
+    };
+    const faces = Object.values(CATALOG).flatMap((card) =>
+      (["base", "radiant"] as const).map((face): [string, string | undefined] => [card[face].text, file.cards[card.id]?.[face]]),
+    );
+    for (const [from, lines] of Object.entries({ faces, sentences: Object.entries(file.sentences), screens: Object.entries(words) })) {
+      const letters = lines.filter(([english]) => /M, O, U, S and E|letter of MOUSE/.test(english));
+      expect(letters.length, from).toBeGreaterThan(0);
+      expect(letters.filter(([, said]) => said !== undefined && !said.includes("tiếng Anh")), from).toEqual([]);
+    }
+  });
+  it("#10726 a Vietnamese name has the sense its card has", () => {
+    // A review found a train conductor named as an orchestra's, a boiling pot as a skin boil, kittens as bugs, a growing
+    // Felinor as a big one, and help from the crowd as help for it.
+    const files = [join(SRC, "i18n/vi.json"), join(SRC, "../../../crates/cards/languages/vi.json")];
+    const slip = /Nhạc Trưởng|Nhọt Chết Chóc|Ổ Bọ|Miêu Tộc Lớn|Giúp Đỡ Cộng Đồng/;
+    expect(files.flatMap((file) => readFileSync(file, "utf8").split("\n").filter((line) => slip.test(line)))).toEqual([]);
+    const { cards } = JSON.parse(readFileSync(files[1]!, "utf8")) as { cards: Record<string, { name?: string }> };
+    const names = {
+      "meditative-031": "Trưởng Tàu",
+      "classicplus-012-2": "Sôi Sục Chết Chóc",
+      "felinorsvshumans-055": "Ổ Mèo Đáng Yêu",
+      "meditative-093": "Miêu Tộc Đang Lớn",
+      "meditative-093-1": "Miêu Tộc Đang Lớn Cha",
+      "meditative-093-2": "Miêu Tộc Đang Lớn Ông",
+      "meditative-093-3": "Miêu Tộc Đang Lớn Cụ Tổ",
+    };
+    expect(Object.fromEntries(Object.keys(names).map((id) => [id, cards[id]?.name]))).toEqual(names);
+  });
+  it("#9614 Vietnamese says a cost set once is set, not that it holds from now on", () => {
+    // A review found "Every card in your hand and deck now costs (2)" as "From now on, …", which takes in cards drawn later.
+    const slip = /Từ giờ( trở đi)?, chi phí/;
+    expect("Từ giờ, chi phí của mọi lá trên tay và trong bộ bài của bạn là ({setCost}).").toMatch(slip);
+    const files = [join(SRC, "i18n/vi.json"), join(SRC, "../../../crates/cards/languages/vi.json")];
+    expect(files.flatMap((file) => readFileSync(file, "utf8").split("\n").filter((line) => slip.test(line)))).toEqual([]);
   });
 });

@@ -349,7 +349,7 @@ impl WsClient {
         }
     }
 
-    pub(super) async fn hang_up(&self) {
+    pub(crate) async fn hang_up(&self) {
         self.reader.abort();
         *self.writer.lock().await = None;
         settle().await;
@@ -2375,7 +2375,7 @@ mod an_account_that_is_not_active_is_refused_the_co_op_and_watch_sockets {
         let app = empty_test_app().await;
         let served = serve(&app);
         for (n, status, message) in [
-            (1u32, "pending", "redeem an invite code to activate this account"),
+            (1u32, "pending", "finish signing up to activate this account"),
             (2, "banned", "this account is banned"),
         ] {
             let user_id = format!("user-{n}");

@@ -6,6 +6,7 @@
 
 import { AUTH_PENDING_ADDRESS_TTL_SECONDS } from "@jackioh/server-config";
 import { holdAccount, type SessionAccount } from "../auth/claims.ts";
+import { forgetGuest } from "./guest.ts";
 import { clearReadCache } from "./readCache.ts";
 import { localStorageOrNull, readStoredJson, removeStored, sessionStorageOrNull, setStored } from "./storage.ts";
 
@@ -97,6 +98,8 @@ export function readSession(): Session | null {
  */
 export function writeSession(session: Session): boolean {
   if (typeof window === "undefined") return true;
+  // R10420000: the account plays here now, not the device's guest.
+  forgetGuest();
   if (!setStored(SESSION_STORAGE_KEY, JSON.stringify(session), sessionStorageOrNull())) {
     unkept = session;
     // An older session left in storage must not come back on reload; best effort.
@@ -114,6 +117,7 @@ export function clearSession(): void {
   clearReadCache();
   unkept = null;
   if (typeof window === "undefined") return;
+  forgetGuest();
   removeStored(SESSION_STORAGE_KEY, sessionStorageOrNull());
   removeStored(SESSION_STORAGE_KEY, localStorageOrNull());
   if (import.meta.env.MODE !== "production") removeStored(E2E_SESSION_STORAGE_KEY, localStorageOrNull());

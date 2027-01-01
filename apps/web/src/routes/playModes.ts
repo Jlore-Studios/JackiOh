@@ -36,10 +36,13 @@ export function groupLabel(group: PlayGroup): string {
 export type PlayAction =
   | { kind: "queue"; mode: QueueMode }
   | { kind: "link"; href: string }
-  | { kind: "lobby" };
+  | { kind: "lobby" }
+  /** R10418000: the unranked queue, in the mode its panel picks. */
+  | { kind: "casual" };
 
 /** The cards, by id. */
 export type PlayCardId =
+  | "casual"
   | "bo1"
   | "bo3"
   | "random"
@@ -57,6 +60,8 @@ export type PlayCardId =
 /** A mode's own voice, a few words over its picture and beside its screen's title. What the mode is stays its line's to say. */
 export function modeTag(id: PlayCardId): string {
   switch (id) {
+    case "casual":
+      return t("Nobody's counting.");
     case "bo1":
       return t("One deck. No excuses.");
     case "bo3":
@@ -104,6 +109,8 @@ export type PlayCard = {
   go: string;
   testid: string;
   action: PlayAction;
+  /** R10420005: shown to a guest and closed to them; the card says so and its button is a sign-in. */
+  needsAccount?: true;
 };
 
 /**
@@ -112,6 +119,7 @@ export type PlayCard = {
  * The daily card has none: its line says how long a move may take (`DAILY_TIME_PER_MOVE_DAYS`).
  */
 export const GAME_MINUTES: Readonly<Record<Exclude<PlayCardId, "daily">, readonly [number, number]>> = {
+  casual: [10, 20],
   bo1: [10, 20],
   bo3: [25, 50],
   random: [10, 20],
@@ -128,6 +136,7 @@ export const GAME_MINUTES: Readonly<Record<Exclude<PlayCardId, "daily">, readonl
 
 /** R3729000: the testid of each card (`playTestid`); `e2e/support/testids.ts` mirrors them. */
 export const PLAY_CARD_TESTID: Readonly<Record<PlayCardId, string>> = {
+  casual: playTestid.casual,
   bo1: playTestid.modeBo1,
   bo3: playTestid.modeBo3,
   random: playTestid.modeRandom,
@@ -158,8 +167,10 @@ function dailyLine(): string {
 }
 
 export type PlayCardsOptions = {
-  /** A visitor with no account sees the solo cards only: the rest ask for an account. */
+  /** A visitor with no account sees the solo cards only, unless `guests`. */
   signedIn: boolean;
+  /** R10420004: whether guest play is on: Casual is among the cards, and a visitor sees them all (R10420005). */
+  guests?: boolean;
   /** #3727: the daily games waiting on the player. */
   dailyWaiting: number;
   /** Whether the server has Battlegrounds open (R9262000): unsaid, the hub does not mention it. */
@@ -168,11 +179,20 @@ export type PlayCardsOptions = {
   jlards?: boolean;
 };
 
+/** What a guest plays with no account (R10418000, R10419000, R10421004), solo aside. */
+const GUEST_CARDS: readonly PlayCardId[] = ["casual", "battlegrounds", "lobby"];
+
+/** `card` as a guest sees it: theirs to play, or a way to sign in. */
+function forGuest(card: PlayCard): PlayCard {
+  if (card.group === "solo" || GUEST_CARDS.includes(card.id)) return card;
+  return { ...card, needs: t("An account"), go: t("Sign in"), action: { kind: "link", href: paths.login }, needsAccount: true };
+}
+
 /**
- * R3729000: the hub's cards in their groups' order. A visitor gets the solo cards and nothing that calls the
- * engine's module, since the signed-out hub does not wait for it.
+ * R3729000: the hub's cards in their groups' order. A visitor gets the solo cards, or every card while guests may
+ * play, and nothing that calls the engine's module, since the signed-out hub does not wait for it.
  */
-export function playCards({ signedIn, dailyWaiting, battlegrounds = false, jlards = false }: PlayCardsOptions): readonly PlayCard[] {
+export function playCards({ signedIn, guests = false, dailyWaiting, battlegrounds = false, jlards = false }: PlayCardsOptions): readonly PlayCard[] {
   const solo: readonly PlayCard[] = [
     {
       id: "practice",
@@ -249,7 +269,7 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false, jlard
       action: { kind: "link", href: paths.tutorial },
     },
   ];
-  if (!signedIn) return solo;
+  if (!signedIn && !guests) return solo;
   // R9959000, R10378000: Best of 1, All random, Battlegrounds and Jlore Jlards come first in Online, Conquest after them.
   const queue = (id: "bo1" | "bo3" | "random", line: string, needs: string | null, go: string): PlayCard => ({
     id,
@@ -264,9 +284,25 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false, jlard
     testid: PLAY_CARD_TESTID[id],
     action: { kind: "queue", mode: id },
   });
-  return [
+  const casual: PlayCard = {
+    id: "casual",
+    group: "online",
+    name: t("Casual"),
+    tag: modeTag("casual"),
+    line: t("No rank at stake"),
+    time: minutesText(GAME_MINUTES.casual),
+    needs: null,
+    resets: null,
+    go: t("Play"),
+    testid: PLAY_CARD_TESTID.casual,
+    action: { kind: "casual" },
+  };
+  const cards: readonly PlayCard[] = [
+    // A guest's own comes first; an account's stands beside the ranked ones.
+    ...(guests && !signedIn ? [casual] : []),
     queue("bo1", t("One game, ranked"), t("One saved deck"), t("Choose a deck")),
     queue("random", t("Both players get a random deck"), null, t("Play")),
+    ...(guests && signedIn ? [casual] : []),
     ...(battlegrounds
       ? [
           {
@@ -312,7 +348,7 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false, jlard
       group: "online",
       name: t("Daily games"),
       tag: modeTag("daily"),
-      line: dailyWaiting > 0 ? yourMoveWord(dailyWaiting) : dailyLine(),
+      line: !signedIn ? t("A move every few days") : dailyWaiting > 0 ? yourMoveWord(dailyWaiting) : dailyLine(),
       time: null,
       needs: null,
       resets: null,
@@ -349,4 +385,5 @@ export function playCards({ signedIn, dailyWaiting, battlegrounds = false, jlard
     },
     ...solo,
   ];
+  return signedIn ? cards : cards.map(forGuest);
 }

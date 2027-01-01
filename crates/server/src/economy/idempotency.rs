@@ -1,7 +1,7 @@
 //! Idempotency keys for the spends (SPEC §14.11, R2124000): a spend sent again after the client gave up
 //! on its answer (`API_REQUEST_TIMEOUT_SECONDS`) runs once.
 //!
-//! Every spend route, and `POST /api/codes/redeem`, takes an optional `Idempotency-Key` header holding
+//! Every spend route takes an optional `Idempotency-Key` header holding
 //! a UUID ([`RequestKey`]); anything else there is 400. A key belongs to its account. Under the
 //! account's economy lock (R1301003), in the spend's own transaction, a key sent before answers as it
 //! committed, or with another route or body is 422, spending nothing ([`replayed`]); only a committed
@@ -12,8 +12,7 @@
 //! the same way, under the player's `puzzle_profiles` row lock in place of the economy lock; and a daily
 //! seek (`POST /api/daily/seeks`, R9566000) under the account's daily lock, answering 201 ([`keep_as`]).
 //!
-//! The body is kept only as a keyed hash ([`RequestKey::of`]) under `CODE_PEPPER`'s `:body` domain, so
-//! no invite code a redemption sent is kept, even hashed under the code's own domain.
+//! The body is kept only as a keyed hash ([`RequestKey::of`]) under `CODE_PEPPER`'s `:body` domain.
 
 use serde::Serialize;
 use serde_json::Value;
@@ -43,7 +42,7 @@ pub struct RequestKey {
 impl RequestKey {
     /// The request's key for `route`: `None` without the header, 400 when it holds no UUID. The
     /// body's hash is an HMAC-SHA256 of its JSON (whose keys `serde_json` writes sorted) under
-    /// `<CODE_PEPPER>:body`, a domain of its own as the code's and the address's are.
+    /// `<CODE_PEPPER>:body`, a domain of its own as the address's is.
     pub fn of(app: &App, req: &Req, route: &'static str) -> Result<Option<RequestKey>, ApiError> {
         let Some(value) = req.headers.get(IDEMPOTENCY_KEY_HEADER) else {
             return Ok(None);

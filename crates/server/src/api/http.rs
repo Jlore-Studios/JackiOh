@@ -2,7 +2,7 @@
 //!
 //! Handlers are plain async functions, unit-testable without a listener; `app.rs` mounts `dispatch` as
 //! its `Router`'s one fallback (SURFACE §11.2). Each route declares its auth requirement, so SPEC §9.4's
-//! "a pending account can see the code screen and nothing else" is enforced in one place.
+//! "a pending account can see the sign-up screen and nothing else" is enforced in one place.
 //!
 //! Routes are tried in registration order (SURFACE §11.3); a wrong method on a known path answers
 //! **404** `not_found` "method not allowed for this path".
@@ -31,7 +31,9 @@ use crate::config::{
     ROUTE_FAILING_ALERT_COUNT, ROUTE_FAILING_ALERT_MS,
 };
 use crate::db::store::{MeReads, Profile, ProfileCreateInput, ProfileStatus, StoreError};
-use crate::device_accounts::{device_forbidden, device_key_of, is_listed, passes_pending, resolve_device};
+use crate::device_accounts::{
+    device_forbidden, device_key_of, is_listed, is_visitor, passes_pending, resolve_device,
+};
 use crate::loops::FailureRun;
 use jackioh_shared::bot_api::BotScope;
 
@@ -83,6 +85,8 @@ pub enum ApiErrorCode {
     DeviceForbidden,
     /// R10417002: Cloudflare refused the visitor's Turnstile token, or it was made on another site.
     CheckFailed,
+    /// R10423003: the operator pauses new accounts; a code of its own, so the client tells it from an outage.
+    SignUpsPaused,
 }
 
 impl ApiErrorCode {
@@ -118,6 +122,7 @@ impl ApiErrorCode {
             ApiErrorCode::Daily => 409,
             ApiErrorCode::DeviceForbidden => 403,
             ApiErrorCode::CheckFailed => 403,
+            ApiErrorCode::SignUpsPaused => 503,
         }
     }
 
@@ -154,6 +159,7 @@ impl ApiErrorCode {
             ApiErrorCode::Daily => "daily",
             ApiErrorCode::DeviceForbidden => "device_forbidden",
             ApiErrorCode::CheckFailed => "check_failed",
+            ApiErrorCode::SignUpsPaused => "sign_ups_paused",
         }
     }
 }
@@ -815,7 +821,7 @@ pub type ApiResult = Result<Response, ApiError>;
 /// What a route requires of its caller.
 ///
 /// - `None`: open (the catalog, the public statistics).
-/// - `User`: a valid access token and a profile, whatever its status: the code screen (§9.4).
+/// - `User`: a valid access token and a profile, whatever its status: the sign-up screen (§9.4).
 /// - `Active`: also `profiles.status == active`, which gives a pending account a 403 from
 ///   collection, decks and queue (§9.4, BUILD M6-T1).
 /// - `ActiveOrGuest`: `Active` for a request with a session, and a guest (no caller) for one with no
@@ -1029,7 +1035,7 @@ pub fn assert_active(profile: &Profile) -> Result<(), ApiError> {
     if matches!(profile.status, ProfileStatus::Pending) {
         return Err(ApiError::new(
             ApiErrorCode::AccountPending,
-            "redeem an invite code to activate this account",
+            "finish signing up to activate this account",
         ));
     }
     Ok(())
@@ -1595,6 +1601,15 @@ async fn run_route(
         .filter(|resolved| !matches!(resolved.via, Via::Bot { .. }))
     {
         app.queue_presence.touch(&resolved.profile.id, now_ms());
+        // R10639000: the network a visitor's place in a game counts against. An active account is forgotten here, for
+        // a request answered as it was activated may have named it a visitor again.
+        if app.env.guest_play {
+            if is_visitor(&resolved.profile) {
+                app.seats.hear_visitor(&resolved.profile.id, &address, now_ms());
+            } else {
+                app.seats.forget_visitor(&resolved.profile.id);
+            }
+        }
         crate::social::presence::touch_on_request(app, &resolved.profile).await;
     }
 

@@ -148,7 +148,7 @@ async function battlegroundsDoorCreate(): Promise<void> {
     if (call.path !== "/api/battlegrounds/lobbies") return undefined;
     return call.method === "POST" ? refusal(409, "conflict", "You are in a game.") : { status: 200, body: { lobby: null } };
   });
-  render(<BattlegroundsDoor signedIn />);
+  render(<BattlegroundsDoor />);
   fireEvent.click(screen.getByTestId(bgTestid.createLobby));
   expect(await screen.findByTestId(bgTestid.doorError, undefined, SLOW)).toHaveTextContent("You are in a game.");
   fireEvent.change(screen.getByTestId(lobbyTestid.joinInput), { target: { value: "k" } });
@@ -176,7 +176,7 @@ async function battlegroundsLobbyAction(): Promise<void> {
     if (call.method === "POST" && call.path === `${base}/ready`) return refusal(409, "conflict", "The lobby is busy.");
     return call.method === "POST" ? { status: 204 } : undefined;
   });
-  render(<CustomLobby code="K7Q2XM" />);
+  render(<CustomLobby code="K7Q2XM" token="tok" />);
   fireEvent.click(await screen.findByTestId(bgTestid.lobbyReady, undefined, SLOW));
   expect(await screen.findByTestId(bgTestid.lobbyError, undefined, SLOW)).toHaveTextContent("The lobby is busy.");
   await waitFor(() => {
@@ -658,7 +658,7 @@ async function chatEarlier(): Promise<void> {
     if (call.path === "/api/auth/me") {
       return {
         status: 200,
-        body: { profile: { id: "profile-1", status: "active" }, needsInviteCode: false, emailVerified: true, currentMatchId: null, email: null },
+        body: { profile: { id: "profile-1", status: "active" }, emailVerified: true, currentMatchId: null, email: null },
       };
     }
     if (call.method !== "GET" || call.path !== `/api/chat/${ANN_ID}`) return undefined;
@@ -894,6 +894,8 @@ const ACTION = "a one-press action with no pick beside it: pressing it again cle
  */
 const EXEMPT: Record<string, string> = {
   "auth/ConsentPrompt.tsx": FORM,
+  "auth/GuestScreen.tsx":
+    "a visitor's age and terms form: each message drops as its field changes, and a failed check is no field's, so Try again clears it (auth/GuestGate.test.tsx)",
   "bots/BotsPage.tsx":
     "the mint form's refusal drops as its name, scopes or life change (bots/bots.test.tsx), and Revoke is a one-press action: pressing it again clears the last answer",
   "auth/LinkedAccounts.tsx": FORM,
@@ -902,7 +904,6 @@ const EXEMPT: Record<string, string> = {
   "auth/UsernameField.tsx": FORM,
   "auth/UsernamePrompt.tsx": FORM,
   "routes/account.tsx": FORM,
-  "routes/invite.tsx": FORM,
   "routes/login.tsx": FORM,
   "routes/reset-password.tsx": FORM,
   "routes/shared-login.tsx": FORM,

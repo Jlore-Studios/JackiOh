@@ -24,18 +24,18 @@ use jackioh_server::config::{
     DECK_VERSION_DEBOUNCE_MS, DECK_VERSIONS_KEPT, JLORIOUS_SIZE, PRACTICE_SEEDS_OPEN_MAX, STARTER_CARDS,
     USERNAME_CHANGE_COOLDOWN_MS,
 };
-use jackioh_server::db::fake::{self, E2eStoreOptions, FakeCatalog, FakeData, RedemptionSettings};
+use jackioh_server::db::fake::{self, E2eStoreOptions, FakeCatalog, FakeData, NewAccountSettings};
 use jackioh_server::db::stats_files::{StatsFilesAt, StatsTables};
 use jackioh_server::db::store::{
-    BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling, CardRows, CodeAttempt, CollectionEntry,
-    CollectionGrant, Db, DeckVersion, FacePatch, FoldedRecords, FrozenTrio, GameRecordQuery, InviteCluster,
-    InviteCode, LastBoardKind, MatchActionRow, MatchCheckpointRow, MatchClocks, MatchPhase, MatchRow, NewBot,
-    PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput, PlayerSettingsRow, PlayerStatsListOptions,
-    Profile, ProfileCreateInput, ProfileKind, ProfileStatus, RatedGameRow, RecentGame, RedeemInviteCodeInput,
-    ReplayCursor, ReplayListRow, ReplayPageOpen, ResultRow, RetentionPurgeInput, Room, SavedDeck, SavedTrio,
-    Season, SeasonStanding, SeriesRow, StatsAnswerRow, StatsTotalsQuery, StoreError, TermsSource, Ticket,
-    TicketStatus, TutorialMergeInput, TutorialProgressRow, Tx, UnreadableGameRecord, UsernameClaim,
-    UsernameClaimOutcome, file_card_totals, thin_stats,
+    AccountActivation, ActivateInput, BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling,
+    CardRows, CollectionEntry, CollectionGrant, Db, DeckVersion, FacePatch, FoldedRecords, FrozenTrio,
+    GameRecordQuery, InviteCluster, LastBoardKind, MatchActionRow, MatchCheckpointRow, MatchClocks,
+    MatchPhase, MatchRow, NewBot, PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput,
+    PlayerSettingsRow, PlayerStatsListOptions, Profile, ProfileCreateInput, ProfileKind, ProfileStatus,
+    RatedGameRow, RecentGame, ReplayCursor, ReplayListRow, ReplayPageOpen, ResultRow, RetentionPurgeInput,
+    Room, SavedDeck, SavedTrio, Season, SeasonStanding, SeriesRow, StatsAnswerRow, StatsTotalsQuery,
+    StoreError, TermsSource, Ticket, TicketStatus, TutorialMergeInput, TutorialProgressRow, Tx,
+    UnreadableGameRecord, UsernameClaim, UsernameClaimOutcome, file_card_totals, thin_stats,
 };
 use jackioh_server::loadout::Loadout;
 use jackioh_server::ranked::glicko2::Glicko;
@@ -149,7 +149,7 @@ pub struct StoreHarness {
 enum Ends {
     Memory {
         data: Arc<tokio::sync::Mutex<FakeData>>,
-        /// What `app.redeem_invite_code` reads and the port cannot: the managed-auth verification flag.
+        /// What `app.activate_account` reads and the port cannot: the managed-auth verification flag.
         unverified: Arc<std::sync::Mutex<IndexSet<String>>>,
         next_user: AtomicU32,
     },
@@ -166,19 +166,19 @@ impl StoreHarness {
 
     pub fn memory() -> StoreHarness {
         let unverified = Arc::new(std::sync::Mutex::new(IndexSet::<String>::new()));
-        let redemption = RedemptionSettings {
+        let new_accounts = NewAccountSettings {
             email_verified: {
                 let unverified = Arc::clone(&unverified);
                 Arc::new(move |profile_id: &str| {
                     !unverified.lock().expect("the unverified profiles").contains(profile_id)
                 })
             },
-            ..fake::default_redemption_settings()
+            ..fake::default_new_account_settings()
         };
         let db = fake::create_e2e_store(E2eStoreOptions {
             catalog: fixture_catalog(),
             now: Arc::new(now_ms),
-            redemption: Some(redemption),
+            new_accounts: Some(new_accounts),
         });
         let data = match &db {
             Db::Fake(data) => Arc::clone(data),
@@ -221,19 +221,19 @@ impl StoreHarness {
                 data.lock().await.reset();
                 unverified.lock().expect("the unverified profiles").clear();
                 next_user.store(1, Ordering::SeqCst);
-                q!(self, t => t.redemption_set_enabled(true));
+                q!(self, t => t.new_accounts_set_enabled(true));
             }
             Ends::Postgres { admin } => {
                 sqlx::raw_sql(jackioh_server::db::kind::query_text(TRUNCATE))
                     .execute(admin)
                     .await
                     .expect("truncate every table");
-                // `app.settings` is not truncated, so the redemption switch is put back by hand.
-                sqlx::query(REDEMPTION_ENABLED_SQL)
+                // `app.settings` is not truncated, so the pause on new accounts is lifted by hand.
+                sqlx::query(NEW_ACCOUNTS_ENABLED_SQL)
                     .bind(true)
                     .execute(admin)
                     .await
-                    .expect("turn redemption back on");
+                    .expect("open new accounts again");
             }
         }
     }
@@ -264,7 +264,7 @@ impl StoreHarness {
         }
     }
 
-    /// §9.4 step 1's "verified email", which no port method exposes.
+    /// The account's confirmed email (R10423000), which no port method exposes.
     pub async fn set_email_verified(&self, profile_id: &str, verified: bool) {
         match &self.ends {
             Ends::Memory { unverified, .. } => {
@@ -285,22 +285,6 @@ impl StoreHarness {
                 .execute(admin)
                 .await
                 .expect("set email_confirmed_at");
-            }
-        }
-    }
-
-    /// §9.4's database-side redemption switch. `reset()` puts it back to true.
-    pub async fn set_redemption_enabled(&self, enabled: bool) {
-        match &self.ends {
-            Ends::Memory { .. } => {
-                q!(self, t => t.redemption_set_enabled(enabled));
-            }
-            Ends::Postgres { admin } => {
-                sqlx::query(REDEMPTION_ENABLED_SQL)
-                    .bind(enabled)
-                    .execute(admin)
-                    .await
-                    .expect("set app.settings.redemption_enabled");
             }
         }
     }
@@ -433,12 +417,12 @@ pub const TRUNCATE: &str = "truncate
   public.deck_versions, public.trios, public.decks,
   public.loadout_deck_cards, public.loadout_decks, public.loadouts,
   public.collection_grants, public.collection,
-  public.code_attempts, public.invite_codes, public.bots, public.profiles, auth.users
+  public.account_activations, public.bots, public.profiles, auth.users
   restart identity cascade";
 
-/// Migration 0001 seeds it `true`; `app.redeem_invite_code` answers `circuit_open` when false.
-pub const REDEMPTION_ENABLED_SQL: &str =
-    "update app.settings set value = to_jsonb($1::boolean) where key = 'redemption_enabled'";
+/// Migration 0151 seeds it `true`; `app.activate_account` answers `paused` when false.
+pub const NEW_ACCOUNTS_ENABLED_SQL: &str =
+    "update app.settings set value = to_jsonb($1::boolean) where key = 'new_accounts_enabled'";
 
 pub fn database_url() -> Option<String> {
     std::env::var("DATABASE_URL").ok().filter(|url| !url.is_empty())
@@ -1136,149 +1120,39 @@ mod r1434_usernames {
     );
 }
 
-mod codes {
+/// §9.8's watch: `accounts` counts distinct profiles; rows come back ordered by hash.
+mod activations {
     use super::*;
 
-    fn code(harness: &StoreHarness, over: Value) -> InviteCode {
-        from(spread(
-            json!({
-                "id": id(),
-                "codeHash": format!("hash-{}", id()),
-                "maxUses": 1,
-                "uses": 0,
-                "revoked": false,
-                "expiresAt": null,
-                "createdAt": harness.now(),
-            }),
-            over,
-        ))
-    }
-
-    async fn round_trips_a_code_by_its_hash(harness: &StoreHarness) {
-        let row = code(harness, json!({}));
-        q!(harness, codes_insert(&row));
-        assert_eq!(q!(harness, codes_find_by_hash(&row.code_hash)), Some(row.clone()));
-        assert!(q!(harness, codes_find_by_hash("no-such-hash")).is_none());
-    }
-
-    /// §9.4 step 6.
-    async fn claims_a_single_use_code_exactly_once(harness: &StoreHarness) {
-        let row = code(harness, json!({}));
-        q!(harness, codes_insert(&row));
-        assert!(q!(harness, codes_claim(&row.id, harness.now())));
-        assert!(!q!(harness, codes_claim(&row.id, harness.now())));
-        assert_eq!(must(q!(harness, codes_find_by_hash(&row.code_hash)), "the code").uses, 1);
-    }
-
-    async fn refuses_a_revoked_or_expired_code(harness: &StoreHarness) {
-        let revoked = code(harness, json!({ "revoked": true }));
-        let expired = code(harness, json!({ "expiresAt": harness.now() - 1 }));
-        q!(harness, codes_insert(&revoked));
-        q!(harness, codes_insert(&expired));
-        assert!(!q!(harness, codes_claim(&revoked.id, harness.now())));
-        assert!(!q!(harness, codes_claim(&expired.id, harness.now())));
-    }
-
-    /// Step 5's operator lever (#887): a revoked code redeems as an exhausted one.
-    async fn revokes_a_code_by_hash_idempotently(harness: &StoreHarness) {
-        let row = code(harness, json!({}));
-        q!(harness, codes_insert(&row));
-        assert!(q!(harness, codes_revoke_by_hash(&row.code_hash)));
-        assert!(must(q!(harness, codes_find_by_hash(&row.code_hash)), "the code").revoked);
-
-        let profile = pending_profile(harness, None).await;
-        let input: RedeemInviteCodeInput = from(json!({
-            "profileId": profile.id,
-            "codeHash": row.code_hash,
-            "ipHash": "ip-revoked",
-        }));
-        assert_eq!(lit(&q!(harness, redeem(&input))), "invalid_code");
-        assert_eq!(must(q!(harness, codes_find_by_hash(&row.code_hash)), "the code").uses, 0);
-        assert_eq!(q!(harness, codes_count_attempts_by_profile(&profile.id, harness.now() - 60_000)), 1);
-        assert_eq!(
-            j(&must(q!(harness, profiles_get_by_id(&profile.id)), "the profile"))["status"],
-            "pending"
-        );
-
-        assert!(!q!(harness, codes_revoke_by_hash(&row.code_hash)));
-        assert!(!q!(harness, codes_revoke_by_hash("no-such-hash")));
-    }
-
-    /// §9.4 steps 2-4 (R4131000: no failure count is read).
-    async fn counts_attempts_by_profile_and_by_ip_hash(harness: &StoreHarness) {
-        let profile = pending_profile(harness, None).await;
-        let now = harness.now();
-        let ip_hash = format!("ip-{}", id());
-        let attempts: [CodeAttempt; 3] = [
-            from(
-                json!({ "profileId": profile.id, "ipHash": ip_hash, "result": "rejected", "reason": "missing", "at": now - 10 }),
-            ),
-            from(
-                json!({ "profileId": profile.id, "ipHash": ip_hash, "result": "ok", "reason": "redeemed", "at": now }),
-            ),
-            from(
-                json!({ "profileId": null, "ipHash": "other", "result": "rejected", "reason": "missing", "at": now }),
-            ),
-        ];
-        for attempt in &attempts {
-            q!(harness, codes_log_attempt(attempt));
-        }
-
-        assert_eq!(q!(harness, codes_count_attempts_by_profile(&profile.id, now - 60_000)), 2);
-        assert_eq!(q!(harness, codes_count_attempts_by_profile(&profile.id, now + 1)), 0);
-        // R192: the oldest counted attempt's time, so the status can say when it lapses.
-        assert_eq!(
-            q!(harness, codes_oldest_attempt_at_by_profile(&profile.id, now - 60_000)),
-            Some(now - 10)
-        );
-        assert_eq!(q!(harness, codes_oldest_attempt_at_by_profile(&profile.id, now - 5)), Some(now));
-        assert_eq!(q!(harness, codes_oldest_attempt_at_by_profile(&profile.id, now + 1)), None);
-        // R9578000: the address's count leaves the redemption that worked out.
-        assert_eq!(q!(harness, codes_count_failed_attempts_by_ip(&ip_hash, now - 60_000)), 1);
-    }
-
-    /// §9.8's watch: `accounts` counts distinct profiles; rows come back ordered by hash.
-    async fn lists_one_ip_hash_behind_six_accounts_and_not_six_hashes_behind_one_account_each(
+    async fn r10423002_lists_one_ip_hash_behind_six_accounts_and_not_six_hashes_behind_one_account_each(
         harness: &StoreHarness,
     ) {
         let now = harness.now();
         let window = 3_600_000;
         let shared = format!("ip-shared-{}", id());
-        let mut accounts = Vec::new();
-        for _ in 0..6 {
-            accounts.push(pending_profile(harness, None).await);
-        }
-        let log = |profile: Option<&Profile>, ip_hash: &str, at: i64| -> CodeAttempt {
-            from(json!({
-                "profileId": profile.map(|p| p.id.as_str()),
-                "ipHash": ip_hash,
-                "result": "rejected",
-                "reason": "missing",
-                "at": at,
-            }))
+        let log = |profile: Option<&Profile>, ip_hash: &str, at: i64| AccountActivation {
+            profile_id: profile.map(|p| p.id.clone()),
+            ip_hash: ip_hash.to_owned(),
+            at,
         };
-        for profile in &accounts {
-            let attempt = log(Some(profile), &shared, now);
-            q!(harness, codes_log_attempt(&attempt));
+        let mut rows = Vec::new();
+        for _ in 0..6 {
+            rows.push(log(Some(&pending_profile(harness, None).await), &shared, now));
         }
-        let again = log(Some(&accounts[0]), &shared, now - 5);
-        let anonymous = log(None, &shared, now - 5);
-        q!(harness, codes_log_attempt(&again));
-        q!(harness, codes_log_attempt(&anonymous));
-        let late_comer = pending_profile(harness, None).await;
-        let stale = log(Some(&late_comer), &shared, now - window - 1000);
-        q!(harness, codes_log_attempt(&stale));
+        // A deleted account's, and one from before the window.
+        rows.push(log(None, &shared, now - 5));
+        rows.push(log(Some(&pending_profile(harness, None).await), &shared, now - window - 1000));
         let solo = pending_profile(harness, None).await;
         let singles: Vec<String> = (0..6).map(|n| format!("ip-solo-{n}-{}", id())).collect();
-        for ip_hash in &singles {
-            let attempt = log(Some(&solo), ip_hash, now);
-            q!(harness, codes_log_attempt(&attempt));
+        rows.extend(singles.iter().map(|ip_hash| log(Some(&solo), ip_hash, now)));
+        for row in &rows {
+            q!(harness, activations_append(row));
         }
 
-        let cluster = |ip_hash: &str, accounts: i64, attempts: i64| InviteCluster {
+        let cluster = |ip_hash: &str, accounts: i64, activations: i64| InviteCluster {
             ip_hash: ip_hash.to_owned(),
             accounts,
-            attempts,
+            activations,
         };
         let expected = |shared_row: InviteCluster| {
             let mut rows: Vec<InviteCluster> = singles.iter().map(|hash| cluster(hash, 1, 1)).collect();
@@ -1287,316 +1161,159 @@ mod codes {
             rows
         };
 
-        assert_eq!(q!(harness, codes_invite_clusters(now - window)), expected(cluster(&shared, 6, 8)),);
-        assert_eq!(q!(harness, codes_invite_clusters(now - window - 2000)), expected(cluster(&shared, 7, 9)),);
-        assert_eq!(q!(harness, codes_invite_clusters(now + 60_000)), Vec::new());
+        assert_eq!(q!(harness, activations_clusters(now - window)), expected(cluster(&shared, 6, 7)));
+        assert_eq!(q!(harness, activations_clusters(now - window - 2000)), expected(cluster(&shared, 7, 8)));
+        assert_eq!(q!(harness, activations_clusters(now + 60_000)), Vec::new());
     }
 
-    both_stores!(
-        round_trips_a_code_by_its_hash,
-        claims_a_single_use_code_exactly_once,
-        refuses_a_revoked_or_expired_code,
-        revokes_a_code_by_hash_idempotently,
-        counts_attempts_by_profile_and_by_ip_hash,
-        lists_one_ip_hash_behind_six_accounts_and_not_six_hashes_behind_one_account_each,
-    );
+    both_stores!(r10423002_lists_one_ip_hash_behind_six_accounts_and_not_six_hashes_behind_one_account_each,);
 }
 
-/// `Store.redeem` is §9.4's six steps whole, in plpgsql and in the fake. `api/codes.rs` runs on
-/// the fake, so only this notices a disagreement: every result code is exercised.
-mod redeem {
+/// `Store.activate` in plpgsql and in the fake. `api/activation.rs` runs on the fake, so only this notices a
+/// disagreement: every result is exercised.
+mod activate {
     use super::*;
+    use jackioh_server::device_accounts::store::DeviceAccount;
 
-    fn code_hash() -> String {
-        format!("hash-{}", id())
-    }
+    const PER_ADDRESS: i32 = 3;
+    const PER_DAY: i32 = 7;
 
-    struct Minted {
-        id: String,
-        code_hash: String,
-    }
-
-    async fn mint(harness: &StoreHarness, over: Value) -> Minted {
-        let row: InviteCode = from(json!({
-            "id": id(),
-            "codeHash": code_hash(),
-            "maxUses": over.get("maxUses").cloned().unwrap_or(json!(1)),
-            "uses": 0,
-            "revoked": over.get("revoked").cloned().unwrap_or(json!(false)),
-            "expiresAt": over.get("expiresAt").cloned().unwrap_or(Value::Null),
-            "createdAt": harness.now(),
-        }));
-        q!(harness, codes_insert(&row));
-        Minted { id: row.id.clone(), code_hash: row.code_hash.clone() }
-    }
-
-    /// §9.4 step 4's attempts for this profile.
-    async fn attempts(harness: &StoreHarness, profile_id: &str) -> i64 {
-        let count = q!(harness, codes_count_attempts_by_profile(profile_id, harness.now() - 60_000));
-        must(j(&count).as_i64(), "a count")
-    }
-
-    async fn uses_of(harness: &StoreHarness, hash: &str) -> i64 {
-        let code = must(q!(harness, codes_find_by_hash(hash)), "the code");
-        must(j(&code)["uses"].as_i64(), "the code's uses")
+    async fn activate_from(harness: &StoreHarness, profile_id: &str, ip_hash: &str) -> String {
+        let input = ActivateInput {
+            profile_id: profile_id.to_string(),
+            ip_hash: ip_hash.to_string(),
+            per_hour: PER_ADDRESS,
+            per_day: PER_DAY,
+        };
+        lit(&q!(harness, activate(&input)))
     }
 
     async fn status_of(harness: &StoreHarness, profile_id: &str) -> String {
         lit(&must(q!(harness, profiles_get_by_id(profile_id)), "the profile").status)
     }
 
-    async fn redeem_with(
-        harness: &StoreHarness,
-        profile_id: &str,
-        code_hash: Option<&str>,
-        ip_hash: &str,
-    ) -> String {
-        let input: RedeemInviteCodeInput =
-            from(json!({ "profileId": profile_id, "codeHash": code_hash, "ipHash": ip_hash }));
-        lit(&q!(harness, redeem(&input)))
+    /// The accounts and rows the log holds for `ip_hash`.
+    async fn logged(harness: &StoreHarness, ip_hash: &str) -> (i64, i64) {
+        q!(harness, activations_clusters(0))
+            .into_iter()
+            .find(|row| row.ip_hash == ip_hash)
+            .map_or((0, 0), |row| (row.accounts, row.activations))
     }
 
-    /// §9.4 step 6.
-    async fn activates_a_pending_account_consumes_one_use_and_logs_the_attempt(harness: &StoreHarness) {
+    async fn r10423000_activates_a_pending_account_grants_its_starter_cards_once_and_logs_it(
+        harness: &StoreHarness,
+    ) {
         let profile = pending_profile(harness, None).await;
-        let code = mint(harness, json!({})).await;
-
-        assert_eq!(redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip-ok").await, "ok");
-
+        assert_eq!(activate_from(harness, &profile.id, "ip-ok").await, "ok");
         assert_eq!(status_of(harness, &profile.id).await, "active");
-        assert_eq!(uses_of(harness, &code.code_hash).await, 1);
-        assert_eq!(attempts(harness, &profile.id).await, 1);
         // R111's launch grant (R1310000).
         assert_eq!(q!(harness, collection_get(&profile.id)).len(), harness.starter_ids().len());
+        assert_eq!(logged(harness, "ip-ok").await, (1, 1));
+
+        assert_eq!(activate_from(harness, &profile.id, "ip-ok").await, "not_pending");
+        assert_eq!(q!(harness, collection_get(&profile.id)).len(), harness.starter_ids().len());
+        assert_eq!(logged(harness, "ip-ok").await, (1, 1));
     }
 
-    /// §9.4: one identical error, revoked and a null `codeHash` included.
-    async fn answers_missing_revoked_expired_exhausted_and_malformed_identically(harness: &StoreHarness) {
-        let revoked = mint(harness, json!({ "revoked": true })).await;
-        let expired = mint(harness, json!({ "expiresAt": harness.now() - 60_000 })).await;
-        let exhausted = mint(harness, json!({})).await;
-        assert!(q!(harness, codes_claim(&exhausted.id, harness.now())));
-
-        let cases: [(&str, Option<String>); 5] = [
-            ("missing", Some(code_hash())),
-            ("revoked", Some(revoked.code_hash.clone())),
-            ("expired", Some(expired.code_hash.clone())),
-            ("exhausted", Some(exhausted.code_hash.clone())),
-            ("malformed", None),
-        ];
-
-        for (name, hash) in &cases {
-            let profile = pending_profile(harness, None).await;
-            assert_eq!(
-                redeem_with(harness, &profile.id, hash.as_deref(), &format!("ip-{name}")).await,
-                "invalid_code",
-                "{name}"
-            );
-            // §9.4 step 4 logs the attempt before any lookup.
-            assert_eq!(status_of(harness, &profile.id).await, "pending", "{name}");
-            assert_eq!(attempts(harness, &profile.id).await, 1, "{name}");
+    async fn r10423000_refuses_every_account_that_is_not_a_persons_pending_one(harness: &StoreHarness) {
+        let active = active_profile(harness, None).await;
+        let banned = pending_profile(harness, None).await;
+        q!(harness, profiles_set_status(&banned.id, status("banned")));
+        let device = id();
+        q!(
+            harness,
+            device_accounts_create(&DeviceAccount {
+                profile_id: device.clone(),
+                key_hash: "ab".repeat(32),
+                created_at: 0,
+                last_used_at: 0,
+            })
+        );
+        for (profile_id, stays) in [(&active.id, "active"), (&banned.id, "banned"), (&device, "pending")] {
+            assert_eq!(activate_from(harness, profile_id, "ip-no").await, "not_pending", "{stays}");
+            assert_eq!(status_of(harness, profile_id).await, stays);
         }
-
-        assert_eq!(uses_of(harness, &revoked.code_hash).await, 0);
-        assert_eq!(uses_of(harness, &expired.code_hash).await, 0);
-        assert_eq!(uses_of(harness, &exhausted.code_hash).await, 1);
+        assert_eq!(activate_from(harness, &id(), "ip-no").await, "not_pending");
+        assert_eq!(logged(harness, "ip-no").await, (0, 0));
     }
 
-    /// §9.4 step 1. R145 has `api/codes.rs` tell the statuses apart; the store cannot.
-    async fn refuses_an_account_that_is_not_pending_without_logging_an_attempt(harness: &StoreHarness) {
-        let profile = active_profile(harness, None).await;
-        let code = mint(harness, json!({ "maxUses": 5 })).await;
-
-        assert_eq!(
-            redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip").await,
-            "not_pending"
-        );
-        assert_eq!(uses_of(harness, &code.code_hash).await, 0);
-        assert_eq!(attempts(harness, &profile.id).await, 0);
-    }
-
-    async fn refuses_a_pending_account_whose_email_is_not_verified(harness: &StoreHarness) {
+    async fn r10423000_refuses_a_pending_account_whose_email_is_not_verified(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
-        let code = mint(harness, json!({ "maxUses": 5 })).await;
         harness.set_email_verified(&profile.id, false).await;
-
-        assert_eq!(
-            redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip").await,
-            "email_unverified"
-        );
+        assert_eq!(activate_from(harness, &profile.id, "ip-mail").await, "email_unverified");
         assert_eq!(status_of(harness, &profile.id).await, "pending");
-        assert_eq!(uses_of(harness, &code.code_hash).await, 0);
-        assert_eq!(attempts(harness, &profile.id).await, 0);
+        assert_eq!(logged(harness, "ip-mail").await, (0, 0));
 
         harness.set_email_verified(&profile.id, true).await;
-        assert_eq!(redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip").await, "ok");
+        assert_eq!(activate_from(harness, &profile.id, "ip-mail").await, "ok");
     }
 
-    /// §9.4 step 2 runs before step 4, so retrying over the limit cannot pin the counter.
-    async fn rate_limits_a_profile_past_its_hourly_attempts_and_logs_nothing_more(harness: &StoreHarness) {
-        let profile = pending_profile(harness, None).await;
-        let code = mint(harness, json!({ "maxUses": 9 })).await;
-        let at = harness.now();
-        for _ in 0..6 {
-            let attempt: CodeAttempt = from(json!({
-                "profileId": profile.id,
-                "ipHash": "ip-flood",
-                "result": "rejected",
-                "reason": "missing",
-                "at": at,
-            }));
-            q!(harness, codes_log_attempt(&attempt));
-        }
-
-        assert_eq!(
-            redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip-flood").await,
-            "rate_limited_profile"
-        );
-        assert_eq!(attempts(harness, &profile.id).await, 6);
-        assert_eq!(status_of(harness, &profile.id).await, "pending");
-        assert_eq!(uses_of(harness, &code.code_hash).await, 0);
-    }
-
-    /// §9.4 step 3: a window per address.
-    async fn rate_limits_an_ip_hash_past_its_hourly_attempts(harness: &StoreHarness) {
-        let profile = pending_profile(harness, None).await;
-        let code = mint(harness, json!({ "maxUses": 9 })).await;
+    /// R10423002: the accounts of the last hour, from this address alone; a refusal is not counted.
+    async fn r10423002_an_address_makes_so_many_accounts_active_in_an_hour(harness: &StoreHarness) {
         let ip_hash = format!("ip-{}", id());
-        let at = harness.now();
-        // No profile: neighbours behind one NAT.
-        for _ in 0..21 {
-            let attempt: CodeAttempt = from(json!({
-                "profileId": null,
-                "ipHash": ip_hash,
-                "result": "rejected",
-                "reason": "missing",
-                "at": at,
-            }));
-            q!(harness, codes_log_attempt(&attempt));
+        let long_ago = harness.now() - 3_600_000 - 60_000;
+        for _ in 0..PER_ADDRESS {
+            let row = AccountActivation { profile_id: None, ip_hash: ip_hash.clone(), at: long_ago };
+            q!(harness, activations_append(&row));
         }
-
-        assert_eq!(attempts(harness, &profile.id).await, 0);
-        assert_eq!(
-            redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), &ip_hash).await,
-            "rate_limited_ip"
-        );
-        assert_eq!(status_of(harness, &profile.id).await, "pending");
-    }
-
-    /// §9.4 step 3: a good redemption is not a guess, so it never counts against its address.
-    async fn r9578000_only_failed_attempts_count_against_an_ip_hash(harness: &StoreHarness) {
-        let code = mint(harness, json!({ "maxUses": 99 })).await;
-        let good = Some(code.code_hash.as_str());
-        let ip_hash = format!("ip-{}", id());
-        for n in 1..=25 {
+        for n in 1..=PER_ADDRESS {
             let profile = pending_profile(harness, None).await;
-            assert_eq!(redeem_with(harness, &profile.id, good, &ip_hash).await, "ok", "redemption {n}");
+            assert_eq!(activate_from(harness, &profile.id, &ip_hash).await, "ok", "account {n}");
         }
-        for n in 1..=21 {
-            let profile = pending_profile(harness, None).await;
-            let missing = code_hash();
-            assert_eq!(
-                redeem_with(harness, &profile.id, Some(missing.as_str()), &ip_hash).await,
-                "invalid_code",
-                "failure {n}"
-            );
-        }
-
         let next = pending_profile(harness, None).await;
-        assert_eq!(redeem_with(harness, &next.id, good, &ip_hash).await, "rate_limited_ip");
-        assert_eq!(status_of(harness, &next.id).await, "pending");
-        assert_eq!(uses_of(harness, &code.code_hash).await, 25);
-    }
-
-    /// R4131000: the operator's pause; `api/codes.rs` mirrors it so no request reaches here.
-    async fn refuses_every_redemption_while_the_database_s_redemption_switch_is_off(harness: &StoreHarness) {
-        let profile = pending_profile(harness, None).await;
-        let code = mint(harness, json!({})).await;
-        harness.set_redemption_enabled(false).await;
-
-        assert_eq!(
-            redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip").await,
-            "circuit_open"
-        );
-        assert_eq!(status_of(harness, &profile.id).await, "pending");
-        assert_eq!(uses_of(harness, &code.code_hash).await, 0);
-        assert_eq!(attempts(harness, &profile.id).await, 1);
-
-        harness.set_redemption_enabled(true).await;
-        assert_eq!(redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip").await, "ok");
-    }
-
-    /// Step 1's operator lever (#887).
-    async fn bans_and_unbans_a_profile(harness: &StoreHarness) {
-        let profile = pending_profile(harness, None).await;
-        q!(harness, profiles_set_status(&profile.id, status("banned")));
-        assert_eq!(redeem_with(harness, &profile.id, Some(code_hash().as_str()), "ip").await, "not_pending");
-        assert_eq!(attempts(harness, &profile.id).await, 0);
-
-        q!(harness, profiles_set_status(&profile.id, status("active")));
-        assert_eq!(status_of(harness, &profile.id).await, "active");
-    }
-
-    /// The database-side switch's operator lever (#887).
-    async fn answers_circuit_open_from_the_store_method_and_restores(harness: &StoreHarness) {
-        let profile = pending_profile(harness, None).await;
-        let code = mint(harness, json!({})).await;
-        assert!(q!(harness, redemption_set_enabled(false)));
-        assert!(!q!(harness, redemption_set_enabled(false)));
-        assert_eq!(
-            redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip").await,
-            "circuit_open"
-        );
-        assert!(!q!(harness, redemption_set_enabled(true)));
-        assert_eq!(redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip").await, "ok");
-    }
-
-    /// §9.4 step 6 from the other side.
-    async fn lets_a_single_use_code_activate_exactly_one_account(harness: &StoreHarness) {
-        let [first, second] = pending_profiles(harness).await;
-        let code = mint(harness, json!({ "maxUses": 1 })).await;
-
-        assert_eq!(redeem_with(harness, &first.id, Some(code.code_hash.as_str()), "ip-a").await, "ok");
-        assert_eq!(
-            redeem_with(harness, &second.id, Some(code.code_hash.as_str()), "ip-b").await,
-            "invalid_code"
-        );
-
-        assert_eq!(status_of(harness, &first.id).await, "active");
-        assert_eq!(status_of(harness, &second.id).await, "pending");
-        assert_eq!(uses_of(harness, &code.code_hash).await, 1);
-    }
-
-    /// R161: a larger maximum for whoever mints deliberately.
-    async fn spends_a_multi_use_code_once_per_account_until_it_is_exhausted(harness: &StoreHarness) {
-        let code = mint(harness, json!({ "maxUses": 2 })).await;
-        let profiles = [
-            pending_profile(harness, None).await,
-            pending_profile(harness, None).await,
-            pending_profile(harness, None).await,
-        ];
-        let mut results = Vec::new();
-        for profile in &profiles {
-            results.push(redeem_with(harness, &profile.id, Some(code.code_hash.as_str()), "ip").await);
+        for _ in 0..2 {
+            assert_eq!(activate_from(harness, &next.id, &ip_hash).await, "rate_limited_ip");
         }
+        assert_eq!(status_of(harness, &next.id).await, "pending");
+        assert_eq!(logged(harness, &ip_hash).await.1, i64::from(PER_ADDRESS) * 2);
+        assert_eq!(activate_from(harness, &next.id, "ip-elsewhere").await, "ok");
+    }
 
-        assert_eq!(results, ["ok", "ok", "invalid_code"]);
-        assert_eq!(uses_of(harness, &code.code_hash).await, 2);
+    /// R10423002: and of the last 24 hours. The day answers first, its wait being the longer.
+    async fn r10423002_an_address_makes_so_many_accounts_active_in_a_day(harness: &StoreHarness) {
+        let ip_hash = format!("ip-{}", id());
+        let hour = 3_600_000;
+        let log = async |ago: i64, rows: i32| {
+            for _ in 0..rows {
+                let at = harness.now() - ago;
+                let row = AccountActivation { profile_id: None, ip_hash: ip_hash.clone(), at };
+                q!(harness, activations_append(&row));
+            }
+        };
+        log(24 * hour + 60_000, PER_DAY).await;
+        log(23 * hour, 1).await;
+        log(2 * hour, PER_DAY - 2).await;
+        let last = pending_profile(harness, None).await;
+        assert_eq!(activate_from(harness, &last.id, &ip_hash).await, "ok", "the day's last place");
+        let next = pending_profile(harness, None).await;
+        assert_eq!(activate_from(harness, &next.id, &ip_hash).await, "rate_limited_ip_day");
+        log(0, PER_ADDRESS).await;
+        assert_eq!(activate_from(harness, &next.id, &ip_hash).await, "rate_limited_ip_day", "both spent");
+        assert_eq!(status_of(harness, &next.id).await, "pending");
+        assert_eq!(activate_from(harness, &next.id, "ip-elsewhere-day").await, "ok");
+    }
+
+    async fn r10423003_refuses_every_new_account_while_they_are_paused(harness: &StoreHarness) {
+        let profile = pending_profile(harness, None).await;
+        assert!(q!(harness, new_accounts_enabled()));
+        assert!(q!(harness, new_accounts_set_enabled(false)));
+        assert!(!q!(harness, new_accounts_set_enabled(false)));
+        assert!(!q!(harness, new_accounts_enabled()));
+        assert_eq!(activate_from(harness, &profile.id, "ip-pause").await, "paused");
+        assert_eq!(status_of(harness, &profile.id).await, "pending");
+        assert_eq!(logged(harness, "ip-pause").await, (0, 0));
+
+        assert!(!q!(harness, new_accounts_set_enabled(true)));
+        assert_eq!(activate_from(harness, &profile.id, "ip-pause").await, "ok");
     }
 
     both_stores!(
-        activates_a_pending_account_consumes_one_use_and_logs_the_attempt,
-        answers_missing_revoked_expired_exhausted_and_malformed_identically,
-        refuses_an_account_that_is_not_pending_without_logging_an_attempt,
-        refuses_a_pending_account_whose_email_is_not_verified,
-        rate_limits_a_profile_past_its_hourly_attempts_and_logs_nothing_more,
-        rate_limits_an_ip_hash_past_its_hourly_attempts,
-        r9578000_only_failed_attempts_count_against_an_ip_hash,
-        refuses_every_redemption_while_the_database_s_redemption_switch_is_off,
-        bans_and_unbans_a_profile,
-        answers_circuit_open_from_the_store_method_and_restores,
-        lets_a_single_use_code_activate_exactly_one_account,
-        spends_a_multi_use_code_once_per_account_until_it_is_exhausted,
+        r10423000_activates_a_pending_account_grants_its_starter_cards_once_and_logs_it,
+        r10423000_refuses_every_account_that_is_not_a_persons_pending_one,
+        r10423000_refuses_a_pending_account_whose_email_is_not_verified,
+        r10423002_an_address_makes_so_many_accounts_active_in_an_hour,
+        r10423002_an_address_makes_so_many_accounts_active_in_a_day,
+        r10423003_refuses_every_new_account_while_they_are_paused,
     );
 }
 
@@ -5020,7 +4737,7 @@ mod game_records {
         q!(harness, game_records_insert(&game_record(&emptied, json!({}))));
         harness.age_game_record(&emptied, 8 * DAY).await;
         let cutoffs: RetentionPurgeInput = from(json!({
-            "codeAttemptsBefore": now - 30 * DAY,
+            "activationsBefore": now - 30 * DAY,
             "matchActionsEndedBefore": now - 90 * DAY,
             "playTelemetryEndedBefore": now - 365 * DAY,
             "gameRecordsRecordedBefore": now - 7 * DAY,
@@ -5292,7 +5009,7 @@ mod game_records {
         harness.age_game_record("m-a", 8 * DAY).await;
         harness.age_game_record("dev:v0.1.1:gather:1", 8 * DAY).await;
         let cutoffs: RetentionPurgeInput = from(json!({
-            "codeAttemptsBefore": now - 30 * DAY,
+            "activationsBefore": now - 30 * DAY,
             "matchActionsEndedBefore": now - 90 * DAY,
             "playTelemetryEndedBefore": now - 365 * DAY,
             "gameRecordsRecordedBefore": now - 7 * DAY,
@@ -5362,7 +5079,7 @@ mod game_records {
         harness.age_game_record("m-a", 8 * DAY).await;
         harness.age_game_record("m-e", 8 * DAY).await;
         let cutoffs: RetentionPurgeInput = from(json!({
-            "codeAttemptsBefore": now - 30 * DAY,
+            "activationsBefore": now - 30 * DAY,
             "matchActionsEndedBefore": now - 90 * DAY,
             "playTelemetryEndedBefore": now - 365 * DAY,
             "gameRecordsRecordedBefore": now - 7 * DAY,
@@ -6968,14 +6685,9 @@ mod profiles_remove {
             "matchId": null,
         }));
         q!(harness, rooms_create(&room));
-        let attempt: CodeAttempt = from(json!({
-            "profileId": gone.id,
-            "ipHash": "ip-gone",
-            "result": "rejected",
-            "reason": "missing",
-            "at": now,
-        }));
-        q!(harness, codes_log_attempt(&attempt));
+        let activation =
+            AccountActivation { profile_id: Some(gone.id.clone()), ip_hash: "ip-gone".to_string(), at: now };
+        q!(harness, activations_append(&activation));
 
         let match_id = id();
         q!(harness, matches_create(&match_row(&match_id, &gone.id, &other.id, harness, now)));
@@ -7026,8 +6738,11 @@ mod profiles_remove {
         assert!(q!(harness, collection_get(&gone.id)).is_empty());
         assert!(q!(harness, tickets_open_for_profile(&gone.id)).is_none());
         assert!(q!(harness, rooms_get("QWERTZ")).is_none());
-        assert_eq!(q!(harness, codes_count_attempts_by_profile(&gone.id, now - 60_000)), 0);
-        assert_eq!(q!(harness, codes_count_failed_attempts_by_ip("ip-gone", now - 60_000)), 1);
+        // Its activation stays, naming nobody.
+        assert_eq!(
+            q!(harness, activations_clusters(now - 60_000)),
+            [InviteCluster { ip_hash: "ip-gone".to_string(), accounts: 0, activations: 1 }]
+        );
 
         assert_eq!(q!(harness, matches_actions(&match_id)).len(), 1);
         assert!(q!(harness, results_get_by_match(&match_id)).is_some());
@@ -7607,20 +7322,20 @@ mod replays {
 mod purge_expired {
     use super::*;
 
-    async fn deletes_attempts_and_finished_logs_older_than_the_cutoffs_and_nothing_newer(
+    async fn deletes_activations_and_finished_logs_older_than_the_cutoffs_and_nothing_newer(
         harness: &StoreHarness,
     ) {
         let [a, b] = active_profiles(harness).await;
         let now = harness.now();
         let day: i64 = 86_400_000;
-        let old: CodeAttempt = from(json!({
-            "profileId": a.id, "ipHash": "ip-old", "result": "rejected", "reason": "missing", "at": now - 31 * day,
-        }));
-        let new: CodeAttempt = from(json!({
-            "profileId": a.id, "ipHash": "ip-new", "result": "rejected", "reason": "missing", "at": now - 29 * day,
-        }));
-        q!(harness, codes_log_attempt(&old));
-        q!(harness, codes_log_attempt(&new));
+        for (ip_hash, days) in [("ip-old", 31), ("ip-new", 29)] {
+            let row = AccountActivation {
+                profile_id: Some(a.id.clone()),
+                ip_hash: ip_hash.to_string(),
+                at: now - days * day,
+            };
+            q!(harness, activations_append(&row));
+        }
 
         let (old_match, recent_match, live_match) = (id(), id(), id());
         for match_id in [&old_match, &recent_match, &live_match] {
@@ -7631,7 +7346,7 @@ mod purge_expired {
         q!(harness, matches_finish(&recent_match, now - 89 * day));
 
         let cutoffs: RetentionPurgeInput = from(json!({
-            "codeAttemptsBefore": now - 30 * day,
+            "activationsBefore": now - 30 * day,
             "matchActionsEndedBefore": now - 90 * day,
             "playTelemetryEndedBefore": now - 365 * day,
             "gameRecordsRecordedBefore": now - 7 * day,
@@ -7639,17 +7354,19 @@ mod purge_expired {
         let purged = q!(harness, purge_expired(&cutoffs));
         assert_eq!(
             j(&purged),
-            json!({ "codeAttempts": 1, "matchActions": 1, "playTelemetry": 0, "gameRecords": 0 })
+            json!({ "activations": 1, "matchActions": 1, "playTelemetry": 0, "gameRecords": 0 })
         );
-        assert_eq!(q!(harness, codes_count_failed_attempts_by_ip("ip-old", 0)), 0);
-        assert_eq!(q!(harness, codes_count_failed_attempts_by_ip("ip-new", 0)), 1);
+        assert_eq!(
+            q!(harness, activations_clusters(0)),
+            [InviteCluster { ip_hash: "ip-new".to_string(), accounts: 1, activations: 1 }]
+        );
         assert!(q!(harness, matches_actions(&old_match)).is_empty());
         assert_eq!(q!(harness, matches_actions(&recent_match)).len(), 1);
         assert_eq!(q!(harness, matches_actions(&live_match)).len(), 1);
         assert!(q!(harness, matches_get(&old_match)).is_some());
     }
 
-    both_stores!(deletes_attempts_and_finished_logs_older_than_the_cutoffs_and_nothing_newer);
+    both_stores!(deletes_activations_and_finished_logs_older_than_the_cutoffs_and_nothing_newer);
 }
 
 /// R1442 (migration 0029): keyed by match and seat, naming no profile.
@@ -7834,7 +7551,7 @@ mod r1442_play_telemetry {
         }
 
         let cutoffs: RetentionPurgeInput = from(json!({
-            "codeAttemptsBefore": now - 30 * DAY,
+            "activationsBefore": now - 30 * DAY,
             "matchActionsEndedBefore": now - 90 * DAY,
             "playTelemetryEndedBefore": now - 365 * DAY,
             "gameRecordsRecordedBefore": now - 7 * DAY,
@@ -7842,7 +7559,7 @@ mod r1442_play_telemetry {
         let purged = q!(harness, purge_expired(&cutoffs));
         assert_eq!(
             j(&purged),
-            json!({ "codeAttempts": 0, "matchActions": 0, "playTelemetry": 5, "gameRecords": 0 })
+            json!({ "activations": 0, "matchActions": 0, "playTelemetry": 5, "gameRecords": 0 })
         );
         assert_eq!(j(&q!(harness, play_telemetry_of(&old))), j(&PlayTelemetry::default()));
         for kept in [&recent, &live] {
@@ -9249,7 +8966,7 @@ mod social {
         assert_eq!(q!(harness, shares_for(&b.id, 10)).len(), 1);
 
         let cutoffs: RetentionPurgeInput = from(json!({
-            "codeAttemptsBefore": now - 30 * day,
+            "activationsBefore": now - 30 * day,
             "matchActionsEndedBefore": now - 90 * day,
             "playTelemetryEndedBefore": now - 365 * day,
             "gameRecordsRecordedBefore": now - 7 * day,
@@ -9286,7 +9003,7 @@ mod social {
         assert_eq!(q!(harness, shares_for(&b.id, 10)).len(), 2);
 
         let cutoffs: RetentionPurgeInput = from(json!({
-            "codeAttemptsBefore": now - 30 * day,
+            "activationsBefore": now - 30 * day,
             "matchActionsEndedBefore": now - 90 * day,
             "playTelemetryEndedBefore": now - 365 * day,
             "gameRecordsRecordedBefore": now - 7 * day,
@@ -10374,6 +10091,28 @@ mod battlegrounds {
         assert!(q!(harness, bg_lobbies_delete(&other.code, 0)));
     }
 
+    async fn r9258000_a_lobby_is_read_with_its_peoples_names(harness: &StoreHarness) {
+        let [a, b] = active_profiles(harness).await;
+        let now = harness.now();
+        r1434_usernames::claim(harness, &a.id, "Max", now).await;
+        assert_eq!(r1434_usernames::claim(harness, &b.id, "Max", now).await, Some(1));
+        let mut held = lobby(&a, now);
+        held.seats[1] = seated(&b, 1);
+        assert_eq!(q!(harness, bg_lobbies_create(&held)), BgLobbyWrite::Done);
+        let names = |pairs: &[(&Profile, &str)]| -> BTreeMap<String, String> {
+            pairs.iter().map(|(who, name)| (who.id.clone(), name.to_string())).collect()
+        };
+        let both = names(&[(&a, "Max"), (&b, "Max#1")]);
+        assert_eq!(q!(harness, bg_lobbies_get_named(&held.code)), Some((held.clone(), both)));
+        assert_eq!(q!(harness, bg_lobbies_get_named("no-such")), None);
+
+        assert!(q!(harness, profiles_remove(&b.id)));
+        held.free(&b.id);
+        let left = names(&[(&a, "Max")]);
+        assert_eq!(q!(harness, bg_lobbies_get_named(&held.code)), Some((held.clone(), left)));
+        assert!(q!(harness, bg_lobbies_delete(&held.code, held.rev)));
+    }
+
     async fn r9258003_r9258005_the_end_of_its_game_opens_a_lobby_again(harness: &StoreHarness) {
         let [a, b] = active_profiles(harness).await;
         let now = harness.now();
@@ -10414,6 +10153,8 @@ mod battlegrounds {
             profile_id: who.id.clone(),
             rating: 1_012.5,
             enqueued_at: at,
+            // R10421000: which queue it waits in comes back.
+            ranked: who.id == a.id,
         };
         let (first, second) = (ticket(&a, now), ticket(&b, now - 5));
         assert!(q!(harness, battlegrounds_ticket_insert(&first)));
@@ -10441,7 +10182,13 @@ mod battlegrounds {
         let [a, b] = active_profiles(harness).await;
         let now = harness.now();
         assert!(!q!(harness, battlegrounds_tickets_any()), "nobody waits");
-        let ticket = BgTicketRow { id: id(), profile_id: a.id.clone(), rating: 1_012.5, enqueued_at: now };
+        let ticket = BgTicketRow {
+            id: id(),
+            profile_id: a.id.clone(),
+            rating: 1_012.5,
+            enqueued_at: now,
+            ranked: true,
+        };
         assert!(q!(harness, battlegrounds_ticket_insert(&ticket)));
         assert!(q!(harness, battlegrounds_tickets_any()), "one waits");
         assert_eq!(q!(harness, battlegrounds_tickets_take(std::slice::from_ref(&ticket.id))), 1);
@@ -10479,6 +10226,75 @@ mod battlegrounds {
         }
         assert_eq!(q!(harness, battlegrounds_watchable(&fan.id, &asked)), read(false));
         assert!(q!(harness, battlegrounds_watchable(&fan.id, &[])).is_empty());
+    }
+
+    /// The watch hello's answer as its two reads gave it before #10709: the game with its seats, then the blocks.
+    async fn two_reads(harness: &StoreHarness, viewer: &str, friend: &str, game_id: &str) -> bool {
+        let Some(row) = q!(harness, battlegrounds_get(game_id)) else {
+            return false;
+        };
+        let owners: Vec<String> =
+            row.seats.iter().filter_map(|seat| seat.owner().map(str::to_string)).collect();
+        let dealt = |id: &str| owners.iter().any(|owner| owner == id);
+        row.ended_at.is_none()
+            && dealt(friend)
+            && !dealt(viewer)
+            && q!(harness, blocks_with(viewer, &owners)).is_empty()
+    }
+
+    async fn watch_answers(harness: &StoreHarness, asked: [&str; 3], expected: bool, case: &str) {
+        let [viewer, friend, game_id] = asked;
+        let one = q!(harness, battlegrounds_may_watch(viewer, friend, game_id));
+        assert_eq!(one, two_reads(harness, viewer, friend, game_id).await, "agreement: {case}");
+        assert_eq!(one, expected, "{case}");
+    }
+
+    async fn r9939001_a_watch_hellos_one_read_agrees_with_the_two_it_replaced(harness: &StoreHarness) {
+        let [a, b, bot, out, fan, gone] = active_profiles(harness).await;
+        let now = harness.now();
+        let mut row = game(&[&a, &b, &out, &gone], now);
+        let last = row.seats.len() - 1;
+        row.seats[last].bot_profile_id = Some(bot.id.clone());
+        q!(harness, battlegrounds_create(&row));
+        for seat in [2, 3] {
+            (row.seats[seat].place, row.seats[seat].over) = (Some(8), true);
+        }
+        assert!(q!(harness, battlegrounds_save(&save(&row, Some("{}"), now))));
+        // The seat of someone out keeps no owner once their account is gone.
+        assert!(q!(harness, profiles_remove(&gone.id)));
+        let game_id = row.id.as_str();
+
+        for friend in [&a, &b, &bot, &out] {
+            watch_answers(harness, [&fan.id, &friend.id, game_id], true, "a seat dealt").await;
+        }
+        let standing = q!(harness, battlegrounds_watchable(&fan.id, std::slice::from_ref(&a.id)));
+        assert!(!standing[&a.id].closed, "presence says the same of who still plays");
+        watch_answers(harness, [&b.id, &a.id, game_id], false, "the viewer is seated").await;
+        watch_answers(harness, [&out.id, &a.id, game_id], false, "the viewer is seated and out").await;
+        for other in [&a, &b, &out, &bot] {
+            for (blocker, blocked) in [(&fan, other), (other, &fan)] {
+                q!(harness, blocks_add(&blocker.id, &blocked.id, now));
+                watch_answers(harness, [&fan.id, &a.id, game_id], false, "a block").await;
+                let standing = q!(harness, battlegrounds_watchable(&fan.id, std::slice::from_ref(&a.id)));
+                assert!(standing[&a.id].closed, "closed to presence too");
+                assert!(q!(harness, blocks_remove(&blocker.id, &blocked.id)));
+            }
+        }
+        watch_answers(harness, [&fan.id, &fan.id, game_id], false, "dealt no seat").await;
+        watch_answers(harness, [&fan.id, &a.id, &id()], false, "no such game").await;
+        watch_answers(harness, [&fan.id, &a.id, "no-id"], false, "a game id that is none").await;
+        watch_answers(harness, [&fan.id, "no-id", game_id], false, "a friend id that is none").await;
+
+        assert!(q!(
+            harness,
+            battlegrounds_save(&{
+                let mut end = save(&row, None, now + 1);
+                end.held = 2;
+                end.seats.iter_mut().for_each(|seat| seat.over = true);
+                end
+            })
+        ));
+        watch_answers(harness, [&fan.id, &a.id, game_id], false, "the game ended").await;
     }
 
     async fn r9257000_a_ladder_bot_holds_its_live_seat_as_a_person_does(harness: &StoreHarness) {
@@ -10558,6 +10374,7 @@ mod battlegrounds {
 
     both_stores!(
         r9258000_a_lobby_is_written_over_the_revision_read_and_one_a_person,
+        r9258000_a_lobby_is_read_with_its_peoples_names,
         r9258003_r9258005_the_end_of_its_game_opens_a_lobby_again,
         r9257000_a_ticket_is_one_an_account_and_is_taken_once,
         r9257000_tickets_any_answers_whether_a_ticket_waits,
@@ -10568,6 +10385,7 @@ mod battlegrounds {
         r9962000_a_lobbys_wardrobes_are_read_together_as_one_is,
         r9256005_a_person_has_one_live_seat_until_they_are_placed,
         r9939001_a_game_is_closed_to_who_sits_in_it_and_to_who_is_blocked_with_anyone_in_it,
+        r9939001_a_watch_hellos_one_read_agrees_with_the_two_it_replaced,
     );
 }
 
@@ -13894,14 +13712,11 @@ mod moderate_audit {
 
     use super::*;
     use jackioh_server::admin::store::{
-        AdminAction, AdminActionFilter, MODERATE_BAN_ROUTE, MODERATE_REDEMPTION_ROUTE,
-        MODERATE_REVOKE_CODE_ROUTE, MODERATE_ROUTES, MODERATE_UNBAN_ROUTE, NewAdminAction,
+        AdminAction, AdminActionFilter, MODERATE_BAN_ROUTE, MODERATE_NEW_ACCOUNTS_ROUTE, MODERATE_ROUTES,
+        MODERATE_UNBAN_ROUTE, NewAdminAction,
     };
-    use jackioh_server::api::codes::{MintDeps, MintInput, mint_invite_code};
-    use jackioh_server::api::crypto::{canonical_invite_code, hashes_for_pepper};
-    use jackioh_server::cli::moderate::{ban_profile, revoke_code, set_redemption, unban_profile};
+    use jackioh_server::cli::moderate::{ban_profile, set_new_accounts, unban_profile};
 
-    const PEPPER: &str = "moderate-audit-pepper-of-at-least-thirty-two-characters";
     /// A profile id no account has: a uuid, since Postgres binds the id as one.
     const UNKNOWN_PROFILE: &str = "d0000000-0000-4000-8000-000000414100";
 
@@ -14001,83 +13816,40 @@ mod moderate_audit {
         );
     }
 
-    /// A revoke writes one row naming the code by its stored hash, never the code in any spelling.
-    async fn revoke_code_writes_the_hash_and_never_the_code(harness: &StoreHarness) {
-        let minted =
-            mint_invite_code(MintDeps { db: &harness.db, code_pepper: PEPPER }, MintInput::default())
-                .await
-                .unwrap_or_else(|error| panic!("{}: a code is minted: {error}", harness.name));
-        let canonical = canonical_invite_code(&minted.formatted).expect("a minted code is canonical");
-        let hash = hashes_for_pepper(PEPPER).code(&canonical);
-
+    async fn r10423003_the_pause_writes_a_row_only_when_the_switch_moves(harness: &StoreHarness) {
         assert_eq!(
-            revoke_code(&harness.db, PEPPER, &minted.formatted).await.expect("the revoke lands"),
-            format!("revoked {canonical}")
+            set_new_accounts(&harness.db, false).await.expect("the switch flips"),
+            "new accounts paused"
+        );
+        assert_eq!(
+            set_new_accounts(&harness.db, false).await.expect("the switch answers"),
+            "new accounts already paused"
         );
         let rows = audit(harness).await;
         assert_eq!(rows.len(), 1, "{}: {rows:?}", harness.name);
         assert_lever_row(
             harness,
             &rows[0],
-            MODERATE_REVOKE_CODE_ROUTE,
-            json!({ "codeHash": hash }),
-            json!({ "revoked": false }),
-            json!({ "revoked": true }),
-        );
-        let written = serde_json::to_string(&rows[0]).expect("the row serializes");
-        for spelling in [minted.formatted.clone(), canonical.clone(), canonical.replace('-', "")] {
-            assert!(
-                !written.contains(&spelling),
-                "{}: the row holds the code {spelling}: {written}",
-                harness.name
-            );
-        }
-
-        assert_eq!(
-            revoke_code(&harness.db, PEPPER, &minted.formatted).await.expect("the second revoke answers"),
-            format!("already revoked {canonical}")
-        );
-        let error = revoke_code(&harness.db, PEPPER, "ABCD-EFGH-JKLM-NPQR")
-            .await
-            .expect_err("an unminted code is refused")
-            .to_string();
-        assert!(error.contains("unknown code"), "{}: {error}", harness.name);
-        let error = revoke_code(&harness.db, PEPPER, "not-a-code")
-            .await
-            .expect_err("a malformed code is refused")
-            .to_string();
-        assert!(error.contains("not an invite code"), "{}: {error}", harness.name);
-        assert_eq!(audit(harness).await.len(), 1, "{}", harness.name);
-    }
-
-    async fn redemption_writes_a_row_only_when_the_switch_moves(harness: &StoreHarness) {
-        assert_eq!(set_redemption(&harness.db, false).await.expect("the switch flips"), "redemption paused");
-        assert_eq!(
-            set_redemption(&harness.db, false).await.expect("the switch answers"),
-            "redemption already paused"
-        );
-        let rows = audit(harness).await;
-        assert_eq!(rows.len(), 1, "{}: {rows:?}", harness.name);
-        assert_lever_row(
-            harness,
-            &rows[0],
-            MODERATE_REDEMPTION_ROUTE,
+            MODERATE_NEW_ACCOUNTS_ROUTE,
             json!({ "enabled": false }),
             json!({ "enabled": true }),
             json!({ "enabled": false }),
         );
 
-        assert_eq!(set_redemption(&harness.db, true).await.expect("the switch flips"), "redemption resumed");
         assert_eq!(
-            set_redemption(&harness.db, true).await.expect("the switch answers"),
-            "redemption already resumed"
+            set_new_accounts(&harness.db, true).await.expect("the switch flips"),
+            "new accounts resumed"
+        );
+        assert_eq!(
+            set_new_accounts(&harness.db, true).await.expect("the switch answers"),
+            "new accounts already resumed"
         );
         let rows = audit(harness).await;
         assert_eq!(rows.len(), 2, "{}: {rows:?}", harness.name);
         assert_lever_row(
             harness,
             &rows[0],
-            MODERATE_REDEMPTION_ROUTE,
+            MODERATE_NEW_ACCOUNTS_ROUTE,
             json!({ "enabled": true }),
             json!({ "enabled": false }),
             json!({ "enabled": true }),
@@ -14106,7 +13878,8 @@ mod moderate_audit {
             "CLI moderate",
             "CLI moderate ban extra",
             "CLI moderate chat-reports",
-            "CLI moderate redemption on",
+            "CLI moderate new-accounts on",
+            "CLI moderate new-accounts on",
             "CLI mint-code",
         ] {
             let outcome = call!(
@@ -14129,8 +13902,7 @@ mod moderate_audit {
 
     both_stores!(
         ban_and_unban_write_a_row_each_and_a_no_op_none,
-        revoke_code_writes_the_hash_and_never_the_code,
-        redemption_writes_a_row_only_when_the_switch_moves,
+        r10423003_the_pause_writes_a_row_only_when_the_switch_moves,
         the_route_guard_takes_each_lever_and_no_name_near_one,
     );
 }
@@ -19205,15 +18977,45 @@ mod r10417000_device_accounts {
             "{}: one key, one account",
             harness.name
         );
+    }
 
-        let asked = [person.id.clone(), second.profile_id.clone(), first.profile_id.clone()];
+    async fn r10639000_guest_places_are_kept_read_and_dropped(harness: &StoreHarness) {
+        let [first, second] = [row(1, 100), row(2, 100)];
+        for account in [&first, &second] {
+            q!(harness, device_accounts_create(account));
+        }
+        let (person, pending) = (active_profile(harness, None).await, active_profile(harness, None).await);
+        q!(harness, profiles_set_status(&pending.id, ProfileStatus::Pending));
+        let asked: Vec<String> =
+            [&person.id, &pending.id, &second.profile_id, &first.profile_id].map(Clone::clone).to_vec();
+        let visitors = async || q!(harness, guest_places_visitors(&asked));
+        let mut everyone = vec![first.profile_id.clone(), second.profile_id.clone(), pending.id.clone()];
+        everyone.sort();
+        let found = visitors().await;
         assert_eq!(
-            q!(harness, device_accounts_among(&asked)),
-            [first.profile_id.clone(), second.profile_id.clone()],
-            "{}",
+            found.keys().cloned().collect::<Vec<_>>(),
+            everyone,
+            "{}: not the active one",
             harness.name
         );
-        assert!(q!(harness, device_accounts_among(&[person.id])).is_empty(), "{}", harness.name);
+        assert!(found.values().all(Option::is_none), "{}", harness.name);
+
+        let [home, school] = ["a".repeat(64), "b".repeat(64)];
+        for (who, at) in [(&first.profile_id, 10), (&second.profile_id, 10), (&pending.id, 30)] {
+            q!(harness, guest_places_keep(who, &home, at));
+        }
+        q!(harness, guest_places_keep(&first.profile_id, &school, 10));
+        let found = visitors().await;
+        assert_eq!(found[&first.profile_id].as_deref(), Some(school.as_str()), "{}: the later", harness.name);
+
+        // Not a seated one's, nor one kept since the read the seats are from.
+        q!(harness, guest_places_drop(std::slice::from_ref(&first.profile_id), 30));
+        let found = visitors().await;
+        assert!(found[&first.profile_id].is_some() && found[&pending.id].is_some(), "{}", harness.name);
+        assert_eq!(found[&second.profile_id], None, "{}", harness.name);
+        q!(harness, guest_places_drop(&[], 31));
+        assert!(visitors().await.values().all(Option::is_none), "{}", harness.name);
+        assert!(q!(harness, guest_places_visitors(&[person.id])).is_empty(), "{}", harness.name);
     }
 
     async fn r10417004_a_device_account_is_deleted_only_while_unused(harness: &StoreHarness) {
@@ -19237,5 +19039,6 @@ mod r10417000_device_accounts {
     both_stores!(
         r10417000_a_device_account_is_named_guest_and_found_by_its_hash,
         r10417004_a_device_account_is_deleted_only_while_unused,
+        r10639000_guest_places_are_kept_read_and_dropped,
     );
 }

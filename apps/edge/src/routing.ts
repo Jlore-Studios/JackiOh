@@ -40,9 +40,11 @@ export function matchesRoute(pattern: string, pathname: string): boolean {
   });
 }
 
-/** R6003000, R6416000: a route takes its method, or `OPTIONS` with `Access-Control-Request-Method`, never `PROBE_PATH`. */
+/** R6003000, R6416000, R5160000: a route takes its method, or `OPTIONS` with `Access-Control-Request-Method`, never `PROBE_PATH` nor a decoded NUL; the probe test reads the pathname decoded once, as the server reads it. */
 export function isRoutedRequest(method: string, pathname: string, preflight: boolean): boolean {
-  if (PROBE_PATH.test(pathname)) return false;
+  const decoded = decodeName(pathname);
+  if (decoded.includes("\u0000")) return false;
+  if (PROBE_PATH.test(decoded)) return false;
   return SERVER_ROUTE_TABLE.some(
     ([routeMethod, pattern]) =>
       (method === routeMethod || (method === "OPTIONS" && preflight)) && matchesRoute(pattern, pathname),
@@ -128,7 +130,7 @@ export function precompressedModule(stored: Response): Response {
  * (#4011's rule, held by the server's test), which the server marks `public`. Only with no query string,
  * so the cache's key is the path alone. Never `/api/catalog` itself, whose `x-deployed-commit` the
  * deploys' live check polls (CLAUDE.md rule 13), and no other `/api/*` read but the public statistics
- * reads `STATS_CACHED_READ` names (#5365, R5365000).
+ * reads `isStatsRead` names.
  */
 export const EDGE_CACHED_READ = /^\/api\/catalog\/[^/]+$/u;
 
@@ -143,13 +145,21 @@ export const EDGE_CACHED_READ = /^\/api\/catalog\/[^/]+$/u;
  */
 export const STATS_CACHED_READ = /^\/api\/stats\/(?:cards(?:\/[^/]+)?|games|versions|play-rates|hall-of-fame|players)$/u;
 
+/** R10707000: the public Battlegrounds statistics, kept as the card statistics are; no other Battlegrounds read. */
+export const BATTLEGROUNDS_STATS_CACHED_READ = /^\/api\/battlegrounds\/stats$/u;
+
+/** The public statistics reads, cached whatever their query string. */
+function isStatsRead(pathname: string): boolean {
+  return STATS_CACHED_READ.test(pathname) || BATTLEGROUNDS_STATS_CACHED_READ.test(pathname);
+}
+
 export function isEdgeCachedRead(request: Request): boolean {
   if (request.method !== "GET") return false;
   // #5365, R5365000: a dev account's answer differs (R4677000), and one signed-in reader must never
   // be served another's, so a request carrying the session (`Authorization: Bearer …`) is never cached.
   if (request.headers.has("Authorization")) return false;
   const url = new URL(request.url);
-  if (STATS_CACHED_READ.test(url.pathname)) return true;
+  if (isStatsRead(url.pathname)) return true;
   return url.search === "" && EDGE_CACHED_READ.test(url.pathname);
 }
 
@@ -337,7 +347,7 @@ export async function edgeCachedRead(
     if (keepable(answer)) keepIn(waitUntil, cache.put(request, answer.clone()));
     return answer;
   }
-  if (!STATS_CACHED_READ.test(url.pathname)) {
+  if (!isStatsRead(url.pathname)) {
     const kept = await matchIn(cache, request);
     if (kept !== undefined) return kept;
     const answer = await load();

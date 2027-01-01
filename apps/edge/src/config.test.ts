@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ADMIN_PREFIX,
+  BATTLEGROUNDS_STATS_CACHED_READ,
   EDGE_CACHED_READ,
   PLAY_RATES_EDGE_FRESH_SECONDS,
   STATS_CACHED_READ,
@@ -212,14 +213,13 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
     expect(claims).toContain("publishable");
   });
 
-  it("R10222007 moves nobody to the Jlore Studios login yet", () => {
-    expect(worker.vars.JLORE_MOVE_PLAYERS).toBe("");
-  });
-
-  // R10222000: no player has moved to the Jlore Studios login yet, and its key is not in place.
-  it("R10222000 signs nobody in through the Jlore Studios login yet, the server and the pages alike", () => {
-    const { JLORE_LOGIN_URL, JLORE_ID_DOMAIN } = worker.vars;
-    expect(JLORE_LOGIN_URL).toBe("");
+  // Production's players have not moved to the Jlore Studios login, and its key is not in place there.
+  it("R10222000 R10222007 only staging signs in through the Jlore Studios login, its server and its pages alike", () => {
+    const { JLORE_LOGIN_URL, JLORE_ID_DOMAIN, JLORE_MOVE_PLAYERS } = worker.vars;
+    expect(JLORE_LOGIN_URL).toBe(label === "production" ? "" : "https://account-staging.jlorestudios.com");
+    // Staging's have moved, and a start that still asked the login to import them would fail once it stops.
+    // Production's are only listed: with `yes` here its server would not start.
+    expect(JLORE_MOVE_PLAYERS).toBe(label === "production" ? "list https://account.jlorestudios.com" : "");
     expect(JLORE_ID_DOMAIN).toBe(label === "production" ? "id.jlorestudios.com" : "id-staging.jlorestudios.com");
     const page = readFileSync(join(ROOT, `apps/web/.env.${label}`), "utf8");
     expect(page).toContain(`\nVITE_JLORE_LOGIN_URL=${JLORE_LOGIN_URL}\nVITE_JLORE_ID_DOMAIN=${JLORE_ID_DOMAIN}\n`);
@@ -234,9 +234,15 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
     expect(worker.vars.BATTLEGROUNDS).toBe("on");
   });
 
-  it("R10417000 keeps guest play off on both sites", () => {
-    expect(worker.vars.GUEST_PLAY).toBe("off");
-    expect(worker.vars.TURNSTILE_SITE_KEY).toBe("");
+  it("R10417000 opens guest play on staging and keeps it off in production", () => {
+    expect(worker.vars.GUEST_PLAY).toBe(label === "production" ? "off" : "on");
+  });
+
+  // Without its key a site makes no new account active (R10423001), so an empty one never ships.
+  it("R10423001 each site names its own Turnstile key", () => {
+    expect(worker.vars.TURNSTILE_SITE_KEY).toMatch(/^0x4[\w-]+$/u);
+    const keys = ENVIRONMENTS.map(({ worker: site }) => site.vars.TURNSTILE_SITE_KEY);
+    expect(new Set(keys).size).toBe(ENVIRONMENTS.length);
   });
 
   it("R10375003 opens Jlore Jlards on staging and keeps it closed in production", () => {
@@ -367,6 +373,22 @@ describe("#4011 nothing in front caches /api/*", () => {
       expect(isEdgeCachedRead(new Request(`https://jackioh.com${probe}`)), route).toBe(false);
       const authed = new Request(`https://jackioh.com${probe}`, { headers: { Authorization: "Bearer [REDACTED]" } });
       expect(isEdgeCachedRead(authed), route).toBe(false);
+    }
+  });
+
+  it("R10707000 holds the Battlegrounds read the edge keeps to a route the server answers anyone", () => {
+    expect(BATTLEGROUNDS_STATS_CACHED_READ.source).toBe(String.raw`^\/api\/battlegrounds\/stats$`);
+    const appRs = readFileSync(join(ROOT, "crates/server/src/app.rs"), "utf8");
+    expect(appRs).toMatch(/\(\s*"GET",\s*"\/api\/battlegrounds\/stats",\s*AuthLevel::None,/u);
+    const others: string[] = [];
+    for (const match of appRs.matchAll(/\(\s*"GET",\s*"(\/api\/battlegrounds\/[^"]+)",/gu)) {
+      const route = match[1];
+      if (route !== undefined && route !== "/api/battlegrounds/stats") others.push(route);
+    }
+    expect(others).toContain("/api/battlegrounds/me/stats");
+    for (const route of others) {
+      const probe = route.replace(/:[^/]+/gu, "x");
+      expect(isEdgeCachedRead(new Request(`https://jackioh.com${probe}`)), route).toBe(false);
     }
   });
 

@@ -8,6 +8,7 @@ use jackioh_engine::effects::{
 use jackioh_engine::query::combat_forecast;
 use jackioh_engine::restrictions::REAR_REFUSAL;
 use jackioh_engine::state_check::state_check;
+use jackioh_engine::subsystems::board_history::{record_board_snapshot, restore_board};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::zones::{
@@ -23,6 +24,10 @@ const SHIELD_MATE: &str = "stand-in (0) 1/5 Stack, Two-Man-L";
 const BACK_MATE: &str = "stand-in (0) 3/5 Stack, Two-Man-R";
 const COVER: &str = "stand-in (0) 1/1 Stack";
 const SPLITTER: &str = "stand-in (0) 3/9 Cleave";
+const FLYER: &str = "stand-in (0) 2/3 Flying, Charge";
+const FLYING_MATE: &str = "stand-in (0) 1/5 Flying, Stack, Two-Man-L";
+const FLYING_BACK_MATE: &str = "stand-in (0) 3/5 Flying, Stack, Two-Man-R";
+const FLYING_COVER: &str = "stand-in (0) 1/1 Flying, Stack";
 
 fn board(p1: Value, p2: Value) -> Scenario {
     register_two_man_fixtures();
@@ -195,8 +200,6 @@ fn r10343020_a_card_stacked_on_a_pair_covers_both_and_the_pair_comes_back() {
 
 #[test]
 fn r10343020_the_monitor_notes_a_covered_pair_that_comes_back_in_either_row() {
-    const FLYER: &str = "stand-in (0) 2/3 Flying, Charge";
-    const FLYING_COVER: &str = "stand-in (0) 1/1 Flying, Stack";
     for row in [Row::Units, Row::Backrow] {
         let mut s = board(json!({}), json!({}));
         let at = slot(P1, row, 1);
@@ -404,6 +407,179 @@ fn r10343025_the_view_lists_a_rear_beside_its_front_with_what_it_can_do() {
         (cover.buried, &cover.rears),
         (2, &None),
         "covered, the pair is dormant"
+    );
+}
+
+/// `pair_shape_findings`, each cut to its id and name.
+fn shape_labels(state: &GameState) -> Vec<String> {
+    let label = |found: String| found.split(':').next().unwrap_or_default().to_string();
+    pair_shape_findings(state).into_iter().map(label).collect()
+}
+
+fn clean(s: &Scenario, what: &str) {
+    assert_eq!(pair_shape_findings(s.state()), Vec::<String>::new(), "{what}");
+}
+
+fn fall(s: &mut Scenario, id: &str) {
+    live_mut(s.state_mut(), id).marked_destroyed = Some(true);
+    run_on_sink(s.state_mut(), state_check);
+    assert!(
+        !matches!(live(s.state(), id).zone, Zone::Field { .. }),
+        "{id} fell"
+    );
+}
+
+fn rears(s: &Scenario, at: ZoneSlot) -> Vec<String> {
+    let rears = jackioh_engine::zones::rears_at(s.state(), at).iter();
+    rears.map(|rear| rear.id.clone()).collect()
+}
+
+#[test]
+fn r10343020_a_lawful_pair_has_no_shape_finding() {
+    for row in [Row::Units, Row::Backrow] {
+        let at = slot(P1, row, 1);
+        let mut s = board(json!({}), json!({}));
+        let unit = land_at(&mut s, FLYER, at);
+        let left = land_at(&mut s, FLYING_MATE, at);
+        assert_eq!(rears(&s, at), [unit.as_str()]);
+        clean(&s, "joined on the left");
+        let right = land_at(&mut s, FLYING_BACK_MATE, at);
+        assert_eq!(rears(&s, at), [unit.as_str(), right.as_str()]);
+        clean(&s, "joined on the right too");
+        let cover = land_at(&mut s, FLYING_COVER, at);
+        assert!(rears(&s, at).is_empty() && live(s.state(), &unit).two_man == Some(true));
+        clean(&s, "covered");
+        fall(&mut s, &cover);
+        assert_eq!(rears(&s, at), [unit.as_str(), right.as_str()]);
+        clean(&s, "uncovered");
+        fall(&mut s, &left);
+        assert_eq!(rears(&s, at), [right.as_str()]);
+        clean(&s, "its front fallen");
+
+        let mut s = board(json!({}), json!({}));
+        let unit = land_at(&mut s, FLYER, at);
+        let first = land_at(&mut s, HAZE, at);
+        clean(&s, "a Unit behind a Field Spell");
+        land_at(&mut s, HAZE, at);
+        assert_eq!(rears(&s, at), [first.as_str(), unit.as_str()]);
+        clean(&s, "behind two");
+        fall(&mut s, &unit);
+        assert_eq!(rears(&s, at), [first.as_str()]);
+        clean(&s, "two Field Spells left together");
+    }
+}
+
+#[test]
+fn r10343020_a_pair_restored_from_a_kept_board_has_no_shape_finding() {
+    for (row, covered) in [Row::Units, Row::Backrow]
+        .map(|row| [(row, false), (row, true)])
+        .concat()
+    {
+        let at = slot(P1, row, 1);
+        let mut s = board(json!({}), json!({}));
+        let rear = land_at(&mut s, FLYER, at);
+        let front = land_at(&mut s, FLYING_MATE, at);
+        let cover = covered.then(|| land_at(&mut s, FLYING_COVER, at));
+        s.state_mut().board_history = None;
+        record_board_snapshot(s.state_mut());
+        for card in cover.iter().chain([&front]) {
+            fall(&mut s, card);
+        }
+        assert_eq!(live(s.state(), &rear).two_man, None);
+        clean(&s, "the pair broken up");
+        let (back, _) = run_on_sink(s.state_mut(), |sink| restore_board(sink, P1, 0, &[P1, P2]));
+        assert_eq!(back, Some(0));
+        assert_eq!(
+            live(s.state(), &rear).two_man,
+            Some(true),
+            "{row:?} covered {covered}"
+        );
+        assert_eq!(rears(&s, at).is_empty(), covered);
+        clean(&s, "restored");
+    }
+}
+
+/// A Unit behind another in p1's backrow zone 1, under a cover if `covered`: the state, the front and the rear.
+fn backrow_pair(covered: bool) -> (GameState, String, String) {
+    let at = slot(P1, Row::Backrow, 1);
+    let mut s = board(json!({}), json!({}));
+    let rear = land_at(&mut s, FLYER, at);
+    let front = land_at(&mut s, FLYING_MATE, at);
+    if covered {
+        land_at(&mut s, FLYING_COVER, at);
+    }
+    clean(&s, "before the break");
+    (s.state().clone(), front, rear)
+}
+
+#[test]
+fn i35_each_broken_pair_shape_is_named() {
+    type Break = fn(&mut GameState, &str, &str);
+    let breaks: [(&str, bool, Break); 8] = [
+        ("I35 rear without a front", false, |state, _, _| {
+            state.players[P1].backrow[0] = None;
+        }),
+        ("I35 rear without a front", false, |state, _, rear| {
+            let mut carried = live(state, rear);
+            carried.id = "carried".to_string();
+            state.players[P1].backrow_piles = None;
+            state.players[P1].carried = Some(vec![Some(carried)]);
+        }),
+        ("I35 flag on a pile top", false, |state, front, _| {
+            live_mut(state, front).two_man = Some(true);
+        }),
+        ("I35 wrong taker", false, |state, front, _| {
+            live_mut(state, front).position = None;
+        }),
+        ("I35 wrong taker", false, |state, _, rear| {
+            live_mut(state, rear).zone = Zone::Field {
+                player: P1,
+                row: Row::Backrow,
+                lane: 2,
+            };
+        }),
+        ("I35 rear of several zones", false, |state, _, rear| {
+            live_mut(state, rear).giga = Some(true);
+        }),
+        ("I35 rear of several zones", true, |state, _, rear| {
+            live_mut(state, rear).giga = Some(true);
+        }),
+        ("I35 rear of several zones", true, |state, _, rear| {
+            live_mut(state, rear).wide = Some(true);
+        }),
+    ];
+    for (at, (label, covered, break_it)) in breaks.into_iter().enumerate() {
+        let (mut state, front, rear) = backrow_pair(covered);
+        break_it(&mut state, &front, &rear);
+        assert_eq!(shape_labels(&state), [label], "break {at}");
+    }
+}
+
+#[test]
+fn i35_a_stale_flag_atop_a_unit_pile_is_named() {
+    let mut s = board(json!({ "field": [FIGHTER] }), json!({}));
+    let me = fighter(&s, P1);
+    clean(&s, "a Unit alone");
+    live_mut(s.state_mut(), &me).two_man = Some(true);
+    assert_eq!(shape_labels(s.state()), ["I35 flag on a pile top"]);
+}
+
+#[test]
+fn i35_the_monitor_reports_a_broken_pair() {
+    let (lawful, front, _) = backrow_pair(false);
+    let i35 = |state: &GameState| {
+        let mut found = create_invariant_monitor(state).after(&[], state);
+        found.retain(|finding| finding.starts_with("I35"));
+        found
+    };
+    assert_eq!(i35(&lawful), Vec::<String>::new());
+    let mut broken = lawful;
+    live_mut(&mut broken, &front).two_man = Some(true);
+    let found = i35(&broken);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(
+        found[0].starts_with("I35 flag on a pile top") && found[0].contains(&front),
+        "{found:?}"
     );
 }
 

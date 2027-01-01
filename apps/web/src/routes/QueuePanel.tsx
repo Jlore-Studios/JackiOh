@@ -18,6 +18,7 @@ import { ladderPath, type Ladder, type OwnRankResponse, type QueueMode, type Sav
 import type { ReadFailure } from "../net/gate.ts";
 import { MODE_LABEL } from "../net/liveGame.ts";
 import { paths } from "../net/navigate.ts";
+import { pickedMode } from "../net/queueModes.ts";
 import { rankCaption } from "../rank/rank.ts";
 import RankCrest from "../rank/RankCrest.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
@@ -98,6 +99,43 @@ function RankPanel({ rank, ladder }: { rank: OwnRankResponse | null; ladder: Lad
   );
 }
 
+/** In the rank's place: what Casual leaves alone, and the mode to play it in. */
+function CasualPanel({
+  mode,
+  modes,
+  locked,
+  onMode,
+}: {
+  mode: QueueMode;
+  modes: readonly QueueMode[];
+  locked: boolean;
+  onMode: (mode: QueueMode) => void;
+}): ReactElement {
+  return (
+    <div className="play-pick">
+      <p className="lobby-note">{t("No rank is at stake, win or lose.")}</p>
+      <label htmlFor="play-casual-mode">{t("Mode")}</label>
+      <select
+        id="play-casual-mode"
+        className="lobby-select"
+        data-testid={playTestid.casualMode}
+        value={mode}
+        disabled={locked}
+        onChange={(event) => {
+          const picked = pickedMode(event.target.value);
+          if (picked !== null) onMode(picked);
+        }}
+      >
+        {modes.map((each) => (
+          <option key={each} value={each}>
+            {t(MODE_LABEL[each])}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 /** What the picks read: the decks while they load, a failed read, or the saved decks and the ones shown. */
 export type QueuePicks =
   | { kind: "loading" }
@@ -106,6 +144,8 @@ export type QueuePicks =
 
 export type QueuePanelProps = {
   mode: QueueMode;
+  /** R10418000: the unranked queue, which picks its mode here; null for a ranked mode's own panel. */
+  casual: { modes: readonly QueueMode[]; onMode(mode: QueueMode): void } | null;
   ladder: Ladder;
   rank: OwnRankResponse | null;
   picks: QueuePicks;
@@ -135,6 +175,7 @@ export type QueuePanelProps = {
 
 export function QueuePanel({
   mode,
+  casual,
   ladder,
   rank,
   picks,
@@ -159,7 +200,7 @@ export function QueuePanel({
     <Dialog
       role="dialog"
       sheet
-      title={t(MODE_LABEL[mode])}
+      title={casual === null ? t(MODE_LABEL[mode]) : t("Casual")}
       testid={playTestid.queuePanel}
       className="play-queue-panel"
       data={{ "data-mode": mode }}
@@ -177,7 +218,7 @@ export function QueuePanel({
       ]}
     >
       {about}
-      <RankPanel rank={rank} ladder={ladder} />
+      {casual === null ? <RankPanel rank={rank} ladder={ladder} /> : <CasualPanel mode={mode} modes={casual.modes} locked={locked} onMode={casual.onMode} />}
       <h3 className="play-panel__heading play-panel__heading--sub">
         {mode === "bo3" ? t("Bring a trio") : mode === "bo1" ? t("Bring a deck") : t("No deck to bring")}
       </h3>

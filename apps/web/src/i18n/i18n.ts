@@ -69,10 +69,10 @@ export const LOCALES = {
     day: { year: "numeric", month: "long", day: "numeric" },
     matches: ["zh-tw", "zh-hk", "zh-mo", "zh-hant"],
   },
-  ja: { name: "日本語", short: "日本語", load: fromData("ja"), day: { year: "numeric", month: "long", day: "numeric" }, matches: ["ja"], hidden: true },
+  ja: { name: "日本語", short: "日本語", load: fromData("ja"), day: { year: "numeric", month: "long", day: "numeric" }, matches: ["ja"] },
   ko: { name: "한국어", short: "한국어", load: fromData("ko"), day: { dateStyle: "medium" }, matches: ["ko"] },
-  th: { name: "ไทย", short: "ไทย", load: fromData("th"), day: { dateStyle: "medium" }, matches: ["th"], hidden: true },
-  vi: { name: "Tiếng Việt", short: "VI", load: fromData("vi"), day: { dateStyle: "medium" }, matches: ["vi"], hidden: true },
+  th: { name: "ไทย", short: "ไทย", load: fromData("th"), day: { dateStyle: "medium" }, matches: ["th"] },
+  vi: { name: "Tiếng Việt", short: "VI", load: fromData("vi"), day: { dateStyle: "medium" }, matches: ["vi"] },
   tr: { name: "Türkçe", short: "TR", load: fromData("tr"), day: { dateStyle: "medium" }, matches: ["tr"] },
   fr: { name: "Français", short: "FR", load: fromData("fr"), day: { dateStyle: "medium" }, matches: ["fr"] },
 } as const satisfies Record<Locale, LocaleSpec>;
@@ -367,6 +367,18 @@ export function inLanguage<T>(locale: Locale, dictionary: Dictionary, run: () =>
   }
 }
 
+/** R10100000: the engine's words for a finished sentence that it or a card's script wrote; none until the engine is in. */
+let engineSays: ((english: string) => string | null) | null = null;
+
+/**
+ * Hands `t()` the engine's own lookup (`cards/model.ts`), asked for a finished sentence this dictionary holds no exact entry of.
+ * What was looked up before it came is forgotten, so no sentence stays in English for having been drawn early.
+ */
+export function lookUpSentencesWith(say: (english: string) => string | null): void {
+  engineSays = say;
+  state.seen.clear();
+}
+
 /** The language's words for a complete English sentence, null when it has none. */
 function lookup(english: string): string | null {
   const entry = Object.hasOwn(state.dictionary, english) ? state.dictionary[english] : undefined;
@@ -374,7 +386,7 @@ function lookup(english: string): string | null {
   if (state.locale === DEFAULT_LOCALE) return null;
   const seen = state.seen.get(english);
   if (seen !== undefined) return seen;
-  const found = matched(english);
+  const found = engineSays?.(english) ?? matched(english);
   keep(state.seen, english, found);
   return found;
 }

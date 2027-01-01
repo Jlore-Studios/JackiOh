@@ -77,7 +77,7 @@ const SENSES: readonly Row[] = [
     english: /\bactivate/i,
     chinese: /激活|发动/,
     says: /발동/,
-    except: { "redeem an invite code to activate this account": "an account is switched on, not a card's ability used" },
+    except: { "finish signing up to activate this account": "an account is switched on, not a card's ability used" },
   },
   { english: /\btriggers?\b/i, chinese: /触发/, says: /실행|작동/ },
   { english: /\bruns?\b/i, chinese: /探险/, says: /원정/, never: /탐험/ },
@@ -200,7 +200,11 @@ const QUALIFIERS: readonly Row[] = [
   { english: /(?<!one after )\banother\b/i, says: /다른|다시|더|또/ },
   { english: /\bor (?:less|lower)\b/i, says: /이하/ },
   { english: /\bor (?:more|higher|better)\b/i, says: /이상/ },
-  { english: /\bup to\b/i, says: /최대|까지|이하/ },
+  {
+    english: /(?<!signing )\bup to\b/i,
+    says: /최대|까지|이하/,
+    except: { "The number of abelian groups of order 72, up to isomorphism, is?": "isomorphic groups count as one, and nothing is a limit" },
+  },
   { english: /\bat most\b/i, says: /최대|까지/ },
 ];
 

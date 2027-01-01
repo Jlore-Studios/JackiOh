@@ -13,7 +13,8 @@
 //! (`nudge_lobby`). Blocks (§9.4, R1689000) make a lobby read as unknown, and a guest a block now separates
 //! from the host (in a 2v2, from any earlier member, R3731000) is dropped as the lobby is read. A read may
 //! also write: an unstarted lobby under an older catalog moves onto the running one (R4072000). A member's
-//! own refusal is `409 conflict` with `details.reason`.
+//! own refusal is `409 conflict` with `details.reason`. A visitor (R10419000) opens, enters and plays a Best of 1
+//! or All Random lobby and is refused any other as needing an account.
 
 pub mod store;
 
@@ -27,17 +28,18 @@ use crate::actor::contracts::one_tx;
 use crate::actor::rooms::{CodeScript, ScriptedRoomCodes, mint_room, script_codes_in, start_lobby_room};
 use crate::api::collection::caller_profile;
 use crate::api::decks::{
-    FrozenChoice, already_in_match, assert_free_to_play, format_at, freeze_choice, read_mode_choice,
-    seat_refusal,
+    FrozenChoice, TicketChoice, already_in_match, assert_free_to_play, format_at, freeze_ticket,
+    read_ticket_choice, seat_refusal,
 };
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json as json_response, ok, str};
-use crate::api::queue::{new_seed, new_uuid, seat_coin_p1_first, seed_override_of};
+use crate::api::queue::{new_seed, new_uuid, open_to_visitors, seat_coin_p1_first, seed_override_of};
 use crate::app::{App, now_ms};
 use crate::config::{
     DUOS_ROOM_TTL_MS, LOBBY_READ_ATTEMPTS, MAX_OPEN_ROOMS_PER_HOST, ROOM_CODE_MINT_ATTEMPTS,
     ROOM_CODE_TTL_SECONDS,
 };
-use crate::db::store::QueueMode;
+use crate::db::store::{Profile, QueueMode};
+use crate::device_accounts::{assert_visitor_agreed, is_visitor, visitor_refused};
 use crate::duos::rooms::{
     CoopStart, CoopStartOutcome, CoopTeamB, code_of, duos_choice_of, read_choice, read_difficulty,
     start_coop_match,
@@ -249,6 +251,22 @@ fn read_mode(app: &App, body: &Value) -> Result<QueueMode, ApiError> {
         Some("random") => Ok(QueueMode::Random),
         Some("jlards") if crate::jlards::is_open(app) => Ok(QueueMode::Jlards),
         _ => Err(crate::jlards::unknown_mode(crate::jlards::is_open(app))),
+    }
+}
+
+/// R10419000: a visitor's lobby is a 1v1 that needs no collection, as Casual is for them (R10418000).
+fn assert_open_to(profile: &Profile, settings: &LobbySettings) -> Result<(), ApiError> {
+    let open = matches!(
+        settings,
+        LobbySettings::Duel {
+            mode: QueueMode::Bo1 | QueueMode::Random,
+            ..
+        }
+    );
+    if open || !is_visitor(profile) {
+        Ok(())
+    } else {
+        Err(visitor_refused(profile))
     }
 }
 
@@ -628,6 +646,8 @@ pub fn script_lobby_codes(codes: &[&str]) -> ScriptedRoomCodes {
 pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let settings = read_settings(app, &req.body)?;
+    assert_open_to(&profile, &settings)?;
+    assert_visitor_agreed(app, &profile).await?;
     assert_free_to_play(app, &profile.id).await?;
     let now = now_ms();
     let open = one_tx!(app.db, |t| {
@@ -714,15 +734,18 @@ pub async fn get_lobby(app: &Arc<App>, req: Req) -> ApiResult {
     // R4008000: a member reading their own lobby is not guessing.
     let own = matches!(&loaded, Ok(lobby) if is_member(lobby, &profile.id));
     app.code_guesses.claim(&req, &profile.id, own)?;
-    read_lobby(app, &profile.id, &code, loaded).await
+    read_lobby(app, &profile, &code, loaded).await
 }
 
-async fn read_lobby(app: &App, profile_id: &str, code: &str, loaded: Result<Lobby, ApiError>) -> ApiResult {
+async fn read_lobby(app: &App, profile: &Profile, code: &str, loaded: Result<Lobby, ApiError>) -> ApiResult {
+    let profile_id = profile.id.as_str();
     match loaded {
         Ok(lobby) => {
-            if !is_member(&lobby, profile_id) && (empty_place(&lobby).is_none() || lobby.started_at.is_some())
-            {
-                return Err(not_open());
+            if !is_member(&lobby, profile_id) {
+                if empty_place(&lobby).is_none() || lobby.started_at.is_some() {
+                    return Err(not_open());
+                }
+                assert_open_to(profile, &lobby.settings)?;
             }
             Ok(ok(view(app, &lobby, profile_id).await?))
         }
@@ -732,7 +755,12 @@ async fn read_lobby(app: &App, profile_id: &str, code: &str, loaded: Result<Lobb
                 // A lobby the caller may not reach is never a room's code either.
                 return Err(error);
             }
-            Ok(ok(classic_room(app, code, profile_id).await?))
+            let room = classic_room(app, code, profile_id).await?;
+            // R10419000: a visitor joins no room.
+            if is_visitor(profile) {
+                return Err(visitor_refused(profile));
+            }
+            Ok(ok(room))
         }
         Err(error) => Err(error),
     }
@@ -767,6 +795,8 @@ pub async fn enter(app: &Arc<App>, req: Req) -> ApiResult {
     let Some(place) = empty_place(&lobby) else {
         return Err(conflict("full", "This lobby is full."));
     };
+    assert_open_to(&profile, &lobby.settings)?;
+    assert_visitor_agreed(app, &profile).await?;
     assert_free_to_play(app, &profile.id).await?;
     // §9.4: a stale catalog is refused at every door into a match.
     if lobby.catalog_version != app.catalog.version {
@@ -841,6 +871,7 @@ pub async fn settings(app: &Arc<App>, req: Req) -> ApiResult {
     let next = match lobby.settings {
         LobbySettings::Duel { mode, .. } => {
             let asked = read_duel(app, &req.body)?;
+            assert_open_to(&profile, &asked)?;
             if asked == lobby.settings {
                 return Ok(no_content());
             }
@@ -877,22 +908,28 @@ pub async fn settings(app: &Arc<App>, req: Req) -> ApiResult {
 }
 
 /// `POST /api/lobbies/:code/pick` (R3730001): the caller's deck, trio or random deck, checked legal and
-/// frozen now (R253): a 1v1 lobby takes the queue's body in its mode (R264), others a co-op room's. A new
+/// frozen now (R253): a 1v1 lobby takes Casual's body in its mode (R264, R10419000), others a co-op room's. A new
 /// pick takes the caller's Ready off.
 pub async fn pick(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let lobby = load_open(app, &req, &profile.id).await?;
     let choice = match lobby.settings {
         LobbySettings::Duel { mode, .. } => {
-            let choice = read_mode_choice(app, &req.body)?;
+            // R10419000: before anything about the deck, as Casual has it.
+            if is_visitor(&profile) && !open_to_visitors(&req.body) {
+                return Err(visitor_refused(&profile));
+            }
+            let choice = read_ticket_choice(app, &req.body, false)?;
             if choice.mode() != mode {
                 return Err(mode_refusal(mode));
             }
             choice
         }
-        LobbySettings::Coop { .. } | LobbySettings::TwoVTwo => read_choice(app, &req.body)?,
+        LobbySettings::Coop { .. } | LobbySettings::TwoVTwo => {
+            TicketChoice::Mode(read_choice(app, &req.body)?)
+        }
     };
-    let frozen = freeze_choice(app, &profile.id, &choice).await?;
+    let frozen = freeze_ticket(app, &profile.id, &choice).await?;
     let Some(place) = place_of(&lobby, &profile.id) else {
         return Err(not_open());
     };
@@ -1120,6 +1157,7 @@ pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(ApiError::new(ApiErrorCode::UpdateRequired, "update required"));
     }
     assert_free_to_play(app, &profile.id).await?;
+    assert_no_visitor_shut_out(app, &seated).await?;
 
     let starting = write(
         app,
@@ -1140,6 +1178,24 @@ pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
     .await
     .map_err(|error| ApiError::internal(format!("the lobby's start stopped: {error}")))??;
     Ok(ok(json!({ "matchId": match_id, "seriesId": series_id })))
+}
+
+/// R10419000: once `GUEST_PLAY` is off no socket takes a visitor's key, so no Start seats one.
+async fn assert_no_visitor_shut_out(app: &App, seated: &[(String, LobbyPick)]) -> Result<(), ApiError> {
+    if app.env.guest_play {
+        return Ok(());
+    }
+    let ids: Vec<String> = seated.iter().map(|(id, _)| id.clone()).collect();
+    let profiles = one_tx!(app.db, |t| t.profiles_get_many(&ids).await?)?;
+    refuse_shut_out(app, &profiles)
+}
+
+/// `assert_no_visitor_shut_out`, of profiles read already.
+pub(crate) fn refuse_shut_out(app: &App, seated: &[Profile]) -> Result<(), ApiError> {
+    if !app.env.guest_play && seated.iter().any(is_visitor) {
+        return Err(conflict("guest_play_off", "That guest can't play right now."));
+    }
+    Ok(())
 }
 
 /// R6370000: the host's All Random pick with the lobby's card format in place of its own; another mode's

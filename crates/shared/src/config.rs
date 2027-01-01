@@ -1962,6 +1962,10 @@ pub const JLORE_PRACTICE_LOSS: i32 = 5;
 pub const JLORE_UNRANKED_WIN: i32 = 20;
 /// SPEC §14.8, R1502000: the Jlore an unranked game pays its loser, at the ladder's rate.
 pub const JLORE_UNRANKED_LOSS: i32 = 10;
+/// SPEC §14.8, R10640000: a game against a visitor that a concede or a disconnect ends before this turn, both
+/// players' counted, pays nothing. The shortest of 40 self-play games played out ran 8 turns (the median 15), so
+/// a game left before it is shorter than any of them.
+pub const VISITOR_GAME_PAYS_FROM_TURN: i64 = 8;
 /// SPEC §14.8, R1502000: the Jlore a Conquest series game pays its winner, at the ladder's rate.
 pub const JLORE_CONQUEST_WIN: i32 = 20;
 /// SPEC §14.8, R1502000: the Jlore a Conquest series game pays its loser, at the ladder's rate.

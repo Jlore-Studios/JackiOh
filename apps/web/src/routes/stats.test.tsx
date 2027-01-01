@@ -6704,6 +6704,36 @@ describe("R4707001 R4707002 Extended statistics' rolled outcomes", () => {
     expect(within(older).queryByTestId(statsTestid.extendedRolled)).toBeNull();
   });
 
+  describe("R10100000 the roll table's outcomes read in the reader's language", () => {
+    it.each([
+      ["zh-CN", "6枚硬币中3枚正面"],
+      ["es", "3 de 6 caras"],
+      ["id", "3 dari 6 gambar"],
+    ] as const)("in %s", async (locale, heads) => {
+      const english = /\b(?:your|hand|deck|every|cost)\b/iu;
+      asDev();
+      serve();
+      try {
+        await act(async () => {
+          await setLocale(locale);
+        });
+        at("/stats?card=core-004&extended=outcomes");
+        render(<StatsRoute />);
+        const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+        const [coins] = await rolledTables(panel);
+        expect(cells(rolledRows(coins!)[0]!)[0], locale).toBe(heads);
+        cleanup();
+        at("/stats?card=core-095&extended=outcomes");
+        render(<StatsRoute />);
+        const effects = await rolledTables(await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW));
+        for (const row of effects.flatMap(rolledRows)) expect(cells(row)[0], locale).not.toMatch(english);
+        cleanup();
+      } finally {
+        resetLocaleForTests();
+      }
+    });
+  });
+
   it("R5692000 Call to Chaos's outputs and its rolled effects sit on two segments, Outputs then Outcomes, and the address follows", async () => {
     serve();
     at("/stats?card=core-095&extended=outputs");

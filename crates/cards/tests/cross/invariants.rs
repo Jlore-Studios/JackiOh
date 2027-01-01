@@ -1480,6 +1480,45 @@ mod r1062_fiery_waraxe_reanimated {
         ];
         assert_eq!(monitor.after(&events, g.state()), no_violations());
     }
+
+    /// Fuzz seed 25974: a set Trap fused with Bonesaw fires on a Unit its controller's Brittle tick crumbles, and that
+    /// turn start's own stage then animates it: on its side since before the turn, it enters nothing.
+    #[test]
+    fn r1062_a_trap_fired_in_the_brittle_tick_then_animated_at_the_turn_s_start_enters_nothing() {
+        let mut g = scenario(json!({
+            "p1": { "hand": [VANILLA], "library": [VANILLA, VANILLA], "mana": 10 },
+            "p2": { "library": [VANILLA, VANILLA] },
+        }));
+        let set_on = g.state().turn;
+        let unit = g.state().players.p1.hand[0].id.clone();
+        let trap = craft_fused(&mut g, PlayerId::P1, &["felinorsvshumans-133", "vainglorious-023"]);
+        let mut monitor = create_invariant_monitor(g.state());
+        let mut step = |g: &mut Scenario, action: ActionBody, player: PlayerId| {
+            assert_eq!(monitor.before(g.state(), player, &action), no_violations());
+            g.act(action, player, "a turn start that fires the trap");
+            assert_eq!(monitor.after(g.last_events(), g.state()), no_violations());
+        };
+        for id in [&unit, &trap.id] {
+            let play = legal_actions(g.state(), PlayerId::P1)
+                .into_iter()
+                .find(|action| matches!(action, ActionBody::Play { instance_id, .. } if instance_id == id))
+                .expect("it can be played");
+            step(&mut g, play, PlayerId::P1);
+        }
+        find_instance_mut(g.state_mut(), &unit).expect("the Unit").brittle =
+            Some(BrittleCounter { count: 1, since: set_on, printed: None });
+        let trap = g.state().players.p1.backrow.iter().flatten().next().expect("the set trap").id.clone();
+        step(&mut g, ActionBody::EndTurn, PlayerId::P1);
+        step(&mut g, ActionBody::EndTurn, PlayerId::P2);
+
+        let at = |wanted: &dyn Fn(&GameEvent) -> bool| g.last_events().iter().position(wanted);
+        let fired =
+            at(&|event| matches!(event, GameEvent::TrapFired { instance_id, .. } if *instance_id == trap));
+        let animated =
+            at(&|event| matches!(event, GameEvent::Animated { instance_id, .. } if *instance_id == trap));
+        assert!(fired.is_some() && fired < animated, "it fires, then animates: {:?}", g.last_events());
+        assert_eq!(g.card(&trap).summoned_turn, Some(set_on));
+    }
 }
 
 /// R1126: Pareto Optimality's attack animates The Cane on the other player's turn, an entry (R383), unlike a start-of-turn animation (R1062).
@@ -1878,6 +1917,167 @@ mod i8_an_activation_reduce_accepts_that_the_list_leaves_out {
             assert!(result.state == *g.state(), "{name} moved the state");
         }
         assert!(malformed_actions(g.state(), PlayerId::P1, &ActionBody::EndTurn).is_empty());
+    }
+}
+
+/// The `unoffered-row` probe (R3543000, R10014000, §3.2, §10.5): a play forged into the row its card
+/// may not stand in is refused, and no forge names a row the card may lawfully stand in.
+mod unoffered_row_forge_is_refused_and_skips_the_lawful {
+    use super::*;
+
+    const FLYING: &str = "classicplus-051"; // Jlockeed's J15 Fighter: Flying, so Flexible
+    const GOO_PUDDLE: &str = "vainglorious-151-1"; // Goo Puddle: a Field Spell printing Flexible (R10014000)
+    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell without Flexible
+
+    fn hand(board: Value) -> Scenario {
+        let mut p1 = json!({ "hand": [VANILLA, FLYING, GOO_PUDDLE, MANA_WELL], "mana": 10 });
+        for (key, value) in board.as_object().expect("a board object") {
+            p1[key] = value.clone();
+        }
+        scenario(json!({ "p1": p1, "p2": {} }))
+    }
+
+    fn board() -> Scenario {
+        hand(json!({ "library": [VANILLA, VANILLA] }))
+    }
+
+    fn named_play(g: &Scenario, def_id: &str, row: Row) -> ActionBody {
+        g.plays_of(g.card(def_id))
+            .into_iter()
+            .find(|body| matches!(body, ActionBody::Play { zone: Some(at), .. } if at.row == row))
+            .unwrap_or_else(|| panic!("the list should hold a play of {def_id} into the {row} row"))
+    }
+
+    fn forged_names(state: &GameState, seat: PlayerId, body: &ActionBody) -> Vec<&'static str> {
+        malformed_actions(state, seat, body).iter().map(|(name, _, _)| *name).collect()
+    }
+
+    fn assert_refused(state: &GameState, name: &str, seat: PlayerId, body: ActionBody) {
+        let result = reduce(state, &Action::new(body, seat, "malformed".to_string()));
+        assert!(result.error.is_some(), "{name} was accepted");
+        assert!(result.events.is_empty(), "{name} emitted {:?}", result.events);
+        assert!(result.state == *state, "{name} moved the state");
+    }
+
+    #[test]
+    fn a_plain_unit_names_the_backrow_and_a_plain_field_spell_the_unit_row_and_both_are_refused() {
+        let g = board();
+        let state = g.state();
+        for (def_id, row, other) in
+            [(VANILLA, Row::Units, Row::Backrow), (MANA_WELL, Row::Backrow, Row::Units)]
+        {
+            let play = named_play(&g, def_id, row);
+            let forged = malformed_actions(state, PlayerId::P1, &play);
+            let row_forge = forged
+                .iter()
+                .find(|(name, _, _)| *name == UNOFFERED_ROW_ACTION)
+                .unwrap_or_else(|| panic!("a play of {def_id} should forge {UNOFFERED_ROW_ACTION}"));
+            match &row_forge.2 {
+                ActionBody::Play { zone: Some(at), .. } => {
+                    assert_eq!(at.row, other, "{def_id} forges the {other} row");
+                    assert_eq!(at.lane, 1, "{def_id} forges the first open lane");
+                    assert_eq!(at.player, None, "{def_id} forges its own side");
+                }
+                body => panic!("{UNOFFERED_ROW_ACTION} of {def_id} names a zone: {body:?}"),
+            }
+            for (name, seat, body) in forged {
+                assert_eq!(seat, PlayerId::P1, "{name}");
+                assert_refused(state, name, seat, body);
+            }
+        }
+    }
+
+    #[test]
+    fn a_listed_unit_play_forges_every_variant_in_order() {
+        let g = board();
+        let play = named_play(&g, VANILLA, Row::Units);
+        assert_eq!(
+            forged_names(g.state(), PlayerId::P1, &play),
+            [
+                UNOFFERED_TARGET_ACTION,
+                UNOFFERED_MODE_ACTION,
+                UNOFFERED_ZONE_ACTION,
+                UNOFFERED_ROW_ACTION,
+                UNOFFERED_TRIBUTE_ACTION,
+                UNOFFERED_PLAGUE_ACTION,
+                UNOFFERED_REVEAL_ACTION
+            ]
+        );
+    }
+
+    #[test]
+    fn a_flexible_unit_a_flexible_field_spell_equip_and_a_full_other_row_forge_no_row() {
+        let g = board();
+        // A Flexible Unit may stand in the backrow and a Flexible Field Spell may lie on a unit
+        // zone, so neither forges the crossing (R3543000, R10014000).
+        for (def_id, row) in [(FLYING, Row::Units), (GOO_PUDDLE, Row::Backrow)] {
+            let play = named_play(&g, def_id, row);
+            assert!(
+                !forged_names(g.state(), PlayerId::P1, &play).contains(&UNOFFERED_ROW_ACTION),
+                "{def_id} forges no {UNOFFERED_ROW_ACTION}"
+            );
+        }
+        // The zone follows the host, so an Equip play forges no row (R1086).
+        let mut equipped =
+            PlayAction::from_body(&named_play(&g, VANILLA, Row::Units)).expect("a listed play");
+        equipped.equip = Some(true);
+        let equipped = equipped.into_body();
+        assert!(
+            !forged_names(g.state(), PlayerId::P1, &equipped).contains(&UNOFFERED_ROW_ACTION),
+            "an Equip play forges no {UNOFFERED_ROW_ACTION}"
+        );
+        // A refused-for-occupancy probe would prove nothing about the row: the backrow is full
+        // of Field Spells (a Unit def in setup would stand in the unit row instead).
+        let full = hand(json!({
+            "backrow": [
+                { "def": MANA_WELL, "lane": 1 }, { "def": MANA_WELL, "lane": 2 },
+                { "def": MANA_WELL, "lane": 3 }, { "def": MANA_WELL, "lane": 4 },
+                { "def": MANA_WELL, "lane": 5 },
+            ],
+            "library": [VANILLA, VANILLA],
+        }));
+        let play = named_play(&full, VANILLA, Row::Units);
+        assert!(
+            !forged_names(full.state(), PlayerId::P1, &play).contains(&UNOFFERED_ROW_ACTION),
+            "a full backrow forges no {UNOFFERED_ROW_ACTION}"
+        );
+    }
+
+    #[test]
+    fn a_unit_listed_outside_its_lawful_row_forges_no_row() {
+        // R7770002: a backrow stack base takes any Unit its controller plays, so the plain Unit
+        // lists a backrow play onto the Goo Puddle there; forging back into the unit row would
+        // name a lawful zone the gate accepts, so no row is forged.
+        let g = hand(json!({
+            "backrow": [{ "def": GOO_PUDDLE, "lane": 1 }],
+            "library": [VANILLA, VANILLA],
+        }));
+        let play = named_play(&g, VANILLA, Row::Backrow);
+        assert!(
+            !forged_names(g.state(), PlayerId::P1, &play).contains(&UNOFFERED_ROW_ACTION),
+            "a backrow-listed plain Unit forges no {UNOFFERED_ROW_ACTION}"
+        );
+    }
+
+    #[test]
+    fn a_face_down_flexible_unit_still_forges_the_unit_row_and_is_refused() {
+        let g = board();
+        // A set is a Trap (backrow only), so the Flexible carve-out never skips it (R3806000).
+        let mut set = PlayAction::from_body(&named_play(&g, FLYING, Row::Backrow)).expect("a listed play");
+        set.face_down = Some(RevealAt::Cloaked);
+        let backrow = set.into_body();
+        let forged = malformed_actions(g.state(), PlayerId::P1, &backrow);
+        let row_forge = forged
+            .iter()
+            .find(|(name, _, _)| *name == UNOFFERED_ROW_ACTION)
+            .expect("a face-down set should forge the unit row");
+        match &row_forge.2 {
+            ActionBody::Play { zone: Some(at), .. } => assert_eq!(at.row, Row::Units),
+            body => panic!("{UNOFFERED_ROW_ACTION} names a zone: {body:?}"),
+        }
+        for (name, seat, body) in forged {
+            assert_refused(g.state(), name, seat, body);
+        }
     }
 }
 

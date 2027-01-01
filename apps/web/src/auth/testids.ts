@@ -20,10 +20,12 @@ export const landingTestid = {
   newsBookmark: "landing-news-bookmark",
   newsCount: "landing-news-count",
   newsPanel: "landing-news-panel",
+  /** R10420005: a visitor's line and its way to sign up. */
+  visitor: "landing-visitor",
+  makeAccount: "landing-make-account",
   fan: "landing-card-fan",
   fanLeaving: "landing-fan-leaving",
   hotseat: "landing-hotseat",
-  inviteOnly: "landing-invite-only",
   stats: "landing-stats",
   /** R1584000: the floor's stat showcase. */
   showcase: "landing-showcase",
@@ -67,7 +69,7 @@ export const loginTestid = {
   checkingLink: "login-checking-link",
   linkUnchecked: "login-link-unchecked",
   invited: "login-invited",
-  inviteOnly: "login-invite-only",
+  afterSignUp: "login-after-sign-up",
   checkingSlow: "login-checking-slow",
   recoveryUnchecked: "login-recovery-unchecked",
   linkRetry: "login-link-retry",
@@ -106,7 +108,6 @@ export const loginTestid = {
 export const sharedLoginTestid = {
   screen: "shared-login",
   signIn: "shared-login-sign-in",
-  create: "shared-login-create",
   notice: "shared-login-notice",
   error: "shared-login-error",
 } as const;
@@ -136,34 +137,30 @@ export const resetTestid = {
   unkeptContinue: "reset-unkept-continue",
 } as const;
 
-export const inviteTestid = {
+/** `/activate` (R10423000). */
+export const activateTestid = {
   /** R10222003: the Jlore Studios account's page, to add an address on. */
-  jlore: "invite-jlore",
-  input: "invite-code-input",
-  submit: "invite-submit",
-  error: "invite-error",
-  paused: "invite-paused",
-  notNeeded: "invite-not-needed",
-  attempts: "invite-attempts",
-  rateLimited: "invite-rate-limited",
-  accountEmail: "invite-account-email",
-  signOut: "invite-sign-out",
-  help: "invite-help",
-  goToDecks: "invite-go-to-decks",
-  redeemed: "invite-redeemed",
-  whereFrom: "invite-where-from",
-  playAi: "invite-play-ai",
-  refused: "invite-refused",
-  unverified: "invite-unverified",
-  resend: "invite-resend",
-  resendNotice: "invite-resend-notice",
-  checkAgain: "invite-check-again",
-  checkResult: "invite-check-result",
+  jlore: "activate-jlore",
+  /** Cloudflare's check, wherever it is drawn (`Turnstile.tsx`). */
+  widget: "activate-widget",
+  progress: "activate-progress",
+  error: "activate-error",
+  retry: "activate-retry",
+  rateLimited: "activate-rate-limited",
+  paused: "activate-paused",
+  done: "activate-done",
+  goToPlay: "activate-go-to-play",
+  accountEmail: "activate-account-email",
+  signOut: "activate-sign-out",
+  practice: "activate-practice",
+  playAi: "activate-play-ai",
+  unverified: "activate-unverified",
+  resend: "activate-resend",
+  resendNotice: "activate-resend-notice",
+  checkAgain: "activate-check-again",
+  checkResult: "activate-check-result",
   /** R3147001 */
-  addEmail: "invite-add-email",
-  /** #1691: the account read behind the screen failed, and Try again reads it again. */
-  accountError: "invite-account-error",
-  accountRetry: "invite-account-retry",
+  addEmail: "activate-add-email",
 } as const;
 
 export const codeFieldTestid = {
@@ -201,6 +198,17 @@ export const consentTestid = {
   changed: "consent-changed",
   submit: "consent-submit",
   error: "consent-error",
+} as const;
+
+/** A visitor's one screen before their first game (R10420000). */
+export const guestTestid = {
+  screen: "guest-screen",
+  submit: "guest-submit",
+  error: "guest-error",
+  retry: "guest-retry",
+  unavailable: "guest-unavailable",
+  signIn: "guest-sign-in",
+  practice: "guest-practice",
 } as const;
 
 export const shellTestid = {

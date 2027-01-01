@@ -21,6 +21,7 @@ import type { RolledKind } from "../wire/generated/RolledKind.ts";
 import type { StatsFace } from "../wire/generated/StatsFace.ts";
 import type { VariantKind } from "../wire/generated/VariantKind.ts";
 import { fetchWithTimeout } from "./fetchWithTimeout.ts";
+import { isDeviceKey } from "./guest.ts";
 import { stripTrailingSlashes } from "./navigate.ts";
 import {
   expireRead,
@@ -105,7 +106,7 @@ export class ApiUnreachableError extends Error {
 
 export type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "DELETE";
-  /** The bearer token. Omitted for the two `auth: "none"` routes. */
+  /** The bearer token, or a guest's device key (`guest.ts`). Omitted for the `auth: "none"` routes. */
   token?: string | null;
   body?: unknown;
   signal?: AbortSignal;
@@ -166,7 +167,8 @@ export function onSignedInRequest(listener: () => void): () => void {
 async function send<T>(path: string, options: RequestOptions): Promise<T> {
   const headers: Record<string, string> = {};
   if (options.token !== undefined && options.token !== null && options.token.length > 0) {
-    headers.authorization = `Bearer ${options.token}`;
+    // R10417000: a device's key goes by its own scheme, which reaches only what a guest may do.
+    headers.authorization = `${isDeviceKey(options.token) ? "Device" : "Bearer"} ${options.token}`;
     for (const listener of signedInListeners) listener();
   }
   if (options.body !== undefined) headers["content-type"] = "application/json";
@@ -351,11 +353,10 @@ function spendRequest<T>(path: string, token: string, body: unknown): Promise<T>
   });
 }
 
-/** `GET /api/auth/me` (`auth: "user"`): the code screen's own read (§9.4). */
+/** `GET /api/auth/me` (`auth: "user"`): all a pending account reads but `/activate`'s own (§9.4). */
 export type MeResponse = {
   // R612: the hidden rating is never sent, not even to its owner; the client shows `GET /api/ranked`'s rank.
   profile: { id: string; status: "pending" | "active" | "banned" };
-  needsInviteCode: boolean;
   emailVerified: boolean;
   /** §9.5: the match this profile is in, or null. What `/play` waits on after it queues. */
   currentMatchId: string | null;
@@ -393,6 +394,8 @@ export type MeResponse = {
    * page asks `GET /api/jlards/constants`, a 404 while closed.
    */
   jlardsOpen?: boolean;
+  /** R10420004: whether Casual and guest play are open. Missing: closed. */
+  guestPlay?: boolean;
   /** R9256005: the live Battlegrounds game this profile still plays in, or null. */
   currentBattlegroundsGameId?: string | null;
   /** R9257000: whether this profile waits in Battlegrounds' ranked queue. Missing never ends a wait. */
@@ -431,6 +434,20 @@ export function getProfile(token: string): Promise<ProfileResponse> {
 /** `PUT /api/profile/face` (`active`, R10039001): a key left out keeps its pick; 400 for an id of another kind or one not owned. */
 export async function putProfileFace(token: string, change: { picture?: string; frame?: string }): Promise<FacePicks> {
   return (await apiRequest<{ face: FacePicks }>("/api/profile/face", { method: "PUT", token, body: change })).face;
+}
+
+/** `GET /api/device-accounts` (R10417002): a 404 while guest play is off, and a null key while no account can be made. */
+export type DeviceAccountsResponse = { open: boolean; siteKey: string | null };
+
+export function getDeviceAccounts(): Promise<DeviceAccountsResponse> {
+  return apiRequest<DeviceAccountsResponse>("/api/device-accounts");
+}
+
+export type DeviceAccountRequest = { termsVersion: string; birthYear: number; birthMonth: number; turnstileToken: string };
+
+/** R10417000: makes this device's account; the key is shown this once. */
+export function createDeviceAccount(body: DeviceAccountRequest): Promise<{ key: string; username: string }> {
+  return apiRequest<{ key: string; username: string }>("/api/device-accounts", { method: "POST", body });
 }
 
 export function getMe(token: string): Promise<MeResponse> {
@@ -589,19 +606,6 @@ export function devSynthetic(token: string, username: string, synthetic: boolean
 // reaches this server is a username's (R1443), via `net/auth.ts`'s `signInWithUsername`.
 
 /**
- * `GET /api/codes/status`: whether redemption is paused, and how many redemptions are left in §9.4's
- * window. `attemptsRemaining` is optional (an older server omits it; the screen then invents no
- * number) and advisory: the per-IP limit can still refuse first (the 429 covers it).
- */
-export type CodeStatusResponse = {
-  redemptionEnabled: boolean;
-  retryAfterMs: number;
-  attemptsRemaining?: number;
-  /** With no tries left, how long until one comes back; 0 otherwise (R192). Optional, as above. */
-  attemptsRetryAfterMs?: number;
-};
-
-/**
  * R192: how long a `rate_limited` refusal says to wait (`details.retryAfterMs`), else null. Never read
  * from any other code: R145's `invalid_code` carries no details on purpose.
  */
@@ -614,15 +618,16 @@ export function retryAfterMsOf(error: unknown): number | null {
   return retryAfterMs;
 }
 
-export function getCodeStatus(token: string): Promise<CodeStatusResponse> {
-  return apiRequest<CodeStatusResponse>("/api/codes/status", { token });
+/** `GET /api/account/activation` (R10423000): Turnstile's site key, null while none is set, and the operator's pause. */
+export type ActivationResponse = { siteKey: string | null; paused: boolean };
+
+export function getActivation(token: string): Promise<ActivationResponse> {
+  return apiRequest<ActivationResponse>("/api/account/activation", { token });
 }
 
-/** `POST /api/codes/redeem`: flips pending to active (§9.4). */
-export type RedeemResponse = { status: "active"; needsInviteCode: false };
-
-export function redeemCode(token: string, code: string): Promise<RedeemResponse> {
-  return spendRequest<RedeemResponse>("/api/codes/redeem", token, { code });
+/** `POST /api/account/activate`: flips pending to active (§9.4). An account already active is answered the same. */
+export function activateAccount(token: string, turnstileToken: string): Promise<{ status: "active" }> {
+  return apiRequest<{ status: "active" }>("/api/account/activate", { method: "POST", token, body: { turnstileToken } });
 }
 
 export type CollectionEntry = { cardId: string; quantity: number };
@@ -1474,7 +1479,10 @@ export type EnqueueResponse = {
   mode: QueueMode;
 };
 
-export function enqueue(token: string, choice: ModeChoice): Promise<EnqueueResponse> {
+/** What a search brings: R10418000's Casual says `ranked: false`, where a ready-made deck may stand for a saved one. */
+export type QueueChoice = ModeChoice | ((ModeChoice | { mode: "bo1"; readyDeck: string }) & { ranked: false });
+
+export function enqueue(token: string, choice: QueueChoice): Promise<EnqueueResponse> {
   return apiRequest<EnqueueResponse>("/api/queue", { method: "POST", token, body: choice });
 }
 

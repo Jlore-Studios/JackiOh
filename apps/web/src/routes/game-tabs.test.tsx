@@ -84,6 +84,25 @@ afterEach(() => {
 });
 
 describe("R10561000 every game's statistics are on /stats", TEST, () => {
+  // First in the file: only while the page's code is still loading are the tabs drawn with the page.
+  it("R10561000 a press the moment the page first opens isn't undone by the card game's address", async () => {
+    serve(OPEN);
+    signIn();
+    noteBattlegroundsOpen(true);
+    at("/stats");
+    // As soon as the tab is on the page, before React runs what it left for later.
+    const quick = new MutationObserver(() => {
+      const tab = screen.queryByTestId(gameTabsTestid.game("battlegrounds"));
+      if (tab === null) return;
+      quick.disconnect();
+      tab.click();
+    });
+    quick.observe(document.body, { childList: true, subtree: true });
+    render(<App />);
+    await found(bgTestid.statsTab("heroes"));
+    expect(address()).toBe("/stats?game=battlegrounds");
+  });
+
   it.each([true, false])("R10561000 each game has a tab, its own page and its address, signed in: %s", async (signedIn) => {
     serve(OPEN);
     if (signedIn) signIn();
@@ -106,6 +125,23 @@ describe("R10561000 every game's statistics are on /stats", TEST, () => {
     });
     expect(address()).toBe("/stats");
     expect(document.title).toBe("Statistics · JackiOh");
+  });
+
+  it("R10561000 a press in the moment a game's statistics open isn't undone by the address they write", async () => {
+    serve(OPEN);
+    at("/stats");
+    render(<App />);
+    await found(gameTabsTestid.game("battlegrounds"));
+    // As soon as it is on the page, before React runs what it left for later.
+    const quick = new MutationObserver(() => {
+      if (screen.queryByTestId(bgTestid.stats) === null) return;
+      quick.disconnect();
+      press("dungeon");
+    });
+    quick.observe(document.body, { childList: true, subtree: true });
+    screen.getByTestId(gameTabsTestid.game("battlegrounds")).click();
+    await found(dungeonStatsTestid.root);
+    expect(address()).toBe("/stats?game=dungeon");
   });
 
   it("R10561000 the old addresses open the same view, with what they named", async () => {

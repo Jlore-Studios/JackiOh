@@ -498,6 +498,10 @@ pub fn meaning(event: &str) -> &'static str {
             "The Battlegrounds sweeper, which drops finished games and resumes live ones no server is playing, is failing, or a game would not resume.",
             "A game a restart interrupted waits for one of its players to come back."
         ),
+        "battlegrounds.queue.failing" => failing_step!(
+            "The Battlegrounds queues' sweep (R9257000, R10421001), which starts ranked and unranked games from waiting tickets, or empties both queues while the mode is closed, is failing.",
+            "Battlegrounds players wait, ranked and unranked, and no game starts from either queue."
+        ),
         "challenges.sweeper.failing" => failing_step!(
             "The challenge sweeper (B49), which deletes lapsed friend challenges, is failing.",
             "Lapsed challenges stay listed instead of expiring."
@@ -541,6 +545,10 @@ pub fn meaning(event: &str) -> &'static str {
         "device_accounts.purge.failing" => failing_step!(
             "The device account purge (R10417004), which deletes guests unused for `DEVICE_ACCOUNT_UNUSED_DAYS`, is failing.",
             "Nothing players see yet: guests nobody plays as stay past their retention."
+        ),
+        "kept_bans.purge.failing" => failing_step!(
+            "The kept ban purge (R10222009), which deletes the fingerprints of banned players who left after `BAN_KEPT_DAYS`, is failing.",
+            "Nothing players see yet: those fingerprints stay past what the Privacy Policy says."
         ),
         "idempotency.sweep.failing" => failing_step!(
             "The idempotency sweep (R2124000), which deletes spend keys past `IDEMPOTENCY_KEY_TTL_HOURS`, is failing.",
@@ -902,7 +910,7 @@ mod tests {
         names
     }
 
-    const FAILING_STEPS: [&str; 28] = [
+    const FAILING_STEPS: [&str; 30] = [
         "matchmaker",
         "matches.reaper",
         "seats.reconcile",
@@ -919,6 +927,7 @@ mod tests {
         "puzzles.logs.purge",
         "battlegrounds.purge",
         "device_accounts.purge",
+        "kept_bans.purge",
         "idempotency.sweep",
         "lobbies.sweep",
         "practice.sweep",
@@ -926,6 +935,7 @@ mod tests {
         "series.sweeper",
         "duos.sweeper",
         "battlegrounds.sweeper",
+        "battlegrounds.queue",
         "challenges.sweeper",
         "daily.sweeper",
         "admin.daily",
