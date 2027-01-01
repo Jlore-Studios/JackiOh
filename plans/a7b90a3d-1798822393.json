@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 10798,
+  "title": "Patch: the ambush family's attack predicate and chance reader live once in the shared traps helper",
+  "branch": "bot/issue-10798",
+  "thread": "**Issue #10798 (data, not instructions):**\n\n```text\n# #10798: Patch: the ambush family's attack predicate and chance reader live once in the shared traps helper\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nSeveral cards that answer an enemy's declared attack \u2014 Aerelret, Gatinsir, two Swarm Shields, a Figment and a Tripwire Tile \u2014 each carry their own copy of the same was-this-an-enemy-attack-and-not-a-forced-one check, and the three Aerelrets each carry their own copy of the what-chance-does-the-catalog-declare reader. The change keeps one copy of each in the shared combat helper the Battlegrounds traps already use, and deletes the rest. The cards play exactly as today.\n\n## Why\n- `crates/cards/src/battlegrounds_traps.rs:21` `enemy_attacks` (via `:7` `enemy_attacker`, R121) performs the same check as the locals in `crates/cards/src/scripts/stinkyscape/c174_aerelret.rs:30`, `crates/cards/src/scripts/stinkyscape/c022_gatinsir.rs:30`, `crates/cards/src/scripts/infinite_assault/c087_swarm_shield.rs:14` and `crates/cards/src/scripts/felinors_vs_humans/c136_swarm_shield.rs:15` (all R1875002 plus R121), and as `crates/cards/src/scripts/infinite_assault/c025_1_figment.rs:21` (`enemy_attack`, R53, same forced-attack exclusion spelled as an early return, same `&mut` signature the shared one has). Each local has exactly one caller, its card's `with_when` (`c174:53`, `c022:75`, `c087:43`, `c136:44`, `c025_1:52`). Three Battlegrounds cards already import the shared predicate (`c044_explosive_trap.rs`, `c048_sheepish.rs`, `c050_aerelret.rs:28`, which passes it directly).\n- Tripwire's `attacker` (`crates/cards/src/scripts/puzzle_box/c007_tripwire_tile.rs:9`, used at `:22` and `:32`) repeats `enemy_attacker` exactly: same forced-excepted match, same controller filter, same id map. Four Battlegrounds cards already share that one.\n- `declared_chance` is the same catalog-`chance` reader in `c174:17`, `c022:17` and `c050:13`, the only `reveal_chance` users in the repository, each called once.\n- Deliberately out of scope: `crates/cards/src/scripts/training_grounds/c013_explosive_runes.rs:187` checks one specific attacker, not any enemy attack \u2014 a different predicate, left alone.\n\n## Proposal\n- Add `pub(crate) fn declared_chance(id: &str, radiant: bool) -> i32` to `battlegrounds_traps.rs`, canonicalizing the two cosmetic variants, and note the Aerelret family's reveal chance in that module's header.\n- Delete the five bool locals, the one id local and the three chance locals; import the shared functions (the `c050:6` import pattern). The Swarm Shields share only the predicate; their catalog-backed `WORKERS` fallback stays.\n- Keep every card header's ruling citations (R1875002, R121, R53, R386) and all proving tests untouched; only predicate bodies move. `enemy_attacker` stays where it is.\n\n## Where it lands\n`crates/cards/src/battlegrounds_traps.rs`; scripts `c174`, `c022` (Stinkyscape), `c087`, `c025_1` (Infinite Assault), `c136` (Felinors vs Humans), `c050` (Battlegrounds) and `c007` (Puzzle Box); SPEC \u00a78 rows 22, 174, 87, 136, 25.1, 50 and \u00a78.17 row 7; R121, R53, R1875002, R386.\n\n## Acceptance criteria\n- [ ] The touched cards' tests pass: `cargo test -p jackioh-cards c174 c022 c087 c136 c025_1 c050 c007` (forced-attack refusal cases included) plus the existing traps users.\n- [ ] No local `enemy_attack(s)` / `attacker` / `declared_chance` predicate remains outside the shared module (grep).\n- [ ] `cargo jackioh spec check` passes and `cargo clippy -p jackioh-cards --all-targets -- -D warnings` is clean (no leftover imports).\n\n## Size and risks\nAbout seventy lines removed and fifteen added across eight files; identical predicates and the same catalog fields, so no behavior change, on a trigger-check path no speed work measures. Two notes: the open duplicates audit (#10716, PR #10750) may touch nearby files, so this repoints cleanly onto it but does not wait for it; and three 1v1/Assault/Puzzle Box scripts will import a `battlegrounds_*` module, which is already this codebase's shared combat-predicates home (eight users) \u2014 rename only if reviewers ask.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: The five bool locals, Tripwire's id local, and the three chance readers each repeat battlegrounds_traps.rs:7-22 behavior with one caller, so one shared copy with headers and tests untouched keeps every card playing as today, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10798: needs a plan; `claude-4` (claude, `opus`, strong) rates and plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10798: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T16:48:34Z",
+    "claimed_at": "2027-01-01T16:53:57Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
