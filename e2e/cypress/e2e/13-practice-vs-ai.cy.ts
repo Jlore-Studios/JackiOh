@@ -250,12 +250,19 @@ function endHumanTurns(remaining: number): void {
 
 // No server.
 
+const DEVICE_ACCOUNTS_PATH = "/api/device-accounts";
+
 let apiRequests: string[] = [];
 
 beforeEach(() => {
   apiRequests = [];
   cy.intercept({ url: "**/api/**" }, (request) => {
-    apiRequests.push(new URL(request.url).pathname);
+    const path = new URL(request.url).pathname;
+    apiRequests.push(path);
+    // R10420004: guest play is off here, whatever the shard's server says, so the hub asks nothing after it.
+    if (path === DEVICE_ACCOUNTS_PATH) {
+      request.reply({ statusCode: 404, body: { code: "not_found", message: "no such endpoint" } });
+    }
   });
 });
 
@@ -564,9 +571,10 @@ describe("13 — practice against the AI, with no account and no server (§9.9, 
     // #4742: the main menu is the Play hub's Solo group.
     cy.location("pathname").should("eq", "/play");
     cy.location("hash").should("eq", "#solo");
-    // R9600000: a boot on /practice asks for the visitor's country at the first menu, and nothing else is asked there.
+    // R9600000, R10420004: a boot on /practice asks for the visitor's country at the first menu, and the signed-out
+    // hub whether guest play is on. Nothing else is asked there; both must be in before the list is emptied.
     cy.wrap(null, { log: false }).should(() => {
-      expect(apiRequests, "requests to /api from the menu").to.deep.eq([COUNTRY_PATH]);
+      expect([...apiRequests].sort(), "requests to /api from the menu").to.deep.eq([COUNTRY_PATH, DEVICE_ACCOUNTS_PATH]);
     });
     cy.then(() => {
       apiRequests = [];
