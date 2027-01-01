@@ -24124,6 +24124,13 @@
         "tiers": {}
       }
     },
+    "10806": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2027-01-01T16:50:59Z",
+      "issue": 10795,
+      "kind": "revise"
+    },
     "8519": {
       "action": "build",
       "died": 0,
