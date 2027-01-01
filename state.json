@@ -9416,15 +9416,6 @@
       "failures": 0,
       "feedback_since": "2027-01-01T02:01:32Z",
       "forced": false,
-      "handoff": {
-        "at": "2027-01-01T03:04:58Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n- CI fix: main (#10583) removed the invite-code sentence; the merge left it in vi.json (only leftover). Deleted; only checks left.\n- Trap: run i18n.test.ts without cargo suites beside it (timeouts).\n## Log\n- running web i18n/net/settings tests, then cargo checks\n- ALL DONE: no-invite-codes and 15 web files (412), export 26, scans 217, tool checks, eslint green; only the final message is left.\n",
-        "provider": "claude-6",
-        "reason": "`claude-6` stops mid-call: 5-hour usage is 50%, at or over its 50% cap outside its hours; it resets at 2027-01-01T06:10:00Z",
-        "trail": ""
-      },
       "interruptions": 0,
       "issue": 9614,
       "kind": "review",
