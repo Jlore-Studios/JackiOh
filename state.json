@@ -20207,6 +20207,13 @@
     "10710": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T02:54:28Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "No hard line holds: one streak on an existing beat in crates/server, one alert text, a test and two doc lines (5 files); no engine, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
