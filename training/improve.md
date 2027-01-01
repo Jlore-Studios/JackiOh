@@ -159,9 +159,23 @@ Every screen above plays 1v1 games, where a change confined to the Duos co-op te
   cargo jackioh duos-compare --before before.jsonl --after after.jsonl
   ```
 
-  Each `--games N` plays N games per matchup (random and greedy), so the default `--games 20` pairs only 40 deals: nearly always inconclusive, a smoke run, not a screen. Size the run in advance as a deal screen is sized (400 games is the floor there, 400 deals here at `--games 200`), and never extend it because the read came close. Both runs must use the same `--games`, since the seeds are the game numbers. `gate --duos` can exit 1 on a floor miss yet still print every line, so redirect stdout and ignore its exit code.
+  Each `--games N` plays N games per matchup (random and greedy), so the default `--games 20` pairs only 40 deals: nearly always inconclusive, a smoke run, not a screen. Size the run in advance as a deal screen is sized (400 games is the floor there, 400 deals here at `--games 200`), and never extend it because the read came close, unless `--extend` was decided in advance. Both runs must use the same `--games`, since the seeds are the game numbers. `gate --duos` can exit 1 on a floor miss yet still print every line, so redirect stdout and ignore its exit code.
+- **Resume and extend.** A Duos screen is the same multi-hour exposure as a deal screen, so pass `--save` at a path inside your worktree on both runs: each finished game is appended as soon as it is done, and after a cut the same command plays only the games still missing (R4607000). A rerun with other flags, or on a build whose AI plays otherwise, is refused; a finished save plays nothing and prints its games and reports again. Delete the save files before finishing.
+
+  `--extend`, decided in advance, plays both builds on in batches of 100 games a matchup until `SCREEN_MIN_DECIDED` (20) deals are decided or `SCREEN_MAX_GAMES` (2,000) games are played on each (R4319000). A deal is decided between the two builds, so each run names the other's save file, and you run them in turn:
+
+  ```sh
+  for turn in $(seq 20); do
+    ~/control-jackioh gate --duos --games 200 --save before.save --extend after.save > before.jsonl
+    cargo jackioh gate --duos --games 200 --save after.save --extend before.save > after.jsonl
+    [ -s before.jsonl ] && [ -s after.jsonl ] && break
+  done
+  cargo jackioh duos-compare --before before.jsonl --after after.jsonl
+  ```
+
+  A run that needs the other build's games first says so on stderr, exits 1 and prints no game, so neither file holds anything until the screen is over and the edge is read once. The control has to be a build with `--extend` too.
 - **The keep rule** is the deal screen's: keep the change only when the low end of the edge interval is above 0, read `inconclusive` below `SCREEN_MIN_DECIDED` (20) decided deals, decide the size in advance, and never read it twice. The split names candidate-only and control-only wins, since each side plays a deal once instead of twice with the seats swapped; `diverged` counts the deals whose two lines differ in `won`, `drawn`, `reason` or `actions` (the game lines carry no hash, unlike the deal screen's).
-- **The record** goes in the pull request, for example `duos screen on 400 deals (--games 200), edge +0.062 (-0.011 to +0.135), 41 decided (24–17), 133 diverged vs control 1a2b3c4: reverted`.
+- **The record** goes in the pull request, for example `duos screen on 400 deals (--games 200), edge +0.062 (-0.011 to +0.135), 41 decided (24–17), 133 diverged vs control 1a2b3c4: reverted`. Name the flags of a saved or extended run, for example `duos screen on 600 deals (--games 200 --save --extend), edge +0.007 (-0.008 to +0.021), 20 decided (12–8), 71 diverged vs control 1a2b3c4: reverted`.
 
 ### The Jlards screen
 
@@ -202,12 +216,24 @@ Every screen above plays duel games, where a change confined to the Jlards mode 
   cargo jackioh jlards-compare --before before.json --after after.json
   ```
 
-  The run searches `--seed`'s `<seed>:<n>` shops for the named ids and plays the ones holding one, numbered from 0, so the same `--seed --cards --games` pairs game by game across builds like a code change's run. An id no searched shop holds exits 1 naming it before any game plays: check the id and play both runs again. So does a search that finds fewer holding shops than `--games` (it reads `CARD_SCAN_PER_GAME` shops a game asked for, at least `CARD_SCAN_MIN`), so a run that plays is the size asked for. The keep rule and the record are the code change's; name the card in the record, for example `jlards screen on 400 holding games (--a hard --b money --cards jlorejlards-009), edge +0.062 (+0.002 to +0.122), 151 decided (88–63), 290 diverged vs control 1a2b3c4: kept`. Size it like a code change's run, decided in advance and never extended because the read came close.
+  The run searches `--seed`'s `<seed>:<n>` shops for the named ids and plays the ones holding one, numbered from 0, so the same `--seed --cards --games` pairs game by game across builds like a code change's run. An id no searched shop holds exits 1 naming it before any game plays: check the id and play both runs again. So does a search that finds fewer holding shops than `--games` (it reads `CARD_SCAN_PER_GAME` shops a game asked for, at least `CARD_SCAN_MIN`), so a run that plays is the size asked for. The keep rule and the record are the code change's; name the card in the record, for example `jlards screen on 400 holding games (--a hard --b money --cards jlorejlards-009), edge +0.062 (+0.002 to +0.122), 151 decided (88–63), 290 diverged vs control 1a2b3c4: kept`. Size it like a code change's run, decided in advance and never extended because the read came close, unless `--extend` was decided in advance.
 - **What moves with the build.** `money` is each build's own code, at the `@quick` budget and buying only Resources and Valor. A change to code both seats run moves the opponent too, which usually hides part of a gain but would show a false one if it only made `money` worse, so say in the record when the change reaches it. When a code change also moves weights, pin the opponent's at their old values on the candidate build (`--b money:<name>=<old>`). The `JLARDS_BUY_ERROR` and `jlards_tier` runs have no such drift: `money` reads neither.
 - **What moved.** Each game of a `--json` run lists its decisions (R10634000). Notebook 03 (`analysis/README.md`) with `JACKIOH_JLARDS=before.json,after.json`, or one head-to-head file, shows the buys that moved most. It explains a read and decides nothing.
 - **The keep rule.** Head to head, keep the value only when the interval of policy a's share (`policy a wins 55.0% ±4.9`) lies wholly above 50%. Across builds it is the deal screen's: keep the change only when the low end of the edge interval is above 0, and read `inconclusive` below `SCREEN_MIN_DECIDED` (20) decided games. Each game scores policy `a` (its win 1, a draw 0.5, anything else 0, an `unfinished` game 0 like a thrown Duos game); `diverged` counts the games whose two rows differ in `winner`, `reason` or `actions` (wall-clock fields stay out of the comparison), and 0 diverged means the matchup never read the change. Either way decide the size in advance and never read it twice. The rule keeps a change meant to play stronger; one meant to make Easy or Medium weaker is a choice of difficulty, which `jlards_gate`'s daily floors hold, not a screen.
-- **Its size.** 400 games is the floor, as on the deal screen; never extend it because the read came close. The control's `--a hard --b money` run on `--seed jlards` won 265 of 400 (66.3% ±4.6), so 135 games are left for a better build to win; it took 6.3 minutes on 3 threads, and a head-to-head game of Hard takes about 4 seconds of a core. Screens run on demand, never per pull request, and the `jlards_gate` few-game tests are untouched.
-- **The record** goes in the knob's config comment and the pull request with its matchup, for example `jlards screen on 400 games (--a hard --b money), edge +0.062 (+0.002 to +0.122), 151 decided (88–63), 290 diverged vs control 1a2b3c4: kept`, or head to head `jlards screen on 400 games (--a hard:valor=60 --b hard), 51.2% ±4.9: reverted`.
+- **Its size.** 400 games is the floor, as on the deal screen; never extend it because the read came close, unless `--extend` was decided in advance. The control's `--a hard --b money` run on `--seed jlards` won 265 of 400 (66.3% ±4.6), so 135 games are left for a better build to win; it took 6.3 minutes on 3 threads, and a head-to-head game of Hard takes about 4 seconds of a core. Screens run on demand, never per pull request, and the `jlards_gate` few-game tests are untouched.
+- **Resume and extend.** `--save` and `--extend` work as on the Duos screen (R4607000, R4319000). `--save` at a path inside your worktree keeps each finished game, and the same command plays only the missing ones after a cut; other policies, seeds, joins, first games or card filters are refused before a game plays. `--extend`, for two builds and decided in advance, plays both on in 100-game batches until `SCREEN_MIN_DECIDED` (20) games are decided between them or `SCREEN_MAX_GAMES` (2,000) are played on each:
+
+  ```sh
+  for turn in $(seq 20); do
+    ~/control-jackioh jlards-sim --a hard --b money --seed jlards --games 400 --save before.save --extend after.save --json > before.json
+    cargo jackioh jlards-sim --a hard --b money --seed jlards --games 400 --save after.save --extend before.save --json > after.json
+    [ -s before.json ] && [ -s after.json ] && break
+  done
+  cargo jackioh jlards-compare --before before.json --after after.json
+  ```
+
+  With `--cards` it takes one id, and the search has to find `SCREEN_MAX_GAMES` holding shops before a game plays. A head-to-head run decides every game, so it has nothing to extend. After a fault, delete both save files before you play the runs again, and delete them before finishing.
+- **The record** goes in the knob's config comment and the pull request with its matchup, for example `jlards screen on 400 games (--a hard --b money), edge +0.062 (+0.002 to +0.122), 151 decided (88–63), 290 diverged vs control 1a2b3c4: kept`, or head to head `jlards screen on 400 games (--a hard:valor=60 --b hard), 51.2% ±4.9: reverted`. Name the flags of a saved or extended run, for example `jlards screen on 600 games (--a hard --b money --save --extend), edge +0.007 (-0.008 to +0.021), 20 decided (12–8), 71 diverged vs control 1a2b3c4: reverted`.
 
 ### How much a result says
 

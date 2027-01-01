@@ -435,15 +435,17 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
   ...Object.fromEntries(Object.keys(SCREEN_TEXT).map((path) => [path, screenText(path, fillWords)])),
   [paths.login]: section(
     "Your account",
-    "<p>Sign in with the email address and password of your JackiOh account, or create an account here. " +
-      "A new account confirms its email address first, and then online play is open.</p>" +
-      "<p>Forgot your password? This page can email you a link to set a new one. " +
-      "Playing the AI needs no account at all.</p>",
+    "<p>Sign in with your Jlore Studios account, or create one, and online play is open.</p>" +
+      "<p>Playing the AI needs no account at all.</p>",
   ),
   [paths.privacy]:
     section(
       "What we collect",
-      `<p>Your email and username, confirmation that you&rsquo;re ${String(MIN_ACCOUNT_AGE_YEARS)} or older, your ` +
+      "<p>You sign in with a Jlore Studios account. It holds your email, your Google or Roblox account if you " +
+        "use one to sign in, your handle and name, and that you&rsquo;re old enough. Its own privacy policy says " +
+        "how. If you had an account here before, we passed on your handle and name, your confirmed email or your Roblox account, " +
+        "and that you&rsquo;re old enough, but not your password.</p>" +
+        `<p>Here we keep your handle and name, confirmation that you&rsquo;re ${String(MIN_ACCOUNT_AGE_YEARS)} or older, your ` +
         "decks, cards, matches and how you play, your friends, chats and shared replays, and technical info " +
         "like your IP address and browser.</p>" +
         "<p>While you use JackiOh we also remember a hash of the IP address you were last on, to keep games " +
@@ -470,10 +472,10 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
     ) +
     section(
       "Who sees it",
-      "<p>Our hosting and sign-in providers process it for us. Other players see your username, rank and " +
+      "<p>Our hosting and sign-in providers process it for us. Other players see your handle and name, rank and " +
         "moves. Your friends, and your opponent&rsquo;s friends, can watch your online games, remove or block " +
         "someone to stop that. Your player stats are public. Your bot is shown as a bot, with its name and " +
-        "your username, to the players it meets and on the leaderboards, and the Bot Arena&rsquo;s " +
+        "yours, to the players it meets and on the leaderboards, and the Bot Arena&rsquo;s " +
         "leaderboard shows its rating to anyone.</p>" +
         "<p>When you make an account, or before you first play online without one, Cloudflare checks that you&rsquo;re " +
         "not a program. To do that, it sees your IP address and details of your browser.</p>" +
@@ -492,6 +494,12 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
         `<p>A device&rsquo;s account is deleted ${String(DEVICE_ACCOUNT_UNUSED_DAYS)} days after it was last ` +
         "used. The matches it played stay, without its name. If you clear this site&rsquo;s data in your browser, " +
         "nobody can get back into it, and it&rsquo;s deleted the same way.</p>" +
+        "<p>If you had an account here before it became a Jlore Studios account, your username from then, if it " +
+        "can be a handle, is kept free for you until December 31, 2027, or until you delete your Jlore Studios " +
+        "account.</p>" +
+        "<p>If you&rsquo;re banned from JackiOh and delete your account, we keep a fingerprint of your account " +
+        "number and email address for up to five years, so that the ban still holds if you come back. Nobody can " +
+        "read either of them from it.</p>" +
         "<p>A device&rsquo;s push subscription is kept until you turn its notifications off, sign out on it, " +
         "or its push service tells us it&rsquo;s gone.</p>" +
         "<p>A bot token, revoked or expired, is kept with its ratings and standing until you delete your " +
@@ -500,7 +508,10 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
     ) +
     section(
       "Your choices",
-      "<p>Delete your account at any time from the Account page. Email us for a copy of your data.</p>",
+      "<p>&ldquo;Delete my account&rdquo; on the Account page here deletes your JackiOh data, at any time, and " +
+        "your Jlore Studios account stays. &ldquo;Delete account&rdquo; on your Jlore Studios account page deletes " +
+        "that account and your data on all our sites, two weeks later unless you change your mind. Email us for a " +
+        "copy of your data.</p>",
     ) +
     section(
       "Children",
@@ -511,6 +522,7 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
   [paths.terms]:
     "<p>By creating an account, or playing online without one, you agree to these Terms and the Privacy Policy. " +
     `You must be ${String(MIN_ACCOUNT_AGE_YEARS)} or older.</p>` +
+    "<p>Your account is a Jlore Studios account, and its terms are part of these.</p>" +
     section(
       "Play fair",
       "<p>Don&rsquo;t cheat, exploit bugs, use bots or other automation, except through the Bot API within " +

@@ -42,16 +42,16 @@ import { pollWhileVisible } from "../game/net.ts";
 import { outcomeFor } from "../game/Result.tsx";
 import { useVisibleNow } from "../game/visibleNow.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
-import { formatDateTime, formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { formatDateTime, formatNumber, t } from "../i18n/i18n.ts";
 import { DAILY_BOARD_KINDS, isAboutDailyGame } from "../inbox/feed.ts";
-import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
+import { Loading, ShellPanel } from "../main.tsx";
 import { ApiRequestError } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { getDailyGame, sendDailyAction, type DailyExpiredGame, type DailyGame } from "../net/daily.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
-import { registerTitleOverride } from "../net/head.ts";
 import { navigate, paths } from "../net/navigate.ts";
+import { useYourMoveTitle } from "../net/yourMoveTitle.ts";
 import OpenedReplay from "../replay/OpenedReplay.tsx";
 import { openOnlineMatchReplay } from "../replay/sources.ts";
 import { BackLink } from "../routes/nav.tsx";
@@ -83,6 +83,15 @@ function nonce(): string {
   return crypto.randomUUID();
 }
 
+/** The way back to the list from a board that is expired, failed to load or finished (#10772). */
+function BackToDailyGames({ primary = false }: { primary?: boolean }): ReactElement {
+  return (
+    <button type="button" className={primary ? "button-primary" : undefined} data-testid={dailyTestid.backToList} data-route={paths.daily} onClick={() => navigate(paths.daily)}>
+      {t("Back to daily games")}
+    </button>
+  );
+}
+
 /** R3934000: a finished game whose moves are no longer kept, as its result. */
 function ExpiredGame({ game }: { game: DailyExpiredGame }): ReactElement {
   return (
@@ -99,9 +108,7 @@ function ExpiredGame({ game }: { game: DailyExpiredGame }): ReactElement {
         {t("This game's moves are no longer kept, so it can't be shown or replayed.")}
       </p>
       <div className="row">
-        <button type="button" className="button-primary" data-testid={dailyTestid.backToList} data-route={paths.daily} onClick={() => navigate(paths.daily)}>
-          {t("Back to daily games")}
-        </button>
+        <BackToDailyGames primary />
         {/* #4742, R4742000: an expired game's result is an end of game too. */}
         <MainMenuButton
           testid={dailyTestid.mainMenu}
@@ -115,7 +122,6 @@ function ExpiredGame({ game }: { game: DailyExpiredGame }): ReactElement {
 }
 
 export default function DailyBoard({ matchId }: { matchId: string }): ReactElement {
-  const locale = useLocale();
   const now = useVisibleNow(DAILY_TICK_MS);
   const [game, setGame] = useState<DailyGame | null>(null);
   const [expired, setExpired] = useState<DailyExpiredGame | null>(null);
@@ -213,16 +219,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
   // game left open in a background tab can be found. The bell's hidden-tab count leaves this title alone for that
   // reason (R4039001).
   const yourMove = game !== null && !game.over && game.hasMove;
-  useEffect(() => {
-    const title = (): string => `${t("Your move")} · ${SITE_NAME}`;
-    if (!yourMove) {
-      document.title = documentTitleFor(paths.dailyGame(matchId));
-      return undefined;
-    }
-    document.title = title();
-    // The shell rewrites the title on a language switch after this effect ran; it reads this one then.
-    return registerTitleOverride(title);
-  }, [yourMove, matchId, locale]);
+  useYourMoveTitle(yourMove, paths.dailyGame(matchId), t("Your move"));
 
   // The waiting count changed: the opponent may have moved, or the game ended on the player's move, which lowers
   // the count (R6544000). A rise on the player's move cannot be this game, so only a drop reads again, and never
@@ -355,9 +352,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
             retryTestId={dailyTestid.boardRetry}
             onRetry={reread}
           >
-            <button type="button" data-testid={dailyTestid.backToList} data-route={paths.daily} onClick={() => navigate(paths.daily)}>
-              {t("Back to daily games")}
-            </button>
+            <BackToDailyGames />
           </LoadFailed>
         </ShellPanel>
       );
@@ -502,9 +497,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
                   {t("Watch the replay")}
                 </button>
               )}
-              <button type="button" data-testid={dailyTestid.backToList} data-route={paths.daily} onClick={() => navigate(paths.daily)}>
-                {t("Back to daily games")}
-              </button>
+              <BackToDailyGames />
               {/* #4742, R4742000: out to the Play menu. */}
               <MainMenuButton
                 testid={dailyTestid.mainMenu}

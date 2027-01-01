@@ -16,11 +16,14 @@ import pytest
 from helpers import record, seat, write_records
 from jackioh_records import (
     AI_SWEEP_FIELDS,
+    STATS_SOURCE_PATH,
     SWEEP_SOURCE_PATH,
     BREAKDOWNS,
     ai_held_cards,
     ai_sweep,
     card_stats,
+    game_modes,
+    game_sources,
     load,
     load_catalog,
     load_generations,
@@ -28,6 +31,7 @@ from jackioh_records import (
     load_sweep,
     load_sweep_pass2,
     load_sweep_suspects,
+    source_filters,
     sweep_faces,
 )
 
@@ -328,6 +332,38 @@ def test_refuses_a_filter_it_does_not_know_rather_than_reading_something_else(tm
     for bad in ({"source": "practice"}, {"mode": "bo5"}, {"pilot": "robot"}):
         with pytest.raises(ValueError, match="must be one of"):
             card_stats(records, **bad)
+
+
+def test_card_stats_filter_words_are_read_off_the_rust(tmp_path):
+    assert game_sources() == ("live", "dev")
+    assert source_filters() == ("live", "dev", "all")
+    assert game_modes() == ("bo1", "bo3", "random")
+
+    stats_text = STATS_SOURCE_PATH.read_text(encoding="utf-8")
+
+    def words_of(enum):
+        block = re.search(rf"pub enum {enum} \{{(.*?)\n\}}", stats_text, re.DOTALL)
+        assert block is not None, f"stats.rs has no pub enum {enum}"
+        return tuple(re.findall(r'"([^"]+)"', block[1]))
+
+    assert game_sources() == words_of("GameSource")
+    assert source_filters() == words_of("SourceFilter")
+    assert game_modes() == words_of("GameMode")
+
+    records = load(write_records(tmp_path / "one.jsonl", [record("1", seat(["a"]), seat(["b"]))]))
+    for source in source_filters():
+        card_stats(records, source=source)
+    for mode in game_modes():
+        card_stats(records, source="all", mode=mode)
+    for bad in ({"source": "practice"}, {"mode": "bo5"}):
+        with pytest.raises(ValueError, match="must be one of"):
+            card_stats(records, **bad)
+
+    bare = tmp_path / "stats.rs"
+    bare.write_text("pub const OTHER: u32 = 1;\n", encoding="utf-8")
+    for reader in (game_sources, source_filters, game_modes):
+        with pytest.raises(ValueError, match=re.escape(str(bare))):
+            reader(bare)
 
 
 # The loaders for the sweep and the AI's generations (the third notebook's inputs).

@@ -222,6 +222,20 @@ describe("R194 B32 renewal", () => {
     expect(screen.queryByTestId("opened")).toBeNull();
   });
 
+  it.each([
+    ["after its 401", 60 * MARGIN_MS],
+    ["before the read", MARGIN_MS / 2],
+  ])("R194 a session renewed %s that the API still refuses has ended, and the sign-in screen says so", async (_, left) => {
+    store({ accessToken: OLD, refreshToken: OLD_REFRESH, expiresAt: Date.now() + left });
+    const { refreshCalls } = serve({ me: () => UNAUTHORIZED, refresh: () => RENEWED });
+    render(<App />);
+
+    await screen.findByTestId(loginTestid.sessionExpired, undefined, SLOW);
+    expect(readSession()).toBeNull();
+    expect(refreshCalls).toHaveLength(1);
+    expect(vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes("/auth/v1/logout"))).toHaveLength(1);
+  });
+
   it("R194 two gated screens renewing at once send one refresh request", async () => {
     store({ accessToken: OLD, refreshToken: OLD_REFRESH, expiresAt: Date.now() + 60 * MARGIN_MS });
     const releases: (() => void)[] = [];

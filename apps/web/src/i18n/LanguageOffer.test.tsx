@@ -72,7 +72,11 @@ describe("R9600000 the language offer", () => {
     expect(offer).toHaveTextContent(OFFERS["zh-CN"].line);
     expect(screen.getByRole("region", { name: OFFERS["zh-CN"].line })).toBe(offer);
     expect(screen.getByTestId(languageOfferTestid.yes)).toHaveTextContent("好的");
-    expect(screen.getByTestId(languageOfferTestid.no)).toHaveTextContent("不用了");
+    // The way out is a ✕, named in the page's language, for a reader who knows only that one.
+    const close = screen.getByTestId(languageOfferTestid.no);
+    expect(close).toHaveTextContent("");
+    expect(close).toHaveAccessibleName("Close");
+    expect(close).toHaveAttribute("lang", "en");
     expect(getLocale()).toBe("en");
     expect(document.documentElement.lang).toBe("en");
     expect(document.activeElement).toBe(document.body);
@@ -114,7 +118,7 @@ describe("R9600000 the language offer", () => {
     expect(row()).toBeNull();
   });
 
-  it("R9600000 No thanks is remembered, past settings' reset", async () => {
+  it("R9600000 the ✕ is remembered, past settings' reset", async () => {
     await visit();
     await userEvent.click(await screen.findByTestId(languageOfferTestid.no));
     expect(row()).toBeNull();

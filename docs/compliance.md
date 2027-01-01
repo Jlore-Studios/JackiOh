@@ -205,7 +205,7 @@ their connection comes from. The Privacy Policy says so under "Why".
   logs nothing. Cloudflare's own traffic analytics count requests by country, as before.
 - No third party looks anything up, and the browser is not fingerprinted.
 - The page asks once, and only where an offer could be made. The one thing kept is on the device:
-  `jackioh.locale.offerAnswered`, set by Yes or No thanks.
+  `jackioh.locale.offerAnswered`, set by Yes or the ✕.
 - Keep it true. Storing or logging the country, or using it for anything but the offer, changes the policy's words and
   `TERMS_VERSION` with them (section 4).
 
