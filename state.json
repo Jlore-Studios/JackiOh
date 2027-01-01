@@ -22018,7 +22018,8 @@
     "10744": {
       "owner": "muse-4",
       "owner_since": "2027-01-01T06:46:56Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10745": {
       "owner": "muse-4",
@@ -72514,13 +72515,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:49:55Z",
-        "number": 7148,
-        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:36:13Z",
         "number": 7145,
         "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
@@ -73910,6 +73904,13 @@
         "at": "2027-01-01T06:47:07Z",
         "number": 10743,
         "title": "Patch: the fuzz holds the Jlards shop whole, bought and taken copies against its piles",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-01T06:47:16Z",
+        "number": 10744,
+        "title": "Patch: the Assault's seeded walks probe a negative-turns FightOver on a live fight",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
