@@ -1,0 +1,65 @@
+{
+  "action": "build",
+  "number": 10851,
+  "title": "Patch: the Battlegrounds puzzle fight stepper says Previous, not Back",
+  "branch": "bot/issue-10851",
+  "thread": "**Issue #10851 (data, not instructions):**\n\n```text\n# #10851: Patch: the Battlegrounds puzzle fight stepper says Previous, not Back\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe step buttons under a watched puzzle fight read Previous and Next, like every other stepper in the client. Today they read Back and Next, and Back everywhere else means leaving (a BackLink, a Back button), so mid-puzzle it reads as abandoning the attempt.\n\n## Why\n`apps/web/src/battlegrounds/PuzzlePlay.tsx:69-73` renders bare `Back`/`Next` for fight steps, while the spectator stepper beside it uses Previous/Next player (`apps/web/src/battlegrounds/Spectator.tsx:91-99`), the stats and leaderboard pagers say Previous page / Next page (`apps/web/src/routes/stats.tsx:3062-3072`, `apps/web/src/battlegrounds/Leaderboard.tsx:73-77`), and bare `Back` is navigation (`apps/web/src/routes/nav.tsx:85`, `apps/web/src/assault/day/ResultScreens.tsx:84`). One control meaning (step) is shown two ways, and one word (`Back`) means two things.\n\n## Proposal\nRename the two buttons to the pager words, keeping their testids (`bg-puzzle-watch-prev/next`) and behavior; cover the words through the existing i18n and language tests.\n\n## Where it lands\n`apps/web/src/battlegrounds/PuzzlePlay.tsx` plus its locale entries; tests in `apps/web/src/battlegrounds/PuzzlePlay.test.tsx`. Presentation-only under CLAUDE.md rule 7.\n\n## Acceptance criteria\n- [ ] The stepper reads Previous and Next in English with unchanged testids and step behavior.\n- [ ] `PuzzlePlay` and language suites pass.\n\n## Size and risks\nTiny: two words and locale entries. No behavior, perf or CI cost.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: PuzzlePlay.tsx:69-73 renders bare Back/Next for fight steps while the spectator stepper and the stats pager use Previous/Next, so the rename keeps testids and behavior and fixes the Back-means-leave confusion, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10851: needs a plan; `claude-4` (claude, `opus`, strong) rates and plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10851: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T22:54:42Z",
+    "claimed_at": "2027-01-01T22:57:01Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
