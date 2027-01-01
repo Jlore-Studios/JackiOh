@@ -24120,7 +24120,16 @@
       "failures": 0,
       "feedback_since": "2027-01-01T17:09:45Z",
       "issue": 10802,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "7514e815a65a3d0b9762a14bf157e073b1bea616",
+        "tiers": {}
+      }
     },
     "8519": {
       "action": "build",
