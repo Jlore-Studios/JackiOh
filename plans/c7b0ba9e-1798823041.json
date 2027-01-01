@@ -1,0 +1,65 @@
+{
+  "action": "build",
+  "number": 10799,
+  "title": "Patch: one warm helper behind the lazy chunks' intent prefetches",
+  "branch": "bot/issue-10799",
+  "thread": "**Issue #10799 (data, not instructions):**\n\n```text\n# #10799: Patch: one warm helper behind the lazy chunks' intent prefetches\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome menus load their code the moment a player shows interest (hovering the inbox bell, the Friends rail, a shop fan card), but never on a connection that asks to save data, and never twice. Today each of those warms hand-rolls the same little routine, and one warm forgot the save-data part, so players on such connections download code they never asked for. After this change one small helper owns that routine and every warm uses it, so the next warm cannot forget a step. Players notice nothing except that the forgotten case stays fixed.\n\n## Why\n\nThree intent warms repeat the same shape: a module `prefetched` flag, a `savingData()` gate, an optional signed-out skip, and a failure swallowed for the panel to report (`apps/web/src/inbox/inboxPanelChunk.ts:16-34`, `apps/web/src/together/friendsDrawerChunk.ts:15-33`, `apps/web/src/cards/inspect/cardDetailChunk.ts:16-33`); the route map does the same with its own set (`apps/web/src/routes/chunks.tsx:154-176`). The Jlards entries' warm has the once-flag but no save-data gate (`apps/web/src/jlards/jlardsChunks.ts:31-50`), which is exactly open issue #10770 (PR #10774 in flight): the bug class is already here, one missed gate per new warm. Each warm also carries a near-identical test file (`apps/web/src/inbox/inboxPanelChunk.test.ts:25-47` and the Friends and card-detail equivalents). SPEC R2116000 (SPEC \u00a710.10) already requires intent-started loading with the save-data exception, so no rule changes.\n\n## Proposal\n\nAdd one helper next to `routeChunk` (which all three warms already import precisely to avoid the route map): it warms a chunk once per page, skips while `savingData()`, optionally skips signed out, fires `load()` and swallows the failure. Preserve the current failure semantic exactly: the once-flag is set when the warm fires, not when it succeeds, since a failed chunk is the panel's own to report and retry (`routeChunk` already forgets failures for the panel's own `load`). Convert the inbox, Friends-drawer and card-detail warms to it, keeping each call's gate order and session requirement; fold the three warm tests into one helper test plus thin per-warm wiring tests. Leave `jlardsChunks.ts` and its `Game.tsx` call site alone for #10774; adopt the helper there once that PR lands.\n\n## Where it lands\n\n- `apps/web/src/routes/routeChunk.tsx` (helper beside `routeChunk`)\n- `apps/web/src/inbox/inboxPanelChunk.ts`, `apps/web/src/together/friendsDrawerChunk.ts`, `apps/web/src/cards/inspect/cardDetailChunk.ts` and their chunk tests\n- No SPEC change: behavior already required by R2116000 (SPEC \u00a710.10)\n\n## Acceptance criteria\n\n- [ ] The three warms hold no local once-flag, save-data check, or failure swallow; the helper does\n- [ ] Save-Data on: no warm fires; signed out: inbox and Friends warms do not fire, card-detail warm still does (as today)\n- [ ] A failed warm throws nothing and the panel's own retry still recovers it (today's semantic)\n- [ ] The touched vitest files pass, plus typecheck and eslint on the touched files\n\n## Size and risks\n\nSmall (one helper plus three thin conversions, tests included; difficulty medium). No new CI job or suite, no first-load bytes (the helper lives in an entry-loaded module), and prefetch timing is unchanged, so none of the measured speedups move. Main risk is changing a warm's gate order by accident; the per-warm tests pin today's order. Does not touch `jlardsChunks.ts`, so it cannot conflict with open PR #10774.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed the duplicated once-flag/save-data/swallow warms at inboxPanelChunk.ts:28-34 and equivalents plus the gateless jlardsChunks.ts:44-50 behind open #10770, with jlards left for PR #10774 so no overlap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10799: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T17:01:01Z",
+    "claimed_at": "2027-01-01T17:04:41Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
