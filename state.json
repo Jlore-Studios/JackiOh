@@ -25933,9 +25933,11 @@
         "by": "`claude` (strong)",
         "sha": "2ca16c466601ea3dd493b1bd5aa21c74a3dfc22f"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T21:08:12Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T21:25:18Z",
         "family": "claude",
@@ -25945,6 +25947,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; head -c 3000 .bot-journal.md; echo ----; git status --short; wc -l e2e/scripts/shard-specs.mjs apps/web/src/net/e2e-smoke-selection.test.ts\", \"description\":\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10820/e2e/scripts/shard-specs.mjs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10820/apps/web/src/net/e2e-smoke-selection.test.ts\"}\n- Grep: {\"pattern\": \"--smoke|smoke selection|reachedSpecs|names tier|overweight|SMOKE_EXTRA_BUDGET\", \"path\": \"/home/runner/work/_temp/work/item-10820/e2e/README.md\", \"output_mode\": \"content\", \"-C\": 4}\n- Bash: {\"command\": \"cat e2e/cypress/e2e/73-jlards-game.cy.ts; grep -n -B2 -A10 '\\\"73-' e2e/scripts/spec-map.json; node -e 'const c=require(\\\"./crates/cards/catalog.json\\\");const m={};for(const [id,v] of Obj\u2026\n- Bash: {\"command\": \"ls e2e/cypress/e2e/ | grep -i jlards; cat e2e/cypress/e2e/73-jlards-practice.cy.ts; cat e2e/support/jlards.ts; git log --oneline -3 -- e2e/cypress/e2e/73-jlards-practice.cy.ts; git log -\u2026\n- said: Since the plan was written, `main` gained `73-jlards-practice.cy.ts`, so the number `73` now names two specs. I'll name the target spec by its full file name instead, and otherwise follow the plan.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='.bot-notes.md'\\ns=open(p).read()\\nstate='''## State\\n\\n- Build pass (sonnet): following the Plan below. One departure: `main` now has TWO `73-` specs\\n (\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='e2e/README.md'\\ns=open(p).read()\\ndef sub(a,b):\\n global s\\n assert s.count(a)==1, a\\n s=s.replace(a,b)\\nsub('''never join. A pull request that adds an e2e spec, or\u2026\n- Bash: {\"command\": \"echo \\\"- code+tests+README done; selection test 69 passed. Running typecheck, eslint, neighbour tests, comments check.\\\" >> .bot-notes.md; pnpm --dir apps/web typecheck 2>&1 | tail -15; \u2026\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -20; echo \\\"== exit ${PIPESTATUS[0]}\\\"; git status --short\", \"description\": \"Check comment ceilings\", \"timeout\": 600000}\n- said: The typecheck ran out of Node's default heap before it could report anything, so I'm rerunning it with a larger one.\n- Bash: {\"command\": \"free -g | head -2; NODE_OPTIONS=--max-old-space-size=6144 pnpm --dir apps/web typecheck 2>&1 | tail -15; echo \\\"== typecheck exit ${PIPESTATUS[0]}\\\"\", \"description\": \"Rerun web typecheck\u2026\n- Bash: {\"command\": \"git diff e2e/ && cargo fmt --check; echo \\\"fmt $?\\\"; echo \\\"- all checks green: tests 69/69, typecheck (needs NODE_OPTIONS=--max-old-space-size=6144 locally), eslint, comments, fmt. Done\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='e2e/README.md'\\ns=open(p).read()\\na='mapped ones, then those that only deal it (#9461); a spec both named and mapped counts as named. `--component-changed` prints t\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the e2e smoke selection plays the Jlards game spec for any changed Jlards card\"} --> A pull request that changes any Jlards card now adds `73-jlards-game.cy.ts` to the smoke run, not only one that changes Copper. **What changed** - **New reach:** `e2e/s\u2026"
       },
+      "interruptions": 0,
       "issue": 10820,
       "kind": "review",
       "live": "reviewing",
