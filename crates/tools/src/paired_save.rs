@@ -231,11 +231,15 @@ impl TestSaves {
         self.0.join(file)
     }
 
-    /// Cuts `file` down to its header and its first `games` lines, as a killed run leaves it, with the next
-    /// line torn when `torn`.
+    /// Cuts `file` down to its header and its `games` lowest-numbered lines, as a killed run leaves it, with
+    /// the next line torn when `torn`. By number, since a run writes its games in the order they finish.
     pub(crate) fn cut(&self, file: &str, games: usize, torn: bool) {
         let text = std::fs::read_to_string(self.path(file)).expect("the save reads");
-        let lines: Vec<&str> = text.lines().collect();
+        let mut lines: Vec<&str> = text.lines().collect();
+        lines[1..].sort_by_key(|line| {
+            let line: serde_json::Value = serde_json::from_str(line).expect("a saved game parses");
+            line["number"].as_i64().expect("a saved game has its number")
+        });
         let mut kept = lines[..=games].join("\n");
         kept.push('\n');
         if torn {
