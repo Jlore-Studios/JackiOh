@@ -4,7 +4,7 @@
 // Battlegrounds' door (`battlegrounds/Door.tsx`): its banner counts and cancels it, and `useQueueFollow` takes the player
 // to the game from any screen, this one too.
 
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 
 import { JLARDS_GOAL } from "@jackioh/engine/config";
 
