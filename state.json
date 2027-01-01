@@ -24501,6 +24501,13 @@
     "10812": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T18:25:59Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: a web-only refactor of six files in apps/web/src/game, with no engine rules, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
