@@ -20237,12 +20237,13 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-8",
       "queued_at": "2027-01-01T01:43:14Z",
-      "run_id": "53071079870",
+      "run_id": "pending:bcf267b4-1798770261",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1970,
-      "started_at": "2027-01-01T01:44:24Z",
+      "started_at": "2027-01-01T02:24:47Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -44514,9 +44515,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T02:24:08Z",
+    "at": "2027-01-01T02:24:47Z",
     "url": "",
-    "what": "review #10711 on muse-4"
+    "what": "spot-check #10706 on claude-8"
   },
   "last_sweep": {
     "at": "2027-01-01T02:15:53Z",
@@ -70934,7 +70935,15 @@
         "n": 1970,
         "pr": 10706,
         "queued_at": "2027-01-01T02:24:31Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:bcf267b4-1798770261",
         "sha": "1ea7b2864a026c85ac46a06fef34f52fa8b44543",
+        "started_at": "2027-01-01T02:24:47Z",
         "status": "queued",
         "title": "Patch: the Jlards gate fails a fallback like the other gates do",
         "tries": 0
