@@ -23941,6 +23941,13 @@
       "stop_requested": false,
       "taken_asks": []
     },
+    "10805": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2027-01-01T16:50:01Z",
+      "issue": 10794,
+      "kind": "revise"
+    },
     "8519": {
       "action": "build",
       "died": 0,
