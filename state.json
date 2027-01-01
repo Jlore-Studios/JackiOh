@@ -23026,6 +23026,13 @@
     "10776": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T15:05:51Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard-item line holds: it is one e2e spec plus one SPEC_MAP row, touching no engine rules, no AI, no cross-crate design, no migration, and two files, not forty."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
