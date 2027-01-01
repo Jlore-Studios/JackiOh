@@ -26084,6 +26084,7 @@
       "queued_at": "2027-01-01T21:13:46Z",
       "run_id": "53201390999",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 2015,
       "started_at": "2027-01-01T21:20:21Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -76706,9 +76707,33 @@
         "title": "Patch: one workshop Back button behind the deck, trio and import heads",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "e15c85f926d31ee96e94ea7f243a8af20e399c90",
+        "issue": 10811,
+        "merged_at": "2027-01-01T21:53:01Z",
+        "n": 2015,
+        "pr": 10845,
+        "queued_at": "2027-01-01T21:53:01Z",
+        "sha": "1bc05cafd4e5314d689dc74aa2b9c43e471ef1a1",
+        "status": "queued",
+        "title": "Patch: the Battlegrounds pick dialogs close by View the board, as every other dialog does",
+        "tries": 0
       }
     ],
-    "count": 2014
+    "count": 2015
   },
   "statistics": {
     "at": "2027-01-01T21:40:32Z"
