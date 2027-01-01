@@ -73304,7 +73304,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10770": {
+        "at": "2027-01-01T13:39:52Z",
+        "why": "Confirmed on main: prefetchJlardsChunks loads six chunks with no savingData gate (apps/web/src/jlards/jlardsChunks.ts:44-50) and Game.tsx calls it on every Jlards mount (apps/web/src/game/Game.tsx:918) while every other warm honors R2116000's no-prefetch rule."
+      }
+    },
     "auto_approved": [
       "2026-12-31T11:47:28Z",
       "2026-12-31T11:48:19Z",
