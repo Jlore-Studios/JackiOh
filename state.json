@@ -23232,7 +23232,7 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "10778": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "ci_early": false,
       "ci_fixes": 0,
@@ -23258,10 +23258,12 @@
       },
       "interruptions": 0,
       "issue": 10771,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T15:53:22Z",
         "from_run": "53160105030",
         "gates": [],
         "head": "065b3ca07ce65dbbf243b188ff2f18b5aafbbfab",
@@ -23281,10 +23283,10 @@
       "queued_at": "2027-01-01T15:52:29Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "53160105030",
+      "run_id": "pending:31c3e699-1798818779",
       "runs_on": "ubuntu-latest",
       "source": "",
-      "started_at": "2027-01-01T15:39:11Z",
+      "started_at": "2027-01-01T15:53:22Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -47588,9 +47590,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T15:49:28Z",
+    "at": "2027-01-01T15:53:22Z",
     "url": "",
-    "what": "review #10774 on muse-3"
+    "what": "review #10778 on muse-1"
   },
   "last_sweep": {
     "at": "2027-01-01T15:47:10Z",
