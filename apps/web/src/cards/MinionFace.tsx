@@ -56,9 +56,9 @@ import { isGlitch } from "./glitch.ts";
 import { lookIdOf } from "./lookOf.ts";
 import { setAccentOf } from "./setMark.ts";
 import { showcaseFamilyOf } from "./art/pictures.ts";
-import { KEYWORD_MARK } from "./keywordMarks.ts";
 import { Icon } from "./icons.tsx";
 import FoldedKeywords from "../game/FoldedKeywords.tsx";
+import { KeywordMark, PlainFoldedKeywords } from "../game/OffFaceMarks.tsx";
 import { useWoozyBlur } from "../game/woozy.tsx";
 import { CardName } from "./CardName.tsx";
 import { DormantSeal, dormantAttr } from "./DormantSeal.tsx";
@@ -158,29 +158,21 @@ export function KeywordIcons({
   return (
     <span className="keywords">
       {keywords.map((keyword, index) => (
-        <span
+        <KeywordMark
           key={`${keywordKey(keyword)}-${index}`}
-          className="keyword keyword-icon"
-          role="img"
-          aria-label={wordsOf(keyword)}
-          data-keyword={keyword.kind}
-          data-n={"n" in keyword ? keyword.n : undefined}
-          data-chip={shown.includes(keyword) ? undefined : "hidden"}
-          data-woozy-blur={blur?.kind === "keyword" && blur.keyword === keyword.kind ? "true" : undefined}
-          title={wordsOf(keyword)}
-        >
-          {KEYWORD_MARK[keyword.kind]}
-          {"n" in keyword && keyword.n !== undefined ? ` ${formatNumber(keyword.n)}` : ""}
-        </span>
+          keyword={keyword}
+          wordsOf={wordsOf}
+          hidden={!shown.includes(keyword)}
+          blur={blur?.kind === "keyword" && blur.keyword === keyword.kind ? "true" : undefined}
+        />
       ))}
-      {folded.length > 0 &&
-        (foldOpens ? (
+      {foldOpens ? (
+        folded.length > 0 ? (
           <FoldedKeywords words={folded.map(wordsOf)} join={join} />
-        ) : (
-          <span className="cf-kw-more" role="img" aria-label={folded.map(wordsOf).join(join)} title={folded.map(wordsOf).join(join)}>
-            +{formatNumber(folded.length)}
-          </span>
-        ))}
+        ) : null
+      ) : (
+        <PlainFoldedKeywords folded={folded} wordsOf={wordsOf} join={join} />
+      )}
     </span>
   );
 }
