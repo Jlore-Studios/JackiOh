@@ -21587,10 +21587,14 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-3",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "17c406f19f25228a1492958b7a6d77b6869b0e2c",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "10738": {
