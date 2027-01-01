@@ -76663,13 +76663,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:30:59Z",
-        "number": 7143,
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T00:17:00Z",
         "number": 7129,
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
@@ -78061,15 +78054,17 @@
         "title": "Patch: one shared face behind the Battlegrounds card copies",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-01T23:15:57Z",
+        "number": 10854,
+        "reason": "The check already exists: crates/tools/tests/golden.rs:312 asserts the battlegrounds and assault report lines and a 17-fixture count, so dropping either label already fails",
+        "title": "Patch: the golden shape scan holds the Battlegrounds and Assault fixtures too",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-14T06:41:51Z",
-        "number": 7179,
-        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
@@ -79263,6 +79258,13 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2027-01-01T23:15:57Z",
+        "number": 10854,
+        "reason": "The check already exists: crates/tools/tests/golden.rs:312 asserts the battlegrounds and assault report lines and a 17-fixture count, so dropping either label already fails",
+        "title": "Patch: the golden shape scan holds the Battlegrounds and Assault fixtures too",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2027-01-01T22:52:34Z",
