@@ -78090,6 +78090,10 @@
       "10692": {
         "at": "2027-01-01T00:00:49Z",
         "why": "Confirmed the probe gap at crates/engine/src/testkit/invariants.rs:5587 (same-row lane-0 forge only) with the gate at crates/engine/src/position.rs:669 and R10014000 on main; plan measures fuzz-gate wall time before and after."
+      },
+      "10693": {
+        "at": "2027-01-01T00:00:54Z",
+        "why": "Confirmed both whole closures at rotation.rs:160 and steal.rs:332 plus the Size::One comparisons, with is_giga/is_wide precedent at giga.rs:33; plan also sweeps the missed testkit site at invariants.rs:941."
       }
     },
     "auto_approved": [
