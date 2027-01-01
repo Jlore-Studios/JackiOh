@@ -929,7 +929,6 @@
     "cargo tests": {
       "asked": 8376,
       "recent": [
-        false,
         true,
         false,
         false,
@@ -941,6 +940,7 @@
         false,
         false,
         true,
+        false,
         false,
         false,
         false,
@@ -1123,7 +1123,6 @@
       "asked": 8295,
       "recent": [
         false,
-        false,
         true,
         false,
         false,
@@ -1141,7 +1140,8 @@
         true,
         false,
         true,
-        false
+        false,
+        true
       ]
     }
   },
