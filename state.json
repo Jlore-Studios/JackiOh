@@ -23046,6 +23046,7 @@
       },
       "ci_run_id": 53150900830,
       "ci_sha": "2ee492538742c69c1d795aaa0c7e4b5d69d517ca",
+      "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
