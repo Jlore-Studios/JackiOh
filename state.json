@@ -26166,6 +26166,8 @@
       }
     },
     "10844": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T20:42:07Z",
@@ -26179,8 +26181,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10812; cat .bot-notes.md | head -80; echo ----; cat apps/web/src/game/DeadlineCountdown.tsx apps/web/src/game/PromptCountdown.tsx; echo ----; grep -n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10812; sed -n 1068,1098p apps/web/src/game/Prompt.tsx; cat apps/web/src/test/sourceFiles.ts; cat apps/web/src/hidden-tab-ticks.test.ts | head -50; gr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10812; cat > apps/web/src/game/TimeLeft.tsx <<'EOF'\\n// The one \\\"Time left\\\" readout (#10812): the prompt clocks and the deadline clocks draw it, ea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10812; free -g; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -20; echo TYPE=${PIPESTATUS[0]}; pnpm exec eslint ap\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10812; { printf '## State\\\\nBuild DONE per plan: TimeLeft.tsx + three callers + two tests. Web tests (8 files, 306) pass, typecheck (needs NODE_OPTIO\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one Time-left readout behind the prompt and deadline clocks\"} --> The prompt clock, the question-sequence clock and the shop and Rush clocks now draw \"Time left\" through one component, `apps/web/src/game/TimeLeft.tsx`, so a wording or markup fix lands o\u2026"
       },
       "issue": 10812,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T21:19:18Z",
         "from_run": "53196806795",
         "gates": [
           {
@@ -26299,7 +26304,14 @@
         "source": "build",
         "until": "2027-01-01T21:42:25Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2027-01-01T21:12:25Z",
+      "run_id": "pending:877296c9-1798838295",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T21:19:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -50492,9 +50504,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T21:08:12Z",
+    "at": "2027-01-01T21:19:18Z",
     "url": "",
-    "what": "build #10820 on claude-8"
+    "what": "review #10844 on claude-3"
   },
   "last_sweep": {
     "at": "2027-01-01T20:54:29Z",
