@@ -23980,7 +23980,8 @@
     "10801": {
       "owner": "muse-1",
       "owner_since": "2027-01-01T17:02:05Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8519": {
       "action": "build",
@@ -74524,13 +74525,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-13T17:15:52Z",
-        "number": 7056,
-        "title": "Patch: concurrent queue-population polls share one count",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T16:32:35Z",
         "number": 7048,
         "title": "Patch: the showcase badge and the replay readout read in the reader's digits",
@@ -75920,6 +75914,13 @@
         "at": "2027-01-01T17:02:13Z",
         "number": 10800,
         "title": "Patch: a bot-pool refresh that keeps failing raises an alert",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-01T17:02:24Z",
+        "number": 10801,
+        "title": "Patch: the Battlegrounds leaderboard answers its page, counts and own rank in one kept read",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
