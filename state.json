@@ -26385,6 +26385,8 @@
       }
     },
     "10857": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T22:57:01Z",
@@ -26398,8 +26400,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git log --oneline -1; cat apps/web/src/battlegrounds/PuzzlePlay.tsx | sed -n 40,100p\"}\n- Bash: {\"command\": \"cd apps/web/src/i18n && ls; for f in *.json; do echo \\\"== $f\\\"; grep -nE '^\\\\s*\\\"(Back|Next|Previous|Previous page|Next page|Previous player|Next player|Step \\\\{at\\\\} of \\\\{steps\\\\}\\\\.)\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10851; cat docs/i18n.md; \"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10851/apps/web/src; cat i18n/language-data.test.ts; grep -n \\\"can be watched\\\" -B5 -A45 battlegrounds/PuzzlePlay.test.tsx; grep -n \\\"t(\\\\\\\"Next\\\\\\\")\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10851; grep -n \\\"^## \\\\|^### \\\" docs/i18n.md; \"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10851/apps/web/src; grep -n \\\"describe(\\\\|^const\\\\|readdirSync\\\\|HERE\\\" i18n/language-data.test.ts | head -50; grep -n \\\"can be watched\\\" -B3 -A40 ba\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10851; sed -n 401,416p docs/i18n.md; grep -niE \\\"previous|button|\\\\bnext\\\\b\\\" docs/i18n.md; sed -n 460,480p apps/web/src/i18n/language-data.test.ts; \u2026\n- Bash: {\"command\": \"cat > /tmp/add.py <<'EOF'\\nimport pathlib\\nroot = pathlib.Path(\\\"apps/web/src/i18n\\\")\\nwords = {\\\"es\\\":(\\\"Anterior\\\",\\\"Siguiente\\\"),\\\"fr\\\":(\\\"Pr\\u00e9c\\u00e9dent\\\",\\\"Suivant\\\"),\\\"id\\\":(\\\u2026\n- said: The rename and the locale entries are in. Next come the two tests, then the web suites.\n- Bash: {\"command\": \"cat > /tmp/test.py <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apps/web/src/battlegrounds/PuzzlePlay.test.tsx\\\")\\ns = p.read_text()\\nold = \\\" tap(bgTestid.puzzleWatchNext);\\\\n expect(got\u2026\n- said: The puzzle stepper, language, wording and writing suites all pass (12 files, 350 tests). I'm now running typecheck, lint, the comment ceiling and the text scans.\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -8; pnpm exec eslint apps/web/src/battlegrounds/PuzzlePlay.tsx apps/web/src/battlegrounds/PuzzlePlay.test.tsx apps/web/src/i18n/language-data.te\u2026\n- said: The typecheck ran out of Node heap, which is a memory limit rather than a type error, so I'm rerunning it with a larger one.\n- Bash: {\"command\": \"free -g | head -2; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -20; echo exit=${PIPESTATUS[0]}\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np=\\\".bot-notes.md\\\"; s=open(p).read()\\ns=\\\"## State\\\\nDONE. Implemented the plan below unchanged; web tests (12 files, 350), typecheck (needs NODE_OPTIONS=--max-old\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds puzzle fight stepper says Previous, not Back\"} --> The step buttons under a watched puzzle fight now read **Previous** and **Next**. Only the first button's word changed in `PuzzlePlay.tsx`; testids, disabled states, step behavior and \u2026"
       },
       "issue": 10851,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T23:33:28Z",
         "from_run": "53212734272",
         "gates": [
           {
@@ -26518,7 +26523,14 @@
         "source": "build",
         "until": "2027-01-02T00:02:11Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2027-01-01T23:32:11Z",
+      "run_id": "pending:915cbeba-1798846375",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T23:33:28Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -50566,9 +50578,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T23:29:10Z",
+    "at": "2027-01-01T23:33:28Z",
     "url": "",
-    "what": "review #10856 on claude-8"
+    "what": "review #10857 on claude-4"
   },
   "last_sweep": {
     "at": "2027-01-01T23:24:50Z",
