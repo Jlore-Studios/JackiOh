@@ -19395,6 +19395,13 @@
     "10692": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T02:22:38Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "rule 1 decides it: the change is a fuzz-only probe forge in testkit, not the rules or resolution loop, and no other hard line (AI, cross-crate, migration, big) holds"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
