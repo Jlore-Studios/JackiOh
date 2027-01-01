@@ -18469,9 +18469,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-8",
-      "owner_since": "2027-01-01T07:08:47Z",
-      "owner_why": "its turn came (it waited 120 minutes for #10680, the most a pull request waits its turn (`overlap_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
+      "owner": "claude-4",
+      "owner_since": "2027-01-01T07:09:57Z",
+      "owner_why": "handed off from `claude-8`: `claude-8` 5-hour usage is 86%, too close to its 85% cap to start a long run (it starts under 75%); it resets at 2027-01-01T08:30:00Z; it can start again only in 20m, more than the 20 minutes an item waits for its owner",
       "pending_request": false,
       "planned_at": "2026-12-31T22:48:04Z",
       "planned_by": "`muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
@@ -18902,7 +18902,7 @@
       }
     },
     "10681": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_fixed_head": "b9663cb099d12640f33b6dd83577668daff07c8e",
@@ -18929,28 +18929,21 @@
       "issue": 10668,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-8",
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2027-01-01T07:08:47Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "53089579002",
+      "run_id": "pending:06dbdeb6-1798787361",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2027-01-01T04:38:48Z",
+      "started_at": "2027-01-01T07:09:57Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2027-01-01T07:08:47Z",
-        "until": "2027-01-01T07:38:47Z",
-        "why": "it waited 120 minutes for #10680, the most a pull request waits its turn (`overlap_minutes`), so it goes ahead anyway"
-      },
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
@@ -46227,9 +46220,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T07:01:28Z",
+    "at": "2027-01-01T07:09:57Z",
     "url": "",
-    "what": "review #10747 on claude-6"
+    "what": "revise #10681 on claude-4"
   },
   "last_sweep": {
     "at": "2027-01-01T06:57:09Z",
