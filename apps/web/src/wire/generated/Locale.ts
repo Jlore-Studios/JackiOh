@@ -5,4 +5,4 @@
  * text from its card table (R1301). English and Simplified Chinese are compiled in; any other reads from the
  * `Language` its host loaded, and in English until it has (R9596000).
  */
-export type Locale = "en" | "zh-CN" | "es" | "pt-BR" | "id" | "zh-TW" | "ko" | "th" | "vi" | "tr" | "ja" | "fr";
+export type Locale = "en" | "zh-CN" | "es" | "pt-BR" | "id" | "zh-TW" | "ko" | "th" | "vi" | "tr" | "ja" | "fr" | "ru";

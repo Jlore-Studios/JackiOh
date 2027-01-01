@@ -778,6 +778,34 @@ fn a_drifted_probe_leg_names_the_unpaired_test_or_leg() {
     assert!(drift.contains(&sixth), "{drift}");
 }
 
+/// Each of `sources` whose daily test no leg builds (#10803): its package's leg names one of the package's
+/// `tests/` binaries (`--test`), and the file is outside that folder.
+fn unbuilt_daily_sources(
+    workflow: &str,
+    workspace: &[Package],
+    sources: &[(PathBuf, String)],
+) -> Result<Vec<String>, String> {
+    let legs = daily_legs(workflow)?;
+    let narrow = legs
+        .iter()
+        .filter(|leg| leg.targets.contains(" --test ") && !leg.targets.contains(PROBE_TARGET));
+    Ok(narrow
+        .flat_map(|leg| packages_of(&leg.targets, workspace))
+        .flat_map(|name| {
+            let package = workspace.iter().find(|package| package.name == name);
+            let dir = &package.unwrap_or_else(|| panic!("no package {name}")).dir;
+            sources
+                .iter()
+                .filter(|(path, _)| path.starts_with(dir) && !path.starts_with(dir.join("tests")))
+                .filter(|source| {
+                    !packages_with_daily_tests(std::slice::from_ref(source), workspace).is_empty()
+                })
+                .map(|(path, _)| path.display().to_string())
+                .collect::<Vec<_>>()
+        })
+        .collect())
+}
+
 /// #8286: splitting a leg can leave a crate's daily tests in none, or in two.
 #[test]
 fn every_crates_daily_tests_run_in_exactly_one_leg() {
@@ -788,6 +816,7 @@ fn every_crates_daily_tests_run_in_exactly_one_leg() {
     let daily = packages_with_daily_tests(&sources, &workspace);
     for name in [
         "jackioh-ai",
+        "jackioh-cards",
         "jackioh-run",
         "jackioh-server",
         "jackioh-shared",
@@ -799,6 +828,14 @@ fn every_crates_daily_tests_run_in_exactly_one_leg() {
         daily_leg_gaps(&workflow, &workspace, &daily).expect("legs read"),
         Vec::<String>::new()
     );
+    let unbuilt = |sources: &[(PathBuf, String)]| {
+        unbuilt_daily_sources(&workflow, &workspace, sources).expect("legs read")
+    };
+    assert_eq!(unbuilt(&sources), Vec::<String>::new());
+    // The first daily test among the cards' unit tests, which their leg does not build.
+    let cards = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cards/src/a.rs");
+    sources.push((cards.clone(), "#[ignore = \"daily: a sweep\"]".to_string()));
+    assert_eq!(unbuilt(&sources), [cards.display().to_string()]);
 }
 
 /// A workflow of the AI's, the tools' and one more daily leg, whose cargo targets are `crates`.

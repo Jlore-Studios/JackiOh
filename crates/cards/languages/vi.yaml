@@ -817,6 +817,7 @@ sentences:
   "{seat} activated {card}": "{seat} kích hoạt {card}"
   "{seat} added a card to hand": "{seat} thêm một lá vào tay"
   "{seat} bought {card}": "{seat} mua {card}"
+  "{seat} took {value} {card}": "{seat} lấy {value} {card}"
   "{seat} bought {card} for {credits} Credits": "{seat} mua {card} với giá {credits} Tín Dụng"
   "{seat} cast {card}": "{seat} thi triển {card}"
   "{seat} chose": "{seat} đã chọn"

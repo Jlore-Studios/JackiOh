@@ -1391,6 +1391,14 @@ pub enum GameEvent {
         /// In mana, or Prophet at a Prophet pile.
         price: i32,
     },
+    /// Jlore Jlards (§19.3, R10372001): `copies` taken from `pile` without buying them; public, as is
+    /// where they go. Only pushed when the take moved at least one copy.
+    PileTaken {
+        player: PlayerId,
+        pile: String,
+        def_id: String,
+        copies: i32,
+    },
     /// §19.4: `amount` below 0 is a loss.
     ValorChanged {
         player: PlayerId,
@@ -1652,6 +1660,7 @@ string_union! {
         UnitMoved = "unitMoved",
         HookResolving = "hookResolving",
         Bought = "bought",
+        PileTaken = "pileTaken",
         ValorChanged = "valorChanged",
         ProphetChanged = "prophetChanged",
         BuysChanged = "buysChanged",
@@ -2022,6 +2031,7 @@ impl GameEvent {
             GameEvent::OutcomeRolled { .. } => GameEventType::OutcomeRolled,
             GameEvent::UnitMoved { .. } => GameEventType::UnitMoved,
             GameEvent::Bought { .. } => GameEventType::Bought,
+            GameEvent::PileTaken { .. } => GameEventType::PileTaken,
             GameEvent::ValorChanged { .. } => GameEventType::ValorChanged,
             GameEvent::ProphetChanged { .. } => GameEventType::ProphetChanged,
             GameEvent::BuysChanged { .. } => GameEventType::BuysChanged,
@@ -2117,8 +2127,8 @@ mod tests {
         // R1839002, R1838001, R1840005, R1852000, R1852003, R1843000, R1843002, R1847001, R1850003, R1853003,
         // R1855000, R2652001, R2783000, R3536005, R3554005, R3857000, R3925000, R5045000, R5183000, R5865402,
         // R5865403, R5865990, R7760020, R7769005, R7781009, R8389003 and R8856000's events; the Resource tray's three went
-        // (R2250000). Jlore Jlards' eight (§19).
-        assert_eq!(GAME_EVENT_TYPES.len(), 115);
+        // (R2250000). Jlore Jlards' nine (§19, R10743000).
+        assert_eq!(GAME_EVENT_TYPES.len(), 116);
     }
 
     #[test]

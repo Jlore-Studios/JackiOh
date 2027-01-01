@@ -1,6 +1,8 @@
 //! The shop's pools (§19.3). Changing a table changes the shops of finished games, so raise `JLARDS_EDITION`
 //! with it once the mode is open.
 
+use super::{Pile, PileKind};
+use crate::state::GameState;
 use crate::wire::Rarity;
 
 pub struct FixedPile {
@@ -346,5 +348,26 @@ pub fn prophet_copies_of(rarity: Rarity) -> i32 {
     match rarity {
         Rarity::Mythic => 1,
         _ => 2,
+    }
+}
+
+/// R10743000: the copies `deal_shop` dealt for `pile`, `None` when it names no dealt pile. Fixed piles
+/// read their table; draft and Prophet piles read their card's rarity, as the dealing did.
+pub fn dealt_copies_of(state: &GameState, pile: &Pile) -> Option<i32> {
+    match pile.kind {
+        PileKind::Resource => RESOURCE_PILES
+            .iter()
+            .find(|row| row.def_id == pile.def_id)
+            .map(|row| row.copies),
+        PileKind::Valor => VALOR_PILES
+            .iter()
+            .find(|row| row.def_id == pile.def_id)
+            .map(|row| row.copies),
+        PileKind::Draft => {
+            crate::catalog::find_def(Some(state), &pile.def_id).map(|card| draft_copies_of(card.rarity))
+        }
+        PileKind::Prophet => {
+            crate::catalog::find_def(Some(state), &pile.def_id).map(|card| prophet_copies_of(card.rarity))
+        }
     }
 }

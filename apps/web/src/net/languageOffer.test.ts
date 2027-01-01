@@ -223,6 +223,13 @@ describe("R9600000 the country's offer", () => {
     expect(languageOfCountry("FR", ["en", "zh-CN", "es"]), "hidden").toBeNull();
   });
 
+  it("R9600000 Russia, Belarus, Kazakhstan and Kyrgyzstan are offered Russian once it is on, and Ukraine is not", () => {
+    const offered: readonly Locale[] = ["en", "zh-CN", "es", "ru"];
+    for (const country of ["RU", "BY", "KZ", "KG"]) expect(languageOfCountry(country, offered), country).toBe("ru");
+    for (const country of ["UA", "MD", "AM", "UZ", "LV"]) expect(languageOfCountry(country, offered), country).toBeNull();
+    expect(languageOfCountry("RU", ["en", "zh-CN", "es"]), "hidden").toBeNull();
+  });
+
   it("R9600000 a failed, slow or unreadable answer offers nothing", async () => {
     await act(() => initLocale());
     const answers: Reply[] = [

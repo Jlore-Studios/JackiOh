@@ -158,6 +158,7 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
         ),
         puzzles: jackioh_server::puzzles::PuzzleState::new(puzzles_open, refuse_puzzle),
         bg_puzzles: jackioh_server::battlegrounds::puzzles::BgPuzzleState::new(Arc::new(refuse_bg_puzzle)),
+        jlards_closed: std::sync::atomic::AtomicBool::new(false),
         device_accounts: jackioh_server::device_accounts::DeviceAccounts::new(
             jackioh_server::device_accounts::turnstile::Checker::cloudflare(
                 options.turnstile_url.unwrap_or_else(|| "http://127.0.0.1:1".to_string()),
