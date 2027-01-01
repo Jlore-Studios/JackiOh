@@ -70778,6 +70778,10 @@
       "10707": {
         "at": "2027-01-01T02:12:31Z",
         "why": "Confirmed GET /api/battlegrounds/stats marks public (stats.rs:108) yet isEdgeCachedRead misses it (routing.ts:146-155), so each fresh visit wakes the server for an identical answer."
+      },
+      "10708": {
+        "at": "2027-01-01T02:12:36Z",
+        "why": "Confirmed assert_in_none/mine use several transactions (lobby.rs:323-370,446-463) and the code admits the lost race refuses with in_lobby (lobby.rs:351-355), a spurious retry players hit."
       }
     },
     "auto_approved": [
