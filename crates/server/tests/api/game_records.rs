@@ -204,7 +204,8 @@ async fn live_match_in_format(
                 match_id: MATCH_ID.to_string(),
                 seed: "seed-records".to_string(),
                 catalog_version: catalog_version.map_or_else(|| app.catalog.version.clone(), str::to_string),
-                ranked: false,
+                // R10638000: a short game that is not ranked files nothing.
+                ranked: true,
                 seats: (
                     MatchSeat {
                         profile_id: P1.to_string(),

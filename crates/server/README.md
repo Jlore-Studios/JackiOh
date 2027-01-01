@@ -668,6 +668,9 @@ After a result commits, `api::results` files the game in `game_records` (`api::g
 engine's `summarize_game` fold made once before the result's transaction, #2213) under the match's mode and the patch the match started on (its row's
 `catalog_version`), as `source: "live"`, and the store folds it into the card statistics' totals in
 the same transaction (R1044000); a failure is logged as `game.record.failed` and the result stands.
+An unranked game past a limit of R10638000 is filed nowhere: its match is marked in `uncounted_games` and logged as
+`game.left_out` with the reason. `networks.rs` remembers, in memory, the network each account was last heard from
+(R10638001), which `run_route` and the match socket tell it.
 
 ### The Battlegrounds socket (§18)
 
@@ -2014,6 +2017,9 @@ Migration 0154 adds Battlegrounds puzzles (R9973000 to R9973002): `battlegrounds
 version it was last checked under; `battlegrounds_puzzle_attempts`, a row a stored Submit; and
 `battlegrounds_puzzle_profiles`, a player's rating, counts and streak at them. Server-only, as 0124's.
 `tests/sql/93_battlegrounds_puzzles.sql` checks what each row may hold and what a deletion takes.
+
+Migration 0155 adds `uncounted_games` (R10638000): each match left out of the card statistics and why, so the hourly
+refile (R1596000) never files it. Server-only. `tests/sql/94_uncounted_games.sql` checks it.
 
 Migration 0152 gives a kept ban the `profile_id` of its player while they have an account, and a trigger that forgets it
 when a person unbans them (R10222009).
