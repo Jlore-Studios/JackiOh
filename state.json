@@ -21492,9 +21492,11 @@
     "10736": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T04:30:10Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T05:22:49Z",
         "family": "muse",
@@ -21504,6 +21506,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Battlegrounds fuzz lobby that runs past its step bound fails instead of stopping silently\"} -->\n- ## What changed\n- All in `crates/tools/src/battlegrounds/fuzz.rs`:\n- - `play_steps` now faults when the loop exits at the step bound without reaching `BgPhase::Over`, instead of silently returning `Ok`. The fault reads `no end after 3000 driver steps, <applied> applied, in round <round>`, prefixed with the lobby seed by the existing `fault` closure, and `play_wave` \u2026\n- - `STEPS_MAX` raised from 1,500 to 3,000 driver steps, with a sizing note in its doc comment. The measurement the issue asks for showed legitimate lobbies too close to 1,500 (see below), so the bound moved first rather than shipping a fault that could fire on a healthy long lobby.\n- - New unit test `fuzz_a_lobby_past_its_step_bound_fails_with_its_reproduce_line`: plays a 1-lobby wave with a stuck stepper returning `Ok(state.clone())`, asserts exactly one fault naming `bound-0`, the bound, and the `reproduce:` line, and asserts the line replays the same fault.\n- ## How I tested it\n- - `cargo test -p jackioh-tools --bin jackioh battlegrounds::fuzz` \u2014 7 passed, 1 daily ignored, including the new test (9.64s).\n- - `cargo test -p jackioh-tools --test sims battlegrounds_fuzz_plays_one_lobby` \u2014 passed unchanged in 0.06s.\n- - `cargo fmt --check` clean; `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean; `cargo jackioh spec check` ok (4892 rulings); `cargo jackioh comments check` ok.\n- ## Decisions the task left open\n- - **Raised the bound to 3,000 instead of keeping 1,500.** A temporary probe test (removed afterward) played 24 PR-seed lobbies and peaked at 1,159 driver steps, then 200 lobbies peaking at 1,400 with p50 692 and max applied 1,216. A healthy lobby at 1,400 of 1,500 leaves almost no margin, so per th\u2026\n- - **Kept driver steps (`steps.len()`) as the bound measure** and reported applied steps only in the fault text, as the plan chose. Rejected switching the loop to applied steps, which would let a refusal-heavy stuck lobby run past today's reach.\n- - **Fault fires before the fold**, since a stuck lobby's fold proves nothing. Rejected folding first.\n- - **No spec edit and no ruling**: the 1,500-step driver cap appears in no spec note (verified by searching `spec/`), and this adds no game rule, so `spec check` passes unchanged.\n- One thing for the reviewer to look at twice: the fault message says \"driver steps\" to distinguish the fuzz driver's count (which includes refused forgeries) from the sim's 20,000 game-step `STEPS_MAX` next door \u2014 the two constants deliberately stay separate.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10730 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10730/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10730,
       "kind": "review",
       "live": "reviewing",
