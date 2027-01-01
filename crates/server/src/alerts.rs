@@ -586,6 +586,10 @@ pub fn meaning(event: &str) -> &'static str {
             "The Puzzle Rush sweeper (R8358002, R8359001), which settles the runs and the Rush battles left open past their deadline, is failing.",
             "An abandoned Puzzle Rush keeps its score and its solves out of its player's bests and counts until its player reads it or starts another, and an abandoned Rush battle names no winner and moves no rating until a player reads it."
         ),
+        "bots.pool.failing" => failing_step!(
+            "The bot pool refresh (R1454), which tops up the ladder and takeover robots, is failing.",
+            "The pool goes stale and stops gaining fresh bots, so ladder and takeover robots rot instead of refreshing."
+        ),
         "practice.prune.failing" => failing_step!(
             "The practice seed prune (R4317001), which deletes every account's practice seeds issued over `PRACTICE_SEED_TTL_SECONDS` ago that are unclaimed or settled, is failing.",
             "Nothing players see yet: lapsed practice seeds pile up in the database."
@@ -910,7 +914,7 @@ mod tests {
         names
     }
 
-    const FAILING_STEPS: [&str; 30] = [
+    const FAILING_STEPS: [&str; 31] = [
         "matchmaker",
         "matches.reaper",
         "seats.reconcile",
@@ -941,6 +945,7 @@ mod tests {
         "admin.daily",
         "puzzles.pool",
         "puzzles.rush",
+        "bots.pool",
     ];
 
     #[test]

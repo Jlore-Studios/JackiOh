@@ -1234,6 +1234,7 @@ sentences:
   "Your opponent has the most Valor.": "상대의 용맹이 가장 높아요."
   "The {card} pile is locked through turn {turn}": "{card} 더미: {turn}턴까지 잠김"
   "{seat} bought {card}": "{seat}: {card} 구매함"
+  "{seat} took {value} {card}": "{seat}: {card} {value}장 가져감"
   "{whose} Glory at {value} Valor is won": "{whose} 영광: 용맹 {value} 보상 획득"
   "{whose} Prophet is {value}": "{whose} 예언자: {value}"
   "{whose} Valor is {value}": "{whose} 용맹: {value}"

@@ -507,6 +507,7 @@ token, no socket, no cookie and no engine in the client, so any client can play 
 | `GET /dashboard-summary` | None | the Worker's ask for the studio's staff dashboard (R9833000): `{asOf, accounts: {people, seen: [{days, people}]}, people: [{username, createdAt, lastSeenAt, games, admin, synthetic}], rows: [{day, figures, builtAt}]}`, the newest `DASHBOARD_ACCOUNTS_MAX` accounts by username and no email (R9898000), the open days built first. Outside `/api` and `/ws`, which the Worker never forwards from the public |
 | `POST /api/e2e/daily-clock` | None | `{offsetMs}`, end-to-end mode only (404 elsewhere): the daily clock reads that far ahead, for spec 53 |
 | `POST /api/e2e/battlegrounds` | None | `{phaseMs?, fillMs?}` → the same two, end-to-end mode only (404 elsewhere), for spec 68 (R9265000): how long every Battlegrounds phase that starts from now on lasts, and how long a ranked ticket waits for bots, which `fillMs` also makes; one left out is the mode's own again, and neither is over an hour |
+| `POST /api/e2e/jlards` | None | `{open}` → the same, end-to-end mode only (404 elsewhere), for spec 75 (R10380000): `false` closes Jlore Jlards as `JLARDS=off` does, `true` opens it again |
 | `POST /api/e2e/puzzles` | None | `{profileId, rushMs?}` → `{lines, rushMs}`, end-to-end mode only (404 elsewhere), for spec 65: the pool, which that mode never fills, holds a fixed set of Easy puzzles, generated on the first ask and kept though its caller hangs up, today's Easy Daily is a fixed one, the player is one game short of the two rating boards, the boards' kept pages are dropped, and a Rush or battle started after lasts `rushMs`. `lines` is each puzzle's winning line, the Hall of Fame's included |
 
 `GET /api/social` and the `social` frame carry `dailyWaiting`, and a daily match's
@@ -1221,7 +1222,7 @@ has failed on at least `LOOP_FAILING_ALERT_PASSES` passes in a row over at least
 (both must hold, so the 3 s matchmaker alerts after five minutes and the hourly purge on its third failed
 pass), with the failure's text in the line's `message` (the issue shows only the event name, the email every
 field); `ALERT_WINDOW_MS` then holds the event to one notice an hour. The steps are `matchmaker`,
-`matches.reaper`, `matches.open_reaper`, `seats.reconcile`, `series.sweeper`, `duos.sweeper`, `battlegrounds.sweeper`, `battlegrounds.queue` (both Battlegrounds queues, on the matchmaker's beat), `challenges.sweeper`, `daily.sweeper`, `admin.daily` and the retention
+`matches.reaper`, `matches.open_reaper`, `seats.reconcile`, `series.sweeper`, `duos.sweeper`, `battlegrounds.sweeper`, `battlegrounds.queue` (both Battlegrounds queues, on the matchmaker's beat), `challenges.sweeper`, `daily.sweeper`, `admin.daily`, `bots.pool` and the retention
 purge's sixteen, `game_records.fold`, `game_records.refile`, `stats.roll_up`, `retention.purge`, `shares.purge`, `tickets.purge`, `bots.purge`, `chat.purge`, `duos.logs.purge`, `puzzles.logs.purge`, `battlegrounds.purge`, `device_accounts.purge`,
 `idempotency.sweep`, `lobbies.sweep`, `practice.sweep` and `practice.prune`. Each step's text in `alerts::meaning` names its job and what
 players notice while it fails (for the matchmaker, that nobody who queues gets a game), and says that the
