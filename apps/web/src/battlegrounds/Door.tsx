@@ -3,7 +3,7 @@
 // queues, seats and rates; a refusal is shown in its words. The wait itself is the shell's: its banner counts and
 // cancels it (`shell/QueueBanner.tsx`) and `useQueueFollow` takes the player to the game from any screen, this one too.
 
-import { useEffect, useEffectEvent, useRef, useState, type ComponentType, type ReactElement } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from "react";
 
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
@@ -177,11 +177,11 @@ function Ranked({ queueing, children }: { queueing: Queueing; children?: ReactNo
 
 function Unranked({ queueing, onFind, children }: { queueing: Queueing; onFind: () => void; children?: ReactNode }): ReactElement {
   return (
-    <Panel title={t("Unranked")} testid={bgTestid.unranked}>
+    <DoorPanel title={t("Unranked")} testid={bgTestid.unranked}>
       <p>{t("{count} players, and no rating at stake.", { count: formatNumber(bgConstants().seatsMax) })}</p>
       <FindButton queueing={queueing} testid={bgTestid.queueUnranked} onFind={onFind} />
       {children}
-    </Panel>
+    </DoorPanel>
   );
 }
 
