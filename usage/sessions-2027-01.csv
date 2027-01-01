@@ -1,2 +1,4 @@
 subscription,started_at,reset_at,cap_min,cap_max,peak_util,util_last_read,unused_at_reset,hit_cap_at,minutes_capped,minutes_capped_with_work_queued,last_hour_used,runs,model_minutes,cut_offs,refusals,overshoot_max,readings
 claude-1,2026-12-31T19:10:00Z,2027-01-01T00:10:00Z,40,100,17,17,83,,5.9,5.9,6,11,79.5,0,0,-29,25
+claude-4,2026-12-31T19:50:00Z,2027-01-01T00:50:00Z,50,100,47,47,53,,0,0,2,5,300.5,0,0,-5,59
+claude-6,2026-12-31T20:00:00Z,2027-01-01T01:00:00Z,50,100,49,49,51,,27.8,15.9,2,6,51.2,1,0,-3,38

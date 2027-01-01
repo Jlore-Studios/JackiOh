@@ -88,3 +88,10 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2027-01-01T06:10:57Z,53097166967,muse-2,muse-spark-1.3-contributor,suggest,,,suggested,,10.7,0,0,0,,,,,,,,none,,2,3,3,4
 2027-01-01T06:22:12Z,53075489256,muse-4,muse-spark-1.3-contributor,review,10711,medium,approved,,135.4,0,0,0,,,,,,1.1,,none,,5,,,
 2027-01-01T06:27:29Z,53088780153,muse-3,muse-spark-1.3-contributor,build,10731,medium,built,,41.2,0,0,0,,,,,,2.6,,none,other,3,,,
+2027-01-01T06:34:28Z,53101010004,claude-7,opus,review,10711,medium,reviewed,,1.4,16,8938,584691,1.047,24,26,,,6.9,muse-4,none,,1,,,
+2027-01-01T06:35:00Z,53097255902,claude-7,sonnet+opus,revise,10736,medium,built,,15.3,14,4417,408285,0.3089,21,24,,,0.6,muse-2,none,other,1,,,
+2027-01-01T06:34:06Z,53088195132,claude-4,opus,revise,10701,hard,approved,,75.7,64,23940,3505265,3.3462,21,1,,,0.5,claude-4,none,,2,,,
+2027-01-01T06:43:38Z,53100433308,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,11.7,0,0,0,,,,,,,,none,,2,3,3,4
+2027-01-01T06:53:29Z,53099244043,claude-6,sonnet+opus,build,10739,medium,built,,14.6,28,13572,756300,0.9833,0,4,,,1.9,,none,other,2,,,
+2027-01-01T06:55:13Z,53101953091,claude-7,sonnet+opus,review,10736,medium,approved,,12.9,8,3305,191908,0.4584,27,28,,,2.4,claude-7,none,,1,,,
+2027-01-01T06:55:06Z,53099328653,claude-6,sonnet+opus,build,10740,medium,built,,31.5,38,14878,1090903,1.1755,1,5,,,2.5,,none,other,2,,,
