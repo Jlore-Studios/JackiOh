@@ -24690,6 +24690,8 @@
         ],
         "building": [],
         "ends": "2027-01-01T20:38:02Z",
+        "lifted": true,
+        "lifted_at": "2027-01-01T20:38:28Z",
         "paths": [
           "apps/web/src/i18n/es.json",
           "apps/web/src/i18n/fr.json",
@@ -24703,7 +24705,8 @@
           "apps/web/src/i18n/zh-CN.json",
           "apps/web/src/i18n/zh-TW.json"
         ],
-        "since": "2027-01-01T18:38:02Z"
+        "since": "2027-01-01T18:38:02Z",
+        "why": "it waited 120 minutes behind #10761, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
