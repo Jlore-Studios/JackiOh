@@ -73742,7 +73742,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10781": {
+        "at": "2027-01-01T14:56:36Z",
+        "why": "Confirmed: check_after in crates/tools/src/battlegrounds/fuzz.rs:829 checks pool, fights, offers, places and view but never the per-seat caps (BG_HAND_MAX/BG_GOLD_MAX/BG_LANES in crates/run/src/config.rs:929/951/973), so an over-cap lobby folds and passes."
+      }
+    },
     "auto_approved": [
       "2026-12-31T15:31:20Z",
       "2026-12-31T15:31:20Z",
