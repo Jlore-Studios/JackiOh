@@ -21447,6 +21447,18 @@
       "action": "review",
       "asks": [],
       "audit_tier": "",
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "at": "2027-01-01T06:58:38Z",
+        "built_by": "claude-7",
+        "by": "`claude` (strong)",
+        "sha": "d58e51d874030d8fd92a6ead82996cdb0f3d0b24"
+      },
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -21466,6 +21478,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
+      "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
