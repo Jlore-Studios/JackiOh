@@ -21252,7 +21252,9 @@
         ],
         "builder": "muse",
         "built_by": "muse-3",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [
           {
             "family": "muse",
@@ -21263,6 +21265,7 @@
         ],
         "sha": "ab6d0d56b8094f5cf85c7cfb84ca1437b4a182a8",
         "tiers": {
+          "claude": "strong",
           "muse": "medium"
         }
       }
