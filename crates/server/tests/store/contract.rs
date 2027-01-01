@@ -19,6 +19,7 @@ use jackioh_engine::wire::{
 };
 use jackioh_engine::{Action, DECK_SIZE, FormatPick, GameRecord, LastBoardEntry, PlayerId};
 use jackioh_server::api::stats::snapshot_filing;
+use jackioh_server::bot_api::arena_store::{ArenaMatchRow, ArenaSeat};
 use jackioh_server::config::PersonaName;
 use jackioh_server::config::{
     DECK_VERSION_DEBOUNCE_MS, DECK_VERSIONS_KEPT, JLORIOUS_SIZE, PRACTICE_SEEDS_OPEN_MAX, STARTER_CARDS,
@@ -45,6 +46,7 @@ use jackioh_server::ranked::ladder::{
 };
 use jackioh_server::ranked::season::ResetChange;
 use jackioh_server::username::{normalize_username, username_key};
+use jackioh_shared::bot_arena::ArenaKind;
 use jackioh_shared::series::forfeit_series;
 
 /// `call!(h, method(args))` is `call!(h, method(args))`.
@@ -4783,6 +4785,23 @@ mod game_records {
         q!(harness, matches_create(&row));
         q!(harness, matches_finish(&ranked, from_at + 2));
         q!(harness, game_records_insert(&game_record(&ranked, json!({}))));
+        let arena = id();
+        let arena_row = ArenaMatchRow {
+            match_id: arena.clone(),
+            kind: ArenaKind::Arena,
+            seats: (
+                Some(ArenaSeat { token_id: id(), owner_id: a.id.clone() }),
+                Some(ArenaSeat { token_id: id(), owner_id: b.id.clone() }),
+            ),
+            house_bot_id: None,
+            created_at: from_at,
+            finished_at: None,
+        };
+        let players = (a.id.clone(), b.id.clone());
+        q!(harness, bot_arena_matches_insert(&arena_row, &players, "test"));
+        q!(harness, matches_create(&match_row(&arena, &a.id, &b.id, harness, harness.now())));
+        q!(harness, matches_finish(&arena, from_at + 2));
+        q!(harness, game_records_insert(&game_record(&arena, json!({}))));
         let left_out = ended_match(harness, (&a.id, &b.id), from_at + 3, true, true, true).await;
 
         assert_eq!(counted(&left_out, (&a.id, &b.id)).await, (2, 3, 2));

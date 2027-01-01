@@ -6,8 +6,8 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 
 use jackioh_engine::{
-    Action, ActionBody, CreateGameOptions, GameOverReason, PlayerId, Winner, begin_game, create_game, reduce,
-    seat_to_act,
+    Action, ActionBody, CreateGameOptions, GameOverReason, Pilot, PlayerId, Winner, begin_game, create_game,
+    reduce, seat_to_act,
 };
 use jackioh_server::actor::clock::initial_clocks;
 use jackioh_server::actor::contracts::{RecordResultInput, TerminalOutcome};
@@ -15,11 +15,13 @@ use jackioh_server::api::game_records::refile_live_game;
 use jackioh_server::api::results::record_result_with_economy;
 use jackioh_server::api::retention::refile_unfiled;
 use jackioh_server::app::{App, now_ms};
+use jackioh_server::bot_api::arena_store::{ArenaMatchRow, ArenaSeat};
 use jackioh_server::config::{
     GAME_RECORD_REFILE_GRACE_SECONDS, MS_PER_DAY, MS_PER_SECOND, STATS_COUNT_FROM_TURN,
     STATS_GAMES_PER_PAIR_PER_DAY, STATS_GAMES_PER_VISITOR_PER_DAY,
 };
 use jackioh_server::db::store::{MatchActionRow, MatchRow, MatchSeat, StartMatchInput};
+use jackioh_shared::bot_arena::ArenaKind;
 
 use crate::actor::duos::serve;
 use crate::api::casual::{app_on, concedes, guest, sees_the_game};
@@ -66,12 +68,14 @@ struct Games {
     app: Arc<App>,
     log: Vec<Action>,
     played: u32,
+    /// Whether a bot token drives both seats of the next games (R7859002).
+    tokens: bool,
 }
 
 impl Games {
     async fn new(guest_play: bool) -> Games {
         let app = app_on(guest_play, false).await;
-        Games { app, log: log_until(STATS_COUNT_FROM_TURN), played: 0 }
+        Games { app, log: log_until(STATS_COUNT_FROM_TURN), played: 0, tokens: false }
     }
 
     /// Plays a match between `players` whose result is written at `at`: its id.
@@ -79,7 +83,16 @@ impl Games {
         self.played += 1;
         let id = uuid(50_000 + self.played);
         let (first, second) = real_decks();
+        let loadout = json!({
+            "seat": {
+                "table": "table-felt", "field": "field-none", "cardBack": "card-back-standard",
+                "foil": "foil-none", "finish": "finish-plain", "border": "border-standard",
+            },
+            "cards": [],
+            "automated": true,
+        });
         let row: MatchRow = from(json!({
+            "loadouts": self.tokens.then_some([&loadout, &loadout]),
             "id": id,
             "seed": SEED,
             "players": [players.0, players.1],
@@ -240,6 +253,51 @@ async fn r10638000_a_game_between_bots_always_counts() {
     for n in 0..=STATS_GAMES_PER_PAIR_PER_DAY {
         assert_eq!(games.unranked((&bots.0, &bots.1), NOON + n).await, None, "game {n}");
     }
+}
+
+/// Two accounts' tokens, as Casual pairs them (R7862003): ordinary accounts, both seats automated.
+#[tokio::test]
+async fn r10638000_a_game_between_two_players_bot_tokens_is_held_to_the_limits() {
+    let mut games = Games::new(false).await;
+    games.tokens = true;
+    let ada = account(&games.app, 1, "Ada").await.id;
+    let bo = account(&games.app, 2, "Bo").await.id;
+    for n in 0..STATS_GAMES_PER_PAIR_PER_DAY {
+        assert_eq!(games.unranked((&ada, &bo), NOON + n).await, None, "game {n}");
+    }
+    let pilots = fake_lock(&games.app).await.tables.game_records[0].pilots.clone();
+    assert_eq!((pilots.p1, pilots.p2), (Pilot::Ai, Pilot::Ai));
+    assert_eq!(games.unranked((&ada, &bo), NOON + 10).await, why("pair"));
+    let whole = std::mem::replace(&mut games.log, log_until(STATS_COUNT_FROM_TURN - 1));
+    assert_eq!(games.unranked((&ada, &bo), NOON + MS_PER_DAY).await, why("early"));
+    games.log = whole;
+    for who in [&ada, &bo] {
+        games.app.networks.hear(who, "203.0.113.7", "home", now_ms());
+    }
+    assert_eq!(games.unranked((&ada, &bo), NOON + MS_PER_DAY).await, why("network"));
+}
+
+#[tokio::test]
+async fn r10638000_a_bot_arena_game_always_counts_and_takes_no_place() {
+    let mut games = Games::new(false).await;
+    let ada = account(&games.app, 1, "Ada").await.id;
+    let bo = account(&games.app, 2, "Bo").await.id;
+    games.tokens = true;
+    for n in 0..=STATS_GAMES_PER_PAIR_PER_DAY {
+        let seat = |owner: &str| ArenaSeat { token_id: uuid(9_000), owner_id: owner.to_string() };
+        let arena = ArenaMatchRow {
+            match_id: uuid(50_000 + games.played + 1),
+            kind: ArenaKind::Arena,
+            seats: (Some(seat(&ada)), Some(seat(&bo))),
+            house_bot_id: None,
+            created_at: NOON,
+            finished_at: None,
+        };
+        fake_lock(&games.app).await.tables.bot_arena_matches.push(arena);
+        assert_eq!(games.unranked((&ada, &bo), NOON + n).await, None, "game {n}");
+    }
+    games.tokens = false;
+    assert_eq!(games.unranked((&ada, &bo), NOON + 10).await, None, "the pair's first of its own");
 }
 
 #[tokio::test]

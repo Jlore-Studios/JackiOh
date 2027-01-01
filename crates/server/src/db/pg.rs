@@ -5617,6 +5617,7 @@ pub async fn game_records_counted(
         ts!("$5"),
         " and (m.p1_profile_id in ($2::uuid, $3::uuid) or m.p2_profile_id in ($2::uuid, $3::uuid))",
         " and exists (select 1 from public.game_records g where g.id = m.id::text)",
+        " and not exists (select 1 from public.bot_arena_matches b where b.match_id = m.id)",
     ))
     .bind(match_id)
     .bind(id(players.0))

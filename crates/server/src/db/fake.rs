@@ -3047,6 +3047,13 @@ pub fn game_records_counted(
         if !over || row.ranked == Some(true) || row.id == match_id || !has_record(tables, &row.id) {
             continue;
         }
+        if tables
+            .bot_arena_matches
+            .iter()
+            .any(|arena| arena.match_id == row.id)
+        {
+            continue;
+        }
         let of = |id: &str| !id.is_empty() && (row.players.0 == id || row.players.1 == id);
         let (first, second) = (of(players.0), of(players.1));
         counted.pair += i64::from(first && second);

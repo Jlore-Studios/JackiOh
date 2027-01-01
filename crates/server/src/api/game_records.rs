@@ -143,8 +143,8 @@ async fn fold_log(
 
 /// Who played a match, by the seat each account began in.
 struct Seated {
-    /// Whether a ladder bot of JackiOh's own holds a seat (R1367000).
-    ladder_bot: bool,
+    /// Whether a ladder bot of JackiOh's own holds each seat (R1367000).
+    ladder_bots: PerPlayer<bool>,
     /// R8803000: each seat's pilot.
     began: PerPlayer<Pilot>,
     /// R10418000: whether a visitor holds each seat.
@@ -185,7 +185,8 @@ impl LeftOut {
 }
 
 /// R10638000: whether the limits keep this game out of the card statistics. They never hold a ranked game, nor one
-/// with no person in it. The day is the one it ended on, and both accounts stay locked until `tx` ends, so two of
+/// the server picked both sides of: two ladder bots', the Bot Arena's or a qualifier. A bot token's other games are
+/// its owner's. The day is the one it ended on, and both accounts stay locked until `tx` ends, so two of
 /// their games never take one place.
 async fn left_out(
     tx: &mut Tx<'_>,
@@ -194,7 +195,11 @@ async fn left_out(
     turns: i64,
 ) -> Result<Option<LeftOut>, StoreError> {
     let seated = &filing.seated;
-    if row.ranked == Some(true) || (seated.began.p1 != Pilot::Human && seated.began.p2 != Pilot::Human) {
+    if row.ranked == Some(true) || (seated.ladder_bots.p1 && seated.ladder_bots.p2) {
+        return Ok(None);
+    }
+    let no_person = seated.began.p1 != Pilot::Human && seated.began.p2 != Pilot::Human;
+    if no_person && tx.bot_arena_matches_get(&row.id).await?.is_some() {
         return Ok(None);
     }
     if filing.one_network {
@@ -234,8 +239,8 @@ impl Seated {
         };
         Seated {
             visitors: PerPlayer::new(visits(&row.players.0), visits(&row.players.1)),
-            ladder_bot: bots.p1 || bots.p2,
-            began: pilots_of(bots, row.loadouts.as_ref()),
+            began: pilots_of(bots.clone(), row.loadouts.as_ref()),
+            ladder_bots: bots,
         }
     }
 
@@ -385,7 +390,7 @@ fn credited_across(players: &(String, String), seats: &(MatchSeat, MatchSeat)) -
 /// R1367000: the build of a game `played_on` a deploy's commit (none when refiled, R1596000), with its AI
 /// generation when one of JackiOh's own ladder bots played a seat, never for a stranger's bot (R8803000).
 fn build_of(played_on: Option<&str>, seated: &Seated) -> Option<RecordBuild> {
-    let generation = if seated.ladder_bot {
+    let generation = if seated.ladder_bots.p1 || seated.ladder_bots.p2 {
         jackioh_ai::ai_generation()
     } else {
         None

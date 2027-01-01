@@ -2946,7 +2946,7 @@ impl Tx<'_> {
     }
 
     /// R10638000: the unranked games with a record, even an emptied one, that ended in `[from, until)`, `match_id`
-    /// left out. A blank id, a deleted account's, has none.
+    /// and the Bot Arena's and qualifiers left out. A blank id, a deleted account's, has none.
     pub async fn game_records_counted(
         &mut self,
         match_id: &str,
