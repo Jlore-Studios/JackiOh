@@ -435,29 +435,15 @@ async fn watchable_in(
     Ok(live.then_some(Watched::Match))
 }
 
-/// R9939001: for two friends, whether the game is live, the friend was dealt a seat in it and the viewer none, and no
-/// block stands between the viewer and anyone who was. A friend who is out counts, so a watch that goes on after
-/// their place outlives a dropped socket.
+/// R9939001, for two friends: `battlegrounds_may_watch`'s one read of the game, its seats and their blocks.
 async fn battlegrounds_watchable_in(
     tx: &mut Tx<'_>,
     viewer_id: &str,
     friend_id: &str,
     game_id: &str,
 ) -> Result<Option<Watched>, StoreError> {
-    let Some(row) = tx.battlegrounds_get(game_id).await? else {
-        return Ok(None);
-    };
-    let owners: Vec<String> = row
-        .seats
-        .iter()
-        .filter_map(|seat| seat.owner().map(str::to_string))
-        .collect();
-    let dealt = |id: &str| owners.iter().any(|owner| owner == id);
-    if row.ended_at.is_some() || !dealt(friend_id) || dealt(viewer_id) {
-        return Ok(None);
-    }
-    let blocked = tx.blocks_with(viewer_id, &owners).await?;
-    Ok(blocked.is_empty().then_some(Watched::Battlegrounds))
+    let allowed = tx.battlegrounds_may_watch(viewer_id, friend_id, game_id).await?;
+    Ok(allowed.then_some(Watched::Battlegrounds))
 }
 
 #[cfg(test)]

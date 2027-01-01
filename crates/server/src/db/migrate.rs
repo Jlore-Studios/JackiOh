@@ -618,8 +618,12 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../migrations/0151_activation_without_codes.sql"),
     ),
     (
-        "0152_battlegrounds_unranked.sql",
-        include_str!("../../migrations/0152_battlegrounds_unranked.sql"),
+        "0152_kept_bans_unban.sql",
+        include_str!("../../migrations/0152_kept_bans_unban.sql"),
+    ),
+    (
+        "0153_battlegrounds_unranked.sql",
+        include_str!("../../migrations/0153_battlegrounds_unranked.sql"),
     ),
 ];
 

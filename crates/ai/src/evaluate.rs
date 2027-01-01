@@ -5128,7 +5128,7 @@ fn spawn_hand_unit(
     counter: &dyn NodeCounter,
 ) -> Option<Option<(GameState, CardInstance)>> {
     let size = giga::entry_size(world, card, Row::Units);
-    if size != giga::Size::One {
+    if size.is_multi_zone() {
         return spawn_hand_sized(world, seat, card, size, Row::Units, counter);
     }
     let cleared;
@@ -5192,7 +5192,7 @@ fn spawn_hand_field_spell(
     counter: &dyn NodeCounter,
 ) -> Option<Option<(GameState, CardInstance)>> {
     let size = giga::entry_size(world, card, Row::Backrow);
-    if size != giga::Size::One {
+    if size.is_multi_zone() {
         return spawn_hand_sized(world, seat, card, size, Row::Backrow, counter);
     }
     let Some(slot) = first_entry_zone(world, seat, Row::Backrow) else {

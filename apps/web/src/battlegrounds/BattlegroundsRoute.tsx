@@ -17,6 +17,7 @@ import { attempt } from "../net/errors.ts";
 import { isDeviceKey } from "../net/guest.ts";
 import { useGuestPlay } from "../net/guestPlay.ts";
 import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
+import { useYourMoveTitle } from "../net/yourMoveTitle.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { finishBattlegroundsGame, keepBattlegroundsGame } from "../stats/battlegroundsCount.ts";
 import { Loading, ShellPanel } from "../shell/Loading.tsx";
@@ -182,6 +183,16 @@ export default function BattlegroundsRoute({ gameId, token }: BattlegroundsRoute
   // R9562000
   useScreenAwake(atStake);
   const [leaving, setLeaving] = useLeaveGuard(atStake);
+  // #10688: the tab says when the game waits on the viewer (SPEC §18.1: hero or shop with `own.ready`
+  // false), so a game in a background tab can be found, as on the 1v1 and Duos routes (#1792, #6765).
+  const waiting =
+    held &&
+    view !== null &&
+    !out &&
+    (view.phase === "hero" || view.phase === "shop") &&
+    !view.own.ready &&
+    (table?.watching ?? null) === null;
+  useYourMoveTitle(waiting, paths.battlegroundsGame(gameId));
   const wayOut = useMemo(
     () =>
       atStake

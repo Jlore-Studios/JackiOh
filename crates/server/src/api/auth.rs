@@ -306,8 +306,9 @@ pub(crate) async fn remove_player(app: &Arc<App>, user_id: &str) -> Result<(), A
     tx.commit().await?;
     // A deletion the provider did not finish left the sign-in alone.
     if let Some(profile) = &profile {
-        let banned = profile.status == ProfileStatus::Banned;
-        app.auth.settle_ban(user_id, banned).await?;
+        if profile.status == ProfileStatus::Banned {
+            app.auth.keep_ban(user_id).await?;
+        }
         remove_profile(app, profile).await?;
     }
     app.auth.delete_user(user_id).await.map_err(ApiError::from)

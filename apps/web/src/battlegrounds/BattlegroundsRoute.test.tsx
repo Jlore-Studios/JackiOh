@@ -1,13 +1,16 @@
 // `/battlegrounds/game/:id`: the screens over the socket, the ways out, and the end of a ranked and of a lobby's game.
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { MATCH_OVER_CLOSE_CODE, SEAT_TAKEN_CLOSE_CODE } from "@jackioh/server-config";
 import type { BgView } from "@jackioh/run";
 
 import type { BgOwnGame } from "../net/battlegrounds.ts";
 import { noteGuestPlay } from "../net/guestPlay.ts";
+import { noteBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
+import { currentTitleFor } from "../net/head.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { forgetQueued, readWaiting } from "../net/liveGame.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { readBattlegroundsGames, unsaved } from "../stats/battlegroundsTally.ts";
@@ -15,7 +18,8 @@ import { FakeSocket } from "../test/fakeSocket.ts";
 import { at, must, refusal, signIn, stubServer, type Reply, type StubServer } from "../test/stubServer.ts";
 import BattlegroundsRoute from "./BattlegroundsRoute.tsx";
 import { END_READ_ATTEMPTS, END_RETRY_MS } from "./config.ts";
-import { fightWhere, playedLobby, seenBy, shopView } from "./test/fixtures.ts";
+import { bgContent } from "./content.ts";
+import { card, fightWhere, heroView, playedLobby, seenBy, shopView } from "./test/fixtures.ts";
 import { bgTestid } from "./testids.ts";
 
 const GAME = "0b9d3a4e-5c1f-4a77-8e2d-6f1a9c3b7d10";
@@ -64,12 +68,15 @@ beforeEach(() => {
   signIn("tok");
   at(paths.battlegroundsGame(GAME));
   serve(null);
+  // The mode is open in these tests, so the screen's own title names it (R9249050).
+  noteBattlegroundsOpen(true);
 });
 
 afterEach(() => {
   cleanup();
   forgetQueued();
   vi.unstubAllGlobals();
+  noteBattlegroundsOpen(null);
   window.localStorage.clear();
   window.sessionStorage.clear();
   unsaved.games = 0;
@@ -393,5 +400,99 @@ describe("R9961000 the device counts the games the viewer finishes", () => {
     act(() => socket().drop(MATCH_OVER_CLOSE_CODE));
     expect(await screen.findByTestId(bgTestid.ended, undefined, SLOW)).toBeTruthy();
     expect(readBattlegroundsGames()).toBe(1);
+  });
+});
+
+describe("#10688 the tab says Your turn while the game waits on the viewer", () => {
+  const STEVEN = "bg-spikey-steven";
+  /** A shop view with an open augment offer and an open find on top of it. */
+  const offered = (): BgView => {
+    const names = Object.keys(bgContent().augments).slice(0, 3);
+    return shopView({
+      offer: { options: names, swapped: [false, false, false], swappable: [true, true, true] },
+      finds: [{ options: [card(STEVEN)] }],
+    });
+  };
+  /** `view` with the viewer's seat placed, as when they are out. */
+  const placed = (view: BgView): BgView => ({
+    ...view,
+    seats: view.seats.map((seat) => (seat.seat === view.seat ? { ...seat, health: 0, place: 7 } : seat)),
+  });
+
+  it("puts Your turn in the tab while the shop waits on the viewer, and the screen title again once Ready", () => {
+    const shop = shopView();
+    expect(shop.own.ready).toBe(false);
+    play(shop);
+    expect(screen.getByTestId(bgTestid.shop)).toBeTruthy();
+    expect(document.title).toBe("Your turn · JackiOh");
+    deliver({ ...shop, own: { ...shop.own, ready: true } });
+    expect(document.title).toBe("Battlegrounds · JackiOh");
+  });
+
+  it("keeps no override in combat, while out or watching, or on the end screen", () => {
+    const fought = fightWhere(() => true);
+    expect(fought.view.own.ready).toBe(false);
+    show();
+    deliver(fought.view);
+    act(() => socket().deliver({ type: "fight", fight: fought.fight }));
+    expect(document.title).toBe("Battlegrounds · JackiOh");
+    cleanup();
+
+    serve({ ranked: true, over: false, place: 7, seats: 8, rating: null });
+    play(placed(shopView()));
+    expect(document.title).toBe("Battlegrounds · JackiOh");
+    cleanup();
+
+    serve({ ranked: true, over: false, place: 7, seats: 8, rating: null });
+    const view = shopView();
+    play(placed(view));
+    act(() => socket().deliver({ type: "watch", view: { ...view, seat: 3 } }));
+    expect(document.title).toBe("Battlegrounds · JackiOh");
+    cleanup();
+
+    serve(RATED);
+    play(seenBy(playedLobby().over, 0));
+    expect(document.title).toBe("Battlegrounds · JackiOh");
+  });
+
+  it("treats the hero pick and an open augment offer like the shop, and never fires for a viewer who is out", () => {
+    const hero = heroView();
+    expect(hero.phase).toBe("hero");
+    expect(hero.seats[hero.seat]?.hero).toBeUndefined();
+    expect(hero.own.ready).toBe(false);
+    play(hero);
+    expect(screen.getByTestId(bgTestid.heroPick)).toBeTruthy();
+    expect(document.title).toBe("Your turn · JackiOh");
+    cleanup();
+
+    serve({ ranked: true, over: false, place: 7, seats: 8, rating: null });
+    const offer = offered();
+    play(offer);
+    expect(document.title).toBe("Your turn · JackiOh");
+    deliver(placed(offer));
+    expect(document.title).toBe("Battlegrounds · JackiOh");
+  });
+
+  it("#6765 keeps Your turn in the tab, in the new language, across a language switch the shell rewrites the title on", async () => {
+    onTestFinished(() => {
+      resetLocaleForTests();
+    });
+    play(shopView());
+    expect(document.title).toBe("Your turn · JackiOh");
+    // The shell's `useDocumentHead` writes `currentTitleFor(path)` after the board's effects on a switch.
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    act(() => {
+      document.title = currentTitleFor(paths.battlegroundsGame(GAME));
+    });
+    expect(document.title).toBe("你的回合 · JackiOh");
+    await act(async () => {
+      await setLocale("en");
+    });
+    act(() => {
+      document.title = currentTitleFor(paths.battlegroundsGame(GAME));
+    });
+    expect(document.title).toBe("Your turn · JackiOh");
   });
 });

@@ -1,11 +1,12 @@
 """R4319000: a Jlards screen side's games and shop cards into the `games` and `cards` tables."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
 
-from jackioh_records import jlards_screen_min_decided, load_jlards
+from jackioh_records import JLARDS_KINDS_SOURCE_PATH, jlards_purchase_kinds, jlards_screen_min_decided, load_jlards
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 JLARDS_SMALL = FIXTURES / "jlards-small.json"
@@ -205,6 +206,17 @@ def test_the_jlards_screen_floor_is_read_off_the_rust(tmp_path):
     bare.write_text("pub const SOMETHING_ELSE: usize = 3;\n", encoding="utf-8")
     with pytest.raises(ValueError, match="no SCREEN_MIN_DECIDED"):
         jlards_screen_min_decided(bare)
+
+
+def test_the_jlards_purchase_kinds_are_read_off_the_rust(tmp_path):
+    kinds = jlards_purchase_kinds()
+    assert kinds == ("resource", "valor", "draft", "prophet")
+    text = JLARDS_KINDS_SOURCE_PATH.read_text(encoding="utf-8")
+    assert kinds == tuple(re.findall(r'PileKind::\w+ => "([^"]+)"', text))
+    bare = tmp_path / "jlards_sim.rs"
+    bare.write_text("pub const SOMETHING_ELSE: u32 = 1;\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="no kind_name"):
+        jlards_purchase_kinds(bare)
 
 
 def test_load_jlards_holds_decisions_to_the_reports_own_numbers():

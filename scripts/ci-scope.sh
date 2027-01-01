@@ -253,7 +253,7 @@ for file in $files; do
       crates/server/src/puzzles/daily.rs | crates/server/src/puzzles/mod.rs | \
       crates/server/src/puzzles/rush.rs | crates/server/src/social/challenges.rs | \
       crates/server/src/social/chat.rs | crates/server/src/social/live.rs | crates/server/src/social/mod.rs | \
-      crates/server/src/social/reads.rs) on db_store ;;
+      crates/server/src/social/reads.rs | crates/server/src/social/watch.rs) on db_store ;;
     crates/server/src/env.rs | crates/server/src/main.rs | crates/server/src/app.rs | \
       crates/server/src/api/catalog.rs | crates/server/Dockerfile | wrangler.jsonc | crates/server/.env.example | \
       crates/server/tests/deploy/*) on db_deploy ;;

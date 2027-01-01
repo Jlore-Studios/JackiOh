@@ -63,7 +63,7 @@
     "LADDER_BOTS": "on",
     // R10449000: the owner opened Battlegrounds here on 2026-12-30.
     "BATTLEGROUNDS": "on",
-    // R10417000: device accounts, closed on both sites.
+    // R10417000: device accounts, open on staging and closed here until they were tried there (#10422).
     "GUEST_PLAY": "off",
     // R10423001: this site's Turnstile widget, by its public key; its secret is the Worker's TURNSTILE_SECRET_KEY
     // (docs/deploy-cloudflare.md section 3). With either missing no new account can become active, so
@@ -88,8 +88,8 @@
     // first (JLORE_MESSAGE_KEY, a secret), or the server does not start.
     "JLORE_LOGIN_URL": "",
     "JLORE_ID_DOMAIN": "id.jlorestudios.com",
-    // R10222007: `yes` moves the players to it at the server's next boot, on the day the address is set.
-    "JLORE_MOVE_PLAYERS": "",
+    // R10222007: only prints who could not be moved to it, and moves nobody. `yes` comes with the address above.
+    "JLORE_MOVE_PLAYERS": "list https://account.jlorestudios.com",
     // R9324007: staging's comment on it holds here too.
     "COPY_SUPABASE_DATA": "production-1"
   },
@@ -128,8 +128,8 @@
         "TRUSTED_PROXY_HOPS": "1",
         "LADDER_BOTS": "on",
         "BATTLEGROUNDS": "on",
-        // R10417000, as production's.
-        "GUEST_PLAY": "off",
+        // R10417000: open here first (#10422).
+        "GUEST_PLAY": "on",
         // R10423001, as production's: staging's own widget.
         "TURNSTILE_SITE_KEY": "0x4AAAAAAHJsfCTqph0rNlpF",
         "JLARDS": "on",

@@ -10228,6 +10228,75 @@ mod battlegrounds {
         assert!(q!(harness, battlegrounds_watchable(&fan.id, &[])).is_empty());
     }
 
+    /// The watch hello's answer as its two reads gave it before #10709: the game with its seats, then the blocks.
+    async fn two_reads(harness: &StoreHarness, viewer: &str, friend: &str, game_id: &str) -> bool {
+        let Some(row) = q!(harness, battlegrounds_get(game_id)) else {
+            return false;
+        };
+        let owners: Vec<String> =
+            row.seats.iter().filter_map(|seat| seat.owner().map(str::to_string)).collect();
+        let dealt = |id: &str| owners.iter().any(|owner| owner == id);
+        row.ended_at.is_none()
+            && dealt(friend)
+            && !dealt(viewer)
+            && q!(harness, blocks_with(viewer, &owners)).is_empty()
+    }
+
+    async fn watch_answers(harness: &StoreHarness, asked: [&str; 3], expected: bool, case: &str) {
+        let [viewer, friend, game_id] = asked;
+        let one = q!(harness, battlegrounds_may_watch(viewer, friend, game_id));
+        assert_eq!(one, two_reads(harness, viewer, friend, game_id).await, "agreement: {case}");
+        assert_eq!(one, expected, "{case}");
+    }
+
+    async fn r9939001_a_watch_hellos_one_read_agrees_with_the_two_it_replaced(harness: &StoreHarness) {
+        let [a, b, bot, out, fan, gone] = active_profiles(harness).await;
+        let now = harness.now();
+        let mut row = game(&[&a, &b, &out, &gone], now);
+        let last = row.seats.len() - 1;
+        row.seats[last].bot_profile_id = Some(bot.id.clone());
+        q!(harness, battlegrounds_create(&row));
+        for seat in [2, 3] {
+            (row.seats[seat].place, row.seats[seat].over) = (Some(8), true);
+        }
+        assert!(q!(harness, battlegrounds_save(&save(&row, Some("{}"), now))));
+        // The seat of someone out keeps no owner once their account is gone.
+        assert!(q!(harness, profiles_remove(&gone.id)));
+        let game_id = row.id.as_str();
+
+        for friend in [&a, &b, &bot, &out] {
+            watch_answers(harness, [&fan.id, &friend.id, game_id], true, "a seat dealt").await;
+        }
+        let standing = q!(harness, battlegrounds_watchable(&fan.id, std::slice::from_ref(&a.id)));
+        assert!(!standing[&a.id].closed, "presence says the same of who still plays");
+        watch_answers(harness, [&b.id, &a.id, game_id], false, "the viewer is seated").await;
+        watch_answers(harness, [&out.id, &a.id, game_id], false, "the viewer is seated and out").await;
+        for other in [&a, &b, &out, &bot] {
+            for (blocker, blocked) in [(&fan, other), (other, &fan)] {
+                q!(harness, blocks_add(&blocker.id, &blocked.id, now));
+                watch_answers(harness, [&fan.id, &a.id, game_id], false, "a block").await;
+                let standing = q!(harness, battlegrounds_watchable(&fan.id, std::slice::from_ref(&a.id)));
+                assert!(standing[&a.id].closed, "closed to presence too");
+                assert!(q!(harness, blocks_remove(&blocker.id, &blocked.id)));
+            }
+        }
+        watch_answers(harness, [&fan.id, &fan.id, game_id], false, "dealt no seat").await;
+        watch_answers(harness, [&fan.id, &a.id, &id()], false, "no such game").await;
+        watch_answers(harness, [&fan.id, &a.id, "no-id"], false, "a game id that is none").await;
+        watch_answers(harness, [&fan.id, "no-id", game_id], false, "a friend id that is none").await;
+
+        assert!(q!(
+            harness,
+            battlegrounds_save(&{
+                let mut end = save(&row, None, now + 1);
+                end.held = 2;
+                end.seats.iter_mut().for_each(|seat| seat.over = true);
+                end
+            })
+        ));
+        watch_answers(harness, [&fan.id, &a.id, game_id], false, "the game ended").await;
+    }
+
     async fn r9257000_a_ladder_bot_holds_its_live_seat_as_a_person_does(harness: &StoreHarness) {
         let [a, bot] = active_profiles(harness).await;
         let now = harness.now();
@@ -10316,6 +10385,7 @@ mod battlegrounds {
         r9962000_a_lobbys_wardrobes_are_read_together_as_one_is,
         r9256005_a_person_has_one_live_seat_until_they_are_placed,
         r9939001_a_game_is_closed_to_who_sits_in_it_and_to_who_is_blocked_with_anyone_in_it,
+        r9939001_a_watch_hellos_one_read_agrees_with_the_two_it_replaced,
     );
 }
 

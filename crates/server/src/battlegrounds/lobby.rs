@@ -148,6 +148,28 @@ fn blocked_drops(lobby: &BgLobby, order: &[&str], blocked: &BTreeSet<(String, St
     dropped
 }
 
+/// The pairs of `order` a block stands between.
+async fn blocked_among(t: &mut Tx<'_>, order: &[&str]) -> StoreResult<BTreeSet<(String, String)>> {
+    let pairs = block_pairs(order);
+    if pairs.is_empty() {
+        return Ok(BTreeSet::new());
+    }
+    t.blocks_between_many(&pairs).await
+}
+
+/// `read` with `gone`'s seats freed, written if any of them had one.
+async fn drop_blocked(app: &App, read: &BgLobby, gone: &[String]) -> Result<BgLobby, ApiError> {
+    let mut next = read.clone();
+    for one in gone {
+        next.free(one);
+    }
+    if next.seats == read.seats {
+        return Ok(next);
+    }
+    tracing::info!(event = "battlegrounds.lobby.dropped", code = %read.code, reason = "blocked");
+    write(app, read, next).await
+}
+
 /// R9258000: of two members a block separates, the later to join is dropped here, while no game runs.
 async fn load_pass(app: &App, code: &str, caller: &str) -> Result<NamedLobby, ApiError> {
     let now = now_ms();
@@ -158,27 +180,13 @@ async fn load_pass(app: &App, code: &str, caller: &str) -> Result<NamedLobby, Ap
             .as_ref()
             .map(|(lobby, _)| with(lobby, caller))
             .unwrap_or_default();
-        let pairs = block_pairs(&order);
-        let blocked: BTreeSet<(String, String)> = if pairs.is_empty() {
-            BTreeSet::new()
-        } else {
-            t.blocks_between_many(&pairs).await?
-        };
+        let blocked = blocked_among(&mut t, &order).await?;
         (found, blocked)
     })?;
     let (lobby, names) = found.ok_or_else(not_open)?;
     let order = with(&lobby, caller);
     let dropped = blocked_drops(&lobby, &order, &blocked);
-    let mut next = lobby.clone();
-    for gone in &dropped {
-        next.free(gone.as_str());
-    }
-    let reached = if next.seats == lobby.seats {
-        lobby.clone()
-    } else {
-        tracing::info!(event = "battlegrounds.lobby.dropped", code = %code, reason = "blocked");
-        write(app, &lobby, next).await?
-    };
+    let reached = drop_blocked(app, &lobby, &dropped).await?;
     if dropped.iter().any(|gone| gone == caller) {
         return Err(not_open());
     }
@@ -317,57 +325,57 @@ fn view(lobby: &BgLobby, names: &BTreeMap<String, String>, caller: &str) -> ApiR
     ))
 }
 
-/// R9258000: refuses whoever is in an open lobby, deleting only their own expired ones first because
+/// R9258000: the open lobby `profile_id` is still seated in once a block's drops are written. One
+/// transaction reads it and its blocks, and with `free_expired` deletes their own that ran out.
+async fn membership_pass(
+    app: &App,
+    profile_id: &str,
+    free_expired: bool,
+) -> Result<Option<BgLobby>, ApiError> {
+    let now = now_ms();
+    let (found, blocked) = one_tx!(app.db, |t| {
+        // 0133 seats a person in one lobby, so this is at most one.
+        let mut found = None;
+        for lobby in t.bg_lobbies_of(&[profile_id.to_string()]).await? {
+            if lobby.open_at(now) {
+                found = Some(lobby);
+            } else if free_expired {
+                t.bg_lobbies_delete(&lobby.code, lobby.rev).await?;
+            }
+        }
+        let order = found.as_ref().map(BgLobby::people).unwrap_or_default();
+        let blocked = blocked_among(&mut t, &order).await?;
+        (found, blocked)
+    })?;
+    let Some(lobby) = found else {
+        return Ok(None);
+    };
+    let dropped = blocked_drops(&lobby, &lobby.people(), &blocked);
+    let reached = drop_blocked(app, &lobby, &dropped).await?;
+    Ok(Some(reached).filter(|lobby| lobby.seat_of(profile_id).is_some()))
+}
+
+/// `membership_pass`, again while its drop loses to another write (R6658000). With every pass lost the
+/// membership is unknown, and the answer is `changed`.
+async fn membership(app: &App, profile_id: &str, free_expired: bool) -> Result<Option<BgLobby>, ApiError> {
+    let mut attempts = 1;
+    loop {
+        match membership_pass(app, profile_id, free_expired).await {
+            Err(error) if changed(&error) && attempts < LOBBY_READ_ATTEMPTS => attempts += 1,
+            other => return other,
+        }
+    }
+}
+
+/// R9258000: refuses whoever is in an open lobby, deleting only their own expired one first because
 /// the store's one-lobby-a-person check does not look at the time. A stranger's expired lobby lingers
 /// for the sweep. An open lobby first drops whoever a block separates, the same as reading it does, so
 /// a caller a block removed is free without opening the old lobby first.
 async fn assert_in_none(app: &App, profile_id: &str) -> Result<(), ApiError> {
-    let now = now_ms();
-    let held = one_tx!(app.db, |t| t.bg_lobbies_of(&[profile_id.to_string()]).await?)?;
-    let mut seated = false;
-    for lobby in held.iter().filter(|lobby| lobby.open_at(now)) {
-        let order = lobby.people();
-        let pairs = block_pairs(&order);
-        let blocked: BTreeSet<(String, String)> = if pairs.is_empty() {
-            BTreeSet::new()
-        } else {
-            one_tx!(app.db, |t| t.blocks_between_many(&pairs).await?)?
-        };
-        let dropped = blocked_drops(lobby, &order, &blocked);
-        let current = if dropped.is_empty() {
-            lobby.clone()
-        } else {
-            let mut next = lobby.clone();
-            for gone in &dropped {
-                next.free(gone.as_str());
-            }
-            if next.people().is_empty() {
-                let deleted = one_tx!(app.db, |t| t.bg_lobbies_delete(&next.code, lobby.rev).await?)?;
-                if !deleted {
-                    return Err(in_lobby());
-                }
-                continue;
-            }
-            match write(app, lobby, next).await {
-                // A lost race leaves the membership unknown: refuse, and the next call heals.
-                Ok(reached) => reached,
-                Err(error) if changed(&error) => return Err(in_lobby()),
-                Err(error) => return Err(error),
-            }
-        };
-        if current.open_at(now_ms()) && current.seat_of(profile_id).is_some() {
-            seated = true;
-        }
+    match membership(app, profile_id, true).await? {
+        Some(_) => Err(in_lobby()),
+        None => Ok(()),
     }
-    if seated {
-        return Err(in_lobby());
-    }
-    one_tx!(app.db, |t| {
-        for lobby in held.iter().filter(|lobby| !lobby.open_at(now)) {
-            t.bg_lobbies_delete(&lobby.code, lobby.rev).await?;
-        }
-    })?;
-    Ok(())
 }
 
 thread_local! {
@@ -448,19 +456,7 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
 pub async fn mine(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let profile = caller_profile(&req)?;
-    let held = one_tx!(app.db, |t| t
-        .bg_lobbies_of(std::slice::from_ref(&profile.id))
-        .await?)?;
-    let found = held.iter().find(|lobby| lobby.open_at(now_ms()));
-    let lobby = match found {
-        None => None,
-        Some(found) => match load(app, &found.code, &profile.id).await {
-            // The host may have removed them since `held` was read.
-            Ok(lobby) => Some(lobby).filter(|lobby| lobby.seat_of(&profile.id).is_some()),
-            Err(error) if error.code == ApiErrorCode::NotFound => None,
-            Err(error) => return Err(error),
-        },
-    };
+    let lobby = membership(app, &profile.id, false).await?;
     Ok(ok(json!({ "lobby": lobby.map(|lobby| lobby.code) })))
 }
 

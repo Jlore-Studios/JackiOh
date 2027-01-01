@@ -297,7 +297,12 @@ describe("R10420002 a check that does not pass", () => {
     vi.unstubAllGlobals();
     serve(new Set());
     await openLink();
-    const script = document.querySelector(`script[src="${TURNSTILE_SCRIPT_URL}"]`);
+    // The screen stands a moment before its effect adds the script.
+    const script = await waitFor(() => {
+      const added = document.querySelector(`script[src="${TURNSTILE_SCRIPT_URL}"]`);
+      expect(added).not.toBeNull();
+      return added;
+    }, SLOW);
     script?.dispatchEvent(new Event("error"));
     expect(await screen.findByTestId(guestTestid.error, undefined, SLOW)).toBeInTheDocument();
     waysOut();

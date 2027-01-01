@@ -15,6 +15,7 @@ import { CATALOG } from "@jackioh/cards";
 import { SHIPPED_SETS } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";
 
+import vi from "../i18n/vi.json";
 import zhCN from "../i18n/zh-CN.json";
 import CARD_MODES from "./cardModes.json";
 import { MIGHTY_OPTION } from "./contract.ts";
@@ -218,6 +219,35 @@ describe("#2646 every short choice card has its words", () => {
     const tankUp: unknown = zhCN["Tank Up"];
     expect(typeof tankUp, 'no zh-CN entry for Heroic Power "Tank Up"').toBe("string");
     expect(heroic.radiant, 'Heroic Power "Tank Up" reads differently on its Radiant Chinese face').toContain(tankUp as string);
+  });
+
+  it("#9614 an option is named in Vietnamese as its card's Vietnamese face names it", () => {
+    // A review found Pluck offered as "plucking feathers" where the card says "picking fruit".
+    const read = (path: string): unknown => JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../../../crates", path), "utf8"));
+    const { cards, sentences } = read("cards/languages/vi.json") as { cards: Record<string, Record<Face, string>>; sentences: Record<string, string> };
+    const words: Readonly<Record<string, string>> = vi;
+    // A name opens its line, after a power's cost or "Choose one: ", so "Tận Thế" is not found inside "Thời Khắc Tận Thế".
+    const names = (text: string, name: string) =>
+      text.split("\n").some((line) => [line, line.replace(/^\(.+?\) /u, ""), line.replace(/^.*?(Choose one|Chọn một): /u, "")].some((rest) => rest.startsWith(`${name}:`)));
+    expect(names("({endTimes}) Thời Khắc Tận Thế: Khám Phá.", "Tận Thế")).toBe(false);
+    expect(names("({endTimes}) Thời Khắc Tận Thế: Khám Phá.", "Thời Khắc Tận Thế")).toBe(true);
+    // A word other screens share: the stat Attack.
+    const shared = ["meditative-022 Attack"];
+    const named = (["base", "radiant"] as const).flatMap((face) =>
+      Object.keys(MODE_TEXT).flatMap((id) =>
+        Object.keys({ ...MODE_TEXT[id], ...RADIANT_MODE_TEXT[id] })
+          .map((option) => modeText(id, option, face === "radiant").label)
+          .filter((label) => names(CATALOG[id]?.[face].text ?? "", label) && !shared.includes(`${id} ${label}`))
+          .map((label) => ({ id, face, label })),
+      ),
+    );
+    expect(named.filter(({ id }) => id === "core-098")).toHaveLength(28);
+    expect(named.filter(({ id }) => id === "vainglorious-190")).toHaveLength(8);
+    expect(named.filter(({ id, face, label }) => !names(cards[id]?.[face] ?? "", words[label] ?? label))).toEqual([]);
+    // The power Heroic Power rolled prints its title from the card file's own sentences.
+    const powers = Object.values(read("shared/data/power-words.json") as Record<string, { title: string; radiantTitle: string }>);
+    const titles = powers.flatMap(({ title, radiantTitle }) => [title, radiantTitle]);
+    expect(titles.filter((title) => sentences[title] !== words[title])).toEqual([]);
   });
 
   it("#2646 an option nobody wrote words for still has none, so the tests above can fail", () => {
