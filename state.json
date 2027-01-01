@@ -23711,6 +23711,8 @@
       }
     },
     "10792": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2027-01-01T14:58:59Z",
@@ -23724,8 +23726,11 @@
         "trail": "open(p).read()\\n for a,b in pairs:\\n assert s.count(a)==1,(p,s.count(a),a[:80])\\n s=s.replace(a,b)\\n open(p,'w').write(s)\\nR='crates/server/src/'\\n\u2026\n- Bash: {\"command\": \"sed -i '56s/FoldedRecords/CountedGames, FoldedRecords/' crates/server/src/db/pg.rs; sed -i '36s/FoldedRecords/CountedGames, FoldedRecords/' crates/server/src/db/fake.rs; cargo fmt -p jac\u2026\n- Bash: {\"command\": \"sed -n 1,66p crates/server/tests/api/casual.rs; sed -n 85,117p crates/server/tests/api/casual.rs; grep -n \\\"DEFAULT_TEST_IP\\\" -r crates/server/tests/support | head; grep -n \\\"pub async f\u2026\n- Bash: {\"command\": \"sed -n 560,640p crates/server/tests/api/game_records.rs; grep -n \\\"pub fn seed_profile\\\" -A30 crates/server/src/db/fake.rs; grep -n \\\"pub async fn new_bot\\\\|pub.*fn account\\\" -A10 -r cra\u2026\n- Bash: {\"command\": \"cat > crates/server/tests/api/counted_games.rs <<'E'\\n//! Which finished games the card statistics count (SPEC \\u00a79.11, #10638): the limits on a pair of players and on a\\n//! visitor,\u2026\n- said: The server code compiles, and the limits and their tests are written. Next: register the contract test, fix the test helpers and run the suites.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/tests/store/contract.rs'\\ns=open(p).read()\\na=' r1596000_lists_the_finished_matches_whose_record_was_never_filed,\\\\n'\\ns=s.replace(a,a+' r10638000_both_\u2026\n- Bash: {\"command\": \"grep -n \\\"server\\\" -A8 .github/ci/rust-test.toml | head -30; cat docs/v0.3.0/SURFACE.md | grep -n \\\"game_records\\\\|unfiled\\\" | cut -c1-200 | head; cat spec/rulings/R0376.md | head -14 | \u2026\n- Bash: {\"command\": \"python3 - <<'E'\\ndef sub(p,pairs):\\n s=open(p).read()\\n for a,b in pairs:\\n assert s.count(a)==1,(p,s.count(a),a[:80])\\n s=s.replace(a,b)\\n open(p,'w').write(s)\\nsub('crates/server/tests\u2026\n- said: The privacy script stopped partway: `\"2026-12-31\"` also matches the Terms date assertion. I'll recover the remaining edits from my own earlier command and apply them, and run the new tests alongside.\n- Bash: {\"command\": \"cat > /tmp/rec.py <<'E'\\nimport json,glob,os\\nfs=glob.glob('/home/runner/work/_temp/work/.logins/claude-4/claude/projects/*/2fc48478*.jsonl')\\nsrc=None\\nfor f in fs:\\n for l in open(f):\\\u2026\n- Bash: {\"command\": \"docker info 2>&1 | head -3; (pnpm --dir apps/web test src/routes/privacy.test.tsx src/static-pages.test.ts 2>&1 | tail -60)\", \"timeout\": 600000, \"run_in_background\": true}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/tests/api/counted_games.rs'\\ns=open(p).read()\\ni=s.index('#[tokio::test]\\\\nasync fn r10638000_a_game_left_out_pays'); j=s.index('async fn jlore_of')\\ns=\u2026\n- said: As planned for, the existing game-record tests concede unranked games early, so they now file nothing. I'm fixing that harness and the socket test.\n- Bash: {\"command\": \"tail -40 /tmp/claude-1001/-home-runner-work--temp-work-item-10638/2fc48478-c2da-4a52-b41c-4c8c47585f92/tasks/bfy3pht6p.output | grep -E \\\"expected|received|Expected|Received|^\\\\s*[-+] |T\u2026\n- Bash: {\"command\": \"timeout 200 cargo test -p jackioh-server --features jackioh-engine/testkit,jackioh-engine/ts --test server r10638001_a_match 2>&1 | grep -A12 \\\"panicked\\\"; grep -n \\\"pub(crate) async fn \u2026\n- Bash: {\"command\": \"grep -n \\\"fn serve\\\" -A28 crates/server/tests/actor/duos.rs; grep -n \\\"fn handshake\\\" -A25 crates/server/tests/actor/duos.rs; grep -n \\\"ConnectInfo\\\\|into_make_service\\\" -r crates/server\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\ndef sub(p,pairs):\\n s=open(p).read()\\n for a,b in pairs:\\n assert s.count(a)==1,(p,s.count(a),a[:80])\\n s=s.replace(a,b)\\n open(p,'w').write(s)\\np='crates/server/tests/a\u2026\n- Bash: {\"command\": \"(sh crates/server/tests/sql/run.sh > /tmp/sql.log 2>&1; echo EXIT $? >> /tmp/sql.log); grep -E \\\"!!!|FAIL|R10638|ERROR|EXIT\\\" /tmp/sql.log | head -20; tail -5 /tmp/sql.log\", \"timeout\": 6\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/routes/privacy.test.tsx src/static-pages.test.ts 2>&1 | tail -8; pnpm exec eslint apps/web/src/routes/privacy.tsx apps/web/src/routes/privacy.test.tsx apps/w\u2026\n- said: The SQL suites and the web tests pass. The Postgres store suite goes next, once the server run lets go of the build lock. Meanwhile, I'll review my filing code.\n- Bash: {\"command\": \"git diff crates/server/src/api/game_records.rs crates/server/src/api/results.rs crates/server/src/actor crates/server/src/api/http.rs | grep \\\"^[+-]\\\" ; until grep -q EXIT /tmp/server.lo\u2026\n- Bash: {\"command\": \"grep -E \\\"FAILED$|panicked|test result: F|\\\\(\\\\\\\"0155\\\" -A3 /tmp/server.log | head -40\"}\n- said: Only the migration's pinned checksum is missing. I'll add it and run the remaining gates.\n- Bash: {\"command\": \"sed -i 's/^ (\\\"0154_battlegrounds_puzzles.sql\\\", \\\"82f293e4\\\"),/&\\\\n (\\\"0155_uncounted_games.sql\\\", \\\"d37d67ba\\\"),/' crates/server/tests/store/migrations_pinned.rs\\ngrep \\\"test result\\\" \u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; (timeout 1700 sh -c 'cargo clippy -p jackioh-server --all-targets -- -D warnings; cargo test -p jackioh-scans; cargo test -p jackioh-server --test serve\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -4; for i in $(seq 110); do grep -q ^EXIT /tmp/gates.log && break; sleep 5; done; grep -vE \\\"Compiling|Checking|\\\\.\\\\.\\\\. ok|^$\\\" /tmp/gates.log\u2026\n- said: All the Rust gates are green. The web typecheck ran out of Node heap while cargo was running beside it, so I'm running it again on its own.\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 timeout 580 pnpm --dir apps/web typecheck 2>&1 | tail -6; echo \\\"typecheck ${PIPESTATUS[0]}\\\"; cargo fmt --check && echo fmt ok; git status --short\u2026\n- Bash: {\"command\": \"docker rm -f jackioh-pg-test; echo \\\"- all gates green; DONE, only the report is left\\\" >> .bot-notes.md\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 8 of 8): a pair of players can only move the card statistics so far in a day\"} --> ## What changed An unranked 1v1 game now stays out of the card statistics when any of these is true (R10638000): | Reason | Limit | |---|---| | Both players are on o\u2026"
       },
       "issue": 10638,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T16:39:06Z",
         "from_run": "53155341952",
         "gates": [
           {
@@ -23849,7 +23854,14 @@
         "source": "build",
         "until": "2027-01-01T17:07:37Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2027-01-01T16:37:37Z",
+      "run_id": "pending:c91f5395-1798821503",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T16:39:06Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -47897,9 +47909,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T16:33:00Z",
+    "at": "2027-01-01T16:39:06Z",
     "url": "",
-    "what": "review #10774 on claude-7"
+    "what": "review #10792 on claude-4"
   },
   "last_sweep": {
     "at": "2027-01-01T16:25:53Z",
