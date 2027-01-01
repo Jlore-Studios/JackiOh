@@ -827,7 +827,7 @@ fn a_killed_page_is_a_finding_that_names_its_spec() {
 /// The command a changed Battlegrounds lobby prints (fuzz.rs `bg_lobby_args`).
 fn bg_command(lobby: u32) -> String {
     format!(
-        "cargo jackioh battlegrounds sim --games 1 --from {lobby} --seed changed-bg --augments bg-aug-stimmycheck"
+        "cargo jackioh battlegrounds fuzz --seed changed-bg --from {lobby} --seeds 1 --augments bg-aug-stimmycheck"
     )
 }
 
