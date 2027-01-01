@@ -46273,8 +46273,11 @@
     "what": "build #10754 on muse-2"
   },
   "last_sweep": {
-    "at": "2027-01-01T09:30:46Z",
-    "notes": [],
+    "at": "2027-01-01T09:38:03Z",
+    "notes": [
+      "#10754 needs a plan",
+      "#10754: typed it Task"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -46992,7 +46995,7 @@
     "53120596287": "2027-01-01T09:40:04Z",
     "53120676389": "2027-01-01T09:40:47Z"
   },
-  "loop_tick": "2027-01-01T09:30:46Z",
+  "loop_tick": "2027-01-01T09:38:03Z",
   "machine_disk": {
     "issue": null,
     "reading": {
