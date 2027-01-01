@@ -3326,5 +3326,12 @@
   {"version":"v0.10.5","commit":"7bb07ed55c898e7695d5a75615b18cc69753a0a7","pr":10746,"title":"bot: build pass 1 for #10739","kind":"internal"},
   {"version":"v0.10.5","commit":"78bed1b73f401758ee4d3dda2df0acd944c039bb","pr":10747,"title":"bot: build pass 1 for #10740","kind":"app"},
   {"version":"v0.10.5","commit":"0b43501cf6a2a426db541b925a12a3e7283d91fb","pr":10748,"title":"bot: build pass 1 for #10744","kind":"internal"},
-  {"version":"v0.10.5","commit":"85dfcd0d8d1a983aedc9f4092ee3e277e10b765b","pr":10711,"title":"the fuzz's refusal probes forge a play into the row its card may not stand in","kind":"internal"}
+  {"version":"v0.10.5","commit":"85dfcd0d8d1a983aedc9f4092ee3e277e10b765b","pr":10711,"title":"the fuzz's refusal probes forge a play into the row its card may not stand in","kind":"internal"},
+  {"version":"v0.10.5","commit":"52a04bb9fe6c14d51c50f09bb8045ed5cb501fba","pr":10680,"title":"the server serves, judges and rates Battlegrounds puzzles, with an Infinite and a Daily","kind":"app"},
+  {"version":"v0.10.5","commit":"05c974b39afaf5283af9bc3131e4e71a96833e1c","pr":10581,"title":"Jlore Jlards, a balance pass from simulated games","kind":"ai"},
+  {"version":"v0.10.5","commit":"4c5f3b3203f5f92b5d62c2d227082ea53ee3a495","pr":10681,"title":"Battlegrounds puzzles are played in the browser","kind":"app"},
+  {"version":"v0.10.5","commit":"b33e512eb89649d3290bf2297b8206436447c98e","pr":10760,"title":"a change to any language's words runs the bots' language tests, not every screen's","kind":"internal"},
+  {"version":"v0.10.5","commit":"c30e217bb7477f8596b4c9218b856a8a4bd48bf1","pr":10763,"title":"patches cut: v0.10.5","kind":"app"},
+  {"version":"v0.10.5","commit":"e59c594488750deb097c722908ab678fbbcc139b","pr":10768,"title":"patches ship: v0.10.5b","kind":"app"},
+  {"version":"v0.10.5","commit":"493c65fa3c84cfd215e8afb80609c1daa1a84d5f","pr":10769,"title":"the deck builder's language tests hold for whichever card comes first","kind":"internal"}
 ]
