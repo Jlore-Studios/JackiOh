@@ -1408,6 +1408,17 @@ describe("#10602 Russian", () => {
       [/\bfriend requests?\b/iu, /заяв/iu],
       [/\bWarhero\b/u, /геро\p{L}+ войны/iu],
       [/^First Charge$/u, /рывок/iu],
+      [/^Requests?( sent| \(\{count\}\))?$/u, /заяв/iu],
+      [/\bset tracks?\b/iu, /дорож/iu],
+      [/(?<!\{)\bladder\b/iu, /лестниц/iu],
+      [/\bfavorites?\b/iu, /любим/iu],
+      [/\bwin rates?\b/iu, /процент\p{L}* побед/iu],
+      [/\bProphet Shop\b/u, /магазин\p{L}* пророка/iu],
+      [/\bRush battles?\b/u, /гоночн/iu],
+      [/\bpatch notes\b/iu, /патч/iu],
+      [/\b(?:un)?locked\b/iu, /блокир/iu],
+      [/\bhost of\b|\bask the host\b/iu, /хост/iu],
+      [/\benemy's\b/iu, /враг|вражеск/iu],
     ];
     const other = (pairs: Array<[string, string]>): string[] =>
       pairs.flatMap(([key, text]) => (terms.some(([english, word]) => english.test(key) && !word.test(text)) ? [key] : []));
