@@ -32,7 +32,7 @@ fn catherine_the_ai_declares_blast_tremor_into_a_board_it_clears() {
     register_cards();
     let state = scenario(json!({
         "seed": "ai-vg-catherine",
-        "p1": { "hand": [CATHERINE], "mana": 4, "library": [FILLER, FILLER, FILLER, FILLER] },
+        "p1": { "hand": [CATHERINE], "mana": 5, "library": [FILLER, FILLER, FILLER, FILLER] },
         "p2": { "field": [TWO_TWO, TWO_TWO, TWO_TWO], "library": [FILLER, FILLER, FILLER, FILLER] },
     }))
     .state()

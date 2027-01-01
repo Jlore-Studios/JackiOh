@@ -43,7 +43,7 @@ fn r6510000_the_new_costs() {
         assert_eq!(card_def(id).cost, CardCost::Fixed(cost), "{id}");
     }
     // Forced Propagation: this patch's (1), Embiggened from issue #9131 until #10343.
-    assert_eq!(card_def("stinkyscapeplus-024").cost, CardCost::Fixed(0));
+    assert_eq!(card_def("stinkyscapeplus-024").cost, CardCost::Fixed(1)); // #10742
 }
 
 #[test]

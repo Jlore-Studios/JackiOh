@@ -16,6 +16,7 @@ use std::path::{Path, PathBuf};
 
 use indexmap::IndexMap;
 use jackioh_cards::CATALOG;
+use jackioh_engine::config::{JLARDS_GLORY_THRESHOLDS, JLARDS_GOAL};
 use jackioh_engine::{CardDef, FaceKind, fill_params, param_placeholders};
 use jackioh_shared::config::TAG_SHORT_MAX_CHARS;
 use jackioh_shared::face::data::ShortForm;
@@ -520,6 +521,55 @@ fn r9596000_every_language_file_meets_the_checks() {
             "{}",
             path.display()
         );
+    }
+}
+
+/// `text` with its numbers out: what a sentence that differs only in them still says.
+fn without_numbers(text: &str) -> String {
+    text.chars().filter(|c| !c.is_ascii_digit()).collect()
+}
+
+fn numbers(text: &str) -> BTreeSet<i32> {
+    text.split(|c: char| !c.is_ascii_digit())
+        .filter_map(|digits| digits.parse().ok())
+        .collect()
+}
+
+#[test]
+fn r10379001_every_languages_glossary_states_the_engines_glory_thresholds() {
+    let glory: BTreeSet<i32> = JLARDS_GLORY_THRESHOLDS.iter().copied().collect();
+    let mut valor = glory.clone();
+    valor.insert(JLARDS_GOAL);
+    let languages: Vec<(String, Language)> = sources()
+        .into_iter()
+        .map(|(tag, path)| {
+            let source = parse(&tag, &read(&path)).unwrap_or_else(|error| panic!("{error}"));
+            let language = Language::parse(&render(&tag, &source, &CATALOG)).expect("a language");
+            (tag, language)
+        })
+        .collect();
+    assert!(!languages.is_empty(), "no language file was read");
+    let mut tongues = vec![("en", Tongue::English), ("zh-CN", Tongue::Chinese)];
+    tongues.extend(
+        languages
+            .iter()
+            .map(|(tag, own)| (tag.as_str(), Tongue::Other(own))),
+    );
+    for (tag, tongue) in tongues {
+        for (id, stated) in [("Valor", &valor), ("Glory", &glory)] {
+            let rule = tongue.glossary(entry(id).expect("a glossary row")).rule;
+            assert_eq!(&numbers(&rule), stated, "{tag}: {id}: {rule}");
+            // A sentence keyed by an older rule reads as English, whose numbers are right.
+            if let Tongue::Other(own) = &tongue {
+                let english = &entry(id).expect("a glossary row").rule;
+                let stale: Vec<&String> = own
+                    .sentences
+                    .keys()
+                    .filter(|key| *key != english && without_numbers(key) == without_numbers(english))
+                    .collect();
+                assert!(stale.is_empty(), "{tag}: {id}: keyed by older numbers: {stale:?}");
+            }
+        }
     }
 }
 

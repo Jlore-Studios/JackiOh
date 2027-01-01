@@ -35,8 +35,9 @@ const DATACENTER_FIRE: &str = "classicplus-t-ai-06";
 const TWICE_FORWARD: &str = "classicplus-074";
 const NEW_SET_PREVIEWED: [&str; 2] = [TWICE_FORWARD, DATACENTER_FIRE];
 
-/// Vainglorious: #212 Boosting Session shows both last ranks (R9131004).
-const VAINGLORIOUS_PREVIEWED: [&str; 1] = ["vainglorious-212"];
+/// Vainglorious, each proved in its own file: #212 Boosting Session shows both last ranks (R9131004) and
+/// #69 Yates the plays that make it Mighty (R10742002).
+const VAINGLORIOUS_PREVIEWED: [&str; 2] = ["vainglorious-212", "vainglorious-069"];
 
 /// Vainglorious+: #14 J-lease shows the different Costs played (R9663070), proved in its own file.
 const VAINGLORIOUS_PLUS_PREVIEWED: [&str; 1] = ["vaingloriousplus-014"];

@@ -149,10 +149,10 @@ as the Battlegrounds set is (R10370000). It has no rewrites, so a card touches e
 Jlore Jlards), its verbs are `effects/jlards.rs`'s, and it is sold only if `crates/engine/src/jlards/pool.rs` names it.
 
 `golden check` pins one Jlards game. A card added to `DRAFT_POOL` or `PROPHET_POOL`, a change to a pooled card's cost or
-rarity, or a raised `JLARDS_EDITION` can move or refuse it: re-record it with
-`cargo jackioh golden record --jlards-seed 27 --out crates/tools/tests/fixtures/jlards-golden.json` and put the hash it
+rarity, a raised `JLARDS_EDITION` or another `JLARDS_*` rule number can move or refuse it: re-record it with
+`cargo jackioh golden record --jlards-seed 215 --out crates/tools/tests/fixtures/jlards-golden.json` and put the hash it
 prints in `JLARDS_HASH` (`crates/tools/src/golden.rs` and `crates/tools/tests/fixtures/hashes.rs`). The seed should also
-replay with every pool rotated (`every_no_file_fixture_folds_to_its_pinned_hash_with_every_pool_rotated`); if 27 no
+replay with every pool rotated (`every_no_file_fixture_folds_to_its_pinned_hash_with_every_pool_rotated`); if 215 no
 longer does, pick another and set `JLARDS_SEED` in both files.
 
 ## 2. Templates
@@ -425,9 +425,9 @@ One more card shifts every random draw from the pool (R380), so tests and games 
   `HELD_UNSUPPORTED_WAIVED`), Tradable or not. A listing changes what the AI plays, so it is a change of its own with a ruling, as
   R4783040, R5691020 and R5691021 were; until then waive a card that could be listed as a listing candidate with why.
 - **A Field Spell whose turn hook reads the zones beside it** (#10125), a token included ("Start of turn: Exile the cards beside
-  this"), fails `every_lane_hook_card_is_listed_or_waived` in `crates/ai/src/config.rs` until it is in `AI_LANE_HOOKS`, which prices
-  a hand copy in each backrow zone it can take, or in `LANE_HOOK_WAIVED` with the reason it is not listed. A listing is a change of
-  its own, with a ruling, as R7981005's. Waive a new card that could be listed as "unjudged" with its issue.
+  this"), fails `r7981005_every_lane_hook_card_is_waived` in `crates/ai/src/config.rs` until `LANE_HOOK_WAIVED` names it with the
+  reason, "unjudged" with its issue for a new one. Pricing a hand copy in each backrow zone it can take, as `AI_LANE_UNIT_HOOKS`
+  does for S+ #40 Mender, is a change of its own with a ruling (R7981005, R10126000).
 - **A renamed card** (a patch that changes a `name`): run `cargo jackioh names`, which writes the new name into the comment beside its id in `card-audio.json5` (R655), `card-text.yaml` (#2498) and its `fx/cards/` table (R2784000), and into its row in the audit's last section. The audit row of a card older than #3111 still holds its name in its `Card` cell, and `tests/cross/catalog.rs`'s fixture row too: edit those by hand.
 - **A card patched to Legendary or Mythic** (or a token's `printedRarity`) fails `music-assets.test.ts` until it has row 10's intro, and one
   patched down from either until its `intro` is taken out (R1352).

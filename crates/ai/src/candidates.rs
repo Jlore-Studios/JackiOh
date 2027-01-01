@@ -2157,7 +2157,7 @@ mod tests {
             let (yates, bag) = (s.unit_at(PlayerId::P1, 1), s.unit_at(PlayerId::P2, 1));
             fight(s.state(), &yates, &bag).out.dealt
         };
-        for expected in [6, 7, 8] {
+        for expected in [7, 8, 9] {
             let (yates, bag) = (s.unit_at(PlayerId::P1, 1), s.unit_at(PlayerId::P2, 1));
             let forecast = combat_forecast(s.state(), PlayerId::P1)
                 .attacks
@@ -2168,9 +2168,9 @@ mod tests {
             s.attack(yates.id.as_str(), bag.id.as_str());
         }
         s.end_turn();
-        assert_eq!(hit(&s), 6, "off his turn");
+        assert_eq!(hit(&s), 7, "off his turn");
         s.end_turn();
-        assert_eq!(hit(&s), 6, "his next turn's first attack");
+        assert_eq!(hit(&s), 7, "his next turn's first attack");
     }
 
     /// R8286000, R7771002: two 3/6s under VG #209; an Indestructible loser fights on.

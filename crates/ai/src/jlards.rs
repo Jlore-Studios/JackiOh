@@ -13,8 +13,9 @@ use jackioh_engine::jlards::pool::DRAFT_POOL;
 use jackioh_engine::jlards::shop::{is_locked, price_for};
 use jackioh_engine::jlards::{Pile, PileKind, deal::starting_deck, owned_cards_of, side_of};
 use jackioh_engine::{
-    ActionBody, CardDef, CardInstance, CardType, GameEvent, GameState, PLAYER_IDS, PerPlayer, Phase,
-    PlayerId, Rng, find_def, play_cost, query_cost, scripts_for,
+    ActionBody, CardDef, CardInstance, CardType, GameEvent, GameState, KeywordKind, PLAYER_IDS, PerPlayer,
+    Phase, PlayerId, Rng, active_units_of, find_def, has_keyword, play_cost, query_cost, scripts_for,
+    unit_view,
 };
 
 use crate::config::{AI_BUDGET, AI_EVAL, EvalWeights};
@@ -40,6 +41,15 @@ pub struct JlardsWeights {
     /// What a card fair for its cost gives when played: `fair` and `fair_per_cost` a mana.
     pub fair: f64,
     pub fair_per_cost: f64,
+    /// How surely a card dearer than the mana beside it in a hand goes unplayed: the spread, in mana, of a hand's
+    /// mana about its mean.
+    pub mana_spread: f64,
+    /// How many times the fair worth of its cost a Unit with no text may be worth.
+    pub plain_over_fair: f64,
+    /// What an attack point gives over the turns after it is played, while the other side has nothing in its way.
+    pub open_attack: f64,
+    /// The other side's Units, in points, at which half of that is stopped.
+    pub open_guard: f64,
     /// How far a Unit's body may pass the fair worth of its cost while its text says something.
     pub body_over_fair: f64,
     /// The share of what a body lacks of the fair worth that its text is taken to make up.
@@ -75,6 +85,10 @@ pub const JLARDS_WEIGHTS: JlardsWeights = JlardsWeights {
     glory: [2.0, 4.0, 6.0],
     fair: 1.0,
     fair_per_cost: 2.1,
+    mana_spread: 1.2,
+    plain_over_fair: 2.0,
+    open_attack: 0.1,
+    open_guard: 10.0,
     body_over_fair: 2.0,
     text_share: 0.7,
     radiant_text: 1.7,
@@ -102,6 +116,10 @@ impl JlardsWeights {
             "valor_cap" => &mut self.valor_cap,
             "fair" => &mut self.fair,
             "fair_per_cost" => &mut self.fair_per_cost,
+            "mana_spread" => &mut self.mana_spread,
+            "plain_over_fair" => &mut self.plain_over_fair,
+            "open_attack" => &mut self.open_attack,
+            "open_guard" => &mut self.open_guard,
             "body_over_fair" => &mut self.body_over_fair,
             "text_share" => &mut self.text_share,
             "radiant_text" => &mut self.radiant_text,
@@ -129,6 +147,8 @@ pub const JLARDS_ROOT_BUYS: usize = 4;
 pub const JLARDS_STEP_BUYS: usize = 2;
 /// The splits of a turn's mana between plays and the shop that `turn_worth` tries.
 const MANA_SPLITS: i32 = 4;
+/// Mana and costs are whole, so a hand a half short of a cost has it as often as not.
+const HALF_A_MANA: f64 = 0.5;
 /// The player turns before the turn limit in which `JlardsWeights::valor_cap` grows to its whole.
 const CAP_NEARS: i32 = 20;
 /// How late `JlardsWeights::valor_late` counts.
@@ -151,6 +171,8 @@ pub struct CardRead {
     /// What playing it takes and gives; 0 for a card that casts itself as it is drawn.
     pub cost: f64,
     pub power: f64,
+    /// A Unit's Attack, if it may attack.
+    pub attack: f64,
     /// The Prophet playing it gives, over its `power`.
     pub prophet: f64,
     pub on_draw: bool,
@@ -218,11 +240,12 @@ pub fn card_read(state: &GameState, def_id: &str, radiant: bool, w: &JlardsWeigh
         } else {
             (base, text)
         };
-        let most = if def.base.text.is_empty() {
-            f64::INFINITY
+        let over = if def.base.text.is_empty() {
+            w.plain_over_fair
         } else {
-            fair * w.body_over_fair * if radiant { w.radiant_text } else { 1.0 }
+            w.body_over_fair
         };
+        let most = fair * over * if radiant { w.radiant_text } else { 1.0 };
         own.min(most) + text
     } else if valor != 0.0 || prophet != 0.0 {
         0.0
@@ -239,10 +262,18 @@ pub fn card_read(state: &GameState, def_id: &str, radiant: bool, w: &JlardsWeigh
             (cost - number(REFRESH_PARAM) - number(MANA_PARAM)).max(0.0)
         },
         power,
+        attack: if has_keyword(&face.keywords, KeywordKind::CantAttack) {
+            0.0
+        } else {
+            f64::from(face.attack.unwrap_or(0))
+        },
         prophet,
         on_draw,
     }
 }
+
+/// The costs a deck's cards are summed by: the last holds every dearer one.
+const COSTS: usize = 11;
 
 /// A deck's sums over `CardRead`.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -250,9 +281,28 @@ pub struct DeckRead {
     pub cards: f64,
     pub mana: f64,
     pub valor: f64,
-    pub cost: f64,
+    /// Of the cards that are played, by their cost.
+    pub played: [Played; COSTS],
+}
+
+/// The cards of one cost.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Played {
+    pub cards: f64,
     pub power: f64,
+    pub attack: f64,
     pub prophet: f64,
+}
+
+/// What a deck's worth reads of the game around it.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Around {
+    /// The Valor its owner holds, the turns it still gives, and what a Prophet is worth to them.
+    pub valor: f64,
+    pub turns: f64,
+    pub prophet: f64,
+    /// What an attack point gives beyond the `power` it is counted in.
+    pub attack: f64,
 }
 
 impl DeckRead {
@@ -260,9 +310,15 @@ impl DeckRead {
         self.cards += 1.0;
         self.mana += card.mana;
         self.valor += card.valor;
-        self.cost += card.cost;
-        self.power += card.power;
-        self.prophet += card.prophet;
+        if !card.on_draw {
+            let at = (card.cost.max(0.0) as usize).min(COSTS - 1);
+            if let Some(row) = self.played.get_mut(at) {
+                row.cards += 1.0;
+                row.power += card.power;
+                row.attack += card.attack;
+                row.prophet += card.prophet;
+            }
+        }
     }
 
     fn with(mut self, card: CardRead) -> DeckRead {
@@ -276,11 +332,23 @@ impl DeckRead {
     }
 }
 
-/// What one turn of `deck` gives the board and the next purchases, a Prophet worth `prophet` and its mana split between them at its best.
-fn turn_worth(deck: &DeckRead, turns: f64, prophet: f64, w: &JlardsWeights) -> f64 {
+/// What one turn of `deck` gives the board and the next purchases, its mana split between them at its best.
+fn turn_worth(deck: &DeckRead, around: &Around, w: &JlardsWeights) -> f64 {
     let seen = deck.seen();
-    let (mana, cost) = (seen * deck.mana, seen * deck.cost);
-    let power = seen * (deck.power + prophet * deck.prophet);
+    let turns = around.turns;
+    let mana = seen * deck.mana;
+    // The mana of the rest of the hand a card is in.
+    let beside = deck.mana / (deck.cards - 1.0).max(1.0) * f64::from(JLARDS_HAND - 1);
+    let (mut cost, mut power) = (0.0, 0.0);
+    for (at, row) in deck.played.iter().enumerate() {
+        if row.cards == 0.0 {
+            continue;
+        }
+        let price = at as f64;
+        let paid = seen / (1.0 + ((price - HALF_A_MANA - beside) / w.mana_spread).exp());
+        cost += paid * price * row.cards;
+        power += paid * (row.power + around.prophet * row.prophet + around.attack * row.attack);
+    }
     let shop = |left: f64| {
         w.shop_mana * (turns / (turns + w.shop_turns)) * left * w.shop_soft / (left + w.shop_soft)
     };
@@ -315,8 +383,9 @@ fn glory_ahead(held: f64, gained: f64, w: &JlardsWeights) -> f64 {
         .sum()
 }
 
-/// What `deck` gives its owner, who holds `valor` and to whom a Prophet is worth `prophet`, over `turns` more turns.
-fn deck_worth(deck: &DeckRead, valor: f64, turns: f64, prophet: f64, w: &JlardsWeights) -> f64 {
+/// What `deck` gives its owner over the turns left.
+fn deck_worth(deck: &DeckRead, around: &Around, w: &JlardsWeights) -> f64 {
+    let (valor, turns) = (around.valor, around.turns);
     if turns <= 0.0 {
         return 0.0;
     }
@@ -331,8 +400,7 @@ fn deck_worth(deck: &DeckRead, valor: f64, turns: f64, prophet: f64, w: &JlardsW
     }
     sum += share * (turns - whole);
     let gained = deck.seen() * deck.valor * turns;
-    w.deck * sum * turn_worth(deck, turns, prophet, w) + valor_worth(valor + gained, w)
-        - valor_worth(valor, w)
+    w.deck * sum * turn_worth(deck, around, w) + valor_worth(valor + gained, w) - valor_worth(valor, w)
         + glory_ahead(valor, gained, w)
 }
 
@@ -398,6 +466,8 @@ pub struct JlardsPrices {
     pub piles: Vec<PileWorth>,
     /// What a Prophet is worth to each side, and how many of them are.
     pub prophet: PerPlayer<(f64, f64)>,
+    /// `Around.attack` of each side.
+    pub attack: PerPlayer<f64>,
     /// How many purchases each side had made.
     bought: PerPlayer<usize>,
 }
@@ -450,10 +520,18 @@ impl JlardsPrices {
             (left - wait).max(0.0)
         };
         let turns = PerPlayer::new(after_library(PlayerId::P1), after_library(PlayerId::P2));
+        let attack = PerPlayer::new(
+            attack_worth(world, PlayerId::P2, &decks, turns.p1, w),
+            attack_worth(world, PlayerId::P1, &decks, turns.p2, w),
+        );
         let added = |player: PlayerId, card: CardRead, prophet: f64| {
-            let valor = f64::from(jlards.sides[player].valor);
-            deck_worth(&decks[player].with(card), valor, turns[player], prophet, w)
-                - deck_worth(&decks[player], valor, turns[player], prophet, w)
+            let around = Around {
+                valor: f64::from(jlards.sides[player].valor),
+                turns: turns[player],
+                prophet,
+                attack: attack[player],
+            };
+            deck_worth(&decks[player].with(card), &around, w) - deck_worth(&decks[player], &around, w)
         };
         let sold = |pile: &&Pile| pile.left > 0 && mind.plan.buys(pile.kind);
         let mut prophet: PerPlayer<(f64, f64)> = PerPlayer::default();
@@ -501,6 +579,7 @@ impl JlardsPrices {
             reads,
             piles,
             prophet,
+            attack,
             bought: PerPlayer::new(jlards.sides.p1.bought.len(), jlards.sides.p2.bought.len()),
         })
     }
@@ -515,6 +594,29 @@ impl JlardsPrices {
                 |(_, read)| *read,
             )
     }
+}
+
+/// What a point of Attack is worth against `foe`'s Units: on the field and in the deck, by the points a turn of
+/// theirs puts down.
+fn attack_worth(
+    state: &GameState,
+    foe: PlayerId,
+    decks: &PerPlayer<DeckRead>,
+    turns: f64,
+    w: &JlardsWeights,
+) -> f64 {
+    let field: Vec<f64> = active_units_of(state, foe)
+        .into_iter()
+        .map(|unit| {
+            let view = unit_view(state, unit);
+            face_worth(view.attack, view.health, &view.keywords, &AI_EVAL)
+        })
+        .collect();
+    let deck = &decks[foe];
+    let units = deck.played.iter().filter(|row| row.attack > 0.0);
+    let power: f64 = units.map(|row| row.power).sum();
+    let guard = field.iter().sum::<f64>() + deck.seen() * power;
+    w.open_attack * turns / (1.0 + guard / w.open_guard)
 }
 
 /// Whether `card` comes around with its owner's deck: no token, and nothing the seat has no face for.
@@ -602,7 +704,13 @@ fn side_worth(state: &GameState, player: PlayerId, root: &JlardsPrices) -> f64 {
     } else {
         0.0
     };
-    deck_worth(&deck, valor, root.turns[player], rate, w)
+    let around = Around {
+        valor,
+        turns: root.turns[player],
+        prophet: rate,
+        attack: root.attack[player],
+    };
+    deck_worth(&deck, &around, w)
         + valor_worth(valor, w)
         + glory
         + rate * f64::from(side.prophet).min(most)

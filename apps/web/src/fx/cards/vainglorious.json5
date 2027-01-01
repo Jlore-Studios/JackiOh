@@ -51,7 +51,7 @@
   "vainglorious-027": { cast: { motif: "conjure" }, aura: { look: "ember", scope: "zone" } }, // Lucky Strike
   "vainglorious-028": { cast: { motif: "conjure" }, aura: { look: "ember", scope: "zone" } }, // Tension Bow
   "vainglorious-029": { cast: { motif: "mend" }, aura: { look: "ember", scope: "zone" } }, // Serpent Mask
-  "vainglorious-030": { cast: { motif: "conjure" }, aura: { look: "drift", scope: "zone" } }, // Thieves Gloves
+  "vainglorious-030": { cast: { motif: "conjure" }, aura: { look: "drift", scope: "zone" }, activate: { motif: "conjure" } }, // Thieves Gloves
   "vainglorious-031": { cast: { motif: "wipe" } }, // VG Flare
   "vainglorious-032": { cast: { motif: "mend" } }, // Halcyon Potion
   "vainglorious-033": "none: keywords and passives only", // Glaive

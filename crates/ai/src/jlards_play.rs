@@ -188,6 +188,8 @@ pub struct JlardsRecord {
     pub decisions: PerPlayer<usize>,
     pub nodes: PerPlayer<usize>,
     pub most_nodes: PerPlayer<usize>,
+    /// The most cards one side drew a second time between two of its turn's ends: a deck that comes round within itself.
+    pub came_round: usize,
     /// Every decision of both sides, in order.
     pub decision_rows: Vec<JlardsDecisionRow>,
     /// Decisions that fell back, and refusals and panics, which a sound AI has none of.
@@ -231,6 +233,8 @@ pub fn play_jlards_on(
     let mut decisions: PerPlayer<usize> = PerPlayer::default();
     let mut nodes: PerPlayer<usize> = PerPlayer::default();
     let mut most_nodes: PerPlayer<usize> = PerPlayer::default();
+    let mut drawn: PerPlayer<Vec<String>> = PerPlayer::default();
+    let mut came_round = 0;
     let mut decision_rows: Vec<JlardsDecisionRow> = Vec::new();
     let mut fallbacks = 0;
     let mut faults: Vec<String> = Vec::new();
@@ -293,8 +297,22 @@ pub fn play_jlards_on(
             break;
         };
         for event in &next.events {
-            if let GameEvent::CardPlayed { player, def_id, .. } = event {
-                played[*player].push(def_id.clone());
+            match event {
+                GameEvent::CardPlayed { player, def_id, .. } => played[*player].push(def_id.clone()),
+                GameEvent::TurnEnded { player, .. } => drawn[*player].clear(),
+                GameEvent::Drawn {
+                    player, instance_id, ..
+                } => {
+                    let own = &mut drawn[*player];
+                    own.push(instance_id.clone());
+                    let again = own
+                        .iter()
+                        .enumerate()
+                        .filter(|(at, id)| own[..*at].contains(id))
+                        .count();
+                    came_round = came_round.max(again);
+                }
+                _ => {}
             }
         }
         log.push(action);
@@ -317,6 +335,7 @@ pub fn play_jlards_on(
         decisions,
         nodes,
         most_nodes,
+        came_round,
         decision_rows,
         fallbacks,
         faults,

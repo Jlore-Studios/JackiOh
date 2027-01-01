@@ -81,8 +81,11 @@ pub fn hero_of(state: &GameState, player: PlayerId) -> HeroView {
 }
 
 /// R290, R180, R4831000: a Duos seat's own HP, else its handicap `heroHealth`, else HERO_HEALTH (R1866002; IA
-/// #71, R4587004).
+/// #71, R4587004); in Jlore Jlards JLARDS_HERO_HEALTH (R10379000).
 pub fn starting_health_of(state: &GameState, player: PlayerId) -> i32 {
+    if state.jlards.is_some() {
+        return crate::config::JLARDS_HERO_HEALTH;
+    }
     let side = &state.players[player];
     match side.duos {
         Some(life) => life.own_start.unwrap_or(crate::config::DUOS_OWN_HEALTH),
