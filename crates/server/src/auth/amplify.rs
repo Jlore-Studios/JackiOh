@@ -21,7 +21,7 @@ use super::{
 };
 use crate::api::crypto::random_code;
 use crate::api::http::RateLimiter;
-use crate::aws::{Post, Signer};
+use crate::aws::{Call, Signer};
 use crate::config::{
     AMPLIFY_BUSY_WAIT_SECONDS, AUTH_PASSWORD_MAX_LENGTH, AUTH_PLACEHOLDER_EMAIL_DOMAIN,
     AUTH_PROVIDER_TIMEOUT_SECONDS, AUTH_SESSION_CHECK_TIMEOUT_SECONDS, AUTH_SESSION_LIVE_CACHE_SECONDS,
@@ -926,19 +926,29 @@ impl Admin {
         body: &Value,
         seconds: u64,
     ) -> Option<(reqwest::StatusCode, Value)> {
-        let body = body.to_string();
-        let signed = self.signer.headers(&Post {
+        let (request, body) = (self.http.post(format!("{}{path}", self.url)), body.to_string());
+        self.send(request, "POST", path, "", body, seconds).await
+    }
+
+    async fn send(
+        &self,
+        request: reqwest::RequestBuilder,
+        method: &'static str,
+        path: &str,
+        query: &str,
+        body: String,
+        seconds: u64,
+    ) -> Option<(reqwest::StatusCode, Value)> {
+        let signed = self.signer.headers(&Call {
+            method,
             service: SIGNING_SERVICE,
             host: &self.host,
             path,
-            query: "",
+            query,
             body: &body,
             names_hash: true,
         });
-        let mut request = self
-            .http
-            .post(format!("{}{path}", self.url))
-            .timeout(Duration::from_secs(seconds));
+        let mut request = request.timeout(Duration::from_secs(seconds));
         for (name, value) in signed {
             request = request.header(name, value);
         }
@@ -980,27 +990,29 @@ impl Admin {
     /// Signs an account out everywhere (R10222007), and answers how many sessions Amplify still counts. Each
     /// question is asked once more when Amplify is busy or says nothing.
     pub async fn end_sessions(&self, id: &str) -> Result<usize, String> {
-        self.about_sessions(END_SESSIONS_PATH, id).await?;
-        let left = self.about_sessions(LIST_SESSIONS_PATH, id).await?;
+        let body = json!({ "userId": id });
+        answered(async || {
+            self.post_within(END_SESSIONS_PATH, &body, JLORE_END_SESSIONS_TIMEOUT_SECONDS)
+                .await
+        })
+        .await?;
+        // Amplify's front takes this one question as a GET alone, and answers a signed POST with an empty 401.
+        let query = format!("userId={id}");
+        let left = answered(async || {
+            let request = self.http.get(format!("{}{LIST_SESSIONS_PATH}?{query}", self.url));
+            self.send(
+                request,
+                "GET",
+                LIST_SESSIONS_PATH,
+                &query,
+                String::new(),
+                JLORE_END_SESSIONS_TIMEOUT_SECONDS,
+            )
+            .await
+        })
+        .await?;
         let left = left["sessions"].as_array().ok_or("Amplify gave no list")?;
         Ok(left.len())
-    }
-
-    async fn about_sessions(&self, path: &str, id: &str) -> Result<Value, String> {
-        let body = json!({ "userId": id });
-        let ask = || self.post_within(path, &body, JLORE_END_SESSIONS_TIMEOUT_SECONDS);
-        let mut answer = ask().await;
-        if answer
-            .as_ref()
-            .is_none_or(|(status, _)| *status == reqwest::StatusCode::TOO_MANY_REQUESTS)
-        {
-            answer = ask().await;
-        }
-        match answer {
-            None => Err("Amplify did not answer".to_string()),
-            Some((status, body)) if status.is_success() => Ok(body),
-            Some((status, body)) => Err(refusal(status, &body)),
-        }
     }
 
     /// Deletes an account, its sessions with it. One Amplify no longer holds is deleted already.
@@ -1019,6 +1031,22 @@ impl Admin {
             Some((status, _)) if status.is_success() => Ok(()),
             Some((status, body)) => Err(refusal(status, &body)),
         }
+    }
+}
+
+/// What Amplify says to a question about sessions, asked once more when it is busy or says nothing.
+async fn answered(ask: impl AsyncFn() -> Option<(reqwest::StatusCode, Value)>) -> Result<Value, String> {
+    let mut answer = ask().await;
+    if answer
+        .as_ref()
+        .is_none_or(|(status, _)| *status == reqwest::StatusCode::TOO_MANY_REQUESTS)
+    {
+        answer = ask().await;
+    }
+    match answer {
+        None => Err("Amplify did not answer".to_string()),
+        Some((status, body)) if status.is_success() => Ok(body),
+        Some((status, body)) => Err(refusal(status, &body)),
     }
 }
 
