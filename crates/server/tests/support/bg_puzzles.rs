@@ -5,7 +5,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 
 use jackioh_run::battlegrounds::{
     BgAction, BgGenerated, BgLessonKind, BgPuzzle, BgPuzzleCard, BgPuzzleGoal, BgPuzzleLesson, BgPuzzleOffer,
-    BgPuzzlePosition, BgPuzzleProof, BgPuzzleRefused, BgPuzzleShop, BgPuzzleSide, bg_puzzle_seeds,
+    BgPuzzlePosition, BgPuzzleProof, BgPuzzleRefused, BgPuzzleShop, BgPuzzleSide, bg_position_seeds,
     bg_puzzle_told, bg_puzzle_turn, bg_puzzle_version,
 };
 use jackioh_run::config::BG_LANES;
@@ -38,18 +38,19 @@ fn side(units: &[&str]) -> BgPuzzleSide {
 /// The puzzle and its answer, played once for the process.
 static SOLVED: LazyLock<(BgPuzzle, Vec<BgAction>)> = LazyLock::new(|| {
     let offer = BgPuzzleOffer { id: "bg-boulder-fist-ogre".into(), ..BgPuzzleOffer::default() };
+    let position = BgPuzzlePosition {
+        round: 6,
+        gold: 9,
+        solver: side(&[]),
+        enemy: side(&["bg-a-wee-whelp"]),
+        shop: BgPuzzleShop { units: vec![offer], ..BgPuzzleShop::default() },
+        ..BgPuzzlePosition::default()
+    };
     let puzzle = BgPuzzle {
         version: bg_puzzle_version(content()),
-        position: BgPuzzlePosition {
-            round: 6,
-            gold: 9,
-            solver: side(&[]),
-            enemy: side(&["bg-a-wee-whelp"]),
-            shop: BgPuzzleShop { units: vec![offer], ..BgPuzzleShop::default() },
-            ..BgPuzzlePosition::default()
-        },
+        seeds: bg_position_seeds(&position)[..FIGHTS].to_vec(),
+        position,
         goal: BgPuzzleGoal::Win,
-        seeds: bg_puzzle_seeds("tests")[..FIGHTS].to_vec(),
     };
     let after = |log: &[BgAction]| bg_puzzle_turn(&puzzle, log, content()).expect("a legal turn");
     let mut log = vec![BgAction::Buy { uid: after(&[]).seats[0].shop.units[0].uid }];

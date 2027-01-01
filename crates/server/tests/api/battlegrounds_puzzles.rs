@@ -139,8 +139,13 @@ async fn r9973002_no_answer_carries_the_solution_early() {
     let (_, _, again) = call_with_key(&app, "POST", &path, token, missed, KEY).await;
     assert_eq!(first, again);
     seen.extend([(200, first), (200, again), get(&app, token, "me").await]);
+    // Each was made from a seed, the Daily's three as well, and the generator makes the answer again from it.
+    let seeds: Vec<String> = bg_stored(&app).await.into_iter().map(|row| row.seed).collect();
+    assert!(seeds.len() > 3, "{seeds:?}");
     for (status, body) in &seen {
         assert_eq!(leaks(&row, body), Vec::<String>::new(), "{status} {body}");
+        let text = body.to_string();
+        assert!(!seeds.iter().any(|seed| text.contains(seed.as_str())), "{status} {text}");
     }
 
     // The same search finds every part of it once it is given up.
