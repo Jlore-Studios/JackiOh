@@ -1,5 +1,5 @@
-//! SPEC §8.15 S++ #3 Starpiece Assembler mk5 (R1852000, R384, R380, R64, R5682000, R688, R53, R5966000, R767000).
-//! A random (2) piece attacks an enemy Unit.
+//! SPEC §8.15 S++ #3 Starpiece Assembler mk5 (R1852000, R384, R380, R64, R5682000, R688, R53, R5966000, R10742015,
+//! R767000). A random (1) piece, the highest Attack of its Lucky rolls, attacks an enemy Unit.
 
 use crate::scripts::series::starpiece_assembler;
 use jackioh_engine::prelude::*;
@@ -9,25 +9,32 @@ pub const ID: &str = "stinkyscapeplusplus-003";
 const USES: i32 = 1;
 
 /// The printed price of the piece the Activate summons.
-const PIECE_COST: i32 = 2;
+const PIECE_COST: i32 = 1;
+/// R767000: before #10742.
+const EARLIER_PIECE_COST: i32 = 2;
 
 pub fn script() -> CardScripts {
-    starpiece_assembler::script(USES, PIECE_COST)
+    starpiece_assembler::script(USES, PIECE_COST, true)
+}
+
+/// R767000: before #10742, a (2) piece and one roll.
+pub fn script_before_10742() -> CardScripts {
+    starpiece_assembler::script(USES, EARLIER_PIECE_COST, false)
 }
 
 #[cfg(test)]
 mod tests {
     use crate::testing::*;
 
-    use super::ID;
+    use super::{ID, script_before_10742};
 
     /// Strikes back for 0, so the piece outlives its attack.
     const TOUGH: &str = "stand-in (1) 0/30";
     const TOUGH_HEALTH: i32 = 30;
     const BODY: &str = "stand-in (2) 2/2";
-    const PIECE_COST: i32 = 2;
+    use super::PIECE_COST;
     const SEEDS: usize = 8;
-    /// Eleven (2) Cost pieces are Weapons with S++ previewed, its #1 and #5 among them.
+    /// Enough for more than one piece.
     const POOL_SEEDS: usize = 24;
 
     fn assembler(radiant: bool) -> Value {
@@ -107,7 +114,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r53_summons_a_2_cost_non_weapon_piece_that_attacks_the_declared_unit_at_once() {
+        fn r53_summons_a_1_cost_non_weapon_piece_that_attacks_the_declared_unit_at_once() {
             for n in 0..SEEDS {
                 let seed = format!("spp-003-summon-{n}");
                 let (mut s, piece, target) = activate_once(&seed, false);
@@ -117,6 +124,47 @@ mod tests {
                 let other = s.unit_at(P2, 1);
                 s.expect_stats(&other, json!({ "health": TOUGH_HEALTH }));
             }
+        }
+
+        /// The mean printed Attack of the piece over `seeds` Activates.
+        fn attack_total(seeds: usize, cost: i32) -> i32 {
+            (0..seeds)
+                .map(|n| {
+                    let seed = format!("spp-003-lucky-{n}");
+                    let mut s = board(&seed, json!([assembler(false)]), json!([TOUGH]));
+                    let target = s.unit_at(P2, 1);
+                    s.activate(ID, pick::targets(pick::instance(&target)));
+                    let made = summoned(&s);
+                    let def = crate::card_def(&made[0].1);
+                    assert_eq!(query_cost(&def), cost, "{seed}");
+                    def.base.attack.unwrap_or(0)
+                })
+                .sum()
+        }
+
+        /// R10742015: what Lucky 2 keeps is the highest Attack of three, so its pieces hit harder than the pool's mean.
+        #[test]
+        fn r10742015_lucky_keeps_the_piece_with_the_highest_attack() {
+            let pool: Vec<i32> = registered_catalog()
+                .values()
+                .filter(|def| {
+                    def.type_ == CardType::Unit
+                        && !def.token
+                        && query_cost(def) == PIECE_COST
+                        && has_keyword(&def.base.keywords, KeywordKind::StarshipPiece)
+                        && !def.tags.contains(&Tag::Weapon)
+                })
+                .map(|def| def.base.attack.unwrap_or(0))
+                .collect();
+            let seeds = POOL_SEEDS as i32;
+            let total = attack_total(POOL_SEEDS, PIECE_COST);
+            assert!(
+                total * pool.len() as i32 > pool.iter().sum::<i32>() * seeds,
+                "{total} over {seeds} rolls, the pool {pool:?}"
+            );
+            crate::under_kept(ID, script_before_10742(), || {
+                attack_total(1, PIECE_COST);
+            });
         }
 
         #[test]

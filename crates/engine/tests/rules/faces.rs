@@ -43,10 +43,7 @@ mod b2_7_a_face_with_its_own_type {
             [false, true]
         );
         assert_eq!(
-            [
-                lands_face_down(&state, &base, Row::Backrow),
-                lands_face_down(&state, &radiant, Row::Backrow)
-            ],
+            [lands_face_down(&state, &base), lands_face_down(&state, &radiant)],
             [true, true]
         );
         assert_eq!(row_for_card(&state, &radiant), Row::Backrow);

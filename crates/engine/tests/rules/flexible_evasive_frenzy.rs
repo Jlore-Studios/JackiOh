@@ -105,6 +105,7 @@ mod r3543000_flexible {
                     row: Row::Units,
                     lane,
                     player: None,
+                    place: None,
                 }),
                 "unit lane {lane} offered"
             );
@@ -113,6 +114,7 @@ mod r3543000_flexible {
                     row: Row::Backrow,
                     lane,
                     player: None,
+                    place: None,
                 }),
                 "backrow lane {lane} offered"
             );
@@ -225,6 +227,7 @@ mod r3543000_flexible {
                     row: Row::Units,
                     lane,
                     player: None,
+                    place: None,
                 }),
                 "unit lane {lane} offered"
             );
@@ -233,6 +236,7 @@ mod r3543000_flexible {
                     row: Row::Backrow,
                     lane,
                     player: None,
+                    place: None,
                 }),
                 "backrow lane {lane} offered"
             );
@@ -306,6 +310,7 @@ mod r10014000_flexible_field_spells {
             row,
             lane,
             player: None,
+            place: None,
         }
     }
 

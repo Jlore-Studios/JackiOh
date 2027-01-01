@@ -1,4 +1,4 @@
-//! S #17 Imprisoned Ship Smith (SPEC §8.10 row 17).
+//! S #17 Imprisoned Ship Smith (SPEC §8.10 row 17, R275, R2271000, R3039000).
 //! Dormant (R1839000), `StaticFlags.slumber { turns: 2 }`, counted at the start of its controller's turns,
 //! awake at the start of the second before start-of-turn triggers, sick that turn (R1839001, R2259000).
 //! `when_this_awakens` (R1839002): a fresh M #66 into the leftmost open backrow zone (R64), no Cry (R1); a
@@ -251,6 +251,7 @@ mod tests {
                         row: Row::Units,
                         lane: 3,
                         player: None,
+                        place: None,
                     }),
                     x: None,
                     embiggen: None,

@@ -5,7 +5,7 @@
 use jackioh_engine::effects::{forced_attacks, summon_random_with};
 use jackioh_engine::prelude::*;
 
-fn assemble(radiant: bool, uses: i32, piece_cost: i32) -> Script {
+fn assemble(radiant: bool, uses: i32, piece_cost: i32, lucky: bool) -> Script {
     let label = if radiant {
         "Summon a random Radiant Starship Piece to attack an enemy Unit"
     } else {
@@ -40,8 +40,7 @@ fn assemble(radiant: bool, uses: i32, piece_cost: i32) -> Script {
                         "keywords": [KeywordKind::StarshipPiece],
                         "notTags": [Tag::Weapon],
                     },
-                    "player": "self",
-                    "radiant": radiant,
+                    "player": "self", "radiant": radiant, "luckyAttack": lucky,
                 }))),
                 forced_attacks(json_as(json!({
                     "attackers": { "side": "self", "summonedThisScript": true },
@@ -56,9 +55,10 @@ fn assemble(radiant: bool, uses: i32, piece_cost: i32) -> Script {
     }
 }
 
-pub fn script(uses: i32, piece_cost: i32) -> CardScripts {
+/// `lucky`: its Lucky keeps the piece with the highest Attack (R10742015).
+pub fn script(uses: i32, piece_cost: i32, lucky: bool) -> CardScripts {
     CardScripts {
-        base: assemble(false, uses, piece_cost),
-        radiant: assemble(true, uses, piece_cost),
+        base: assemble(false, uses, piece_cost, lucky),
+        radiant: assemble(true, uses, piece_cost, lucky),
     }
 }
