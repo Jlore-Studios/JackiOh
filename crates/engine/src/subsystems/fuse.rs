@@ -1285,6 +1285,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 gains_past_stat_cap: flags(|f| f.gains_past_stat_cap),
                 // R7772005.
                 replaces_plays: defined.iter().find_map(|f| f.replaces_plays.clone()),
+                flexes_backrow: flags(|f| f.flexes_backrow),
             })
         }
     }

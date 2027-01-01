@@ -956,7 +956,9 @@ pub fn pair_shape_findings(state: &GameState) -> Vec<String> {
                 for rear in crate::zones::rears_among(beneath) {
                     let lawful = match crate::zones::taker_of(state, rear) {
                         Some(taker) => taker.id == top.id,
-                        None => crate::faces::card_type_of(state, top) == CardType::FieldSpell,
+                        None => {
+                            crate::catalog::BACKROW_TYPES.contains(&crate::faces::card_type_of(state, top))
+                        }
                     };
                     if !lawful {
                         report(
@@ -3420,7 +3422,9 @@ fn hidden_from(state: &GameState, viewer: PlayerId) -> HiddenSet {
                 true,
             );
         }
-        for card in side.backrow.iter().flatten() {
+        // R10742012: one lying on a unit zone is as hidden.
+        let in_units = crate::zones::lying_on_unit_zones_of(state, player);
+        for card in side.backrow.iter().flatten().chain(in_units) {
             if !face_down_to(state, card, viewer) {
                 continue;
             }
@@ -5089,7 +5093,8 @@ fn unlisted_forged(
                     play.face_down,
                 ))
                 .or_insert_with(|| (play.clone(), Vec::new()));
-            if let Some(zone) = play.zone
+            // R10742011: a zone listed for its ways in takes the bare zone too.
+            if let Some(zone) = play.zone.map(|zone| ZoneChoice { place: None, ..zone })
                 && !entry.1.contains(&zone)
             {
                 entry.1.push(zone);
@@ -5105,11 +5110,13 @@ fn unlisted_forged(
                     row: Row::Units,
                     lane,
                     player: None,
+                    place: None,
                 })
                 .chain((1..=BACKROW_ZONES).map(|lane| ZoneChoice {
                     row: Row::Backrow,
                     lane,
                     player: None,
+                    place: None,
                 }));
             for lane in lanes {
                 if zones.contains(&lane) {
@@ -5606,7 +5613,7 @@ fn unoffered_row_zone(state: &GameState, player: PlayerId, play: &PlayAction) ->
             if crate::layers::is_flexible(state, card) {
                 return None;
             }
-        } else if crate::layers::is_flexible_field_spell(state, card) {
+        } else if crate::layers::lies_flexibly(state, card) {
             return None;
         }
     }
@@ -5615,6 +5622,7 @@ fn unoffered_row_zone(state: &GameState, player: PlayerId, play: &PlayAction) ->
         row: other,
         lane: anchor.lane,
         player: None,
+        place: None,
     })
 }
 
@@ -5655,6 +5663,7 @@ pub fn malformed_actions(
                     row: play.zone.map_or(Row::Units, |zone| zone.row),
                     lane: UNOFFERED_LANE,
                     player: None,
+                    place: None,
                 }),
                 ..play.clone()
             },

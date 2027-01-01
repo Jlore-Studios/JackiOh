@@ -123,6 +123,8 @@ pub struct DeterminizeOptions {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum TrapSlot {
     Top(usize),
+    /// R10742012: lying on a unit zone, at this depth of its pile.
+    InUnits(usize, usize),
     Dormant(usize, usize),
     Resolving(usize),
 }
@@ -131,6 +133,11 @@ fn slot_card(state: &GameState, side: PlayerId, slot: TrapSlot) -> Option<&CardI
     let player = &state.players[side];
     match slot {
         TrapSlot::Top(lane) => player.backrow.get(lane).and_then(|card| card.as_ref()),
+        TrapSlot::InUnits(lane, depth) => player
+            .units
+            .get(lane)
+            .and_then(Option::as_ref)
+            .and_then(|pile| pile.get(depth)),
         TrapSlot::Dormant(lane, depth) => player
             .backrow_piles
             .as_ref()
@@ -144,6 +151,11 @@ fn slot_card_mut(state: &mut GameState, side: PlayerId, slot: TrapSlot) -> Optio
     let player = &mut state.players[side];
     match slot {
         TrapSlot::Top(lane) => player.backrow.get_mut(lane).and_then(|card| card.as_mut()),
+        TrapSlot::InUnits(lane, depth) => player
+            .units
+            .get_mut(lane)
+            .and_then(Option::as_mut)
+            .and_then(|pile| pile.get_mut(depth)),
         TrapSlot::Dormant(lane, depth) => player
             .backrow_piles
             .as_mut()
@@ -485,6 +497,10 @@ pub fn determinize_on(
         for (lane, pile) in next.players[side].backrow_piles.iter().flatten().enumerate() {
             slots.extend((0..pile.len()).map(|depth| TrapSlot::Dormant(lane, depth)));
         }
+        for (lane, pile) in next.players[side].units.iter().enumerate() {
+            let depths = 0..pile.as_ref().map_or(0, Vec::len);
+            slots.extend(depths.map(|depth| TrapSlot::InUnits(lane, depth)));
+        }
         slots.extend((0..next.players[side].resolving.len()).map(TrapSlot::Resolving));
         for slot in slots {
             let Some(card) = slot_card(&next, side, slot) else {
@@ -495,7 +511,7 @@ pub fn determinize_on(
             }
             let set_turn = card.summoned_turn.unwrap_or(next.turn);
             // R762: a top card shows its cost (R351); one beneath a pile shows nothing (R447).
-            let shown_cost = if matches!(slot, TrapSlot::Top(_)) {
+            let shown_cost = if matches!(slot, TrapSlot::Top(_) | TrapSlot::InUnits(..)) {
                 card.cost_override
             } else {
                 None

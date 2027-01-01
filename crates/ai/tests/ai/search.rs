@@ -333,6 +333,7 @@ mod candidate_actions_b14 {
             row: Row::Units,
             lane,
             player: None,
+            place: None,
         };
         assert_ne!(placement(&state, AI, &zone(2)), placement(&state, AI, &zone(3)));
         assert_eq!(placement(&state, AI, &zone(2)), placement(&state, AI, &zone(4)));

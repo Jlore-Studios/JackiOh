@@ -42,7 +42,7 @@ import { MarksRetry } from "../jlards/slots.tsx";
 import { usePremoveBoard } from "../jlards/usePremoves.ts";
 import { getLocale, t, useLocale, type Locale } from "../i18n/i18n.ts";
 import { zonePlace } from "./placeWords.ts";
-import { rearsOf } from "./twoMan.ts";
+import { rearsOf, setInUnitZone } from "./twoMan.ts";
 import { ZoneFrame } from "./ZoneFrame.tsx";
 
 /** The queued moves' marks over one zone, fetched only where a queue board could mark them. */
@@ -141,7 +141,25 @@ function Zone(props: ZoneProps): ReactElement {
   const unit = row === "units" ? (seat.units[laneIndex(lane)] ?? null) : null;
   const backrow = row === "backrow" ? (seat.backrow[laneIndex(lane)] ?? null) : null;
   const rears = rearsOf(unit ?? backrow);
-  const faces: ReactElement[] = [];
+  // R10742012: a Trap set on a unit zone lies there as a back to the other seat.
+  const set = row === "units" ? setInUnitZone(seat, lane) : [];
+  const setFaces = set.map(({ card, behind }, at) => ({
+    behind: behind === true,
+    face: (
+      <Backrow
+        key={`set-${String(at)}`}
+        entry={card}
+        side={side}
+        seat={seat.player}
+        lane={lane}
+        highlight={zoneHighlight}
+        animating={props.animating}
+        onClick={props.onClick}
+        pops={props.pops}
+      />
+    ),
+  }));
+  const faces: ReactElement[] = setFaces.filter(({ behind }) => !behind).map(({ face }) => face);
   if (backrow !== null) {
     faces.push(
       <Backrow
@@ -176,6 +194,8 @@ function Zone(props: ZoneProps): ReactElement {
       />,
     );
   }
+  faces.push(...setFaces.filter(({ behind }) => behind).map(({ face }) => face));
+  const paired = faces.length > 1;
   return (
     <ZoneFrame
       testId={testId}
@@ -186,7 +206,7 @@ function Zone(props: ZoneProps): ReactElement {
       locked={locked}
       reserved={reserved}
       legal={legal}
-      occupied={unit !== null || backrow !== null}
+      occupied={faces.length > 0}
       selected={selected}
       data={{
         "data-tripwire": wired ? "true" : undefined,
@@ -195,7 +215,7 @@ function Zone(props: ZoneProps): ReactElement {
         "data-giga": gigaCellOf(view, side, row, lane) ?? undefined,
         "data-wide": wideCellOf(view, side, row, lane) ?? undefined,
         "data-chain": chainMarkOf(view, side, row, lane) ?? undefined,
-        "data-pair": rears.length === 0 ? undefined : String(rears.length + 1),
+        "data-pair": paired ? String(faces.length) : undefined,
         "data-glow": glowAttr(props.highlight, testId),
         "data-animating": props.animating?.get(testId),
       }}
@@ -219,7 +239,7 @@ function Zone(props: ZoneProps): ReactElement {
         />
       )}
       {/* R10343025: each card of a Two-Man pair stands in a seat of its own, a zone's box within the zone. */}
-      {rears.length === 0
+      {!paired
         ? faces
         : faces.map((face) => (
             <div key={face.key} className="zone pair-seat" data-side={side} data-row={row}>
@@ -236,7 +256,8 @@ function cardsIn({ view, side, row, lane }: ZoneProps): string[] {
   const seat = sideView(view, side);
   if (row === "units") {
     const unit = seat.units[laneIndex(lane)] ?? null;
-    return unit === null ? [] : [unit, ...rearsOf(unit)].map((standing) => standing.instanceId);
+    const set = setInUnitZone(seat, lane).flatMap(({ card }) => (card === null || card.faceDown ? [] : [card.instanceId]));
+    return [...(unit === null ? [] : [unit, ...rearsOf(unit)].map((standing) => standing.instanceId)), ...set];
   }
   const entry = seat.backrow[laneIndex(lane)] ?? null;
   if (entry === null || entry.faceDown) return [];

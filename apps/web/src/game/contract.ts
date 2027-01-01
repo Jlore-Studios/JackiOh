@@ -25,7 +25,7 @@ import type { DeckCosmetics } from "../cards/cosmetics.ts";
 import type { SeatLoadouts } from "../cards/loadouts.ts";
 import type { EmoteShow } from "../emotes/session.ts";
 import type { HoveredAttack } from "./attackOutcome.ts";
-import { unitsShown } from "./twoMan.ts";
+import { backrowShown, unitsShown } from "./twoMan.ts";
 
 /** Viewer-relative sides. `viewFor` already orients the view, so the DOM says "you"/"opponent". */
 export type Side = "you" | "opponent";
@@ -257,7 +257,7 @@ export function defIdOfInstance(view: PlayerView, instanceId: string): string | 
     for (const unit of sv.carried ?? []) {
       if (unit !== null && unit.instanceId === instanceId) return unit.defId;
     }
-    for (const slot of sv.backrow) {
+    for (const slot of backrowShown(sv)) {
       if (slot !== null && !slot.faceDown && slot.instanceId === instanceId) return slot.defId;
     }
     for (const card of sv.resolving) {

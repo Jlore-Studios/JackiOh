@@ -2,7 +2,7 @@
 // animation table reads this one, and it loads before that module does (#778).
 
 import type { CardView, PlayerView } from "@jackioh/shared";
-import { unitsShown } from "./twoMan.ts";
+import { backrowShown, unitsShown } from "./twoMan.ts";
 
 /** The id and definition a card the viewer may not read carries (R97). */
 export const HIDDEN_CARD = "hidden";
@@ -17,7 +17,7 @@ export function cardInView(view: PlayerView, instanceId: string): CardView | nul
     for (const unit of unitsShown(seat)) {
       if (unit !== null && unit.instanceId === instanceId) return unit;
     }
-    for (const entry of seat.backrow) {
+    for (const entry of backrowShown(seat)) {
       if (entry !== null && !entry.faceDown && entry.instanceId === instanceId) return entry;
     }
     for (const card of [...seat.graveyard, ...seat.exile, ...(seat.resolving ?? [])]) {

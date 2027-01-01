@@ -82,3 +82,30 @@ describe("R10343025 a Two-Man pair", () => {
     expect(locateInstance(view, "rear")).toBe(testid.card("rear"));
   });
 });
+
+describe("R10742012 a Trap set on a unit zone", () => {
+  const trap = () => faceUpBackrow("p1", { instanceId: "trap", defId: "core-041", type: "Trap" });
+
+  it("R10742012 lies behind the Unit there, in the same zone", () => {
+    const view = baseView({
+      you: emptySide("p1", { units: [null, null, unit("p1", { instanceId: "front" }), null, null], setInUnits: [{ lane: 3, behind: true, card: trap() }] }),
+    });
+    render(withCatalog(<Board view={view} />));
+    expect(order(screen.getByTestId(testid.zone("you", "units", 3)))).toEqual([testid.card("front"), testid.card("trap")]);
+    expect(cardInView(view, "trap")?.instanceId).toBe("trap");
+  });
+
+  it("R10742012 shows the other seat a back and nothing of the card", () => {
+    const view = baseView({
+      opponent: emptySide("p2", {
+        hand: { count: 0 },
+        units: [unit("p2", { instanceId: "foe" }), null, null, null, null],
+        setInUnits: [{ lane: 1, behind: true, card: { faceDown: true } }],
+      }),
+    });
+    render(withCatalog(<Board view={view} />));
+    const zone = screen.getByTestId(testid.zone("opponent", "units", 1));
+    expect(zone.dataset["pair"]).toBe("2");
+    expect(order(zone)).toEqual([testid.card("foe")]);
+  });
+});

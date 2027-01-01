@@ -252,6 +252,7 @@ const ACTIVATE_CARDS: [&str; 192] = [
     "vainglorious-200",
     "vainglorious-201",
     "vainglorious-202",
+    "vainglorious-214",
     "vainglorious-215-7",
     "vainglorious-216",
     "vaingloriousplus-001",

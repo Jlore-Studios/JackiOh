@@ -20,8 +20,8 @@ use crate::state::{
 };
 use crate::stays::{note_field_exit, note_moved, note_uncovered};
 use crate::wire::{
-    AttackHealth, CardType, Counters, GameEvent, PLAYER_IDS, PlayerId, Position, RotationDirection, Row,
-    Zone, ZoneName, ZoneRef, opponent_of,
+    AttackHealth, CardType, Counters, GameEvent, PLAYER_IDS, PlaceAt, PlayerId, Position, RotationDirection,
+    Row, Zone, ZoneName, ZoneRef, opponent_of,
 };
 
 /// A field zone.
@@ -319,18 +319,24 @@ pub fn paired_with(state: &GameState, unit: &CardInstance, def_id: &str) -> bool
             .any(|card| card.id != unit.id && crate::catalog::identity_of(&card.def_id) == def_id)
 }
 
-/// R10343020: the side a Two-Man-L or -R card takes as it lands on `slot`. `None`: it lands on top (§3.2).
-fn two_man_side(state: &GameState, instance: &CardInstance, slot: ZoneSlot) -> Option<PairSide> {
-    if !pairs_at(state, slot) {
-        return None;
-    }
+/// R10343020: the sides a card's Two-Man-L and -R let it take, left first.
+pub(crate) fn two_man_sides(state: &GameState, instance: &CardInstance) -> Vec<PairSide> {
     [
         (crate::wire::KeywordKind::TwoManL, PairSide::Left),
         (crate::wire::KeywordKind::TwoManR, PairSide::Right),
     ]
     .into_iter()
-    .find(|(kind, _)| crate::layers::unit_has(state, instance, *kind))
+    .filter(|(kind, _)| crate::layers::unit_has(state, instance, *kind))
     .map(|(_, side)| side)
+    .collect()
+}
+
+/// R10343020: the side a Two-Man-L or -R card takes as it lands on `slot`. `None`: it lands on top (§3.2).
+fn two_man_side(state: &GameState, instance: &CardInstance, slot: ZoneSlot) -> Option<PairSide> {
+    if !pairs_at(state, slot) {
+        return None;
+    }
+    two_man_sides(state, instance).into_iter().next()
 }
 
 /// R10343020: has this zone a Unit to pair with?
@@ -348,6 +354,15 @@ pub fn pairs_at(state: &GameState, slot: ZoneSlot) -> bool {
 pub enum PairSide {
     Left,
     Right,
+}
+
+impl From<PairSide> for PlaceAt {
+    fn from(side: PairSide) -> Self {
+        match side {
+            PairSide::Left => PlaceAt::Left,
+            PairSide::Right => PlaceAt::Right,
+        }
+    }
 }
 
 /// R10343020: only `rears` stand behind a front in this zone, as a restored board had them.
@@ -877,7 +892,7 @@ pub fn place_on_field(
     slot: impl Into<ZoneSlot>,
     options: PlaceOnFieldOptions,
 ) -> bool {
-    place_with(state, instance, slot, options, false, None)
+    place_with(state, instance, slot, options, false, Entry::ByKeyword)
 }
 
 /// R1081000: for a Unit standing in the backrow (Flying, or moved whole); others need a carrier.
@@ -887,7 +902,32 @@ pub fn place_standing_on_field(
     slot: impl Into<ZoneSlot>,
     options: PlaceOnFieldOptions,
 ) -> bool {
-    place_with(state, instance, slot, options, true, None)
+    place_with(state, instance, slot, options, true, Entry::ByKeyword)
+}
+
+/// R10742011: placed the way its player picked, a Unit standing in the backrow as `place_standing_on_field`.
+pub(crate) fn place_as(
+    state: &mut GameState,
+    instance: &mut CardInstance,
+    slot: ZoneSlot,
+    options: PlaceOnFieldOptions,
+    place: PlaceAt,
+) -> bool {
+    let entry = match place {
+        PlaceAt::Stack => Entry::OnTop,
+        PlaceAt::Left => Entry::Beside(PairSide::Left),
+        PlaceAt::Right => Entry::Beside(PairSide::Right),
+    };
+    place_with(state, instance, slot, options, slot.row == Row::Backrow, entry)
+}
+
+/// R10343020, R10742011: how a card enters a zone something acts in.
+#[derive(Clone, Copy)]
+enum Entry {
+    /// As its Two-Man keyword says, else on top.
+    ByKeyword,
+    OnTop,
+    Beside(PairSide),
 }
 
 /// R10343020: the verb Two-Man: `instance` lands on this Unit's zone at `side` of what acts there.
@@ -904,7 +944,7 @@ pub(crate) fn place_in_pair(
             slot,
             PlaceOnFieldOptions { stack: Some(true) },
             true,
-            Some(side),
+            Entry::Beside(side),
         )
 }
 
@@ -914,7 +954,7 @@ fn place_with(
     slot: impl Into<ZoneSlot>,
     options: PlaceOnFieldOptions,
     stands: bool,
-    verb: Option<PairSide>,
+    entry: Entry,
 ) -> bool {
     let slot = slot.into();
     let stack = options.stack == Some(true);
@@ -1010,10 +1050,17 @@ fn place_with(
 
     // R638: a move between field zones (a steal, a swap, a rotation) is no arrival.
     let from_off_field = instance.zone.z() != ZoneName::Field;
-    // R4665000: a lying card keeps lying as its pile moves.
+    // R10343020: it lands alone; a pile that moves whole takes its pairs along (`keep_pairs`).
+    let pair = match entry {
+        Entry::ByKeyword => two_man_side(state, instance, slot).filter(|_| from_off_field),
+        Entry::OnTop => None,
+        Entry::Beside(side) => Some(side).filter(|_| pairs_at(state, slot)),
+    };
+    // R4665000: a lying card keeps lying as its pile moves; R10742011: one that pairs lies beside its Unit.
     let lies = slot.row == Row::Units
         && (lies_on_unit_zone(state, instance)
-            || (!is_unit_face(state, instance) && crate::layers::is_flexible_field_spell(state, instance)));
+            || (!is_unit_face(state, instance)
+                && ((from_off_field && pair.is_some()) || crate::layers::lies_flexibly(state, instance))));
     instance.controller = slot.player;
     instance.zone = zone_of(slot);
     if (slot.row == Row::Units || is_unit_face(state, instance)) && instance.position.is_none() && !lies {
@@ -1029,8 +1076,6 @@ fn place_with(
     // R3546000: the size checked above.
     instance.giga = size.is_giga().then_some(true);
     instance.wide = size.is_wide().then_some(true);
-    // R10343020: it lands alone; a pile that moves whole takes its pairs along (`keep_pairs`).
-    let pair = verb.or_else(|| two_man_side(state, instance, slot).filter(|_| from_off_field));
     instance.two_man = (pair == Some(PairSide::Right)).then_some(true);
     if pair == Some(PairSide::Left)
         && let Some(front) = card_at(state, slot).map(|front| front.id.clone())
@@ -1146,12 +1191,9 @@ pub fn move_in_pile(state: &mut GameState, instance_id: &str, to_top: bool) -> b
     true
 }
 
-/// R227: does a card set in this row land face-down? A backrow Trap or Field Trap does (§3.2, R33), not a
-/// Field Spell or standing Unit (R1081000).
-pub fn lands_face_down(state: &GameState, instance: &CardInstance, row: Row) -> bool {
-    if row != Row::Backrow {
-        return false;
-    }
+/// R227: does a set card land face-down? A Trap or Field Trap does (§3.2, R33), on a unit zone too
+/// (R10742012), not a Field Spell or standing Unit (R1081000).
+pub fn lands_face_down(state: &GameState, instance: &CardInstance) -> bool {
     let kind = card_type_of(state, instance);
     crate::catalog::TRAP_TYPES.contains(&kind)
 }
@@ -1242,7 +1284,7 @@ pub fn replace_in_zone(state: &mut GameState, old: &CardInstance, replacement: &
     replacement.two_man = find_instance(state, &old.id).and_then(|live| live.two_man);
     let lies = row == Row::Units
         && !is_unit_face(state, replacement)
-        && crate::layers::is_flexible_field_spell(state, replacement);
+        && crate::layers::lies_flexibly(state, replacement);
     if lies {
         replacement.position = None;
     }
@@ -1574,6 +1616,8 @@ pub fn reset_instance(instance: &mut CardInstance) {
     instance.wide = None;
     // R10343020: a card back stands alone.
     instance.two_man = None;
+    // R10742016: back to its index's.
+    instance.element = None;
     // R1174000: Frozen too.
     instance.frozen = None;
     instance.frozen_turns = None;
@@ -2047,12 +2091,13 @@ pub fn standing_units_of(state: &GameState, player: PlayerId) -> Vec<&CardInstan
         .collect()
 }
 
-/// R4665000: the Field Spells lying on `player`'s unit zones in lane order, walked after the backrow lanes.
+/// R4665000: the cards lying on `player`'s unit zones in lane order, a zone's Two-Man rears after its top
+/// (R10742011), walked after the backrow lanes.
 pub fn lying_on_unit_zones_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     slots_of(player, Row::Units)
         .into_iter()
-        .filter_map(|slot| card_at(state, slot))
-        .filter(|top| lies_on_unit_zone(state, top))
+        .flat_map(|slot| card_at(state, slot).into_iter().chain(rears_at(state, slot)))
+        .filter(|card| lies_on_unit_zone(state, card))
         .collect()
 }
 
@@ -2067,7 +2112,8 @@ pub fn backrow_and_lying_of(state: &GameState, player: PlayerId) -> Vec<&CardIns
     cards.extend(
         lying_on_unit_zones_of(state, player)
             .into_iter()
-            .filter(|card| crate::layers::prints_flexible_itself(def_of(Some(state), &card.def_id))),
+            // Ticketed alone is left out.
+            .filter(|card| flags_of(state, card).stacks_on_target != Some(true)),
     );
     cards
 }
@@ -2296,7 +2342,10 @@ pub fn flicker_in_place(state: &mut GameState, card: &CardInstance) -> bool {
     }
     left_the_field(state, &current.id);
     let turn = state.turn;
-    let lies = lies_on_unit_zone(state, &current) && crate::layers::is_flexible_field_spell(state, &current);
+    // R10742011: a card that paired there keeps lying; only R4665000's stackers stand up.
+    let lies = lies_on_unit_zone(state, &current)
+        && (crate::layers::lies_flexibly(state, &current)
+            || flags_of(state, &current).stacks_on_target != Some(true));
     let unit_face = (row == Row::Units && !lies) || is_unit_face(state, &current);
     // R1040: a card set as a Trap re-enters as one; no Unit or Spell face stands there alone.
     let set_as = current.set_as.filter(|_| row == Row::Backrow);

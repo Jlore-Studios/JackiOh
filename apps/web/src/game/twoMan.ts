@@ -19,6 +19,16 @@ export function placedRears(seat: Seat): PlacedRear[] {
   return [...inRow("units", seat.units), ...inRow("backrow", seat.backrow)];
 }
 
+/** R10742012: the face-down Traps lying on a unit zone, the one that tops it first. */
+export function setInUnitZone(seat: Seat, lane: number): NonNullable<Seat["setInUnits"]> {
+  return (seat.setInUnits ?? []).filter((set) => set.lane === lane).sort((a, b) => Number(a.behind === true) - Number(b.behind === true));
+}
+
+/** What the backrow zones show, then the Traps lying on unit zones (R10742012). */
+export function backrowShown(seat: Seat): (BackrowView | null)[] {
+  return [...seat.backrow, ...(seat.setInUnits ?? []).map((set) => set.card)];
+}
+
 /** What the unit zones show, then every rear on the side. */
 export function unitsShown(seat: Seat): (UnitView | null)[] {
   return [...seat.units, ...placedRears(seat).map((rear) => rear.unit)];

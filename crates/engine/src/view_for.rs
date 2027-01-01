@@ -65,8 +65,8 @@ use crate::wire::{
     GameEventType, GameResult, GlitchOutcome, HandView, HeroPowerView, HeroView, HiddenTargetView, Keyword,
     KeywordKind, LibraryOverflowOutcome, ManaView, ModePreview, ModifierView, MulliganView, PLAYER_IDS,
     PendingElsewhereView, PendingOption, PendingPromptView, PendingView, PlayerId, PlayerView, PreviewValue,
-    PromptKind, PublicBackrowView, RevealedHandCard, Row, RowFlags, Selection, SideView, TuningChange,
-    UnitView, Zone, ZoneName, ZoneRef, opponent_of,
+    PromptKind, PublicBackrowView, RevealedHandCard, Row, RowFlags, Selection, SetInUnitsView, SideView,
+    TuningChange, UnitView, Zone, ZoneName, ZoneRef, opponent_of,
 };
 use crate::zones::{
     beneath_at, carried_at, carried_units_of, home_of, is_reserved, is_standing_unit, slot_of, slots_of,
@@ -96,17 +96,9 @@ fn sees_all(state: &GameState) -> bool {
     crate::puzzle::is_puzzle(state)
 }
 
-/// §10.8, R33: a backrow card seen only face-down.
+/// §10.8, R33: a field card seen only face-down, in either row (R10742012).
 fn is_face_down_to(state: &GameState, card: &CardInstance, viewer: PlayerId) -> bool {
-    !sees_all(state)
-        && matches!(
-            card.zone,
-            Zone::Field {
-                row: Row::Backrow,
-                ..
-            }
-        )
-        && !backrow_is_public(state, card, viewer)
+    !sees_all(state) && matches!(card.zone, Zone::Field { .. }) && !backrow_is_public(state, card, viewer)
 }
 
 /// R177: vanished cards' replacements (`transformed`, §6.3, R35; `fused`, R77), judged by zone.
@@ -788,9 +780,8 @@ fn hidden_targets_of(
     premoves: &[ActionBody],
 ) -> Option<Vec<HiddenTargetView>> {
     let any_face_down = PLAYER_IDS.iter().any(|&side| {
-        slots_of(side, Row::Backrow)
+        crate::zones::acting_on(state, side, crate::zones::StandingAt::ItsLane)
             .into_iter()
-            .filter_map(|slot| crate::zones::card_at(state, slot))
             .any(|card| is_face_down_to(state, card, viewer))
     });
     if !any_face_down {
@@ -1064,7 +1055,38 @@ fn rear_views(
     let views: Vec<UnitView> = place
         .rears()
         .iter()
+        .filter(|rear| !set_in_unit_zone(state, rear))
         .map(|rear| unit_view_of(state, auras, judging, rear, PilePlace::Rear, viewer))
+        .collect();
+    (!views.is_empty()).then_some(views)
+}
+
+/// R10742012: a face-down Trap lying on a unit zone, which `SideView::set_in_units` shows, never `units`.
+fn set_in_unit_zone(state: &GameState, card: &CardInstance) -> bool {
+    matches!(card.zone, Zone::Field { row: Row::Units, .. }) && is_face_down(state, card)
+}
+
+/// R10742012: those of one side, in lane order, or no key.
+fn set_in_units_view(
+    state: &GameState,
+    auras: &AuraTable<'_>,
+    judging: Judging,
+    player: PlayerId,
+    viewer: PlayerId,
+) -> Option<Vec<SetInUnitsView>> {
+    let views: Vec<SetInUnitsView> = crate::zones::lying_on_unit_zones_of(state, player)
+        .into_iter()
+        .filter(|card| set_in_unit_zone(state, card))
+        .filter_map(|card| {
+            let slot = slot_of(state, card)?;
+            let behind = crate::zones::is_rear(state, card);
+            let under = if behind { &[] } else { beneath_at(state, slot) };
+            Some(SetInUnitsView {
+                lane: slot.lane,
+                behind: behind.then_some(true),
+                card: backrow_view_over(state, auras, judging, card, under, viewer),
+            })
+        })
         .collect();
     (!views.is_empty()).then_some(views)
 }
@@ -1298,10 +1320,22 @@ fn backrow_view(
 ) -> Option<BackrowView> {
     let card = card?;
     let under: &[CardInstance] = slot_of(state, card).map_or(&[], |slot| beneath_at(state, slot));
+    Some(backrow_view_over(state, auras, judging, card, under, viewer))
+}
+
+/// A backrow card, or a Trap set on a unit zone (R10742012), over the cards `under` it.
+fn backrow_view_over(
+    state: &GameState,
+    auras: &AuraTable<'_>,
+    judging: Judging,
+    card: &CardInstance,
+    under: &[CardInstance],
+    viewer: PlayerId,
+) -> BackrowView {
     // R437: a face-down card's mark rides its back, all the other player sees (R33); R8352003: none in a
     // puzzle.
     if is_face_down_to(state, card, viewer) {
-        return Some(BackrowView::FaceDown(FaceDownBackrowView {
+        return BackrowView::FaceDown(FaceDownBackrowView {
             face_down: true,
             cost: Some(effective_cost(state, card, Default::default())),
             // B5 E19, R471: Plague Counters are public even face-down; B5 E21: so is a pile's count (R13,
@@ -1313,10 +1347,10 @@ fn backrow_view(
             // R3546004: public face-down too.
             giga: card.giga,
             wide: card.wide,
-        }));
+        });
     }
     let view = public_backrow_view(state, auras, judging, card, PilePlace::Top(under), viewer);
-    Some(BackrowView::Public(view))
+    BackrowView::Public(view)
 }
 
 /// A card's Plague Counters, or no key at none.
@@ -2022,6 +2056,9 @@ fn side_view(
             .iter()
             .map(|pile| {
                 let (top, under) = pile.as_ref()?.split_first()?;
+                if set_in_unit_zone(state, top) {
+                    return None;
+                }
                 let place = PilePlace::Top(under);
                 Some(unit_view_of(state, auras, judging, top, place, viewer))
             })
@@ -2032,6 +2069,7 @@ fn side_view(
             .map(|card| backrow_view(state, auras, judging, card.as_ref(), viewer))
             .collect(),
         carried: carried_view(state, auras, judging, player, viewer),
+        set_in_units: set_in_units_view(state, auras, judging, player, viewer),
         hand_cap: side.hand_cap,
         hand_marked: hand_marked_view(state, player, viewer),
         revealed_hand: revealed_hand_view(state, judging, player, viewer),

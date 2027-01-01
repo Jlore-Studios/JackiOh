@@ -2090,6 +2090,10 @@ pub const AI_TRADED_RESUMMONS: [&str; 1] = ["vaingloriousplus-010"];
 /// R10742010: the least printed Cost of such a Unit.
 pub const AI_TRADED_RESUMMON_MIN_COST: i32 = 3;
 
+/// R10742019: the cards the AI plays on the other side alone, where its opponent has room: VG #141 Gold Treant, whose
+/// Death pays its controller's opponent. Only a face that may go there (`plays_on_either_side`), so not the Radiant.
+pub const AI_PLAYED_ACROSS: [&str; 1] = ["vainglorious-141"];
+
 /// R10742009: the quests the AI sees through once their card stands on its field, VG #215 Frozen Through Time, and
 /// each one's goals with the hand card whose cast meets it. The evaluation prices no Winter's step (R7996001).
 pub const AI_QUESTS_SEEN_THROUGH: &[(&str, &[(&str, &str)])] = &[(

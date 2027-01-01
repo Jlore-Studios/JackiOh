@@ -3,7 +3,7 @@
 use jackioh_engine::burn_on;
 use jackioh_engine::combat::{declare_attack, why_cannot_attack};
 use jackioh_engine::effects::{
-    TuneDirection, TuneItem, TuneZone, TwoManWithArgs, menu_offers, tune_zone_of, two_man_with,
+    TuneDirection, TuneItem, TuneZone, TwoManWithArgs, flicker_card, menu_offers, tune_zone_of, two_man_with,
 };
 use jackioh_engine::query::combat_forecast;
 use jackioh_engine::restrictions::REAR_REFUSAL;
@@ -12,7 +12,8 @@ use jackioh_engine::subsystems::board_history::{record_board_snapshot, restore_b
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 use jackioh_engine::zones::{
-    PairSide, PlaceOnFieldOptions, acting_units_of, is_rear, place_standing_on_field,
+    PairSide, PlaceOnFieldOptions, acting_units_of, is_rear, lies_on_unit_zone, place_standing_on_field,
+    rears_at,
 };
 
 use super::fixtures::harness::{live, live_mut, run_on_sink, slot, tune};
@@ -693,5 +694,194 @@ fn r10343020_no_nerf_or_buff_takes_two_man_off_or_gives_it() {
                 assert!(has_keyword(&held, kind), "{def_id}, {direction:?} {n}: {id}");
             }
         }
+    }
+}
+
+const LONE_LEFT: &str = "stand-in (0) 1/5 Two-Man-L";
+const LONE_RIGHT: &str = "stand-in (0) 3/5 Two-Man-R";
+const ANY_WAY: &str = "stand-in (0) 2/5 Stack, Two-Man-L, Two-Man-R";
+
+/// The ways `def` in p1's hand may enter p1's unit zone 1, as the engine lists them.
+fn ways_in(s: &Scenario, def: &str) -> Vec<Option<PlaceAt>> {
+    s.plays_of(def)
+        .into_iter()
+        .filter_map(|action| match action {
+            ActionBody::Play { zone: Some(zone), .. } if zone.row == Row::Units && zone.lane == 1 => {
+                Some(zone.place)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+fn rear_ids(s: &Scenario, player: PlayerId, lane: i32) -> Vec<String> {
+    rears_at(s.state(), slot(player, Row::Units, lane))
+        .iter()
+        .map(|card| card.id.clone())
+        .collect()
+}
+
+#[test]
+fn r10742011_two_man_alone_goes_beside_a_unit_and_one_way_in_is_not_asked() {
+    for (def, in_front) in [(LONE_LEFT, true), (LONE_RIGHT, false)] {
+        let mut s = board(
+            json!({ "hand": [def], "field": [{ "def": FIGHTER, "lane": 1 }] }),
+            json!({}),
+        );
+        let unit = fighter(&s, P1);
+        assert_eq!(ways_in(&s, def), [None], "{def}");
+        s.play(def, json!({ "zone": 1 }));
+        let mate = s.card(def).id.clone();
+        let (front, rear) = if in_front { (&mate, &unit) } else { (&unit, &mate) };
+        assert_eq!(&s.unit_at(P1, 1).id, front, "{def}");
+        assert_eq!(rear_ids(&s, P1, 1), std::slice::from_ref(rear), "{def}");
+    }
+}
+
+#[test]
+fn r10742011_each_open_way_in_is_listed_and_the_picked_one_is_taken() {
+    let set = || {
+        board(
+            json!({ "hand": [ANY_WAY, COVER], "field": [{ "def": FIGHTER, "lane": 1 }] }),
+            json!({}),
+        )
+    };
+    let s = set();
+    let mut ways = ways_in(&s, ANY_WAY);
+    ways.sort_by_key(|way| format!("{way:?}"));
+    assert_eq!(
+        ways,
+        [Some(PlaceAt::Left), Some(PlaceAt::Right), Some(PlaceAt::Stack)]
+    );
+    assert_eq!(ways_in(&s, COVER), [None], "Stack alone asks nothing");
+    // The last is an older log's play, which names none.
+    for (place, top_is_new, rears) in [
+        (Some("stack"), true, 0),
+        (Some("left"), true, 1),
+        (Some("right"), false, 1),
+        (None, true, 1),
+    ] {
+        let mut s = set();
+        let unit = fighter(&s, P1);
+        let mut play = json!({ "zone": 1 });
+        if let Some(place) = place {
+            play["place"] = json!(place);
+        }
+        s.play(ANY_WAY, play);
+        assert_eq!(s.unit_at(P1, 1).id != unit, top_is_new, "{place:?}");
+        assert_eq!(rear_ids(&s, P1, 1).len(), rears, "{place:?}");
+    }
+}
+
+#[test]
+fn r10742011_a_way_in_the_card_has_not_is_refused() {
+    let mut s = board(
+        json!({ "hand": [LONE_LEFT, FIGHTER], "field": [{ "def": FIGHTER, "lane": 1 }] }),
+        json!({}),
+    );
+    for place in ["stack", "right"] {
+        s.expect_refused(|s| s.play(LONE_LEFT, json!({ "zone": 1, "place": place })));
+    }
+    // An empty zone has one way in, which is no placement.
+    s.expect_refused(|s| s.play(LONE_LEFT, json!({ "zone": 2, "place": "left" })));
+    zones::lock_zone(s.state_mut(), slot(P1, Row::Units, 1));
+    assert!(ways_in(&s, LONE_LEFT).is_empty(), "a Locked zone takes none");
+}
+
+/// p1 sets a Snare behind its Fighter in lane 1.
+fn snared() -> Scenario {
+    let mut s = board(
+        json!({ "hand": [SNARE], "field": [{ "def": FIGHTER, "lane": 1 }] }),
+        json!({ "hand": [NOD] }),
+    );
+    s.play(SNARE, json!({ "zone": 1, "row": "units" }));
+    s
+}
+
+#[test]
+fn r10742012_a_trap_beside_a_unit_lies_face_down_and_only_its_side_knows_it() {
+    let s = snared();
+    let snare = s.card(SNARE).clone();
+    assert!(lies_on_unit_zone(s.state(), &snare));
+    assert!(snare.face_up != Some(true));
+    let own = serde_json::to_value(s.view(P1)).unwrap();
+    assert_eq!(own["you"]["setInUnits"][0]["card"]["instanceId"], json!(snare.id));
+    let other = serde_json::to_value(s.view(P2)).unwrap();
+    let set = &other["opponent"]["setInUnits"][0];
+    assert_eq!(
+        (&set["lane"], &set["behind"], &set["card"]["faceDown"]),
+        (&json!(1), &json!(true), &json!(true))
+    );
+    for hidden in [SNARE, snare.id.as_str()] {
+        let seen = serde_json::to_string(&other["opponent"]).unwrap();
+        assert!(
+            !seen.contains(&format!("\"{hidden}\"")),
+            "{hidden} shows to the other seat"
+        );
+    }
+    assert!(other["opponent"]["units"][0].get("rears").is_none());
+}
+
+#[test]
+fn r10742012_a_trap_on_a_unit_zone_answers_the_enemy() {
+    let mut s = snared();
+    let before = s.state().players[P2].hero.health;
+    s.end_turn();
+    s.play(NOD, json!({}));
+    assert_eq!(s.state().players[P2].hero.health, before - 1);
+    s.expect_in_zone(SNARE, "graveyard");
+    assert!(rear_ids(&s, P1, 1).is_empty());
+}
+
+#[test]
+fn r10742012_a_flickered_trap_on_a_unit_zone_lies_face_down_again() {
+    let mut s = snared();
+    let snare = s.card(SNARE).clone();
+    assert!(run_on_sink(s.state_mut(), |sink| flicker_card(sink, &snare)).0);
+    let back = s.card(SNARE).clone();
+    assert_ne!(back.id, snare.id, "a fresh id (R227)");
+    assert!(lies_on_unit_zone(s.state(), &back));
+    assert!(back.face_up != Some(true));
+}
+
+#[test]
+fn r10742020_the_dead_card_and_the_one_it_leaves_are_cards_like_any_other() {
+    for front_dies in [true, false] {
+        let mut s = board(
+            json!({ "field": [{ "def": FIGHTER, "lane": 1 }] }),
+            json!({ "field": [{ "def": WALL, "lane": 1 }] }),
+        );
+        let unit = fighter(&s, P1);
+        let mate = s.state_mut().players[P1].hand.len();
+        assert_eq!(mate, 0);
+        let mut given = new_instance(s.state_mut(), FIGHTER, P1, Zone::Hand { player: P1 });
+        given.granted_keywords.push(Keyword::TwoManR);
+        let at = slot(P1, Row::Units, 1);
+        let options = PlaceOnFieldOptions { stack: Some(true) };
+        assert!(place_standing_on_field(s.state_mut(), &mut given, at, options));
+        let rear = given.id.clone();
+        assert!(is_rear(s.state(), &live(s.state(), &rear)));
+        let (dies, stays) = if front_dies {
+            (&unit, &rear)
+        } else {
+            (&rear, &unit)
+        };
+        live_mut(s.state_mut(), dies).marked_destroyed = Some(true);
+        run_on_sink(s.state_mut(), state_check);
+        let dead = s.card(dies.as_str()).clone();
+        s.expect_in_zone(dies.as_str(), "graveyard");
+        assert_eq!(
+            (dead.two_man, dead.granted_keywords.len()),
+            (None, 0),
+            "front dies: {front_dies}"
+        );
+        assert_eq!(&s.unit_at(P1, 1).id, stays);
+        assert!(!is_rear(s.state(), &live(s.state(), stays)) && rear_ids(&s, P1, 1).is_empty());
+        let wall = s.unit_at(P2, 1).id;
+        s.end_turn();
+        assert!(
+            aims(&s, P2, &wall).contains(stays),
+            "it is attacked as any Unit is"
+        );
     }
 }
