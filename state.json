@@ -24934,6 +24934,18 @@
         "why": "no hard line holds: one selection rule in e2e/scripts/shard-specs.mjs with its test and README, 3 files, no engine rules, AI, cross-crate design or migration"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          10787,
+          10761
+        ],
+        "building": [],
+        "ends": "2027-01-01T21:02:46Z",
+        "paths": [
+          "e2e/README.md"
+        ],
+        "since": "2027-01-01T19:02:46Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2027-01-01T18:48:46Z",
