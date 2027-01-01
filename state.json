@@ -49181,10 +49181,12 @@
     "what": "suggestions (battlegrounds) on muse-2"
   },
   "last_sweep": {
-    "at": "2027-01-01T18:58:23Z",
+    "at": "2027-01-01T19:00:11Z",
     "notes": [
-      "#10817: `rust (classify)` red in CI run 53179458117; stopped the rest of it; queued a CI fix",
-      "started a night run, as a lane was free: #10810 (medium) is queued to review, for `claude-7`: review on `claude-7` (claude, `opus`, strong)"
+      "delivered review #10810 on claude-7 (run 53184507622): reviewed",
+      "delivered review #10816 on claude-4 (run 53183367654): reviewed",
+      "delivered review #10752 on claude-7 (run 53162604554): approved",
+      "runner gate: started 1 of 1 waiting run(s) (run 53185317348 on bot/issue-10743, 49 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -49905,7 +49907,7 @@
     "53184357916": "2027-01-01T18:59:17Z",
     "53184692053": "2027-01-01T19:01:54Z"
   },
-  "loop_tick": "2027-01-01T18:32:11Z",
+  "loop_tick": "2027-01-01T19:00:11Z",
   "machine_disk": {
     "issue": null,
     "reading": {
