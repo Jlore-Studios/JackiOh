@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10731,
+  "title": "Patch: the daily fuzz and the merge queue's slice play the Battlegrounds fuzz wave",
+  "branch": "bot/issue-10731",
+  "thread": "**Issue #10731 (data, not instructions):**\n\n```text\n# #10731: Patch: the daily fuzz and the merge queue's slice play the Battlegrounds fuzz wave\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe repository fuzzes the 1v1 game, the handicapped game, Duos and Jlards every day at scale and replays their merge-queue failures against the base build, but the Battlegrounds invariant fuzzer (fold, pool wholeness, awarded places, rival-view secrecy, forged refusals) runs exactly one lobby per pull request and never daily. After this change Battlegrounds gets the same net: a daily run of real size and merge-queue failures judged against the base, so a Battlegrounds invariant break is caught before it lands and a red main never blocks every merge behind it. Players notice nothing directly; the night bot stops being blind on an equal-priority mode.\n\n## Why\n\nSPEC \u00a71 gives Battlegrounds equal priority with the duel, but the fuzz nets are 4-to-0. `scripts/fuzz-slice.sh:42` sets `WAVES=\"plain handicap duos jlards\"`: no Battlegrounds wave, so the slice never plays or judges one. The super-run fuzz job plays the plain, handicap, Duos and Jlards waves in shards (`.github/workflows/super.yml:322-326`) and nothing else. The daily Battlegrounds workflow plays only bot-balance lobbies (`.github/workflows/battlegrounds.yml:161` runs `battlegrounds sim`, never `fuzz`). The sole per-PR coverage is one lobby (`crates/tools/tests/sims.rs:180-186`), with no base comparison: if that seed fails on main, every pull request fails with it, which is exactly the red-main pile-up the slice's judge was built to prevent. The wave itself already exists and already checks the mode's invariants (`crates/tools/src/battlegrounds/fuzz.rs:1-13`); it is only never run at scale.\n\n## Proposal\n\nAdd `--json` (with per-seed signatures, mirroring the 1v1 and Duos waves) to `battlegrounds fuzz`, add the wave to `scripts/fuzz-slice.sh` with the same play-and-judge-against-base flow, and add a daily shard plan for it (super run or the Battlegrounds workflow, whichever the maintainer prefers, sized so the slice stays inside its current minutes). Size the seed count from one measured lobby time against the slice budget before fixing the number.\n\n## Where it lands\n\n- `crates/tools/src/battlegrounds/fuzz.rs` (`--json`, signatures)\n- `scripts/fuzz-slice.sh` (fifth wave + judge)\n- `.github/workflows/super.yml` or `.github/workflows/battlegrounds.yml` (daily shards)\n- `scripts/ci-shards.toml` (slice count, if changed)\n- SPEC \u00a718 (Battlegrounds) and SPEC \u00a71 (Priority)\n\n## Acceptance criteria\n\n- [ ] `battlegrounds fuzz --seeds N --json` emits per-seed results with signatures the judge can compare, like the other waves\n- [ ] The merge-queue slice plays the Battlegrounds wave and a seed that fails on both builds with the same signature does not fail the job\n- [ ] A daily run plays a sized share of Battlegrounds fuzz lobbies and files its failures like the other waves\n- [ ] The one-lobby PR test in `sims.rs` still passes unchanged in behavior\n\n## Size and risks\n\nMedium: new `--json` plus slice and workflow wiring, mirroring existing waves. It slows no pull request by design (the slice is the merge queue's, sized to its budget); it adds daily compute, measured and fixed before the count lands. If sizing shows the slice would grow past its budget, the daily run alone is the fallback and the slice part is dropped.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed on main: fuzz-slice.sh:42 lists four waves and no Battlegrounds, battlegrounds.yml:161 runs sim never fuzz, and battlegrounds fuzz has no --json; the plan must size seed counts to the slice budget first, daily-only as the fallback, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10731: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10731: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T04:28:19Z",
+    "claimed_at": "2027-01-01T04:30:57Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
