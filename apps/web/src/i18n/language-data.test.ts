@@ -589,6 +589,14 @@ describe("R9596000 every language's sentences meet the checks", () => {
       ["Summon a copy of a friendly Unit.", "Evoca una copia di un'Unità alleata.", "Evoca una copia di un'Unità amica."],
       ["gaining mana", "guadagnare mana", "ottenere mana"],
       ["Launch your Starship", "Lancia la tua Astronave", "Fai decollare la tua Astronave"],
+      ["number: launches", "lanci", "decolli"],
+      ["a hidden card", "una carta coperta", "una carta nascosta"],
+      ["Infuse none. Its Activate casts both.", "Infondi 0. La sua Attivazione lancia entrambe.", "Infondi 0. La sua Attiva lancia entrambe."],
+      ["Marked: an effect is waiting on this card", "Marchiata: un effetto è in attesa", "Segnata: un effetto è in attesa"],
+      ["Immune to Spells, Indestructible and Evasive", "Immune a Magie, Indistruttibile ed Elusivo", "Immune alle Magie, Indistruttibile ed Elusivo"],
+      ["Pay to deal Pierce damage", "Paga per infliggere danni Perforanti", "Paga per infliggere danni con Perforazione"],
+      ["Deck cosmetics", "Aspetti del mazzo", "Cosmetici del mazzo"],
+      ["AI team", "Team IA", "Squadra IA"],
       ["Embiggened", "Potenziato", "Ingigantito"],
       ["No Durability left", "Durabilità esaurita", "Integrità esaurita"],
       ["Rush over: {rush}", "Assalto finito: {rush}", "Corsa finita: {rush}"],
@@ -622,7 +630,7 @@ describe("R9596000 every language's sentences meet the checks", () => {
     const misnamed = (key: string, text: string): string[] =>
       ITALIAN_LABELS.flatMap(({ label, english }) => {
         const shown = interfaceWords[label];
-        return !english.test(key) || (typeof shown === "string" && text.includes(shown)) ? [] : [`${label}: ${key} => ${text}`];
+        return !english.test(key) || (typeof shown === "string" && text.toLowerCase().includes(shown.toLowerCase())) ? [] : [`${label}: ${key} => ${text}`];
       });
     expect(misnamed("Off under Reduce motion.", "Disattivata con Riduci movimento.")).toHaveLength(1);
     expect(misnamed("Off under Reduce motion.", "Disattivata con Ridurre il movimento.")).toEqual([]);
@@ -631,6 +639,35 @@ describe("R9596000 every language's sentences meet the checks", () => {
       expect(lines.some(([key]) => key !== label && english.test(key)), `a sentence names ${label}`).toBe(true);
     }
     expect(lines.flatMap(([key, entry]) => (typeof entry === "string" ? [entry] : Object.values(entry)).flatMap((text) => misnamed(key, text)))).toEqual([]);
+  });
+
+  it("#10735 an Italian button is in the infinitive, and a label agrees with the noun its English leaves out", () => {
+    const { interfaceWords, sentences } = italianFiles();
+    const infinitive = (text: unknown): boolean => typeof text === "string" && /^(?:Non )?\p{L}+[aei]rr?(?:e|si|l[oaie])(?!\p{L})/u.test(text);
+    expect(infinitive("Abbandona tentativo")).toBe(false);
+    expect(infinitive("Abbandonare il tentativo")).toBe(true);
+    expect(infinitive("Giocarlo tu")).toBe(true);
+    expect(ITALIAN_BUTTONS.filter((key) => !infinitive(interfaceWords[key]))).toEqual([]);
+    for (const [key, italian] of Object.entries(ITALIAN_SENSES)) {
+      expect(interfaceWords[key], key).toBe(italian);
+      if (key in sentences) expect(sentences[key], key).toBe(italian);
+    }
+  });
+
+  it("#10735 Italian puts the noun before a number that can be 1 in an entry with one form", () => {
+    const { interfaceWords } = italianFiles();
+    // A plural beside the number would read "1 bloccati" ("1 locked").
+    const strands = (entry: Entry | undefined): boolean =>
+      typeof entry === "string" &&
+      /\{(?:count|left|held|amount)\} \p{L}+(?:[aiu]t|st|us)[ie](?!\p{L})|\{(?:count|left|held|amount)\} chius[ie](?!\p{L})/u.test(entry);
+    expect(strands("{count} bloccati")).toBe(true);
+    expect(strands("{pack}: {count} chiuse")).toBe(true);
+    expect(strands("Prossima busta ({left} rimaste)")).toBe(true);
+    expect(strands("Bloccati: {count}")).toBe(false);
+    expect(Object.entries(interfaceWords).flatMap(([key, entry]) => (strands(entry) ? [key] : []))).toEqual([]);
+    inLanguage("it", interfaceWords, () => {
+      expect([0, 1, 2].map((n) => t("{n} Credits", { n }))).toEqual(["0 Crediti", "1 Credito", "2 Crediti"]);
+    });
   });
 
   it("#10735 an Italian sentence that names a card says the card's Italian name", () => {
@@ -1128,7 +1165,18 @@ const ITALIAN_TERMS: readonly { readonly english: RegExp; readonly says?: RegExp
   { english: /\bEmbiggen/i, says: /\bIngigantit?/i },
   { english: /\bfriendly\b/i, never: /\balleat[aeio]\b/i },
   { english: /\bgain(?:s|ing)?\b/i, never: /\b[Gg]uadagn/, but: /\b(?:Jlore|XP)\b/ },
-  { english: /\blaunch(?:es|ed)?\b.*\bStarship|\bStarship.*\blaunch/i, says: /\b[Dd]ecoll/ },
+  { english: /\blaunch(?:es|ed)?\b/i, says: /\b[Dd]ecoll/ },
+  // A face-down card is "coperta", and one the reader may not identify is "nascosta".
+  { english: /\bhidden card\b/i, says: /\bcarta nascosta\b/i, never: /\bcopert/i },
+  { english: /\bits Activate\b/i, says: /\bsua Attiva\b/ },
+  { english: /^(?:Mark|Marked:.*)$/, says: /^Segn(?:o$|ata:)/, never: /\bmarchi/i },
+  { english: /^Mark \{/, says: /^Segna / },
+  { english: /\bImmune to Spells\b/, says: /\bImmune alle Magie\b/ },
+  { english: /\bPierce\b.* damage\b/, says: /\bPerforazione\b/ },
+  { english: /\bCredits\b/, says: /\bCredit[oi]\b/ },
+  { english: /\bbanned\b/i, says: /\bbannat[oaie]\b/i },
+  { english: /\bcosmetics?\b/i, says: /\bcosmetic(?:[oai]|he)\b/i },
+  { english: /\bAI team\b/, says: /\bsquadra IA\b/i },
   // The puzzle race is a Corsa, and the keyword an Assalto.
   { english: PUZZLE_RUSH, says: /\bCors[ae]\b/, never: /\bAssalt/ },
   { english: /\bRush\b/, says: /\bAssalto\b/, but: PUZZLE_RUSH },
@@ -1154,7 +1202,39 @@ const ITALIAN_LABELS: readonly { readonly label: string; readonly english: RegEx
   { label: "Import trio", english: /\bwith Import trio\b/ },
   { label: "Import", english: /\bwith Import,/ },
   { label: "Check again", english: /\bpress Check again\b/ },
+  { label: "Forfeit the series", english: /\bforfeit the series\b/i },
+  { label: "Full art", english: /\bfull[- ]art\b/i },
+  { label: "Hotseat", english: /^Hotseat\b/ },
 ];
+
+/** Buttons, links and fields whose English reads as an order too: docs/i18n.md gives Italian the infinitive. */
+const ITALIAN_BUTTONS: readonly string[] = [
+  "Abandon attempt", "Add an email address", "Back to Battlegrounds", "Back to sign in", "Back to the day's puzzles",
+  "Back to the hall of fame", "Back to the start", "Back to the top", "Back to this week", "Back to your lobby {code}",
+  "Change your username", "Choose a friend", "Choose a trio", "Choose and unlock emotes", "Delete account", "Extract nothing",
+  "Filter by tier", "Filter by tribe", "Find a card", "Find a patch", "Find another opponent", "Go to that account",
+  "Make an account", "Pay ({cost})", "Pay the Embiggened cost", "Pay with", "Pick another Rush", "Play it yourself",
+  "Play {name}", "Practice against the AI", "Report bot", "Reset", "Resume the fight", "Search by name",
+  "Search card by name or id…", "Search cosmetics", "Search friends", "Search friends…", "Search pages, actions and cards",
+  "See patch {patch}", "Send it again", "Start at level {level}", "Stay and choose a password",
+  "Unlock with a Legendary token ({count} held)", "Unlock with a Rare token ({count} held)",
+  "Unlock with a card token ({count} held)", "Unlock with an Epic token ({count} held)", "Unlock with your full Chase Shard bar",
+];
+
+/** Labels whose English leaves out the noun they agree with, or has another sense, with the Italian the call site asks for. */
+const ITALIAN_SENSES: Readonly<Record<string, string>> = {
+  "Only yours": "Solo le tue", // c077_anti_softlock.rs: your cards
+  banned: "bannata", // CardStatsBlock.tsx: a card
+  Mixed: "Mista", // puzzles/words.ts: a Corsa
+  "Fix it in {decks} to play it here.": "Sistemalo in {decks} per giocarlo qui.", // PracticeSetup.tsx: a deck
+  "Fix them in {decks} to play them here.": "Sistemali in {decks} per giocarli qui.",
+  "{name} is a boss's own and cannot be extracted": "{name}: è una reliquia del boss e non si può estrarre", // crates/run
+  Change: "Variazione", // stats.tsx: a column's heading
+  Wait: "Attesa", // PlayDetail.tsx: how long a queue takes
+  "The missed fight": "Lo scontro non riuscito", // PuzzlePlay.tsx: one that did not solve the puzzle
+  "Watch a fight that missed": "Guardare uno scontro non riuscito",
+  "The AI was voted out of the game.": "L'IA è stata esclusa dalla partita.",
+};
 
 /** The groups of `terms` that give a word of the game its Traditional Chinese one. */
 const GROUPS = ["types", "tags", "rarities", "keywords", "glossary"] as const;
