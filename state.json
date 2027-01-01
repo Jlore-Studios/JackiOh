@@ -22871,6 +22871,8 @@
       }
     },
     "10775": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T14:03:55Z",
@@ -22884,8 +22886,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status --short; git log --oneline -1; cat apps/web/src/daily/DailyBoard.tsx; wc -l apps/web/src/daily/DailyBoard.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10772/apps/web/src/daily && sed -n 1,200p DailyBoard.test.tsx; grep -n 'expiredGame\\\\|refusal\\\\|function serve\\\\|function dailyGame\\\\|backToList\\\\|bu\u2026\n- Bash: {\"command\": \"sed -n 570,600p DailyBoard.test.tsx; sed -n 716,790p DailyBoard.test.tsx; sed -n 970,1035p DailyBoard.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10772 && python3 -I - <<'EOF'\\np='apps/web/src/daily/DailyBoard.test.tsx'\\ns=open(p).read()\\nanchor='describe(\\\"R4621000 a finished game whose oppone\u2026\n- said: The three new cases pass on the code before the refactor (80/80). Now the refactor.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='apps/web/src/daily/DailyBoard.tsx'\\ns=open(p).read()\\ndef sub(old,new):\\n global s\\n assert s.count(old)==1,(old,s.count(old))\\n s=s.replace(old,new)\\n\\nsub('''/\u2026\n- said: The typecheck ran out of Node heap, so it gave no result. Rerunning it with a larger heap.\n- Bash: {\"command\": \"free -g; cat apps/web/package.json | grep -n typecheck; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -15; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"timeout\": \u2026\n- said: Typecheck passes with the larger heap. Next are the comments check and the repository scans, because I added a comment.\n- Bash: {\"command\": \"cargo run --release -q -p jackioh-tools -- comments check 2>&1 | tail -8; cargo test -q -p jackioh-scans 2>&1 | tail -15; git status --short\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace('# Plan (opus, strong)','## State\\\\n\\\\nDONE. Plan below followed as written. Board tests 80/80 (new cases also pass\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one back-to-list button behind the Daily board's three exits\"} --> The Daily board's expired, load-failure and finished states now draw \"Back to daily games\" through one `BackToDailyGames` helper in `apps/web/src/daily/DailyBoard.tsx`, instead of three \u2026"
       },
       "issue": 10772,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T14:24:22Z",
         "from_run": "53149043375",
         "gates": [
           {
@@ -23004,7 +23009,14 @@
         "source": "build",
         "until": "2027-01-01T14:53:06Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2027-01-01T14:23:06Z",
+      "run_id": "pending:d5f5763e-1798813429",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T14:24:22Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -47052,9 +47064,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T14:21:21Z",
+    "at": "2027-01-01T14:24:22Z",
     "url": "",
-    "what": "review #10774 on muse-3"
+    "what": "review #10775 on claude-4"
   },
   "last_sweep": {
     "at": "2027-01-01T14:11:13Z",
