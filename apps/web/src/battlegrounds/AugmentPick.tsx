@@ -5,41 +5,32 @@ import type { ReactElement } from "react";
 
 import type { BgOfferView } from "@jackioh/run";
 
-import { Dialog } from "../game/Dialog.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { augmentText } from "./augmentText.ts";
 import { AugmentIcon, augmentTierWord } from "./bgIcons.tsx";
 import { bgContent } from "./content.ts";
-import { ShopClock } from "./ShopClock.tsx";
+import { PickDialog } from "./PickDialog.tsx";
 import { useShop } from "./shop/table.ts";
 import { bgTestid } from "./testids.ts";
 
 export function AugmentPick({ offer, onClose }: { offer: BgOfferView; onClose: () => void }): ReactElement {
   useLocale();
-  const { send, refused, view, deadline } = useShop();
+  const { send, view } = useShop();
   const { augments } = bgContent();
   // An option not yet swapped that cannot be has nothing left to swap to, and then neither has any other.
   const exhausted = offer.options.some((_, index) => offer.swapped[index] === false && offer.swappable[index] === false);
   return (
-    <Dialog
-      role="dialog"
-      header={<ShopClock deadline={deadline} />}
+    <PickDialog
       title={t("Pick an augment")}
       description={
         exhausted
           ? t("There is no other augment left to swap to.")
           : t("It lasts the whole game. You can swap each option once.")
       }
-      onClose={onClose}
-      closeTestid={bgTestid.augmentsClose}
-      closeLabel={t("See the board")}
-      actions={[]}
       testid={bgTestid.augments}
-      className="bg-dialog"
+      closeTestid={bgTestid.augmentsClose}
+      onClose={onClose}
     >
-      <p className="bg-dialog__note" role="status">
-        {refused !== null && t(refused.text)}
-      </p>
       <ul className="bg-augments">
         {offer.options.flatMap((id, index) => {
           const augment = augments[id];
@@ -81,6 +72,6 @@ export function AugmentPick({ offer, onClose }: { offer: BgOfferView; onClose: (
           ];
         })}
       </ul>
-    </Dialog>
+    </PickDialog>
   );
 }
