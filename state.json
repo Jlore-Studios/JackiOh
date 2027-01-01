@@ -21325,6 +21325,13 @@
       "owner_since": "2027-01-01T04:28:00Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
+    "10733": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2027-01-01T02:16:58Z",
+      "issue": 10604,
+      "kind": "revise"
+    },
     "8519": {
       "action": "build",
       "died": 0,
