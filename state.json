@@ -21071,6 +21071,8 @@
       }
     },
     "10724": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T02:53:08Z",
@@ -21084,8 +21086,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the watched Battlegrounds shop mirrors the shop's empty tavern and hand places\"} -->\n- ## What changed\n- [WatchedShop.tsx](/home/runner/work/_temp/work/item-10718/apps/web/src/battlegrounds/WatchedShop.tsx) now mirrors the shop's own empty states instead of rendering a bare section:\n- - Tavern: an empty, non-closed tavern reads `\"{name} bought everything here.\"` naming the watched player, with the same `data-closed` behavior as `ShopRow` (attribute only when closed); the closed line is unchanged. The frost `<svg>` and the `bg-tavern__gap` span (same `units <= 4` break rule) are \u2026\n- - Hand: an empty watched hand renders the same two `<li>`s as `HandRow` \u2014 the `bg-hand-empty` outline with `HAND_EMPTY_TEXT` plus a heard line naming the watched player (`\"{name}'s hand is empty.\"`) \u2014 keeping the row's height. Non-empty hands render exactly as before, with no press, drag, or drop t\u2026\n- No CSS changes (existing classes reused) and no spec or ruling changes (extends R10443000 and R9939000; `spec check` passes with no new R-ids).\n- ## Tests\n- - [Spectator.test.tsx](/home/runner/work/_temp/work/item-10718/apps/web/src/battlegrounds/Spectator.test.tsx): 6 new tests (bought-out naming + no `data-closed`, closed + `data-closed=\"true\"`, frost parity both ways, gap presence plus `data-break` rule plus no-gap cases, empty-hand outline/heard/ar\u2026\n- - Neighboring suites all pass: `placeWords` + `HandRow` + `TableFace` + `BattlegroundsWatch` 31/31, `i18n` + `language-data` 183/183.\n- - `pnpm typecheck` clean, `eslint` on changed files clean, `cargo fmt --check` clean, `cargo jackioh spec check` ok (4891 rulings, 10934 proofs).\n- ## Decisions\n- - The bought-out and empty-hand lines name the watched player instead of reusing `\"You\u2026\"`, per the plan (a watched `\"You bought everything here.\"` would be the wrong person).\n- - One departure from the plan: it said the new keys need only English fallback, but the R711000 test requires every `t()` literal to have a zh-CN entry, so [zh-CN.json](/home/runner/work/_temp/work/item-10718/apps/web/src/i18n/zh-CN.json) gained two entries beside their siblings (`{name}\u5df2\u4e70\u4e0b\u8fd9\u91cc\u7684\u6240\u6709\u724c\u3002`\u2026\n- ## Notes for the reviewer\n- - `pnpm typecheck` core-dumps with the default Node heap in this environment; it passes with `NODE_OPTIONS=--max-old-space-size=6144`. That run caught a real error (a readonly tuple from `as const` in the new gap test), now fixed.\n- - The new tests nest `describe(\"a watched tavern/hand/hero pick\")` inside the existing `describe(\"a watched shop\")`; the R9261002 end-of-game test stays in the outer block.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10718 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10718/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10718,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T03:38:13Z",
         "from_run": "53078591799",
         "gates": [
           {
@@ -21204,7 +21209,14 @@
         "source": "build",
         "until": "2027-01-01T04:07:09Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2027-01-01T03:37:09Z",
+      "run_id": "pending:23896f6e-1798774662",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T03:38:13Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -45218,9 +45230,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T03:22:49Z",
+    "at": "2027-01-01T03:38:13Z",
     "url": "",
-    "what": "build #10602 on claude-7"
+    "what": "review #10724 on muse-2"
   },
   "last_sweep": {
     "at": "2027-01-01T03:29:58Z",
