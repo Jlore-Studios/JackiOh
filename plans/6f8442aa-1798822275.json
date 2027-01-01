@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 10796,
+  "title": "Patch: screen the AI's unscreened doomed-unit share",
+  "branch": "bot/issue-10796",
+  "thread": "**Issue #10796 (data, not instructions):**\n\n```text\n# #10796: Patch: screen the AI's unscreened doomed-unit share\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the game counts down to a unit being destroyed by an affliction, the AI discounts that unit's worth by a fixed share per tick. That share is still the value someone typed in at the start; unlike its sibling weights it has never been measured in a real screen, and the config file says so outright. After this change the share has been through the standard 400-game screen against the unmodified AI and either kept because it wins, or left alone with the screen recorded next to it.\n\n## Why\n\n`AI_EVAL.unit_doomed` (field at `crates/ai/src/config.rs:1926`, value at 2418) prices a unit the nth tick kills at `1 - unit_doomed / n` (`crates/ai/src/evaluate.rs:1560,1595`, with the zero-guard at 1575), bounded to `[0, 1]` by the assertion at `config.rs:2582`. The comment at `config.rs:2410-2416` records an inconclusive screen for the sibling `unit_affliction` and then admits `` `unit_doomed` is unscreened '' \u2014 the only weight in that group with neither a screen nor scenes in `crates/ai/tests/ai/affliction_threat.rs` (which never mentions doomed units). It was never suggested before (no entry in the rejected list touches it). `training/improve.md` (A screen) is the exact instrument: 400 paired games on `improve-dev`, keep only when the low end of the edge interval is above 0, with `--save` resume since a full screen outlasts one model call.\n\n## Proposal\n\nScreen `unit_doomed` at one stronger value (e.g. 1.0) and, if the lane judges it worth the games, one weaker value (e.g. 0.25) against the control on `improve-dev` per `training/improve.md`, each arm decided in advance with `--save` in the worktree. Keep an arm only on `edgeLow > 0`; otherwise revert and record the inconclusive read with its decided/diverged counts in the knob's config comment, as the neighboring weights do. Touch nothing else the screen could move (one weight, one screen).\n\n## Where it lands\n\n- `crates/ai/src/config.rs` (the value and its screen comment if kept, the comment alone if reverted)\n- SPEC \u00a79.9 only if a kept value moves a stated number (it does not state weights)\n\n## Acceptance criteria\n\n- [ ] One screen per arm, size fixed in advance (400 games floor), `--save` file deleted afterwards\n- [ ] Kept only on `edgeLow > 0` with the tally (`edge`, decided `wonBoth-lostBoth`, diverged, control hash) recorded in the comment and the pull request\n- [ ] `cargo test -p jackioh-ai` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass; `affliction_threat.rs` scenes unchanged in outcome\n- [ ] Tutorial, practice and e2e spec 13 checks from `training/improve.md` (Beyond the screen) pass before committing a kept change\n\n## Size and risks\n\nA change to one constant: zero effect on the gather lane's per-step, per-copy or per-node costs and no new branches in the search. The cost is the screen itself (about 25-45 minutes on two cores per 400 games); `--save` resume bounds the risk of a cut run. A hunch change, so the screen, not reasoning, decides.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed unit_doomed 0.5 is the admitted unscreened start (crates/ai/src/config.rs:2416-2418) with scenes covering only its sibling, so one 400-game screen decided by edgeLow above 0 is the sound next step, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10796: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10796: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T16:47:01Z",
+    "claimed_at": "2027-01-01T16:51:59Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
