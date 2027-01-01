@@ -3,9 +3,10 @@
 //! holding every applied step to the log's fold (R9249000), the pool's wholeness (R9249001), singly
 //! awarded places (§18.9) and rival-view secrecy (R9249009), and every refusal to the mode's known
 //! wording. A fight the engine refused and an offer of the wrong augments are faults too, as in
-//! `battlegrounds sim`. A failure prints a `reproduce:` line that replays its lobby, and any exits 1.
-//! The forcing flags deal or pick the named content the way `sim`'s do, so a rotation can hold a changed
-//! id, and a forced lobby must also end within `sim`'s step cap.
+//! `battlegrounds sim`. A lobby not over at its step bound is a fault. A failure prints a
+//! `reproduce:` line that replays its lobby, and any exits 1. The forcing flags deal or pick the named
+//! content the way `sim`'s do, so a rotation can hold a changed id, and a forced lobby's step bound is
+//! `sim`'s cap.
 //!
 //! Most steps are `bg_bot_leaning_step`'s, the rest forgeries: a stale-`Ready` round or phase, an action
 //! for the wrong phase, unknown card uids and ids, a replayed step, a stale round on `Refresh` or the hero
@@ -27,14 +28,15 @@ use crate::agent::panic_message;
 use jackioh_engine::rng::Rng;
 use jackioh_run::battlegrounds::{
     BgAction, BgCardView, BgContent, BgEntry, BgFile, BgFindTo, BgOwnView, BgPhase, BgSeatSetup, BgSetup,
-    BgState, BgStep, bg_bot_leaning_step, bg_content, bg_create, bg_fold, bg_pool_fault, bg_step, bg_view,
+    BgState, BgStep, BgView, bg_bot_leaning_step, bg_content, bg_create, bg_fold, bg_pool_fault, bg_step,
+    bg_view,
 };
 use jackioh_run::config::{BG_ACTIONS_MAX, BG_BOT_NOISE, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_RIVAL_RESULTS};
 use rayon::prelude::*;
 
-/// Driver steps of one unforced lobby at most: past it the lobby stops, still folded, never a fault. A
-/// forced lobby runs to `sim`'s cap instead, where no end is a fault as it is there.
-const STEPS_MAX: usize = 1_500;
+/// Driver steps of one unforced lobby at most: past it a lobby still short of over faults. A forced lobby
+/// runs to `sim`'s cap instead. Sized with headroom: 200 measured unforced lobbies peak at 1,400 steps.
+const STEPS_MAX: usize = 3_000;
 /// Legal bot steps of each hundred driver steps, about.
 const LEGAL_SHARE: i32 = 80;
 /// What `forge` may name that no lobby holds.
@@ -130,6 +132,9 @@ impl Owed {
 
 /// `bg_step`, or a test's stand-in with a fault planted.
 pub(crate) type Stepper = fn(&BgState, &BgContent, &BgEntry) -> Result<BgState, String>;
+
+/// `bg_view`, or a test's stand-in with a fault planted, as the check reads it.
+type Viewer = fn(&BgState, &BgContent, usize) -> BgView;
 
 /// The `reproduce:` line a failing lobby prints, replaying its lobby with its forcing flags.
 pub(crate) fn reproduce_line(args: &FuzzArgs, index: u32) -> String {
@@ -284,10 +289,20 @@ pub(crate) fn play_wave(
     content: &BgContent,
     args: &FuzzArgs,
     stepper: Stepper,
+) -> (Vec<FuzzLobby>, Vec<String>) {
+    play_viewed_wave(content, args, stepper, bg_view)
+}
+
+/// `play_wave`, its rival views read from `view`.
+fn play_viewed_wave(
+    content: &BgContent,
+    args: &FuzzArgs,
+    stepper: Stepper,
+    view: Viewer,
 ) -> (Vec<FuzzLobby>, Vec<BgFault>) {
     let played: Vec<(u32, Result<FuzzLobby, String>)> = (args.from..args.from + args.seeds)
         .into_par_iter()
-        .map(|index| (index, play_lobby(content, args, index, stepper)))
+        .map(|index| (index, play_lobby(content, args, index, stepper, view)))
         .collect();
     let mut held = Vec::new();
     let mut faults = Vec::new();
@@ -306,11 +321,12 @@ fn play_lobby(
     args: &FuzzArgs,
     index: u32,
     stepper: Stepper,
+    view: Viewer,
 ) -> Result<FuzzLobby, String> {
     let seed = &args.seed;
     let mut steps = Vec::new();
     catch_unwind(AssertUnwindSafe(|| {
-        play_steps(content, args, index, stepper, &mut steps)
+        play_steps(content, args, index, stepper, view, &mut steps)
     }))
     .unwrap_or_else(|payload| {
         let (at, last) = (steps.len(), steps.last());
@@ -348,6 +364,7 @@ fn play_steps(
     args: &FuzzArgs,
     index: u32,
     stepper: Stepper,
+    view: Viewer,
     steps: &mut Vec<BgStep>,
 ) -> Result<(Vec<Refused>, Vec<String>), String> {
     let lobby_seed = format!("{}-{index}", args.seed);
@@ -404,7 +421,7 @@ fn play_steps(
                 {
                     held.push(id.clone());
                 }
-                check_after(&after, content, at).map_err(fault)?;
+                check_after(&after, content, view, at).map_err(fault)?;
                 if folded_after != after {
                     return Err(fault(format!("step {at}: its log folds to another state")));
                 }
@@ -434,9 +451,10 @@ fn play_steps(
             }
         }
     }
-    if forces && state.phase != BgPhase::Over {
+    if state.phase != BgPhase::Over {
         return Err(fault(format!(
-            "no end after {cap} steps, in round {}",
+            "no end after {cap} driver steps, {} applied, in round {}",
+            steps.len() - refusals.len(),
             state.round
         )));
     }
@@ -870,7 +888,7 @@ fn act(seat: usize, action: BgAction) -> BgStep {
 
 /// The pool whole, no fight refused, every open augment offer right, every place awarded once, and one
 /// rival view leaking nothing, after step `at`.
-fn check_after(state: &BgState, content: &BgContent, at: usize) -> Result<(), String> {
+fn check_after(state: &BgState, content: &BgContent, view: Viewer, at: usize) -> Result<(), String> {
     if let Some(fault) = bg_pool_fault(state, content) {
         return Err(format!("step {at}: the pool is not whole: {fault}"));
     }
@@ -884,7 +902,7 @@ fn check_after(state: &BgState, content: &BgContent, at: usize) -> Result<(), St
         return Err(format!("step {at}: {fault}"));
     }
     check_places(state, at)?;
-    check_view(state, content, at)?;
+    check_view(state, content, view, at)?;
     Ok(())
 }
 
@@ -913,11 +931,11 @@ fn check_places(state: &BgState, at: usize) -> Result<(), String> {
 }
 
 /// What one rival view lets out: one seat's view of every seat holds of the others only what §18.10
-/// names (R9249009): no hero or armor while heroes are picked, no last warband before the end, few results,
-/// and no hand, shop, gold, find, offer, backrow or pool in the bargain.
-fn check_view(state: &BgState, content: &BgContent, at: usize) -> Result<(), String> {
+/// names (R9249009): no hero or armor while heroes are picked, no last warband before the end, the last few
+/// results, and no hand, shop, gold, find, offer, backrow or pool in the bargain.
+fn check_view(state: &BgState, content: &BgContent, view: Viewer, at: usize) -> Result<(), String> {
     let viewer = at % state.seats.len();
-    let view = bg_view(state, content, viewer);
+    let view = view(state, content, viewer);
     for (other, rival) in view.seats.iter().enumerate() {
         if other != viewer && state.phase == BgPhase::Hero && rival.hero.is_some() {
             return Err(format!("step {at}: seat {other}'s hero shows in the heroes"));
@@ -928,6 +946,12 @@ fn check_view(state: &BgState, content: &BgContent, at: usize) -> Result<(), Str
         if other != viewer && rival.results.len() > BG_RIVAL_RESULTS {
             return Err(format!(
                 "step {at}: seat {other} shows more than its last results"
+            ));
+        }
+        let had = &state.seats[other].results;
+        if other != viewer && rival.results != had[had.len().saturating_sub(BG_RIVAL_RESULTS)..] {
+            return Err(format!(
+                "step {at}: seat {other} shows other results than its last ones"
             ));
         }
         if other != viewer && state.phase == BgPhase::Hero && rival.armor != 0 {
@@ -1044,7 +1068,7 @@ mod tests {
     }
 
     fn play(seed: &str, index: u32) -> FuzzLobby {
-        play_lobby(&content(), &unforced(seed, 0, 1), index, bg_step)
+        play_lobby(&content(), &unforced(seed, 0, 1), index, bg_step, bg_view)
             .unwrap_or_else(|fault| panic!("{fault}"))
     }
 
@@ -1245,6 +1269,45 @@ mod tests {
     }
 
     #[test]
+    fn fuzz_a_view_of_a_rivals_wrong_results_prints_its_reproduce_line() {
+        let planted: [Viewer; 2] = [
+            // Its first results, as many as it is owed.
+            |state, content, seat| {
+                let mut view = bg_view(state, content, seat);
+                for (other, rival) in view.seats.iter_mut().enumerate() {
+                    if other != seat {
+                        rival.results = state.seats[other].results[..rival.results.len()].to_vec();
+                    }
+                }
+                view
+            },
+            // One fewer than it is owed.
+            |state, content, seat| {
+                let mut view = bg_view(state, content, seat);
+                for (other, rival) in view.seats.iter_mut().enumerate() {
+                    if other != seat && !rival.results.is_empty() {
+                        rival.results.remove(0);
+                    }
+                }
+                view
+            },
+        ];
+        let content = content();
+        let says = "shows other results than its last ones";
+        for view in planted {
+            let (_, faults) = play_viewed_wave(&content, &unforced("fuzz", 0, 3), bg_step, view);
+            let fault = faults.iter().find(|fault| fault.contains(says));
+            let fault = fault.unwrap_or_else(|| panic!("no '{says}' in {faults:?}"));
+            let (seed, from) = reproduced(fault);
+            assert_eq!(
+                play_viewed_wave(&content, &unforced(&seed, from, 1), bg_step, view).1,
+                std::slice::from_ref(fault),
+                "the line replays the fault"
+            );
+        }
+    }
+
+    #[test]
     fn fuzz_seed_replays_from_its_reproduce_line() {
         let first = play("replay", 3);
         assert!(first.applied() > 0 && !first.refusals.is_empty(), "a quiet lobby");
@@ -1299,6 +1362,28 @@ mod tests {
                 bg_step(state, content, entry)
             },
             "A planted refusal.",
+        );
+    }
+
+    #[test]
+    fn fuzz_a_lobby_past_its_step_bound_fails_with_its_reproduce_line() {
+        let stuck: Stepper = |state, _, _| Ok(state.clone());
+        let (held, faults) = wave("bound", 0, 1, stuck);
+        assert_eq!((held.len(), faults.len()), (0, 1), "{faults:?}");
+        assert!(faults[0].starts_with("bound-0: "), "{}", faults[0]);
+        for want in [
+            &format!("no end after {STEPS_MAX}"),
+            "applied, in round",
+            &reproduce_line(&unforced("bound", 0, 1), 0),
+        ] {
+            assert!(faults[0].contains(want), "{}: {want}", faults[0]);
+        }
+        let (seed, from) = reproduced(&faults[0]);
+        assert_eq!((seed.as_str(), from), ("bound", 0));
+        assert_eq!(
+            wave(&seed, from, 1, stuck).1,
+            faults,
+            "the line replays the fault"
         );
     }
 

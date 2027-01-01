@@ -145,7 +145,7 @@ describe("R3729000 the Play hub's catalog", () => {
     expect(online.indexOf("casual")).toBe(online.indexOf("random") + 1);
     expect(person.some((card) => card.needsAccount)).toBe(false);
     for (const card of visitor) {
-      const theirs = card.group === "solo" || card.id === "casual" || card.id === "lobby";
+      const theirs = card.group === "solo" || ["casual", "battlegrounds", "lobby"].includes(card.id);
       expect(card.needsAccount === true, card.id).toBe(!theirs);
       if (!theirs) expect([card.needs, card.go, card.action], card.id).toEqual(["An account", "Sign in", { kind: "link", href: paths.login }]);
     }

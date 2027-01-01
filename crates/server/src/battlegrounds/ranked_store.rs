@@ -1,4 +1,4 @@
-//! `public.battlegrounds_ratings` and `public.battlegrounds_tickets` (migration 0137), on Postgres and in the
+//! `public.battlegrounds_ratings` and `public.battlegrounds_tickets` (migrations 0137 and 0153), on Postgres and in the
 //! fake: the queue's tickets (R9257000), the ratings (R9257001) and the leaderboard's reads of them (R9257003).
 
 use jackioh_shared::ranked::glicko2::{Glicko, START_GLICKO};
@@ -9,8 +9,11 @@ use crate::db::store::{StoreResult, Tx};
 pub struct BgTicketRow {
     pub id: String,
     pub profile_id: String,
+    /// Compared only for a ranked one (R10421001).
     pub rating: f64,
     pub enqueued_at: i64,
+    /// Which of the two queues it waits in (R10421000).
+    pub ranked: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -87,12 +90,12 @@ impl Tx<'_> {
         ranked_dispatch!(self, ticket_of(profile_id))
     }
 
-    /// The queue, the oldest first, ties by id (R166).
+    /// Both queues, the oldest first, ties by id (R166).
     pub async fn battlegrounds_tickets(&mut self) -> StoreResult<Vec<BgTicketRow>> {
         ranked_dispatch!(self, tickets())
     }
 
-    /// Whether anyone waits in the queue: an `exists` so the beat reads one bit, not every row.
+    /// Whether anyone waits in either queue: an `exists` so the beat reads one bit, not every row.
     pub async fn battlegrounds_tickets_any(&mut self) -> StoreResult<bool> {
         ranked_dispatch!(self, tickets_any())
     }
@@ -185,6 +188,7 @@ mod pg {
             profile_id: uuid_text(row, "profile_id")?,
             rating: row.try_get("rating")?,
             enqueued_at: ms_of(row.try_get("enqueued_at")?),
+            ranked: row.try_get("ranked")?,
         })
     }
 
@@ -218,14 +222,15 @@ mod pg {
     pub async fn ticket_insert(t: &mut PgTx<'_>, row: &BgTicketRow) -> Result<bool, StoreError> {
         run_as(t, None).await?;
         let done = sqlx::query(
-            "insert into public.battlegrounds_tickets (id, profile_id, rating, enqueued_at)
-             values ($1::uuid, $2::uuid, $3::double precision, to_timestamp($4::double precision / 1000.0))
+            "insert into public.battlegrounds_tickets (id, profile_id, rating, enqueued_at, ranked)
+             values ($1::uuid, $2::uuid, $3::double precision, to_timestamp($4::double precision / 1000.0), $5::boolean)
              on conflict (profile_id) do nothing",
         )
         .bind(row.id.as_str())
         .bind(row.profile_id.as_str())
         .bind(row.rating)
         .bind(row.enqueued_at)
+        .bind(row.ranked)
         .execute(&mut **t)
         .await?;
         Ok(done.rows_affected() == 1)
@@ -237,7 +242,7 @@ mod pg {
             return Ok(None);
         }
         let row = sqlx::query(
-            "select id, profile_id, rating, enqueued_at from public.battlegrounds_tickets
+            "select id, profile_id, rating, enqueued_at, ranked from public.battlegrounds_tickets
               where profile_id = $1::uuid",
         )
         .bind(profile_id)
@@ -249,7 +254,7 @@ mod pg {
     pub async fn tickets(t: &mut PgTx<'_>) -> Result<Vec<BgTicketRow>, StoreError> {
         run_as(t, None).await?;
         let rows = sqlx::query(
-            "select id, profile_id, rating, enqueued_at from public.battlegrounds_tickets
+            "select id, profile_id, rating, enqueued_at, ranked from public.battlegrounds_tickets
               order by enqueued_at, id",
         )
         .fetch_all(&mut **t)

@@ -6,7 +6,7 @@ use jackioh_shared::config::{
     BG_BOT_DRAW_FACTOR, BG_BOT_REST_SECONDS, BG_RATING_VOLATILITY_MAX, MS_PER_SECOND,
 };
 use jackioh_shared::ranked::battlegrounds::{
-    FreeBot, Placed, Waiting, choose_bots, choose_career, company, form_lobby, rate_lobby,
+    FreeBot, Placed, Waiting, choose_bots, choose_career, company, form_lobby, longest_waits, rate_lobby,
 };
 use jackioh_shared::ranked::glicko2::{Glicko, START_GLICKO};
 
@@ -106,6 +106,17 @@ fn r9257002_a_resting_bot_plays_no_career_game() {
     assert_eq!(choose_career(&bots, now), None, "nor does one off its hours");
     bots[4].on_schedule = true;
     assert_eq!(choose_career(&bots, now).expect("eight again")[0], 4, "one that never played first");
+}
+
+#[test]
+fn r10421001_the_longest_waits_start_and_one_with_no_place_is_passed_over() {
+    assert_eq!(longest_waits(10, |_| true), (0..8).collect::<Vec<_>>());
+    assert_eq!(longest_waits(3, |_| true), [0, 1, 2]);
+    assert_eq!(longest_waits(0, |_| true), [0; 0]);
+    // The first two are of a kind only one of which has a place.
+    let one_of_two = |members: &[usize]| members.iter().filter(|at| **at < 2).count() <= 1;
+    assert_eq!(longest_waits(10, one_of_two), [0, 2, 3, 4, 5, 6, 7, 8]);
+    assert_eq!(longest_waits(2, |members| !members.contains(&0)), [1]);
 }
 
 fn glicko(rating: f64, deviation: f64) -> Glicko {
