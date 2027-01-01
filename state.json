@@ -75460,19 +75460,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10819": {
-        "at": "2027-01-01T18:29:26Z",
-        "why": "Golden pins every mode except BG and Assault (crates/tools/src/golden.rs; fixtures/ has neither file); BG folds only in-process (crates/tools/src/battlegrounds/fuzz.rs:366, PR_SEEDS at :1065) and Assault replays only failing days (assault_sim.rs:541), so this completes the set for seconds per PR."
-      },
-      "10820": {
-        "at": "2027-01-01T18:29:31Z",
-        "why": "73 quotes only Copper (e2e/cypress/e2e/73-jlards-game.cy.ts:24) with no support import, so other changed Jlards ids (split in crates/tools/src/fuzz.rs:398) never reach it; its spec-map row (e2e/scripts/spec-map.json:1011) has no crates entry, unlike 66's \u2014 a real hole, fixed inside the budget rule."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-31T18:20:49Z",
-      "2026-12-31T18:20:49Z",
       "2026-12-31T19:12:18Z",
       "2026-12-31T20:01:37Z",
       "2026-12-31T20:01:37Z",
@@ -75524,7 +75513,9 @@
       "2027-01-01T18:01:10Z",
       "2027-01-01T18:01:10Z",
       "2027-01-01T18:01:10Z",
-      "2027-01-01T18:01:10Z"
+      "2027-01-01T18:01:10Z",
+      "2027-01-01T18:29:34Z",
+      "2027-01-01T18:29:34Z"
     ],
     "decided": [
       {
