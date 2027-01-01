@@ -31,6 +31,9 @@ const ENDINGS: Readonly<Record<string, () => Watched>> = {
 };
 
 const TICK_MS = 50;
+/** Reaching the last step walks each blow; strides this long land inside every step (a fight's ends keep whole seconds:
+    pace.ts) while keeping a long fight's walk inside the test's time. */
+const WALK_MS = 400;
 
 const at = (testId: string): HTMLElement => screen.getByTestId(testId);
 const wait = (ms: number): void => {
@@ -60,7 +63,7 @@ function endWith(watched: Watched, left: number): void {
   const began = Date.now();
   show(watched);
   const last = Number(at(bgTestid.battle).dataset["steps"]) - 1;
-  while (step() < last) wait(TICK_MS);
+  while (step() < last) wait(WALK_MS);
   animate.mockClear();
   const clock = vi.spyOn(Date, "now").mockReturnValue(began + bgConstants().combatSecondsMax * 1000 - FINALE_READ_MS - left);
   while (step() === last) wait(TICK_MS);
