@@ -47110,7 +47110,7 @@
       "started_at": "2027-01-01T09:16:37Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 2
     },
     "9975": {
       "failures": 0,
