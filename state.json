@@ -19014,6 +19014,18 @@
       "audit_tier": "",
       "ci_fixed_head": "b9663cb099d12640f33b6dd83577668daff07c8e",
       "ci_fixes": 1,
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "at": "2027-01-01T05:07:34Z",
+        "built_by": "claude-8",
+        "by": "`claude` (strong)",
+        "sha": "2656d2fdb6f12f8538c581241a5d61aff8533f08"
+      },
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
@@ -19034,6 +19046,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
+      "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
