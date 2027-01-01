@@ -24631,6 +24631,13 @@
     "10814": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T19:16:41Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "UI-only refactor in one app (one shared button plus four one-line callers): not engine rules, AI, cross-crate design, migration, or a 40-file change."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
