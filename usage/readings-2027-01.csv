@@ -1,0 +1,9 @@
+observed_at,subscription,source,during,run_id,util_5h,resets_5h,util_7d,resets_7d,status,cap_5h_in_force,cap_7d_in_force,refused_until
+2027-01-01T00:00:33Z,claude-3,stream,call,53041219023,37,2027-01-01T01:30:00Z,,,allowed,,,
+2027-01-01T00:00:50Z,claude-1,ping,before,53058889748,17,2027-01-01T00:10:00Z,,,allowed,100,,
+2027-01-01T00:00:06Z,claude-1,stream,call,53057365500,16,2027-01-01T00:10:00Z,,,allowed,100,,
+2027-01-01T00:11:04Z,claude-1,,tick,,16,2027-01-01T00:10:00Z,,,allowed,40,,
+2027-01-01T00:14:34Z,claude-1,ping,before,53060451354,0,2027-01-01T05:10:00Z,,,allowed,40,,
+2027-01-01T00:19:39Z,claude-1,stream,call,53060451354,1,2027-01-01T05:10:00Z,,,allowed,40,,
+2027-01-01T00:34:15Z,claude-1,ping,before,53062777813,1,2027-01-01T05:10:00Z,,,allowed,40,,
+2027-01-01T00:34:33Z,claude-1,stream,call,53062777813,2,2027-01-01T05:10:00Z,,,allowed,40,,

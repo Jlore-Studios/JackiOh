@@ -1,0 +1,8 @@
+ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,model_minutes,tokens_in,tokens_out,tokens_cached,usd_reported,util_5h_start,util_5h_end,util_7d_start,util_7d_end,queue_wait_min,previous_subscription,session,handed_off,model_calls,opened,approved,asked
+2027-01-01T00:02:09Z,53041219023,claude-3,opus,revise,10530,hard,approved,,80.5,114,80067,11483189,10.018,10,37,,,0.5,claude-3,none,,3,,,
+2027-01-01T00:08:01Z,53058889748,claude-1,sonnet+opus,review,10691,medium,approved,,7,10,3759,236535,0.5134,17,17,,,1.1,,none,,1,,,
+2027-01-01T00:08:32Z,53057365500,claude-1,opus,revise,10686,medium,built,,12.9,14,5030,373691,0.6152,15,16,,,1,claude-1,none,,1,,,
+2027-01-01T00:20:29Z,53060451354,claude-1,opus,review,10686,medium,approved,,5.7,8,4609,208985,0.5778,0,1,,,1.2,claude-1,none,,1,,,
+2027-01-01T00:23:55Z,53057915999,muse-1,muse-spark-1.3-contributor,build,10688,medium,built,,17.3,0,0,0,,,,,,2.9,,none,,2,,,
+2027-01-01T00:25:01Z,53020321430,claude-4,opus,review,10581,hard,interrupted,time budget,148.6,108,39861,6499712,5.3506,44,43,,,337.9,claude-4,none,,3,,,
+2027-01-01T00:34:52Z,53062777813,claude-1,opus,review,10689,medium,reviewed,,0.6,8,3684,221737,0.6298,1,2,,,,,none,,1,,,
