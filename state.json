@@ -69638,41 +69638,6 @@
           "provider": "claude-4"
         },
         "difficulty": "medium",
-        "done_at": "2026-12-24T13:31:35Z",
-        "every": 5,
-        "findings": 0,
-        "head": "079d605ef59b783a59c1f56990bfbab30b7cd5b7",
-        "issue": 9030,
-        "merged_at": "2026-12-24T13:08:57Z",
-        "n": 1490,
-        "pr": 9084,
-        "queued_at": "2026-12-24T13:08:57Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51594696854",
-        "sha": "241273f8c666e172d3188764f437b544018f36f8",
-        "started_at": "2026-12-24T13:27:38Z",
-        "status": "done",
-        "title": "Patch: the dev tools' cosmetics fill and clear write in batches, so a dozen server tests stop taking up to two minutes each",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "medium",
         "done_at": "2026-12-24T16:14:38Z",
         "every": 5,
         "findings": 0,
@@ -73149,7 +73114,9 @@
           "provider": "claude-4"
         },
         "difficulty": "hard",
+        "done_at": "2027-01-01T10:07:10Z",
         "every": 5,
+        "findings": 0,
         "head": "25eeea7f437128b79fefe62246217e4d568b10ef",
         "issue": 10379,
         "merged_at": "2027-01-01T09:57:52Z",
@@ -73162,12 +73129,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:fba08a06-1798797479",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53122502371",
         "sha": "05c974b39afaf5283af9bc3131e4e71a96833e1c",
         "started_at": "2027-01-01T09:58:26Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: Jlore Jlards, a balance pass from simulated games",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1990
