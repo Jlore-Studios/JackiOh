@@ -72449,23 +72449,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10743": {
-        "at": "2027-01-01T06:46:53Z",
-        "why": "Jlards shop arithmetic has no whole-shop check: I8 only forges Buy listing (invariants.rs:5003-5019) while buys decrement left (shop.rs:100) and takes do (effects/jlards.rs:228), so the shadow check fits the existing Jlards wave."
-      },
-      "10744": {
-        "at": "2027-01-01T06:46:58Z",
-        "why": "Assault walks probe only the wrong-phase pair (walk_tests.rs:30-42, fired :77-84) while negative turns are refused by reduce and holder (invariants.rs:41-43, R4579002) and pinned only by a unit test (:250-259)."
-      },
-      "10745": {
-        "at": "2027-01-01T06:47:03Z",
-        "why": "Waiting-seat views always offer premoves (view_for.rs:3708) via a cloned-state full legal_actions scan plus filter (jlards/view.rs:115,129-134), pinned by cross/jlards.rs:577-591, so measure-then-narrow keeps behavior identical."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-31T06:29:25Z",
-      "2026-12-31T06:29:25Z",
       "2026-12-31T06:52:15Z",
       "2026-12-31T07:49:16Z",
       "2026-12-31T07:49:16Z",
@@ -72528,7 +72513,10 @@
       "2027-01-01T04:28:06Z",
       "2027-01-01T06:12:44Z",
       "2027-01-01T06:12:44Z",
-      "2027-01-01T06:12:44Z"
+      "2027-01-01T06:12:44Z",
+      "2027-01-01T06:47:05Z",
+      "2027-01-01T06:47:05Z",
+      "2027-01-01T06:47:05Z"
     ],
     "decided": [
       {
