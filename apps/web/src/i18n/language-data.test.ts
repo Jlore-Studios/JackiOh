@@ -469,6 +469,16 @@ describe("R9596000 every language's sentences meet the checks", () => {
       ["moves? (?:wasn't|may not|can't|couldn't)|a move|per move|next move", "spielz"],
       ["Wagtoggle(?:'s)?", "wackelschalter"],
       ["how to play(?! jackioh\\.)", "so (?:wird|spielt)"],
+      ["^defend$|(?:beats|loses to|guess) defend", "verteidigung"],
+      ["new deal|today's deal", "blatt"],
+      ["featured", "vorgestellt"],
+      ["CN Golem", "china-golem"],
+      ["leftmost", "ganz links|ganz linke"],
+      ["rightmost", "ganz rechts"],
+      ["trades? left", "-mal handeln|kein handel"],
+      ["trio name|free trio slots?", "trio-(?:name|pl[aä]tz)"],
+      ["^show .*", "anzeigen"],
+      ["(?:keeps|is) your score", "punktzahl"],
     ];
     // Names and art, where the English word is not the term.
     const names =
@@ -511,6 +521,16 @@ describe("R9596000 every language's sentences meet the checks", () => {
       ["{min} to {max} days a move", "{min} bis {max} Tage pro Zug"],
       ["Wagtoggle's roar", "Wagtoggles Gebrüll"],
       ["How to play", "Spielweise"],
+      ["Guess Defend", "Auf Verteidigen tippen"],
+      ["New deal in {time}.", "Neue Runde in {time}."],
+      ["that cosmetic is no longer featured", "diese Kosmetik ist nicht mehr im Angebot"],
+      ["Summon a CN Golem", "Rufe einen CN-Golem herbei"],
+      ["the Unit in your leftmost lane", "die Einheit auf deiner linken Bahn"],
+      ["the rightmost card", "die rechte Karte"],
+      ["{left} Trades left", "Noch {left} Handel"],
+      ["no free trio slot", "kein freier Trioplatz"],
+      ["Show older games", "Ältere Partien zeigen"],
+      ["Puzzle Rush keeps your score", "Der Rätsel-Sprint speichert deinen Punktestand"],
     ];
     expect(differ(bad), "a second word is caught").toHaveLength(bad.length);
     expect(differ(germanLines())).toEqual([]);
@@ -525,6 +545,29 @@ describe("R9596000 every language's sentences meet the checks", () => {
     const bad = ["Freunde, {count} warten auf dich", "{won} von {total} haben eine Partie gewonnen"];
     expect(wrong(Object.fromEntries(bad.map((text) => [text, text]))), "each is caught").toEqual(bad);
     expect(wrong(JSON.parse(readFileSync(join(HERE, "de.json"), "utf8")) as Dictionary)).toEqual([]);
+  });
+
+  it("#10604 German prints a count in a sentence, never in the brackets of a Cost", () => {
+    // "herbei (2)" reads as a mana Cost: a count whose English has two forms keeps them.
+    const wrong = (lines: Array<[string, string]>): string[] =>
+      lines.flatMap(([key, text]) =>
+        [...key.matchAll(/\{(\w+)\|/gu)].some(([, name]) => text.includes(`({${name ?? ""}})`)) ? [key] : [],
+      );
+    const pieces = "Summon {pieces|random Starship Piece|random Starship Pieces}.";
+    expect(wrong([[pieces, "Rufe zufällige Sternenschiffteile herbei ({pieces})."]]), "it is caught").toEqual([pieces]);
+    expect(wrong(germanLines())).toEqual([]);
+  });
+
+  it("#10604 German says which cards a price rule reaches once, and reads right for each of them", () => {
+    // crates/engine/src/cost_rules.rs `cost_rule_text`: `{what}` is "cards" or the kinds it covers.
+    const words = JSON.parse(readFileSync(join(HERE, "de.json"), "utf8")) as Dictionary;
+    const label = (english: string): string => inLanguage("de", words, () => t(english));
+    expect(label("Your cards cost (1) more (next turn)")).toBe("Bei dir kosten Karten jeweils (1) mehr (nächster Zug)");
+    expect(label("Your Traps or Field Spells cost (2) less")).toBe("Bei dir kosten Fallen oder Feldzauber jeweils (2) weniger");
+    expect(label("Your Created cards cost (0)")).toBe("Bei dir kosten Erzeugte Karten jeweils (0)");
+    expect(label("Your cards that started in your opponent's deck cost (1) less")).toBe(
+      "Bei dir kosten Karten aus dem ursprünglichen Deck deines Gegners jeweils (1) weniger",
+    );
   });
 
   it("#10604 German reads one sentence the same in both files", () => {
