@@ -21799,9 +21799,11 @@
       "asks": [],
       "ci_fixed_head": "2469fef9408198faec0abb3edb840112d7c23163",
       "ci_fixes": 1,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T06:14:06Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T07:32:46Z",
         "family": "muse",
@@ -21811,6 +21813,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Battlegrounds bots sell a Unit to bridge gold for a spell, backrow card or hero power with a lane open\"} -->\n- ## What changed\n- A bot one gold short of a high-worth tavern spell, backrow card, or hero power now sells its least-missed Unit to bridge the gap even with an empty lane. Previously `sell_to_use` in [bot.rs](/home/runner/work/_temp/work/item-10738/crates/run/src/battlegrounds/bot.rs) bailed out whenever `empty_lane\u2026\n- ## How I tested it\n- - `cargo test -p jackioh-run battlegrounds::bot`: 37 passed, 0 failed, including the 2 new tests.\n- - `cargo test -p jackioh-run battlegrounds::`: 496 passed, 0 failed.\n- - `cargo fmt --check`: clean.\n- - Sim comparison, mixed-strength lobbies: 200-game same-seed runs first disagreed by noise (strength-5 1st 19% after vs 23% before, SE ~3%), so I ran 1000-game same-seed runs on both binaries \u2014 before: place 3.49, top 67\u201368%, 1st 24%; after: place 3.50, top 68%, 1st 23%, with identical outlier rows\u2026\n- - `cargo clippy -p jackioh-run --all-targets -- -D warnings` fails on a pre-existing dead-code error (`chooser_options` in untouched `crates/engine/src/view_for.rs:2321`); my files produce no warnings. I left that error alone since it's outside this change.\n- ## Decisions the issue left open\n- - Extended `sell_to_use` rather than `sell_to_afford`, since the former already does the full proceeds-simulation check this needs; widening the Unit-specific path would have duplicated it.\n- - Kept the `paid_for` gate closed (still rejects `TierUp`/`Refresh`/`Freeze`/`Play`/`Move`), which matters more with lanes open because the extra gold could otherwise fund a tier-up.\n- - No spec edit or ruling: this is bot-policy tuning under the existing `BG_BOT_LOOK` bar, not a rule a person plays by.\n- The baseline worktree used for the before-run has been removed, so only this worktree's two files deliver.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10738 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10738/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10738,
       "kind": "review",
       "live": "reviewing",
