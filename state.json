@@ -22368,19 +22368,12 @@
         "reason": "`claude-1` reached its usage limit",
         "trail": ""
       },
-      "hold": {
-        "ends": "2027-01-01T10:23:41Z",
-        "lifted": "2027-01-01T10:10:06Z",
-        "owner": "claude-1",
-        "since": "2027-01-01T10:03:41Z",
-        "until": "2027-01-01T10:10:00Z",
-        "why": "it refused a call"
-      },
       "issue": 10716,
       "kind": "review",
       "live": "reviewing",
       "own_review": {
-        "claimed_at": "2027-01-01T08:27:13Z",
+        "claimed": true,
+        "claimed_at": "2027-01-01T10:10:20Z",
         "from_run": "53096392699",
         "gates": [
           {
@@ -22503,9 +22496,9 @@
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2027-01-01T08:26:06Z",
-      "run_id": "53113044157",
+      "run_id": "pending:7fd72b9c-1798798180",
       "runs_on": "ubuntu-latest",
-      "started_at": "2027-01-01T08:27:13Z",
+      "started_at": "2027-01-01T10:10:20Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -46886,9 +46879,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T10:09:26Z",
+    "at": "2027-01-01T10:10:20Z",
     "url": "",
-    "what": "review #10735 on muse-1"
+    "what": "review #10750 on claude-1"
   },
   "last_sweep": {
     "at": "2027-01-01T09:55:11Z",
