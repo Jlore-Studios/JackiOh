@@ -22735,18 +22735,26 @@
       "taken_asks": []
     },
     "10772": {
+      "action": "build",
+      "asks": [],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
       "kind": "build",
-      "owner": "muse-1",
-      "owner_since": "2027-01-01T14:00:01Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "live": "building",
+      "owner": "claude-4",
+      "owner_since": "2027-01-01T14:03:55Z",
+      "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
       "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2027-01-01T14:00:26Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:d3d5c9e6-1798812203",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T14:03:55Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     },
     "8519": {
       "action": "build",
@@ -46785,9 +46793,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T14:03:09Z",
+    "at": "2027-01-01T14:03:55Z",
     "url": "",
-    "what": "build #10771 on muse-1"
+    "what": "build #10772 on claude-4"
   },
   "last_sweep": {
     "at": "2027-01-01T13:51:59Z",
