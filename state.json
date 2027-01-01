@@ -20301,15 +20301,6 @@
       "failures": 0,
       "feedback_since": "2027-01-01T06:43:43Z",
       "forced": false,
-      "handoff": {
-        "at": "2027-01-01T07:36:26Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nDONE: CI fix. names check wanted card names on GOO_PUDDLE/MANA_WELL const comments; applied `cargo jackioh names`. Failing test, 5 unoffered tests, fmt, comments check pass. Nothing left.\n## Log\n- ran cargo jackioh names: rewrote 1 file; verified.\n",
-        "provider": "claude-7",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10711; cat .bot-notes.md; git status --short; git log --oneline -3\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10711; git diff 824f86f983b76aadf5641485482a14645f19f904...HEAD; cat crates/tools/src/names.rs | sed -n 1,760p | grep -n -E 'fn |helper|card' | head \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10711; printf '## State\\\\nCI fix: names check on crates/cards/tests/cross/invariants.rs helper const comments. Running `cargo jackioh names`.\\\\n## Lo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10711; cargo fmt --check && echo FMT ok; cargo jackioh comments check 2>&1 | tail -3; cargo jackioh names --check 2>&1 | tail -3; cargo test --worksp\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10711; printf '## State\\\\nDONE: CI fix. names check wanted card names on GOO_PUDDLE/MANA_WELL const comments; applied `cargo jackioh names`. Failing \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz's refusal probes forge a play into the row its card may not stand in\"} --> CI failed on one test, `names::tests::card_tests_pass_names_check`, in `rust (test tools, wasm 2/3)`. The `rust` job only collects the other jobs' results, and it failed\u2026"
-      },
       "interruptions": 0,
       "issue": 10692,
       "kind": "review",
