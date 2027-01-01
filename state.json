@@ -25219,6 +25219,13 @@
     "10819": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T20:22:22Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "No hard line holds: it changes only crates/tools, its fixtures and docs (about 10 files), with no engine rules, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
