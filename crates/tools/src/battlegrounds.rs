@@ -54,7 +54,7 @@ use serde_json::Value;
 
 mod comps;
 mod daily;
-mod fuzz;
+pub(crate) mod fuzz;
 mod lopsided;
 mod saved;
 mod springs;
@@ -600,14 +600,6 @@ fn fold_forced(file: &BgFile, content: &BgContent, args: &SimArgs) -> Result<BgS
         }
     }
     Ok(state)
-}
-
-/// `args`' one lobby for the fuzz gate's Battlegrounds rotation; the `Err` names the game the way
-/// `play_all`'s do.
-pub(crate) fn play_forced(content: &BgContent, args: &SimArgs) -> Result<Game, String> {
-    let mut played = play_all(args, content);
-    debug_assert_eq!(played.len(), 1);
-    played.pop().expect("a forced lobby plays one game")
 }
 
 /// The strength `seat` plays game `index` at.
