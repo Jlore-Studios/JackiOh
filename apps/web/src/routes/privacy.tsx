@@ -135,11 +135,6 @@ export default function PrivacyRoute(): ReactElement {
             be a handle, is kept free for you until December 31, 2027, or until you delete your Jlore Studios account.
           </p>
           <p>
-            If you&rsquo;re banned from JackiOh and delete your account, we keep a fingerprint of your account number
-            and email address for up to five years, so that the ban still holds if you come back. Nobody can read
-            either of them from it.
-          </p>
-          <p>
             A device&rsquo;s push subscription is kept until you turn its notifications off, sign out on it, or its
             push service tells us it&rsquo;s gone.
           </p>
