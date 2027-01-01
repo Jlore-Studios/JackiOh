@@ -23068,6 +23068,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "10778": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T14:03:09Z",
@@ -23081,8 +23083,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Daily boards' your-move tab titles read through the shared title hook\"} -->\n- Both Daily screens now read their tab titles through the shared `useYourMoveTitle` hook, with no visible change.\n- What changed:\n- - [yourMoveTitle.ts](/home/runner/work/_temp/work/item-10771/apps/web/src/net/yourMoveTitle.ts) takes the words it writes (`words: string = t(\"Your turn\")`), so the 1v1, Duos and Battlegrounds call sites stay byte-identical. `words` joined the effect deps, and the header comment now covers the Dail\u2026\n- - [DailyBoard.tsx](/home/runner/work/_temp/work/item-10771/apps/web/src/daily/DailyBoard.tsx) calls the hook with `t(\"Your move\")` where the inline effect stood; the #6480/R4039001 comment stays on it. Unused `locale`, `net/head.ts`, and `SITE_NAME`/`documentTitleFor` imports are gone.\n- - [DailyRoute.tsx](/home/runner/work/_temp/work/item-10771/apps/web/src/daily/DailyRoute.tsx): `useDailyTitle` is deleted and replaced by the hook call with `yourMoveTitle(waiting)`; the bare `useLocale()` stays so the screen still redraws on a language switch.\n- - [DailyRoute.test.tsx](/home/runner/work/_temp/work/item-10771/apps/web/src/daily/DailyRoute.test.tsx) gains `#10771 the tab follows a waiting-count change without a remount` (2\u21921 waiting games, title moves `(2)`\u2192`(1)`).\n- How it was checked: `DailyRoute.test.tsx` + `order.test.ts` (45 pass), `DailyBoard.test.tsx` (77 pass), and `match` + `DuosRoute` + `BattlegroundsRoute` suites (233 pass) all green; `cargo fmt --check` and eslint on the four files clean; `pnpm typecheck` clean; `cargo jackioh spec check` ok (4915 r\u2026\n- Decisions the issue left open: the hook takes already-translated words (not a count or callback), defaulting to today's \"Your turn\", since that keeps live-board call sites untouched and keeps `daily/order.ts` out of the generic hook. The stale-tab risk when the count moves 2\u21921 while `waiting` stays\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10771 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10771/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10771,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T14:36:33Z",
         "from_run": "53148963283",
         "gates": [
           {
@@ -23201,7 +23206,14 @@
         "source": "build",
         "until": "2027-01-01T15:02:11Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2027-01-01T14:32:11Z",
+      "run_id": "pending:b19c0e68-1798814160",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T14:36:33Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47249,9 +47261,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T14:35:46Z",
+    "at": "2027-01-01T14:36:33Z",
     "url": "",
-    "what": "review #10733 on claude-6"
+    "what": "review #10778 on muse-1"
   },
   "last_sweep": {
     "at": "2027-01-01T14:19:13Z",
