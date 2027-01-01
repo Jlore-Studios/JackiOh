@@ -74438,16 +74438,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10797": {
-        "at": "2027-01-01T16:47:59Z",
-        "why": "The bare 4 at war_doctrine.rs:18 duplicates the four-id pool at query.rs:201 under a colliding name, so reading the Discover count off the pool's length removes the second source of truth with identical output."
-      },
-      "10798": {
-        "at": "2027-01-01T16:48:08Z",
-        "why": "The five bool locals, Tripwire's id local, and the three chance readers each repeat battlegrounds_traps.rs:7-22 behavior with one caller, so one shared copy with headers and tests untouched keeps every card playing as today."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-31T17:29:29Z",
       "2026-12-31T17:29:29Z",
@@ -74499,7 +74490,9 @@
       "2027-01-01T14:56:48Z",
       "2027-01-01T16:46:35Z",
       "2027-01-01T16:46:35Z",
-      "2027-01-01T16:46:35Z"
+      "2027-01-01T16:46:35Z",
+      "2027-01-01T16:48:12Z",
+      "2027-01-01T16:48:12Z"
     ],
     "decided": [
       {
