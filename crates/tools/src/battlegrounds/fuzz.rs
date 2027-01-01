@@ -1,7 +1,11 @@
-//! `cargo jackioh battlegrounds fuzz --seeds N [--from M] [--seed X]`: lobbies of bots mixed with
-//! forged shop actions, holding every applied step to the log's fold (R9249000), the pool's wholeness
-//! (R9249001), singly awarded places (§18.9) and rival-view secrecy (R9249009), and every refusal to the
-//! mode's known wording. A failure prints a `reproduce:` line that replays its lobby, and any exits 1.
+//! `cargo jackioh battlegrounds fuzz --seeds N [--from M] [--seed X] [--units IDS] [--heroes IDS]`
+//! `[--augments IDS] [--backrow IDS] [--spells IDS]`: lobbies of bots mixed with forged shop actions,
+//! holding every applied step to the log's fold (R9249000), the pool's wholeness (R9249001), singly
+//! awarded places (§18.9) and rival-view secrecy (R9249009), and every refusal to the mode's known
+//! wording. A fight the engine refused and an offer of the wrong augments are faults too, as in
+//! `battlegrounds sim`. A failure prints a `reproduce:` line that replays its lobby, and any exits 1.
+//! The forcing flags deal or pick the named content the way `sim`'s do, so a rotation can hold a changed
+//! id, and a forced lobby must also end within `sim`'s step cap.
 //!
 //! Most steps are `bg_bot_leaning_step`'s, the rest forgeries: a stale-`Ready` round or phase, an action
 //! for the wrong phase, unknown card uids and ids, a replayed step, a stale round on `Refresh` or the hero
@@ -28,12 +32,13 @@ use jackioh_run::battlegrounds::{
 use jackioh_run::config::{BG_ACTIONS_MAX, BG_BOT_NOISE, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_RIVAL_RESULTS};
 use rayon::prelude::*;
 
-/// Driver steps of one lobby at most: past it the lobby stops, still folded, never a fault.
+/// Driver steps of one unforced lobby at most: past it the lobby stops, still folded, never a fault. A
+/// forced lobby runs to `sim`'s cap instead, where no end is a fault as it is there.
 const STEPS_MAX: usize = 1_500;
 /// Legal bot steps of each hundred driver steps, about.
 const LEGAL_SHARE: i32 = 80;
 /// What `forge` may name that no lobby holds.
-const UNKNOWN_UID: u32 = 900_000;
+pub(crate) const UNKNOWN_UID: u32 = 900_000;
 const UNKNOWN_ID: &str = "bg-gone";
 
 #[derive(clap::Args, Debug)]
@@ -47,12 +52,30 @@ pub(crate) struct FuzzArgs {
     /// What the lobbies' seeds start with.
     #[arg(long, default_value = "fuzz")]
     pub(crate) seed: String,
+    /// The named units dealt into hands in turn each second round, by id.
+    #[arg(long, value_delimiter = ',')]
+    pub(crate) units: Vec<String>,
+    /// The named heroes picked whenever one is among a seat's offered heroes, by id.
+    #[arg(long, value_delimiter = ',')]
+    pub(crate) heroes: Vec<String>,
+    /// The named augments picked whenever one is among a seat's offered augments, by id.
+    #[arg(long, value_delimiter = ',')]
+    pub(crate) augments: Vec<String>,
+    /// The named backrow cards dealt into hands in turn each second round, by id.
+    #[arg(long, value_delimiter = ',')]
+    pub(crate) backrow: Vec<String>,
+    /// The named tavern spells dealt into hands in turn each second round, by id.
+    #[arg(long, value_delimiter = ',')]
+    pub(crate) spells: Vec<String>,
 }
 
-/// One played lobby: its step stream, and each refused step with what it was owed and its words.
-struct FuzzLobby {
+/// One played lobby: its step stream, each refused step with what it was owed and its words, and
+/// the forced content ids it held: named heroes and augments picked, named units, tavern spells
+/// and backrow cards dealt.
+pub(crate) struct FuzzLobby {
     steps: Vec<BgStep>,
     refusals: Vec<Refused>,
+    pub(crate) held: Vec<String>,
 }
 
 type Refused = (BgStep, Option<Owed>, String);
@@ -103,11 +126,26 @@ impl Owed {
 }
 
 /// `bg_step`, or a test's stand-in with a fault planted.
-type Stepper = fn(&BgState, &BgContent, &BgEntry) -> Result<BgState, String>;
+pub(crate) type Stepper = fn(&BgState, &BgContent, &BgEntry) -> Result<BgState, String>;
 
-/// The `reproduce:` line a failing lobby prints.
-fn reproduce_line(seed: &str, index: u32) -> String {
-    format!("cargo jackioh battlegrounds fuzz --seed {seed} --from {index} --seeds 1")
+/// The `reproduce:` line a failing lobby prints, replaying its lobby with its forcing flags.
+pub(crate) fn reproduce_line(args: &FuzzArgs, index: u32) -> String {
+    let mut line = format!(
+        "cargo jackioh battlegrounds fuzz --seed {} --from {index} --seeds 1",
+        args.seed
+    );
+    for (flag, ids) in [
+        ("units", &args.units),
+        ("heroes", &args.heroes),
+        ("augments", &args.augments),
+        ("backrow", &args.backrow),
+        ("spells", &args.spells),
+    ] {
+        if !ids.is_empty() {
+            line.push_str(&format!(" --{flag} {}", ids.join(",")));
+        }
+    }
+    line
 }
 
 pub(crate) fn run(args: &FuzzArgs) -> anyhow::Result<()> {
@@ -119,6 +157,7 @@ pub(crate) fn run(args: &FuzzArgs) -> anyhow::Result<()> {
     }
     jackioh_cards::register_all();
     let content = bg_content();
+    check_forcing(&content, args)?;
     let (played, faults) = play_wave(&content, args, bg_step);
     for fault in &faults {
         println!("{fault}");
@@ -136,13 +175,56 @@ pub(crate) fn run(args: &FuzzArgs) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// The `--units/--heroes/--augments/--backrow/--spells` ids no lobby can hold: unknown to `content`.
+/// Fails fast, naming the first.
+fn check_forcing(content: &BgContent, args: &FuzzArgs) -> anyhow::Result<()> {
+    let kinds: [(&str, &str, &[String]); 5] = [
+        ("units", "unit", &args.units),
+        ("heroes", "hero", &args.heroes),
+        ("augments", "augment", &args.augments),
+        ("backrow", "backrow card", &args.backrow),
+        ("spells", "tavern spell", &args.spells),
+    ];
+    for (flag, kind, ids) in kinds {
+        let known = |id: &String| match flag {
+            "units" => content.units.contains_key(id),
+            "heroes" => content.heroes.contains_key(id),
+            "augments" => content.augments.contains_key(id),
+            "backrow" => content.backrow.contains_key(id),
+            _ => content.spells.contains_key(id),
+        };
+        if let Some(id) = ids.iter().find(|id| !known(id)) {
+            anyhow::bail!("battlegrounds fuzz: --{flag} names no such {kind}: {id}");
+        }
+    }
+    Ok(())
+}
+
+/// The sim's forcing view of `args`: lobby `index` of its seed, so the driver reuses the sim's
+/// forcing mechanics verbatim (`forced_step`, `maybe_force_deal`, `fold_forced`).
+fn forcing_as_sim(args: &FuzzArgs, index: u32) -> super::SimArgs {
+    super::SimArgs::forced(
+        args.seed.clone(),
+        index,
+        args.units.clone(),
+        args.heroes.clone(),
+        args.augments.clone(),
+        args.backrow.clone(),
+        args.spells.clone(),
+    )
+}
+
 /// The lobbies `args` names: those that held, and what each that did not prints, its `reproduce:` line last.
-fn play_wave(content: &BgContent, args: &FuzzArgs, stepper: Stepper) -> (Vec<FuzzLobby>, Vec<String>) {
+pub(crate) fn play_wave(
+    content: &BgContent,
+    args: &FuzzArgs,
+    stepper: Stepper,
+) -> (Vec<FuzzLobby>, Vec<String>) {
     let played: Vec<Result<FuzzLobby, String>> = (args.from..args.from + args.seeds)
         .into_par_iter()
         .map(|index| {
-            play_lobby(content, &args.seed, index, stepper)
-                .map_err(|fault| format!("{fault}\n  reproduce: {}", reproduce_line(&args.seed, index)))
+            play_lobby(content, args, index, stepper)
+                .map_err(|fault| format!("{fault}\n  reproduce: {}", reproduce_line(args, index)))
         })
         .collect();
     let mut held = Vec::new();
@@ -156,11 +238,17 @@ fn play_wave(content: &BgContent, args: &FuzzArgs, stepper: Stepper) -> (Vec<Fuz
     (held, faults)
 }
 
-/// Lobby `index` of `seed`, a panic in it a fault like any other.
-fn play_lobby(content: &BgContent, seed: &str, index: u32, stepper: Stepper) -> Result<FuzzLobby, String> {
+/// Lobby `index` of `args`' seed, a panic in it a fault like any other.
+fn play_lobby(
+    content: &BgContent,
+    args: &FuzzArgs,
+    index: u32,
+    stepper: Stepper,
+) -> Result<FuzzLobby, String> {
+    let seed = &args.seed;
     let mut steps = Vec::new();
     catch_unwind(AssertUnwindSafe(|| {
-        play_steps(content, seed, index, stepper, &mut steps)
+        play_steps(content, args, index, stepper, &mut steps)
     }))
     .unwrap_or_else(|payload| {
         let (at, last) = (steps.len(), steps.last());
@@ -169,7 +257,11 @@ fn play_lobby(content: &BgContent, seed: &str, index: u32, stepper: Stepper) -> 
             "{seed}-{index}: panic after {at} steps, the last {last:?}: {message}"
         ))
     })
-    .map(|refusals| FuzzLobby { steps, refusals })
+    .map(|(refusals, held)| FuzzLobby {
+        steps,
+        refusals,
+        held,
+    })
 }
 
 /// Lobby `index`'s bots: 2 to 8 seats.
@@ -191,12 +283,13 @@ fn lobby_setup(lobby_seed: &str, index: u32) -> BgSetup {
 /// taken. The `Err` names the seed, the step and what broke, as the sim's faults name their game.
 fn play_steps(
     content: &BgContent,
-    seed: &str,
+    args: &FuzzArgs,
     index: u32,
     stepper: Stepper,
     steps: &mut Vec<BgStep>,
-) -> Result<Vec<Refused>, String> {
-    let lobby_seed = format!("{seed}-{index}");
+) -> Result<(Vec<Refused>, Vec<String>), String> {
+    let lobby_seed = format!("{}-{index}", args.seed);
+    let forcing = forcing_as_sim(args, index);
     let setup = lobby_setup(&lobby_seed, index);
     let fault = |detail: String| format!("{lobby_seed}: {detail}");
     let mut state = bg_create(&setup, content).map_err(fault)?;
@@ -211,8 +304,16 @@ fn play_steps(
     let mut entries: Vec<BgEntry> = Vec::new();
     let mut folded = state.clone();
     let mut refusals: Vec<Refused> = Vec::new();
-    while state.phase != BgPhase::Over && steps.len() < STEPS_MAX {
-        let (step, owed) = next_step(&mut driver, &state, content);
+    let mut held: Vec<String> = Vec::new();
+    let forces = super::has_forcing(&forcing);
+    let cap = if forces { super::STEPS_MAX } else { STEPS_MAX };
+    while state.phase != BgPhase::Over && steps.len() < cap {
+        let forced = super::forced_step(&state, &forcing);
+        let is_forced = forced.is_some();
+        let (step, owed) = match forced {
+            Some(step) => (step, None),
+            None => next_step(&mut driver, &state, content),
+        };
         let at = steps.len();
         steps.push(step.clone());
         let entry = BgEntry {
@@ -226,18 +327,33 @@ fn play_steps(
                         "step {at}, {step:?}: a forged {owed:?} was not refused"
                     )));
                 }
-                check_after(&after, content, at).map_err(fault)?;
-                folded = stepper(&folded, content, &entry)
+                let mut after = after;
+                let mut folded_after = stepper(&folded, content, &entry)
                     .map_err(|error| fault(format!("step {at}: the log folds elsewhere: {error}")))?;
-                if folded != after {
+                if step == BgStep::EndPhase {
+                    held.extend(super::maybe_force_deal(&mut after, content, &forcing));
+                    super::maybe_force_deal(&mut folded_after, content, &forcing);
+                }
+                if is_forced
+                    && let BgStep::Act {
+                        action: BgAction::PickHero { id } | BgAction::PickAugment { id },
+                        ..
+                    } = &step
+                {
+                    held.push(id.clone());
+                }
+                check_after(&after, content, at).map_err(fault)?;
+                if folded_after != after {
                     return Err(fault(format!("step {at}: its log folds to another state")));
                 }
                 state = after;
+                folded = folded_after;
                 entries.push(entry);
                 driver.last_ok = Some(step);
             }
             Err(refusal) => {
-                let legal = matches!(step, BgStep::Act { .. }) && is_bot_step(&state, content, &step);
+                let legal =
+                    is_forced || (matches!(step, BgStep::Act { .. }) && is_bot_step(&state, content, &step));
                 if legal && !(seat_capped(&state, &step) && refusal == CAP) {
                     return Err(fault(format!(
                         "step {at}, {step:?}: a bot step refused: {refusal}"
@@ -256,15 +372,26 @@ fn play_steps(
             }
         }
     }
+    if forces && state.phase != BgPhase::Over {
+        return Err(fault(format!(
+            "no end after {cap} steps, in round {}",
+            state.round
+        )));
+    }
     let file = BgFile {
         setup,
         steps: entries,
     };
-    let refolded = bg_fold(&file, content).map_err(fault)?;
+    let refolded = if forces {
+        super::fold_forced(&file, content, &forcing)
+    } else {
+        bg_fold(&file, content)
+    }
+    .map_err(fault)?;
     if refolded != state {
         return Err(fault("its log folds to another state".into()));
     }
-    Ok(refusals)
+    Ok((refusals, held))
 }
 
 /// Whether `step` is what the bots would play now, rather than a forgery.
@@ -679,10 +806,20 @@ fn act(seat: usize, action: BgAction) -> BgStep {
     BgStep::Act { seat, action }
 }
 
-/// The pool whole, every place awarded once, and one rival view leaking nothing, after step `at`.
+/// The pool whole, no fight refused, every open augment offer right, every place awarded once, and one
+/// rival view leaking nothing, after step `at`.
 fn check_after(state: &BgState, content: &BgContent, at: usize) -> Result<(), String> {
     if let Some(fault) = bg_pool_fault(state, content) {
         return Err(format!("step {at}: the pool is not whole: {fault}"));
+    }
+    if let Some(error) = state.fights.iter().find_map(|fight| fight.refused.as_ref()) {
+        return Err(format!(
+            "step {at}: round {}, a fight refused: {error}",
+            state.round
+        ));
+    }
+    if let Some(fault) = super::offer_fault(state, content) {
+        return Err(format!("step {at}: {fault}"));
     }
     check_places(state, at)?;
     check_view(state, content, at)?;
@@ -829,13 +966,27 @@ mod tests {
         bg_content()
     }
 
+    /// `FuzzArgs` forcing nothing: an unforced lobby of `seed`'s lobbies.
+    fn unforced(seed: &str, from: u32, seeds: u32) -> FuzzArgs {
+        FuzzArgs {
+            seeds,
+            from,
+            seed: seed.to_string(),
+            units: Vec::new(),
+            heroes: Vec::new(),
+            augments: Vec::new(),
+            backrow: Vec::new(),
+            spells: Vec::new(),
+        }
+    }
+
     fn play(seed: &str, index: u32) -> FuzzLobby {
-        play_lobby(&content(), seed, index, bg_step).unwrap_or_else(|fault| panic!("{fault}"))
+        play_lobby(&content(), &unforced(seed, 0, 1), index, bg_step)
+            .unwrap_or_else(|fault| panic!("{fault}"))
     }
 
     fn wave(seed: &str, from: u32, seeds: u32, stepper: Stepper) -> (Vec<FuzzLobby>, Vec<String>) {
-        let seed = seed.to_string();
-        play_wave(&content(), &FuzzArgs { seeds, from, seed }, stepper)
+        play_wave(&content(), &unforced(seed, from, seeds), stepper)
     }
 
     /// The seed and the first lobby a fault's `reproduce:` line names.
@@ -1034,7 +1185,7 @@ mod tests {
     fn fuzz_seed_replays_from_its_reproduce_line() {
         let first = play("replay", 3);
         assert!(first.applied() > 0 && !first.refusals.is_empty(), "a quiet lobby");
-        let line = format!("\n  reproduce: {}", reproduce_line("replay", 3));
+        let line = format!("\n  reproduce: {}", reproduce_line(&unforced("replay", 0, 1), 3));
         let (seed, from) = reproduced(&line);
         assert_eq!((seed.as_str(), from), ("replay", 3));
         let second = play(&seed, from);
@@ -1092,5 +1243,69 @@ mod tests {
     #[ignore = "daily: 300 seeded random-action lobbies; fuzz_random_shops_hold_fold_pool_places_and_views keeps the invariants per pull request"]
     fn fuzz_daily_wave() {
         lobbies(DAILY_SEEDS);
+    }
+
+    /// Named content is dealt or picked within a few forced lobbies, unknown ids error, and the
+    /// same seed twice folds to the same steps, fault-free (#10682).
+    #[test]
+    fn forced_fuzz_lobby_holds_named_pieces() {
+        let content = content();
+        let named = || FuzzArgs {
+            seeds: 8,
+            from: 0,
+            seed: "forced".into(),
+            units: vec!["bg-jewelosco-scarab".into()],
+            heroes: vec!["bg-hero-gary".into()],
+            augments: vec!["bg-aug-stimmycheck".into()],
+            backrow: vec!["bg-plagiarized-false-positive".into()],
+            spells: vec!["bg-the-coin".into()],
+        };
+        assert!(check_forcing(&content, &named()).is_ok());
+        for (flag, ids) in [
+            ("units", vec!["bg-no-such-unit".to_string()]),
+            ("heroes", vec!["bg-hero-nope".to_string()]),
+            ("augments", vec!["bg-aug-nope".to_string()]),
+            ("backrow", vec!["bg-backrow-nope".to_string()]),
+            ("spells", vec!["bg-spell-nope".to_string()]),
+        ] {
+            let mut wrong = named();
+            match flag {
+                "units" => wrong.units = ids,
+                "heroes" => wrong.heroes = ids,
+                "augments" => wrong.augments = ids,
+                "backrow" => wrong.backrow = ids,
+                _ => wrong.spells = ids,
+            }
+            let error = check_forcing(&content, &wrong).expect_err("an unknown id fails fast");
+            assert!(
+                error.to_string().contains(&format!("--{flag} names no such")),
+                "{error}"
+            );
+        }
+        let (played, faults) = play_wave(&content, &named(), bg_step);
+        assert!(faults.is_empty(), "{}", faults.join("\n"));
+        let mut held: Vec<String> = played
+            .iter()
+            .flat_map(|lobby| lobby.held.iter().cloned())
+            .collect();
+        held.sort();
+        held.dedup();
+        for id in [
+            "bg-jewelosco-scarab",
+            "bg-hero-gary",
+            "bg-aug-stimmycheck",
+            "bg-plagiarized-false-positive",
+            "bg-the-coin",
+        ] {
+            assert!(held.contains(&id.to_string()), "{id} was never held: {held:?}");
+        }
+        let (again, faults) = play_wave(&content, &named(), bg_step);
+        assert!(faults.is_empty(), "{}", faults.join("\n"));
+        assert_eq!(played.len(), again.len());
+        for (first, second) in played.iter().zip(&again) {
+            assert_eq!(first.steps, second.steps, "the same seed replays the same steps");
+            assert_eq!(first.refusals, second.refusals);
+            assert_eq!(first.held, second.held);
+        }
     }
 }

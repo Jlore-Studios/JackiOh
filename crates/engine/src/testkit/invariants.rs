@@ -938,7 +938,7 @@ pub fn pair_shape_findings(state: &GameState) -> Vec<String> {
                     report("rear without a front", rear, "stands behind no card (R10343020)");
                 }
                 for card in top.into_iter().chain(beneath).chain(carried) {
-                    if flagged(card) && crate::giga::size_of(card) != crate::giga::Size::One {
+                    if flagged(card) && crate::giga::size_of(card).is_multi_zone() {
                         report(
                             "rear of several zones",
                             card,

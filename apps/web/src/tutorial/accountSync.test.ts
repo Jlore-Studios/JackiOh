@@ -78,7 +78,6 @@ function activeAccount(status: "active" | "pending" | "banned" = "active", id = 
     token: `tok-${id}`,
     me: {
       profile: { id, status },
-      needsInviteCode: status === "pending",
       emailVerified: true,
       currentMatchId: null,
       email: `${id}@example.com`,

@@ -3,7 +3,7 @@
 // fixture account `e2e-econ` through the loop (R1310004), each step asserted on what the server answers and what the
 // page shows. A ladder win (R1302001) pays at least its constants, since a level the XP reaches may pay more.
 // One test, after a reseed (R144) in `beforeEach`: each step spends what the one before it earned, so a retry walks the
-// loop again from the start. The reseed also puts back `e2e-p1`, `e2e-p2`, `e2e-pending` and the good code; spec 10 and
+// loop again from the start. The reseed also puts back `e2e-p1`, `e2e-p2` and `e2e-pending`; spec 10 and
 // spec 44, which read them, reseed first too.
 // Networked: it needs `E2E=1 cargo run --release -p jackioh-server` beside a development-mode client (`vite dev` or
 // `build:e2e`, the only builds that read `FULL_ART_GATED_KEY`). Daily only, as every spec outside
@@ -25,6 +25,7 @@ import {
 } from "../../../apps/web/src/wire/serverConfig.ts";
 import { landedOn, openQueuePanel } from "../../support/play.ts";
 import { revealPoolCard } from "../../support/pool.ts";
+import { activate } from "../../support/turnstile.ts";
 import {
   E2E_RESEED_PATH,
   FULL_ART_GATED_KEY,
@@ -32,7 +33,6 @@ import {
   apiUrl,
   bearerHeaders,
   constants,
-  inviteCodes,
   routes,
   seedFor,
   server,
@@ -110,9 +110,7 @@ const SEED = seedFor("45-economy-loop");
 
 // HTTP contract, as far as this spec reads it
 
-type MeBody = { profile: { id: string; status: string }; needsInviteCode: boolean; isDev?: boolean };
-
-type RedeemBody = { status?: string; needsInviteCode?: boolean };
+type MeBody = { profile: { id: string; status: string }; isDev?: boolean };
 
 type CollectionBody = { catalogVersion: string; entries: { cardId: string; quantity: number }[] };
 
@@ -231,19 +229,13 @@ function openDeckGated(deckId: string): void {
 // The steps
 
 /** 1. R1310000: a new account's start. */
-function redeemTheGoodCode(loop: Loop): void {
+function activateTheAccount(loop: Loop): void {
   read<MeBody>(econ(), "/api/auth/me").then((me) => {
-    expect(me.profile.status, "R144: the reseed leaves e2e-econ waiting at the invite gate").to.eq("pending");
-    expect(me.needsInviteCode).to.eq(true);
+    expect(me.profile.status, "R144: the reseed leaves e2e-econ not active yet").to.eq("pending");
     expect(me.isDev, "R1310004: the E2E server counts e2e-econ as a dev account").to.eq(true);
   });
-  cy.request<RedeemBody>({
-    method: "POST",
-    url: apiUrl("/api/codes/redeem"),
-    headers: bearerHeaders(econ().token),
-    body: { code: inviteCodes.good() },
-  }).then((response) => {
-    expect(response.status, "§9.4: the good code activates the account").to.eq(200);
+  activate(econ()).then((response) => {
+    expect(response.status, "R10423000: the passed check activates the account").to.eq(200);
     expect(response.body.status).to.eq("active");
   });
   read<CollectionBody>(econ(), "/api/collection").then((collection) => {
@@ -261,7 +253,7 @@ function redeemTheGoodCode(loop: Loop): void {
     expect(track.unlocked, "§14.7: the newest set's track is active from the start").to.eq(true);
     expect(
       track.rewardsClaimed,
-      "R1310000: the redemption paid the newest track through the level it starts at",
+      "R1310000: the activation paid the newest track through the level it starts at",
     ).to.eq(track.level);
   });
 }
@@ -633,7 +625,7 @@ describe("R1310000 R1310003 R3156000 the economy loop", () => {
 
   it("a new account starts with the starter cards, wins on the ladder, opens a pack, redeems its tokens, is given a quest and earns a full art", () => {
     const loop: Loop = { deckId: "", jlore: 0, owned: new Set(), opened: null };
-    redeemTheGoodCode(loop);
+    activateTheAccount(loop);
     winALadderGame(loop);
     buyAndOpenAGlobalPack(loop);
     collectTheNewCards(loop);

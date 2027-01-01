@@ -36,7 +36,7 @@
 -- of the printed log.
 
 \echo '### activate profile 2 so both players can queue and play ###'
--- CHECK 1. Everything after this depends on profile 2 being active, so the redemption is
+-- CHECK 1. Everything after this depends on profile 2 being active, so the activation is
 -- asserted rather than eyeballed: a silent 'not_pending' here would turn every later
 -- check into a test of an unreachable path.
 update auth.users set email_confirmed_at = now()
@@ -45,46 +45,27 @@ do $$
 declare
   p2 constant uuid := '22222222-2222-2222-2222-222222222222';
   v_status_before text;
-  v_uses_before   int;
-  v_max_uses      int;
-  v_redeemed      text;
+  v_answered      text;
   v_status_after  text;
-  v_uses_after    int;
 begin
   select status into v_status_before from public.profiles where id = p2;
-  select uses, max_uses into v_uses_before, v_max_uses
-    from public.invite_codes where code_hash = 'hash-good';
-  -- Vacuity guard: redemption can only prove anything from a pending profile holding an
-  -- unspent use of the code. 01 spent one of hash-goods two uses on profile 1.
+  -- Vacuity guard: an activation can only prove anything from a pending profile.
   if v_status_before is distinct from 'pending' then
-    raise exception 'FAIL (CHECK 1): profile 2 is already status=%, so its redemption proves nothing',
+    raise exception 'FAIL (CHECK 1): profile 2 is already status=%, so its activation proves nothing',
       coalesce(v_status_before, '(no profile)');
   end if;
-  if v_uses_before is null or v_uses_before >= v_max_uses then
-    raise exception 'FAIL (CHECK 1): hash-good has % of its % uses spent — nothing left to redeem',
-      coalesce(v_uses_before::text, '(missing)'), coalesce(v_max_uses::text, '(missing)');
-  end if;
 
-  -- Side-effecting and rate-limited (SPEC §9.4 logs an attempt and counts it against the
-  -- 5-per-hour limit), so it is called exactly once and its answer raised as a notice
-  -- rather than re-run for a printable table — 01 CHECK 9/10s idiom.
-  v_redeemed := app.redeem_invite_code(p2, 'hash-good', 'ip-b');
-  raise notice 'CHECK 1: redeem_p2=%', v_redeemed;
-  if v_redeemed <> 'ok' then
-    raise exception 'FAIL (CHECK 1): profile 2 redemption returned "%", expected ok', v_redeemed;
+  v_answered := app.activate_account(p2, 'ip-b', 100, 200);
+  if v_answered <> 'ok' then
+    raise exception 'FAIL (CHECK 1): profile 2''s activation returned "%", expected ok', v_answered;
   end if;
 
   select status into v_status_after from public.profiles where id = p2;
-  select uses into v_uses_after from public.invite_codes where code_hash = 'hash-good';
   if v_status_after <> 'active' then
-    raise exception 'FAIL (CHECK 1): profile 2 is status=% after a successful redemption', v_status_after;
+    raise exception 'FAIL (CHECK 1): profile 2 is status=% after its activation', v_status_after;
   end if;
-  if v_uses_after <> v_uses_before + 1 then
-    raise exception 'FAIL (CHECK 1): hash-good went from % to % uses, expected exactly one more',
-      v_uses_before, v_uses_after;
-  end if;
-  if not exists (select 1 from public.code_attempts where profile_id = p2 and succeeded) then
-    raise exception 'FAIL (CHECK 1): the successful redemption was not logged in code_attempts';
+  if not exists (select 1 from public.account_activations where profile_id = p2) then
+    raise exception 'FAIL (CHECK 1): the activation was not logged in account_activations';
   end if;
   if not exists (select 1 from public.collection where profile_id = p2) then
     raise exception 'FAIL (CHECK 1): activation granted profile 2 no cards — the launch-grant trigger did not fire';
@@ -1297,152 +1278,17 @@ begin
   end if;
 end $$;
 
-\echo '### R4131000: only the operator pauses redemption, and failures spread over addresses never do ###'
--- A third account and its own unspent code: `hash-good` had max_uses 2 and both
--- profiles above consumed them, so reusing it here would return the exhausted
--- `invalid_code` and prove nothing about the breaker.
+\echo '### activate profile 3, which later files read ###'
 insert into auth.users (id, email, email_confirmed_at)
 values ('33333333-3333-3333-3333-333333333333', 'p3@example.test', now());
-insert into public.invite_codes (code_hash, label, max_uses) values ('hash-r106', 'r106', 1);
-
 do $$
 declare
-  p3 constant uuid := '33333333-3333-3333-3333-333333333333';
-  v_rows int;
-  v_now  text;
+  v_answered text;
 begin
-  -- CHECK 22. Vacuity guards, all four of them, before anything is switched off:
-  -- the account is redeemable, the code is unspent, the breaker is currently CLOSED, and
-  -- — the one that matters most — there is a switch to open at all. Deleting
-  -- app.settings.redemption_enabled used to leave this whole section green while it
-  -- printed the opposite of every comment under it.
-  if (select status from public.profiles where id = p3) is distinct from 'pending' then
-    raise exception 'FAIL (CHECK 22): profile 3 is not pending, so its redemption cannot show the breaker';
-  end if;
-  if (select uses from public.invite_codes where code_hash = 'hash-r106') is distinct from 0 then
-    raise exception 'FAIL (CHECK 22): hash-r106 is not an unspent code, so a refusal could be invalid_code instead';
-  end if;
-  v_now := app.setting('redemption_enabled') #>> '{}';
-  if v_now is distinct from 'true' then
-    raise exception
-      'FAIL (CHECK 22): app.settings.redemption_enabled reads % before the test — the breaker is not closed to begin with',
-      coalesce(v_now, '(missing)');
-  end if;
-
-  update app.settings set value = 'false'::jsonb where key = 'redemption_enabled';
-  get diagnostics v_rows = row_count;
-  if v_rows <> 1 then
-    raise exception
-      'FAIL (CHECK 22): opening the breaker updated % app.settings row(s) — R106s circuit breaker has no switch to throw',
-      v_rows;
-  end if;
-  if (app.setting('redemption_enabled') #>> '{}') is distinct from 'false' then
-    raise exception 'FAIL (CHECK 22): the breaker did not stay open after being set to false';
+  v_answered := app.activate_account('33333333-3333-3333-3333-333333333333', 'ip-c', 100, 200);
+  if v_answered <> 'ok' then
+    raise exception 'FAIL (CHECK 22): profile 3''s activation returned "%", expected ok', v_answered;
   end if;
 end $$;
-select app.redeem_invite_code('33333333-3333-3333-3333-333333333333', 'hash-r106', 'ip-c')
-       as breaker_open \gset
-select :'breaker_open' as breaker_open;
-select set_config('mlc.breaker_open', :'breaker_open', false) as stashed \gset
-\echo '-- the attempt was still logged, so an open breaker is not a blind spot'
-select count(*) as logged_attempts from public.code_attempts
- where profile_id = '33333333-3333-3333-3333-333333333333';
-\echo '-- and the breaker only gated: the code was not consumed, the profile not activated'
-select uses from public.invite_codes where code_hash = 'hash-r106';
-select status from public.profiles where id = '33333333-3333-3333-3333-333333333333';
-do $$
-declare
-  p3 constant uuid := '33333333-3333-3333-3333-333333333333';
-  answered text := nullif(current_setting('mlc.breaker_open', true), '');
-  n bigint;
-begin
-  if answered is distinct from 'circuit_open' then
-    raise exception
-      'FAIL (CHECK 22): redemption answered "%" with the breaker open, expected circuit_open (SPEC §9.4)',
-      coalesce(answered, '(nothing)');
-  end if;
-  -- SPEC §9.4 step (4): "log the attempt either way" — an open breaker is not a blind spot.
-  select count(*) into n from public.code_attempts where profile_id = p3;
-  if n <> 1 then
-    raise exception 'FAIL (CHECK 22): % attempt(s) logged for the refused redemption, expected 1', n;
-  end if;
-  if exists (select 1 from public.code_attempts where profile_id = p3 and succeeded) then
-    raise exception 'FAIL (CHECK 22): a redemption refused by the breaker was logged as succeeded';
-  end if;
-  -- And the breaker only gated: nothing was spent, nothing was activated.
-  if (select uses from public.invite_codes where code_hash = 'hash-r106') <> 0 then
-    raise exception 'FAIL (CHECK 22): the gated redemption still consumed a use of hash-r106';
-  end if;
-  if (select status from public.profiles where id = p3) <> 'pending' then
-    raise exception 'FAIL (CHECK 22): the gated redemption still activated profile 3';
-  end if;
-end $$;
-
-do $$
-declare
-  v_rows int;
-begin
-  update app.settings set value = 'true'::jsonb where key = 'redemption_enabled';
-  get diagnostics v_rows = row_count;
-  if v_rows <> 1 then
-    raise exception 'FAIL (CHECK 22): closing the breaker updated % app.settings row(s)', v_rows;
-  end if;
-  if (app.setting('redemption_enabled') #>> '{}') is distinct from 'true' then
-    raise exception 'FAIL (CHECK 22): the breaker did not close again';
-  end if;
-end $$;
-\echo '-- 1000 failures from 1000 other addresses in the last minute, ten times what R106 opened at'
-insert into public.code_attempts (profile_id, ip_hash, succeeded)
-select null, 'ip-spray-' || n, false from generate_series(1, 1000) as n;
-do $$
-begin
-  -- Vacuity guard: the spray is on record inside the window R106 counted.
-  if (select count(*) from public.code_attempts
-       where not succeeded and at > now() - interval '600 seconds') <= 100 then
-    raise exception 'FAIL (CHECK 22): the spray did not put more than 100 recent failures on record';
-  end if;
-  -- And the counted breaker's knobs are gone with it (migration 0095).
-  if exists (select 1 from app.settings
-              where key in ('redemption_failure_threshold', 'redemption_failure_window_seconds')) then
-    raise exception 'FAIL (CHECK 22): app.settings still holds the counted breaker''s threshold or window';
-  end if;
-end $$;
-\echo '-- with the breaker closed again, the untouched code redeems past the spray'
-select app.redeem_invite_code('33333333-3333-3333-3333-333333333333', 'hash-r106', 'ip-c')
-       as breaker_closed \gset
-select :'breaker_closed' as breaker_closed;
-select set_config('mlc.breaker_closed', :'breaker_closed', false) as stashed \gset
-select status from public.profiles where id = '33333333-3333-3333-3333-333333333333';
-do $$
-declare
-  p3 constant uuid := '33333333-3333-3333-3333-333333333333';
-  answered text := nullif(current_setting('mlc.breaker_closed', true), '');
-  n bigint;
-begin
-  -- The closing half is what makes the opening half mean something: the same account and
-  -- the same code, refused while the breaker was open and accepted once it closed, so
-  -- `circuit_open` above was the breaker and not some property of this account or code.
-  if answered is distinct from 'ok' then
-    raise exception
-      'FAIL (CHECK 22): with the breaker closed the same redemption answered "%", expected ok — the refusal above was not the breaker',
-      coalesce(answered, '(nothing)');
-  end if;
-  if (select status from public.profiles where id = p3) <> 'active' then
-    raise exception 'FAIL (CHECK 22): profile 3 is not active after a successful redemption';
-  end if;
-  if (select uses from public.invite_codes where code_hash = 'hash-r106') <> 1 then
-    raise exception 'FAIL (CHECK 22): hash-r106 was not consumed exactly once';
-  end if;
-  select count(*) into n from public.code_attempts where profile_id = p3;
-  if n <> 2 then
-    raise exception 'FAIL (CHECK 22): % attempt(s) logged for profile 3, expected 2 (one gated, one successful)', n;
-  end if;
-  select count(*) into n from public.code_attempts where profile_id = p3 and succeeded;
-  if n <> 1 then
-    raise exception 'FAIL (CHECK 22): % of profile 3s attempts are marked succeeded, expected 1', n;
-  end if;
-end $$;
--- The spray goes, so no later file counts its rows.
-delete from public.code_attempts where ip_hash like 'ip-spray-%';
 
 \echo '### ALL LIFECYCLE CHECKS RAN ###'

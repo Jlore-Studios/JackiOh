@@ -11,7 +11,6 @@ pub mod export_records;
 pub mod import_dev_records;
 pub mod invite_clusters;
 pub mod match_export;
-pub mod mint_code;
 pub mod moderate;
 pub mod season_start;
 pub mod seed_accounts;
@@ -30,6 +29,10 @@ pub fn database_url() -> anyhow::Result<String> {
         bail!("DATABASE_URL is not set (see docs/architecture.md, env-var contract).");
     }
     Ok(connection_string)
+}
+
+pub(crate) fn is_integer(value: f64) -> bool {
+    value.is_finite() && value.fract() == 0.0
 }
 
 /// #5717: `ENGINE_SECRET_KEY` and `ENGINE_SECRET_KEYS_OLD` from the process environment (`env::parse_engine_keys`),

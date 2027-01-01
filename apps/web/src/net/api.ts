@@ -353,11 +353,10 @@ function spendRequest<T>(path: string, token: string, body: unknown): Promise<T>
   });
 }
 
-/** `GET /api/auth/me` (`auth: "user"`): the code screen's own read (§9.4). */
+/** `GET /api/auth/me` (`auth: "user"`): all a pending account reads but `/activate`'s own (§9.4). */
 export type MeResponse = {
   // R612: the hidden rating is never sent, not even to its owner; the client shows `GET /api/ranked`'s rank.
   profile: { id: string; status: "pending" | "active" | "banned" };
-  needsInviteCode: boolean;
   emailVerified: boolean;
   /** §9.5: the match this profile is in, or null. What `/play` waits on after it queues. */
   currentMatchId: string | null;
@@ -607,19 +606,6 @@ export function devSynthetic(token: string, username: string, synthetic: boolean
 // reaches this server is a username's (R1443), via `net/auth.ts`'s `signInWithUsername`.
 
 /**
- * `GET /api/codes/status`: whether redemption is paused, and how many redemptions are left in §9.4's
- * window. `attemptsRemaining` is optional (an older server omits it; the screen then invents no
- * number) and advisory: the per-IP limit can still refuse first (the 429 covers it).
- */
-export type CodeStatusResponse = {
-  redemptionEnabled: boolean;
-  retryAfterMs: number;
-  attemptsRemaining?: number;
-  /** With no tries left, how long until one comes back; 0 otherwise (R192). Optional, as above. */
-  attemptsRetryAfterMs?: number;
-};
-
-/**
  * R192: how long a `rate_limited` refusal says to wait (`details.retryAfterMs`), else null. Never read
  * from any other code: R145's `invalid_code` carries no details on purpose.
  */
@@ -632,15 +618,16 @@ export function retryAfterMsOf(error: unknown): number | null {
   return retryAfterMs;
 }
 
-export function getCodeStatus(token: string): Promise<CodeStatusResponse> {
-  return apiRequest<CodeStatusResponse>("/api/codes/status", { token });
+/** `GET /api/account/activation` (R10423000): Turnstile's site key, null while none is set, and the operator's pause. */
+export type ActivationResponse = { siteKey: string | null; paused: boolean };
+
+export function getActivation(token: string): Promise<ActivationResponse> {
+  return apiRequest<ActivationResponse>("/api/account/activation", { token });
 }
 
-/** `POST /api/codes/redeem`: flips pending to active (§9.4). */
-export type RedeemResponse = { status: "active"; needsInviteCode: false };
-
-export function redeemCode(token: string, code: string): Promise<RedeemResponse> {
-  return spendRequest<RedeemResponse>("/api/codes/redeem", token, { code });
+/** `POST /api/account/activate`: flips pending to active (§9.4). An account already active is answered the same. */
+export function activateAccount(token: string, turnstileToken: string): Promise<{ status: "active" }> {
+  return apiRequest<{ status: "active" }>("/api/account/activate", { method: "POST", token, body: { turnstileToken } });
 }
 
 export type CollectionEntry = { cardId: string; quantity: number };

@@ -353,7 +353,7 @@ describe("20 — both seats mulligan at once, Concede asks first, and a draw off
       cy.get(PROMPT).should("not.exist");
       cy.get(ts(gameTestid.mulliganWaiting), { timeout: timeouts.view })
         .should("be.visible")
-        .and("contain.text", "Waiting for your opponent…")
+        .and("contain.text", "Your opponent is choosing…")
         .and("have.attr", "data-returning", "1");
       for (const id of keep) cy.get(ts(mulliganWaitingCardId(id))).should("have.attr", "data-verdict", "keep");
       cy.get(ts(mulliganWaitingCardId(back))).should("have.attr", "data-verdict", "redraw");

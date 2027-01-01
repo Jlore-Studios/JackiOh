@@ -9,17 +9,19 @@ log's kind is its file name's first word:
 
   fuzz-*.log     `jackioh fuzz`'s report: each failure signature, its seeds and its message, the
                  wave from the report's header; beside them the changed cards' Duos rotation
-                 (`seed N: …`), fused pairs and carried eras, each only with its own `reproduce:` line
+                 (`seed N: …`), fused pairs, carried eras and the changed Battlegrounds rotation's
+                 lobbies (`changed-bg-N: …`), each only with its own `reproduce:` line
                  (`fuzz-duos*.log`: the Duos wave's `seed N: …` lines, with that line or without)
   cargo-*.log    `cargo test`: each failed test's full name and its panic, or the first compile error
   cypress-*.log  Cypress: each failing test's spec, title and error block, and each spec whose page died
   vitest-*.log   vitest: each failing test's file, title and error block
   gate-*.log     `jackioh gate merge`: each matchup whose wins fell short of the wins it needs
 
-Each failure carries the command that replays it alone; a forced rotation's, a fused pair's and
-a carried era's failure carry the report's own `reproduce:` line (#4369). The file is text only
-and at most FILE_BYTES; what does not fit is counted, not shown. With no failure found it writes
-nothing, and whoever reads it falls back to the job's log (super.yml's `report`, the harness's CI fix).
+Each failure carries the command that replays it alone; a forced rotation's, a fused pair's, a
+carried era's and a Battlegrounds lobby's failure carry the report's own `reproduce:` line
+(#4369). The file is text only and at most FILE_BYTES; what does not fit is counted, not shown.
+With no failure found it writes nothing, and whoever reads it falls back to the job's log
+(super.yml's `report`, the harness's CI fix).
 
 A job that ran out of time ends `cancelled`, not failed (`--status cancelled`, the job's own
 `job.status`): the file then starts with where it was, which is the log written last and that
@@ -43,7 +45,8 @@ left with a table of links it cannot open. Its `count` is 0: it names no failing
 Beside it goes `findings.json`, {"job": <name>, "keys": [<key>, …], "more": <keys left out>}: one
 key a finding, the name that lasts from one run to the next (#6077), which scripts/findings.py
 keeps the report-only issue's table by. A fuzz finding's key is its wave, seed and invariant (a
-fused pair's its two card ids, a carried era's its version and card); a
+fused pair's its two card ids, a carried era's its version and card, a Battlegrounds lobby's its
+number); a
 test's its full name and binary; the pool probe's the suite's package and the test that leans on a
 roll, at the probe's one rotation; a gate's its matchup and the wins it needs. At most KEYS_BYTES,
 in its own file so the block above keeps its 4 KB. `more` counts the keys that did not fit and a fuzz
@@ -132,6 +135,10 @@ DUOS_INVARIANT = re.compile(r"^at step \d+: (?:duel \d+(?: \(seat \S+\))?: )?(I\
 #: The first lines of a fused pair's failure (fused_pairs.rs `report`) and a carried era's (carried.rs).
 FUSED_PAIR = re.compile(r"^fused pair (\S+) \+ (\S+) \(seed \S+\): (.*)$")
 CARRIED = re.compile(r"^carried (\S+) (\S+?)(?: \(its era through \S+\))?: (.*)$")
+#: The first line of a changed Battlegrounds lobby's failure (battlegrounds.rs names each fault by the
+#: lobby's seed), and the line naming the ids no lobby held (fuzz.rs `bg_passed_over_line`).
+BG_LOBBY = re.compile(r"^changed-bg-(\d+): (.*)$")
+BG_PASSED_OVER = "changed battlegrounds passed over: "
 #: An invariant failure's id, read off its `message: ` line, which leads with the id and SPEC
 #: reference (`message: I21 Spell reached Immune to Spells: … (§6.1, R4453000)`). The signature
 #: line cannot carry it: `signature_of` blanks numbers, so `I21` reaches the report as `[invariant] IN …`.
@@ -149,15 +156,20 @@ FUZZ_SEEDS_TOTAL = re.compile(r"^… \((\d+) total\)$")
 REPRODUCE_1V1 = "cargo jackioh fuzz --from "
 REPRODUCE_DUOS = "cargo jackioh fuzz --duos "
 #: The lines that open a failure or a report, each ending the block before it.
-BLOCK_STARTS = (DUOS_SEED, FUSED_PAIR, CARRIED, FUZZ_HEADER, FUZZ_SIGNATURE)
+BLOCK_STARTS = (DUOS_SEED, FUSED_PAIR, CARRIED, BG_LOBBY, FUZZ_HEADER, FUZZ_SIGNATURE)
+
+
+def block_after(lines: list[str], i: int) -> list[str]:
+    """The lines of the block opened at lines[i], after that one."""
+    end = next((j for j in range(i + 1, len(lines)) if any(start.match(lines[j]) for start in BLOCK_STARTS)),
+               len(lines))
+    return lines[i + 1:end]
 
 
 def reproduce_line(lines: list[str], i: int, ours: Callable[[str], bool]) -> str:
     """The command of a `reproduce:` line `ours` takes in the block opened at lines[i], or ""."""
-    for j in range(i + 1, len(lines)):
-        if any(start.match(lines[j]) for start in BLOCK_STARTS):
-            break
-        body = lines[j].strip()
+    for line in block_after(lines, i):
+        body = line.strip()
         if body.startswith("reproduce: ") and ours(body[len("reproduce: "):]):
             return body[len("reproduce: "):]
     return ""
@@ -173,13 +185,28 @@ def duos_failure(seed: str, error: str, replay: str) -> dict:
     return failure(f"duos wave, seed {seed}", [error], replay, [f"fuzz duos seed {seed}{what}"])
 
 
+def bg_failure(lines: list[str], i: int, lobby: str, fault: str) -> dict | None:
+    """A changed Battlegrounds lobby's failure. Its replay is the printed command whole, since the ids
+    it forces cannot be rebuilt from the fault. The passed-over ids print once, after the last lobby,
+    so they show as context there and nowhere else."""
+    command = f"cargo jackioh battlegrounds fuzz --seed changed-bg --from {lobby} --seeds 1"
+    replay = reproduce_line(lines, i, lambda c: c == command or c.startswith(command + " "))
+    if not replay:
+        return None
+    passed = [line for line in block_after(lines, i) if line.startswith(BG_PASSED_OVER)]
+    return failure(f"battlegrounds rotation, lobby {lobby}", [fault] + passed[:1], replay,
+                   [f"fuzz battlegrounds lobby {lobby}"])
+
+
 def changed_failure(lines: list[str], i: int) -> dict | None:
     """The changed cards' failure opened at lines[i] that the bare gate prints beside its 1v1 reports
-    (#8815): the Duos rotation's, a fused pair's or a carried era's. Only with its own `reproduce:`
-    line, so a line of a message cannot pass for one."""
+    (#8815): the Duos rotation's, a fused pair's, a carried era's or a Battlegrounds lobby's. Only
+    with its own `reproduce:` line, so a line of a message cannot pass for one."""
     if m := DUOS_SEED.match(lines[i]):
         replay = duos_replay(lines, i, m.group(1))
         return duos_failure(m.group(1), m.group(2), replay) if replay else None
+    if m := BG_LOBBY.match(lines[i]):
+        return bg_failure(lines, i, m.group(1), m.group(2))
     if m := FUSED_PAIR.match(lines[i]):
         body, text = m.group(1), m.group(2)
         test, name = f"fused pair {body} + {text}", f"fuzz fused pair {body}+{text}"

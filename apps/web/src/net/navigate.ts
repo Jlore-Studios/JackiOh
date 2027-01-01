@@ -327,6 +327,9 @@ export const paths = {
   landing: "/",
   login: "/login",
   resetPassword: "/reset-password",
+  /** R10423000: the step that makes a new account active. */
+  activate: "/activate",
+  /** R10423004: where that step was; it leads to `activate`. */
   invite: "/invite",
   decks: "/decks",
   play: "/play",

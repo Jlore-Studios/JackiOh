@@ -47,9 +47,6 @@ fn constants() -> Vec<(&'static str, Value)> {
         ("CLIENT_ERROR_MESSAGE_MAX_CHARS", json!(c::CLIENT_ERROR_MESSAGE_MAX_CHARS)),
         ("CLIENT_ERROR_STACK_MAX_CHARS", json!(c::CLIENT_ERROR_STACK_MAX_CHARS)),
         ("CODE_ALPHABET", json!(c::CODE_ALPHABET)),
-        ("CODE_ATTEMPTS_PER_PROFILE_PER_HOUR", json!(c::CODE_ATTEMPTS_PER_PROFILE_PER_HOUR)),
-        ("CODE_ATTEMPT_WINDOW_SECONDS", json!(c::CODE_ATTEMPT_WINDOW_SECONDS)),
-        ("CODE_STATUS_RECHECK_FLOOR_SECONDS", json!(c::CODE_STATUS_RECHECK_FLOOR_SECONDS)),
         // SPEC §11 R897000: the client counts reads, never compares times, so only the read count ships.
         ("QUEUE_ENDED_AFTER_READS", json!(c::QUEUE_ENDED_AFTER_READS)),
         ("QUEUE_POPULATION_POLL_SECONDS", json!(c::QUEUE_POPULATION_POLL_SECONDS)),
@@ -69,19 +66,6 @@ fn constants() -> Vec<(&'static str, Value)> {
         ("DISCONNECT_GRACE_MS", json!(c::DISCONNECT_GRACE_MS)),
         ("DISCONNECT_GRACE_SECONDS", json!(c::DISCONNECT_GRACE_SECONDS)),
         ("GATE_SLOW_NOTICE_SECONDS", json!(c::GATE_SLOW_NOTICE_SECONDS)),
-        (
-            "INVITE_CODE_FORMAT",
-            json!({
-                "alphabet": c::INVITE_CODE_FORMAT.alphabet,
-                "length": c::INVITE_CODE_FORMAT.length,
-                "groupSize": c::INVITE_CODE_FORMAT.group_size,
-                "separator": c::INVITE_CODE_FORMAT.separator,
-                "maxInputLength": c::INVITE_CODE_FORMAT.max_input_length,
-            }),
-        ),
-        ("INVITE_CODE_GROUP_SIZE", json!(c::INVITE_CODE_GROUP_SIZE)),
-        ("INVITE_CODE_LENGTH", json!(c::INVITE_CODE_LENGTH)),
-        ("INVITE_CODE_SEPARATOR", json!(c::INVITE_CODE_SEPARATOR)),
         // R190: the site Worker keys its own per-address limit alike.
         ("IPV6_RATE_LIMIT_PREFIX_BITS", json!(c::IPV6_RATE_LIMIT_PREFIX_BITS)),
         ("MATCHMAKER_SWEEP_INTERVAL_SECONDS", json!(c::MATCHMAKER_SWEEP_INTERVAL_SECONDS)),
@@ -98,8 +82,6 @@ fn constants() -> Vec<(&'static str, Value)> {
         ("PROMPT_CLOCK_SECONDS", json!(c::PROMPT_CLOCK_SECONDS)),
         ("RANK_STREAK_FLAME_LENGTH", json!(c::RANK_STREAK_FLAME_LENGTH)),
         ("RATING_WINDOW_FULL_AFTER_SECONDS", json!(c::RATING_WINDOW_FULL_AFTER_SECONDS)),
-        ("REDEMPTION_IDENTICAL_ERROR", json!(c::REDEMPTION_IDENTICAL_ERROR)),
-        ("REDEMPTION_RESPONSE_FLOOR_MS", json!(c::REDEMPTION_RESPONSE_FLOOR_MS)),
         (
             "ROOM_CODE_FORMAT",
             json!({
@@ -315,7 +297,8 @@ fn every_name_is_listed_once() {
             + 1
             + 1
             + 1
-            + 1,
+            + 1
+            - 9,
         "the 50 names the client imported from apps/server/src/config.ts, ROOM_CODE_FORMAT (R767), the \
          four USERNAME_* hints (R1432, R1435), the three WS_* heartbeat numbers (R1441), the play \
          telemetry's retention for the privacy policy (R1442), the age screen's and terms' three \
@@ -351,7 +334,7 @@ fn every_name_is_listed_once() {
          AUTH_PLACEHOLDER_EMAIL_DOMAIN (R9324004), and #9265's BG_ACTIONS_PER_SECOND (R9265002), \
          and #9855's IPV6_RATE_LIMIT_PREFIX_BITS (R190), and #10375's JLARDS_ACTIONS_PER_SECOND (R10375004), \
          and #10418's READY_DECKS (R10418000), and #10417's DEVICE_KEY_PREFIX (R10417000) and \
-         DEVICE_ACCOUNT_UNUSED_DAYS (R10417004)"
+         DEVICE_ACCOUNT_UNUSED_DAYS (R10417004), less the invite code's nine (R10423000)"
     );
 }
 

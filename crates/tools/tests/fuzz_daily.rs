@@ -1,4 +1,4 @@
-//! `jackioh fuzz --daily` on the built binary (#7507): the four plan lines `super.yml` reads, the failure when `minutes` is too small (R6079000) and `--week` (R9227000); no game is played.
+//! `jackioh fuzz --daily` on the built binary (#7507): the six plan lines `super.yml` reads, the failure when `minutes` is too small (R6079000) and `--week` (R9227000); no game is played.
 
 #[path = "support.rs"]
 pub mod support;
@@ -6,7 +6,7 @@ pub mod support;
 use support::{jackioh, stderr, stdout};
 
 #[test]
-fn fuzz_daily_prints_the_four_plan_lines_and_plays_nothing() {
+fn fuzz_daily_prints_the_six_plan_lines_and_plays_nothing() {
     let output = jackioh(&["fuzz", "--daily", "1/1", "--minutes", "1000000"]);
     let out = stdout(&output);
     let err = stderr(&output);
@@ -20,8 +20,15 @@ fn fuzz_daily_prints_the_four_plan_lines_and_plays_nothing() {
         .strip_suffix('\n')
         .unwrap_or_else(|| panic!("stdout does not end in a newline:\n{out:?}"));
     let lines: Vec<&str> = body.split('\n').collect();
-    let names = ["from", "seeds", "duos_from", "duos_seeds"];
-    assert_eq!(lines.len(), names.len(), "not exactly four lines:\n{out:?}");
+    let names = [
+        "from",
+        "seeds",
+        "duos_from",
+        "duos_seeds",
+        "jlards_from",
+        "jlards_seeds",
+    ];
+    assert_eq!(lines.len(), names.len(), "not exactly six lines:\n{out:?}");
     let values: Vec<u32> = lines
         .iter()
         .zip(names)
@@ -39,11 +46,13 @@ fn fuzz_daily_prints_the_four_plan_lines_and_plays_nothing() {
                 .unwrap_or_else(|e| panic!("`{name}` {value:?}: {e}"))
         })
         .collect();
-    // Shard 1 of 1 starts at seed 1 and plays every seed of both waves.
+    // Shard 1 of 1 starts at seed 1 and plays every seed of each wave.
     assert_eq!(values[0], 1, "`from` of shard 1/1:\n{out}");
     assert!(values[1] >= 1, "`seeds` is zero:\n{out}");
     assert_eq!(values[2], 1, "`duos_from` of shard 1/1:\n{out}");
     assert!(values[3] >= 1, "`duos_seeds` is zero:\n{out}");
+    assert_eq!(values[4], 1, "`jlards_from` of shard 1/1:\n{out}");
+    assert!(values[5] >= 1, "`jlards_seeds` is zero:\n{out}");
 }
 
 #[test]
@@ -73,11 +82,11 @@ fn r9227000_week_prints_that_weeks_plan() {
         assert!(stderr(&output).is_empty(), "week {week}: {}", stderr(&output));
         let out = stdout(&output);
         let lines: Vec<String> = out.lines().map(String::from).collect();
-        <[String; 4]>::try_from(lines).unwrap_or_else(|_| panic!("not exactly four lines:\n{out}"))
+        <[String; 6]>::try_from(lines).unwrap_or_else(|_| panic!("not exactly six lines:\n{out}"))
     };
     let [third, fourth] = [plan("3"), plan("4")];
     assert_eq!(plan("3"), third);
-    for (at, moves) in [true, false, true, false].into_iter().enumerate() {
+    for (at, moves) in [true, false, true, false, true, false].into_iter().enumerate() {
         assert_eq!(third[at] != fourth[at], moves, "{third:?} {fourth:?}");
     }
     let alone = jackioh(&["fuzz", "--week", "3"]);

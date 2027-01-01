@@ -263,7 +263,7 @@ h3,
 }
 
 /* ---------------------------------------------------------------------------------------------
-   The shell chrome: /, /login, /invite, /decks, /play and the header of /match/<id>.
+   The shell chrome: /, /login, /activate, /decks, /play and the header of /match/<id>.
    Nothing here is a game element — the board brings its own layout in game/board.css.
 
    SCOPED ON PURPOSE. Every rule below is inside `.app-shell`, `.form-card` or a shell-only class.

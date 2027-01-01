@@ -28,6 +28,7 @@ from jackioh_records import (
     load_sweep,
     load_sweep_pass2,
     load_sweep_suspects,
+    sweep_faces,
 )
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -1143,6 +1144,17 @@ def test_ai_sweep_reads_the_numbers_off_the_rust(tmp_path):
     empty.write_text("pub const OTHER: u32 = 1;\n", encoding="utf-8")
     with pytest.raises(ValueError, match="no AI_SWEEP"):
         ai_sweep(empty)
+
+
+def test_the_sweep_faces_are_read_off_the_rust(tmp_path):
+    faces = sweep_faces()
+    assert faces == ("base", "radiant")
+    text = SWEEP_SOURCE_PATH.read_text(encoding="utf-8")
+    assert faces == tuple(re.findall(r'SweepFace::\w+ => "([^"]+)"', text))
+    bare = tmp_path / "sweep.rs"
+    bare.write_text("pub const OTHER: u32 = 1;\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="no SweepFace face"):
+        sweep_faces(bare)
 
 
 def test_a_card_the_ai_holds_on_purpose_is_never_flagged_never_played(tmp_path):

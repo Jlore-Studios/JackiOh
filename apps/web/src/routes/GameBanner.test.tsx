@@ -233,7 +233,6 @@ describe("R5489000 Abandon pays onto the menus", () => {
   function me(currentMatchId: string | null): MeResponse {
     return {
       profile: { id: "p1", status: "active" },
-      needsInviteCode: false,
       emailVerified: true,
       currentMatchId,
       email: "player@example.com",

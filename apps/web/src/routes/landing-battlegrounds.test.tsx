@@ -204,6 +204,24 @@ describe("R9961000 the share of visits", () => {
 });
 
 describe("R9961000 the hand once dealt", () => {
+  it("R639 a hand dealt just after the page mounts waits a whole interval before its first swap", async () => {
+    played(10, 0);
+    serve("hang");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
+    render(<LandingRoute random={rolling(0)} />);
+    await land();
+    await advance(50);
+    expect(fan()).not.toHaveAttribute("data-kind");
+    act(() => noteBattlegroundsOpen(true));
+    expect(fan()).toHaveAttribute("data-kind", "battlegrounds");
+    expect(screen.queryByTestId(landingTestid.fanLeaving)).toBeNull();
+    const dealt = shown();
+    await advance(ROTATION_INTERVAL_MS - 1);
+    expect(shown()).toEqual(dealt);
+    await advance(1);
+    expect(shown()).not.toEqual(dealt);
+  });
+
   it("R9961000 a swap never mixes the two kinds, whatever the tally does mid-visit", async () => {
     noteBattlegroundsOpen(true);
     serve("open");
