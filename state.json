@@ -22111,6 +22111,8 @@
       }
     },
     "10752": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T06:48:33Z",
@@ -22124,8 +22126,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz holds the Jlards shop whole, bought and taken copies against its piles\"} -->\n- I36 now holds every Jlards shop pile whole: each pile's `left` must equal its dealt copies minus its bought and taken ones, with `left` below none and piles with no dealt count each a finding that names the pile.\n- What changed: a new `pileTaken` wire event emitted by `take_from_pile` (only when it moves copies), a dealt-copies lookup in `pool.rs` (fixed tables by def_id, draft/Prophet by catalog rarity as the dealing does), `jlards_pile_findings` plus a monitor-carried takes shadow in `invariants.rs` running\u2026\n- How I tested it: the two proving tests in `crates/cards/tests/cross/jlards.rs` (scripted buy and take stay clean through `after` and I14 branches; `left` \u00b11 and \u22121 each fail naming `jlorejlards-002`); full cross jlards suite (46 pass), engine testkit suite (all pass), shared suite (391+903, includi\u2026\n- Decisions the issue left open: the plan's fold over `state.applied` plus the step's events can't work, so I departed from it \u2014 `reduce` already appends the step to `applied` (double count), `applied` is capped at 64 entries (long games lose early flows), and I14 branches clear it (every post-purcha\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10743 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10743/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10743,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T09:08:45Z",
         "from_run": "53102805374",
         "gates": [
           {
@@ -22250,7 +22255,14 @@
         "source": "build",
         "until": "2027-01-01T09:37:35Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2027-01-01T09:07:35Z",
+      "run_id": "pending:75474cca-1798794496",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T09:08:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -46268,9 +46280,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T08:44:51Z",
+    "at": "2027-01-01T09:08:45Z",
     "url": "",
-    "what": "revise #10735 on muse-1"
+    "what": "review #10752 on muse-4"
   },
   "last_sweep": {
     "at": "2027-01-01T09:00:05Z",
