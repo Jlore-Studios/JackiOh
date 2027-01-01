@@ -74856,7 +74856,7 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2027-01-01T05:54:15Z",
+    "idle_since": null,
     "last_area": "battlegrounds",
     "last_run": "2027-01-01T05:54:15Z",
     "provider": null,
