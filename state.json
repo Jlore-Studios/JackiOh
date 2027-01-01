@@ -45212,8 +45212,18 @@
     "what": "build #10731 on muse-3"
   },
   "last_sweep": {
-    "at": "2027-01-01T04:18:59Z",
-    "notes": [],
+    "at": "2027-01-01T04:25:54Z",
+    "notes": [
+      "delivered review #10728 on muse-3 (run 53086816727): approved",
+      "delivered suggest on muse-2 (run 53085929914): suggested",
+      "started review #10728 on claude-8 (run 53088601022)",
+      "started build #10730 on muse-2 (run 53088691125)",
+      "started build #10731 on muse-3 (run 53088780153)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 50%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2027-01-01T06:10:00Z; it can start a build or a plan again in 38m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #10716 behind #10530, #10602 (being built now), #10695, #10701 and #10711 (`crates/tools/src/fuzz.rs`, `docs/implicit-states.md`, `apps/web/src/auth/GuestGate.tsx` and 3 more), until 23:04 at most",
+      "pruned 2 plan file(s) older than 7 days",
+      "#10731: typed it Task",
+      "#10730: typed it Bug"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -45933,7 +45943,7 @@
     "53088691125": "2027-01-01T04:30:21Z",
     "53088780153": "2027-01-01T04:31:07Z"
   },
-  "loop_tick": "2027-01-01T04:18:59Z",
+  "loop_tick": "2027-01-01T04:25:54Z",
   "machine_disk": {
     "issue": null,
     "reading": {
