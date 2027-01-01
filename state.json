@@ -9435,6 +9435,7 @@
       "run_id": "53080677422",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1975,
       "started_at": "2027-01-01T03:13:05Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -71621,9 +71622,33 @@
         "title": "Patch: the Jlards gate fails a fallback like the other gates do",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "c5939f6220ef0d52d4ffc6c0bb7e22373b3d803c",
+        "issue": 9614,
+        "merged_at": "2027-01-01T03:41:23Z",
+        "n": 1975,
+        "pr": 10328,
+        "queued_at": "2027-01-01T03:41:23Z",
+        "sha": "2775969334ca0752f24a26515055556eaaf845bf",
+        "status": "queued",
+        "title": "Patch: Vietnamese, every card, and the language goes live",
+        "tries": 0
       }
     ],
-    "count": 1974
+    "count": 1975
   },
   "statistics": {
     "at": "2027-01-01T03:37:30Z"
