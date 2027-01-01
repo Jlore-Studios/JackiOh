@@ -47,6 +47,9 @@ const LEGAL_SHARE: i32 = 80;
 pub(crate) const UNKNOWN_UID: u32 = 900_000;
 const UNKNOWN_ID: &str = "bg-gone";
 
+/// What the lobbies' seeds start with when `--seed` names nothing.
+const DEFAULT_SEED: &str = "fuzz";
+
 #[derive(clap::Args, Debug)]
 pub(crate) struct FuzzArgs {
     /// Lobbies to play.
@@ -56,7 +59,7 @@ pub(crate) struct FuzzArgs {
     #[arg(long, default_value_t = 0)]
     pub(crate) from: u32,
     /// What the lobbies' seeds start with.
-    #[arg(long, default_value = "fuzz")]
+    #[arg(long, default_value = DEFAULT_SEED)]
     pub(crate) seed: String,
     /// The named units dealt into hands in turn each second round, by id.
     #[arg(long, value_delimiter = ',')]
@@ -77,11 +80,12 @@ pub(crate) struct FuzzArgs {
 
 /// One played lobby: its step stream, each refused step with what it was owed and its words, and
 /// the forced content ids it held: named heroes and augments picked, named units, tavern spells
-/// and backrow cards dealt.
+/// and backrow cards dealt. `file` is its setup and applied entries.
 pub(crate) struct FuzzLobby {
     steps: Vec<BgStep>,
     refusals: Vec<Refused>,
     pub(crate) held: Vec<String>,
+    file: BgFile,
 }
 
 type Refused = (BgStep, Option<Owed>, String);
@@ -257,6 +261,22 @@ fn play_viewed_wave(
     (held, faults)
 }
 
+/// Lobby `index` of the default seed with nothing forced, as `battlegrounds fuzz --from index --seeds 1`
+/// plays and checks it, for `golden record --bg-seed`: its file, or the fault.
+pub(crate) fn lobby_file(content: &BgContent, index: u32) -> Result<BgFile, String> {
+    let args = FuzzArgs {
+        seeds: 1,
+        from: index,
+        seed: DEFAULT_SEED.to_string(),
+        units: Vec::new(),
+        heroes: Vec::new(),
+        augments: Vec::new(),
+        backrow: Vec::new(),
+        spells: Vec::new(),
+    };
+    play_lobby(content, &args, index, bg_step, bg_view).map(|lobby| lobby.file)
+}
+
 /// Lobby `index` of `args`' seed, a panic in it a fault like any other.
 fn play_lobby(
     content: &BgContent,
@@ -277,10 +297,11 @@ fn play_lobby(
             "{seed}-{index}: panic after {at} steps, the last {last:?}: {message}"
         ))
     })
-    .map(|(refusals, held)| FuzzLobby {
+    .map(|(refusals, held, file)| FuzzLobby {
         steps,
         refusals,
         held,
+        file,
     })
 }
 
@@ -308,7 +329,7 @@ fn play_steps(
     stepper: Stepper,
     view: Viewer,
     steps: &mut Vec<BgStep>,
-) -> Result<(Vec<Refused>, Vec<String>), String> {
+) -> Result<(Vec<Refused>, Vec<String>, BgFile), String> {
     let lobby_seed = format!("{}-{index}", args.seed);
     let forcing = forcing_as_sim(args, index);
     let setup = lobby_setup(&lobby_seed, index);
@@ -413,7 +434,7 @@ fn play_steps(
     if refolded != state {
         return Err(fault("its log folds to another state".into()));
     }
-    Ok((refusals, held))
+    Ok((refusals, held, file))
 }
 
 /// Whether `step` is what the bots would play now, rather than a forgery.
