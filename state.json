@@ -16035,12 +16035,6 @@
         "reviews": [],
         "sha": "61f8014f8e5debcede6e6a73d6852f7ee69fc0aa",
         "tiers": {}
-      },
-      "wip": {
-        "at": "2026-12-31T14:59:51Z",
-        "provider": "claude-7",
-        "sha": "74d8c81756b7406abd4958bc77d3c8677db1b325",
-        "start": "61f8014f8e5debcede6e6a73d6852f7ee69fc0aa"
       }
     },
     "10584": {
