@@ -67,6 +67,8 @@ pub struct App {
     pub queue_readout: api::queue::KeptReadout,
     /// R9581000: each ladder's leaderboard read, kept for `LEADERBOARD_CACHE_TTL_SECONDS`.
     pub leaderboards: api::ranked::KeptLadders,
+    /// R10801000: the Battlegrounds board's read, kept as long as a ladder's.
+    pub battlegrounds_boards: crate::battlegrounds::board::KeptBoards,
     /// R9573000: each queue's sweeps, one at a time.
     pub queue_sweeps: api::queue::QueueSweeps,
     pub battlegrounds_sweeps: api::queue::QueueSweeps<()>,
@@ -1988,6 +1990,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         queue_presence: api::queue::QueuePresence::new(),
         queue_readout: api::queue::KeptReadout::default(),
         leaderboards: api::ranked::KeptLadders::default(),
+        battlegrounds_boards: crate::battlegrounds::board::KeptBoards::default(),
         queue_sweeps: api::queue::QueueSweeps::default(),
         battlegrounds_sweeps: api::queue::QueueSweeps::default(),
         rematch_offers: api::rematch::RematchOffers::default(),

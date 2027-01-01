@@ -10140,7 +10140,7 @@ mod battlegrounds {
     use super::*;
     use jackioh_run::battlegrounds::BgPace;
     use jackioh_server::battlegrounds::lobby_store::{BgLobby, BgLobbySeat, BgLobbyWrite};
-    use jackioh_server::battlegrounds::ranked_store::{BgBoardCursor, BgBoardRule, BgRatingRow, BgTicketRow};
+    use jackioh_server::battlegrounds::ranked_store::{BgBoardRow, BgBoardRule, BgRatingRow, BgTicketRow};
     use std::collections::BTreeMap;
 
     use jackioh_server::battlegrounds::store::{BgGameRow, BgSave, BgSeatRow, BgStanding};
@@ -10645,24 +10645,47 @@ mod battlegrounds {
 
         let strict = BgBoardRule { min_games: 5, strict: true };
         let loose = BgBoardRule { min_games: 5, strict: false };
-        let edge = |row: &BgRatingRow| BgBoardCursor {
-            rating: row.glicko.rating,
-            profile_id: row.profile_id.clone(),
+        // The database is shared: only these accounts' rows, and whoever is above them, are this case's.
+        let mine = |read: &[BgBoardRow]| -> Vec<(String, bool)> {
+            read.iter()
+                .filter(|one| ids.contains(&one.profile_id))
+                .map(|one| (one.profile_id.clone(), one.listed))
+                .collect()
         };
-        let page = q!(harness, battlegrounds_board(strict, None, 2));
-        assert_eq!(page.iter().map(|one| one.row.clone()).collect::<Vec<_>>(), rows[..2]);
+        // The hand-set one is rated highest; the two tied go by id, the hair below after them.
+        let ordered = [3, 0, 1, 2].map(|at| rows[at].profile_id.clone());
+        let marked = |unlisted: &[usize]| -> Vec<(String, bool)> {
+            [3, 0, 1, 2]
+                .into_iter()
+                .zip(ordered.clone())
+                .map(|(at, id)| (id, !unlisted.contains(&at)))
+                .collect()
+        };
+        let read = q!(harness, battlegrounds_board_read(strict));
+        assert_eq!(mine(&read), marked(&[3]), "a strict server lists no hand-set rating");
+        assert_eq!(mine(&q!(harness, battlegrounds_board_read(loose))), marked(&[]));
+        let order = |a: &BgBoardRow, b: &BgBoardRow| {
+            a.rating > b.rating || (a.rating == b.rating && a.profile_id < b.profile_id)
+        };
+        assert!(read.is_sorted_by(order), "best first, ties by id");
+        let first = must(read.iter().find(|one| one.profile_id == ids[0]), "the first");
         let name = must(people.iter().find(|who| who.id == ids[0]), "the first").username();
-        assert_eq!(page[0].username, name);
-        for (at, row) in rows[..3].iter().enumerate() {
-            assert_eq!(q!(harness, battlegrounds_board_ahead(strict, &edge(row))), at as i64);
-            assert_eq!(q!(harness, battlegrounds_board_ahead(loose, &edge(row))), at as i64 + 1);
-            let next = q!(harness, battlegrounds_board(strict, Some(&edge(row)), 1));
-            let expected = rows[..3].get(at + 1);
-            assert_eq!(next.first().map(|one| &one.row).filter(|row| row.glicko.rating > 80_000.0), expected);
-        }
+        let want = BgBoardRow {
+            profile_id: ids[0].clone(),
+            username: name,
+            rating: top,
+            games: 5,
+            top_places: 2,
+            listed: true,
+        };
+        assert_eq!(first, &want);
         let more = BgBoardRule { min_games: 6, strict: false };
-        let listed = q!(harness, battlegrounds_board(more, None, 1));
-        assert!(listed.iter().all(|one| !ids.contains(&one.row.profile_id)), "too few games");
+        let few = q!(harness, battlegrounds_board_read(more));
+        assert_eq!(mine(&few), marked(&[0, 1, 2, 3]), "too few games");
+        q!(harness, profiles_set_status(&ids[1], status("banned")));
+        let banned = q!(harness, battlegrounds_board_read(loose));
+        assert_eq!(mine(&banned), marked(&[1]), "a banned account is read and not listed");
+        q!(harness, profiles_set_status(&ids[1], status("active")));
         assert!(q!(harness, profiles_remove(&ids[0])));
         assert_eq!(q!(harness, battlegrounds_ratings_of(&ids)), rows[1..], "it goes with the account");
     }

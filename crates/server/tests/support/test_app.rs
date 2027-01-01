@@ -122,6 +122,7 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
         queue_presence: jackioh_server::api::queue::QueuePresence::new(),
         queue_readout: jackioh_server::api::queue::KeptReadout::default(),
         leaderboards: jackioh_server::api::ranked::KeptLadders::default(),
+        battlegrounds_boards: jackioh_server::battlegrounds::board::KeptBoards::default(),
         queue_sweeps: jackioh_server::api::queue::QueueSweeps::default(),
         battlegrounds_sweeps: jackioh_server::api::queue::QueueSweeps::default(),
         rematch_offers: jackioh_server::api::rematch::RematchOffers::default(),
