@@ -22278,6 +22278,8 @@
     "10757": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -22285,15 +22287,48 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10754,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "`--extend` does nothing at any real screen size, in both drivers, because it counts every non-draw game as decided instead of a paired deal the two builds split, so a run that ends inconclusive is never extended.",
+          "evidence": "R4319000 says a deal is decided when its paired edge is not 0, and both compares use that (`decided_of(&edges)`, duos_compare.rs:186). `decided_of_jlards` counts every p1/p2 win, and `decided_of_duos` (duos_gate.rs:56) counts every finished non-draw. `screen_done` stops at 20, so a 400-game run adds a batch only if 381 or more games are draws or unfinished; improve.md's own control run won 265 of 400. improve.md:163 and :211 still tell the tuner that `--extend` goes on to SCREEN_MIN_DECIDED decided games, citing R4319000, next to a keep rule where `decided` has the other meaning. The issue asks for the deal screen's semantics for runs too close to call. The plan chose this proxy but did not note that it makes the flag inert. Fix: count real paired decided deals, for example by letting the second run read the other build's output or save file and stop on the paired count, with the first run's games extended to match. If that is not buildable, drop `--extend` and its docs and say the criterion is unmet.",
+          "severity": "blocking",
+          "where": "crates/tools/src/jlards_sim.rs:968"
+        },
+        {
+          "claim": "`jlards-sim --save` silently ignores `--threads`.",
+          "evidence": "In `run_with_save_or_extend` the missing games run through `missing.par_iter()` on rayon's global pool. `args.threads` is read only in `run` and in `play_planned` (line 1112), and the save path calls neither. `--threads 3 --save f` therefore takes every core, although the README row lists both flags together and the header comment says threads change only timing. Fix: run the save path's batch inside the same `ThreadPoolBuilder` install.",
+          "severity": "blocking",
+          "where": "crates/tools/src/jlards_sim.rs:1280"
+        },
+        {
+          "claim": "Every `--save` run, including a fresh uninterrupted one, reports 0 seconds and an absurd games-a-minute figure, and the unused timer is hidden with `let _ = started;`.",
+          "evidence": "`finish_saved_jlards` passes a literal `0.0` for seconds. `report_of` computes `games * 60 / seconds.max(f64::EPSILON)`, about 1e20 for 400 games, so the text report prints `400 games in 0.0 s (1080...0 a minute)` and `--json` writes the same into `seconds` and `gamesAMinute`. `started` is taken before the loop and dropped at line 1325 by `let _ = started;`; line 1344 does the same to an unused `planned_positions`. The pull request body says the saved `seconds` is wall-clock, which is false. Fix: pass the elapsed time (or store per-game time in the save line), print no rate when nothing was played, and delete both dummy bindings.",
+          "severity": "blocking",
+          "where": "crates/tools/src/jlards_sim.rs:1346"
+        },
+        {
+          "claim": "`--cards` with two or more ids plus `--extend` can play the same shop twice and mix two different plans, because the selection for a larger total is not an extension of the smaller one.",
+          "evidence": "`planned_for` reruns `select_card_games` with the new total and renumbers the sorted picks from 0. `rotation_seeds` ranks shops holding more of the named ids first, then sorts the picks ascending. With ids A,B and 10 games it takes the lowest shops holding both; at 110 games, once those run out, single-id shops are added and sort in between, so position p names another index. Both extend loops keep saved games by position and play the rest from the new list, so an index already played at a low position can be played again at a higher one. `jlards-compare` refuses a seed held twice on one side (jlards_compare.rs:109). On a resume the first-position seed check can also refuse a valid save, since it compares against the larger plan. It is reachable today with a small `--games`, and more often once the decided count is fixed. Fix: keep the picks already made and append new indices after them, or refuse `--extend` with several ids, and test it.",
+          "severity": "blocking",
+          "where": "crates/tools/src/jlards_sim.rs:1046"
+        },
+        {
+          "claim": "The new tests never call the code they are meant to prove: no test runs `run_with_save`, `run_extended`, `run_with_save_or_extend` or `run_extended_jlards`.",
+          "evidence": "Each resume test rebuilds the plan, missing and merge steps inside its own body. `duos_save_resume_after_cut_plays_only_missing` counts calls to a closure it calls itself, and `jlards_save_resume_after_cut_matches_uninterrupted` (jlards_sim.rs:1867) filters and merges by hand. A search for the four functions finds only their definitions and the calls from `run` and its dispatcher. Emptying the save and extend bodies would leave these tests green, and the `--threads`, zero-seconds and `--cards` faults all passed them. So the first acceptance criterion (a cut run prints the same tally, playing only the missing games) has no proving test. Fix: have the drivers take the play function and return the report, then test a cut file, a refused header with zero plays, a finished save and a run that really extends through them.",
+          "severity": "blocking",
+          "where": "crates/tools/src/duos_gate.rs:1440"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-4",
-      "queued_at": "2027-01-01T14:34:33Z",
+      "queued_at": "2027-01-01T14:43:54Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "53152911026",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2027-01-01T14:37:21Z",
       "stop_requested": false,
       "taken_asks": [],
