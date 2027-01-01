@@ -20146,6 +20146,8 @@
       }
     },
     "10704": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T01:10:00Z",
@@ -20159,8 +20161,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the analysis loader reads its pile kinds and sweep faces off the Rust\"} -->\n- The loader no longer hardcodes either list. `sweep_faces()` parses the `SweepFace::as_str` arms off `crates/ai/src/sweep.rs` and `jlards_purchase_kinds()` parses the `kind_name` arms off `crates/tools/src/jlards_sim.rs`, both `functools.cache`d with an optional `path` like the sibling readers. All \u2026\n- How I tested it (all observed, in a `/tmp` venv on the repo's Python 3.13 since `uv` isn't installed here):\n- - `python -m pytest tests -q` from `analysis/`: `171 passed` in ~2 min (installed `nbconvert`/`jupyter` stack first because `test_notebooks.py` needs it; without it the other 116 pass).\n- - `pytest tests/test_card_stats.py -q -k sweep_faces`: `1 passed`; `pytest tests/test_jlards.py -q -k purchase_kinds`: `1 passed`.\n- - Existing refusal tests `test_load_sweep_refuses_a_card_tier_and_face_it_has_read_and_a_face_it_does_not_know` and `test_load_jlards_refuses_an_unknown_purchase_kind` still pass.\n- - `cargo fmt --check`: clean. No Rust files changed, so clippy has nothing new to lint; no ruling added, so no `spec check` delta.\n- Decisions the issue left open: named the readers `sweep_faces` / `jlards_purchase_kinds` after the sibling readers (rejected keeping the old constant names as aliases, since the issue wants no literal tuple left); failure strings are `no SweepFace face` / `no kind_name` in the sibling `no X` style;\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10697 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10697/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10697,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T01:40:44Z",
         "from_run": "53067142679",
         "gates": [
           {
@@ -20279,7 +20284,14 @@
         "source": "build",
         "until": "2027-01-01T02:07:17Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2027-01-01T01:37:17Z",
+      "run_id": "pending:ca7920e7-1798767616",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T01:40:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -44459,9 +44471,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T01:40:04Z",
+    "at": "2027-01-01T01:40:44Z",
     "url": "",
-    "what": "review #10703 on claude-1"
+    "what": "review #10704 on muse-1"
   },
   "last_sweep": {
     "at": "2027-01-01T01:28:12Z",
