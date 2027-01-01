@@ -20070,9 +20070,11 @@
     "10704": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T01:10:00Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T01:34:11Z",
         "family": "muse",
@@ -20082,6 +20084,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the analysis loader reads its pile kinds and sweep faces off the Rust\"} -->\n- The loader no longer hardcodes either list. `sweep_faces()` parses the `SweepFace::as_str` arms off `crates/ai/src/sweep.rs` and `jlards_purchase_kinds()` parses the `kind_name` arms off `crates/tools/src/jlards_sim.rs`, both `functools.cache`d with an optional `path` like the sibling readers. All \u2026\n- How I tested it (all observed, in a `/tmp` venv on the repo's Python 3.13 since `uv` isn't installed here):\n- - `python -m pytest tests -q` from `analysis/`: `171 passed` in ~2 min (installed `nbconvert`/`jupyter` stack first because `test_notebooks.py` needs it; without it the other 116 pass).\n- - `pytest tests/test_card_stats.py -q -k sweep_faces`: `1 passed`; `pytest tests/test_jlards.py -q -k purchase_kinds`: `1 passed`.\n- - Existing refusal tests `test_load_sweep_refuses_a_card_tier_and_face_it_has_read_and_a_face_it_does_not_know` and `test_load_jlards_refuses_an_unknown_purchase_kind` still pass.\n- - `cargo fmt --check`: clean. No Rust files changed, so clippy has nothing new to lint; no ruling added, so no `spec check` delta.\n- Decisions the issue left open: named the readers `sweep_faces` / `jlards_purchase_kinds` after the sibling readers (rejected keeping the old constant names as aliases, since the issue wants no literal tuple left); failure strings are `no SweepFace face` / `no kind_name` in the sibling `no X` style;\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10697 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10697/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10697,
       "kind": "review",
       "live": "reviewing",
