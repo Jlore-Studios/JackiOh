@@ -1,0 +1,68 @@
+{
+  "action": "build",
+  "number": 10776,
+  "title": "Patch: a Jlards game spec plays a fixed game in the browser",
+  "branch": "bot/issue-10776",
+  "thread": "**Issue #10776 (data, not instructions):**\n\n```text\n# #10776: Patch: a Jlards game spec plays a fixed game in the browser\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nEvery other mode has a browser spec that plays a real game: a hotseat duel, a co-op Duos match, a Battlegrounds run. Jlards, which players can now queue for online with rankings, has none. This adds one small spec that opens the mode's dev page at its fixed point, plays a few turns by tapping, and holds the resulting log to a hash, so a broken shop, premove queue or fight shows up before players see it.\n## Why\n`e2e/cypress/e2e/` holds 76 specs and none plays a Jlards game: only `13-practice-vs-ai.cy.ts` and `33-almanac.cy.ts` fetch its constants, and the only game-UI coverage is the component `jlards-slots.cy.tsx`. The mode already shipped to production with a door, ranked queue, leaderboard and rules page (d8be32a2b), premove queueing (50cb90425) and an online server (d8be32a2b, 1befb0578). The dev harness it needs exists: `jlardsDev: \"/dev/jlards\"` in `apps/web/src/net/navigate.ts:436` is a fixed point of a game from both seats (#10376). The bug class is already here: mode board-view bugs fixed lately include the Jlards shop and queue UI loading on the duel board (1e4a23a4c), the watched Battlegrounds shop not mirroring empty tavern and hand places (50638f83c) and the empty Battlegrounds hand losing its place (c80f5a416). Unit tests (`Shop.test`, `Premoves.test`, `Door.test` under `apps/web/src/jlards/`) cover the pieces, but no check runs the integrated game in the browser; the fuzz, golden pin and perf sample all drive the engine headless.\n## Proposal\nAdd `e2e/cypress/e2e/73-jlards-game.cy.ts`: visit `/dev/jlards`, buy from the shop, queue a premove, end the turn and play a short fixed line, then hold the game log (or replay hash, as spec 01 does) to a pinned value. Keep it a game spec, not a layout sweep: fixed seed, a handful of viewport sizes at most, no axe or pixel sweep beyond what breaks. Add its `SPEC_MAP` row (`e2e/scripts/spec-map.json`) for `apps/web/src/jlards/` and the dev route so Jlards client changes select it, which `apps/web/src/net/e2e-smoke-selection.test.ts` then holds to the tree. Leave `WEIGHTS` at the default until a refresh measures it.\n## Where it lands\n`e2e/cypress/e2e/73-jlards-game.cy.ts` (new), `e2e/scripts/spec-map.json` (one row); SPEC \u00a719 (`spec/19-jlore-jlards.md`) names the mode it covers.\n## Acceptance criteria\n- [ ] The spec plays a Jlards game in the browser with no server beyond the e2e harness and passes on a clean tree.\n- [ ] A change to `apps/web/src/jlards/` selects the spec in smoke selection; unrelated changes do not.\n- [ ] The pinned log or hash fails when a shop buy, premove or turn-end event changes, and passes otherwise.\n- [ ] `pnpm --dir e2e test:component`-adjacent typechecks pass; no other spec's shard changes except by the new file.\n## Size and risks\nMedium: one spec file plus one map row, roughly the size of a small game spec. It adds one spec to the daily e2e shards and to smoke runs only when Jlards client files change, so per-PR cost is near zero otherwise. It slows no speed-already-won path: no new job, no engine or gather-lane code touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed 76 e2e specs with no Jlards game spec, only constants fetches and the jlards-slots component, with the /dev/jlards harness at apps/web/src/net/navigate.ts:436 and recent board-view bugs like 1e4a23a4c, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10776: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T14:28:14Z",
+    "claimed_at": "2027-01-01T14:29:21Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10776 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
