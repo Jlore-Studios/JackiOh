@@ -47549,12 +47549,9 @@
     "what": "revise #10778 on muse-1"
   },
   "last_sweep": {
-    "at": "2027-01-01T15:24:16Z",
+    "at": "2027-01-01T15:37:58Z",
     "notes": [
-      "CI on #10774: #10774: queued a CI fix",
-      "delivered review #10784 on muse-4 (run 53156566563): approved",
-      "started revise #10784 on muse-4 (run 53159113488)",
-      "nothing more to start: nothing is queued"
+      "CI on #10778: #10778: queued a CI fix"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -48276,7 +48273,7 @@
     "53159113488": "2027-01-01T15:30:56Z",
     "53160105030": "2027-01-01T15:39:21Z"
   },
-  "loop_tick": "2027-01-01T15:24:16Z",
+  "loop_tick": "2027-01-01T15:37:58Z",
   "machine_disk": {
     "issue": null,
     "reading": {
