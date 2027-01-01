@@ -24788,14 +24788,15 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-7",
       "queued_at": "2027-01-01T18:47:36Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "53183367654",
+      "run_id": "pending:6c75ff38-1798831343",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 2005,
-      "started_at": "2027-01-01T18:50:37Z",
+      "started_at": "2027-01-01T19:23:13Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -49404,9 +49405,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T19:22:04Z",
+    "at": "2027-01-01T19:23:13Z",
     "url": "",
-    "what": "review #10787 on claude-7"
+    "what": "spot-check #10816 on claude-7"
   },
   "last_sweep": {
     "at": "2027-01-01T19:00:11Z",
@@ -75823,7 +75824,15 @@
         "n": 2005,
         "pr": 10816,
         "queued_at": "2027-01-01T19:18:34Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:6c75ff38-1798831343",
         "sha": "0929bf23310bbd0dd7a75d7697fa19f5295fac86",
+        "started_at": "2027-01-01T19:23:13Z",
         "status": "queued",
         "title": "Patch: a bot-pool refresh that keeps failing raises an alert",
         "tries": 0
