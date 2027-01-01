@@ -442,6 +442,29 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(differ(interfaceWords)).toEqual([]);
   });
 
+  it("#10604 German writes Radiant, and an adjective keyword or tag, with a capital", () => {
+    // Each is the game's name for a thing, so it keeps its capital where German grammar would drop it. A rarity does
+    // not: "eine legendäre Karte" is the plain adjective.
+    const { terms } = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/languages/de.json"), "utf8")) as {
+      terms: Record<string, Record<string, string>>;
+    };
+    const names = ["Radiant", "Immutable", "Flying", "GIGA", "Brittle", "Animated", "Temporary", "Cloaked", "Evasive"];
+    names.push("Wide", "Flexible", "Heroic", "Acclaimed", "Prime");
+    const words = { ...terms.keywords, ...terms.tags, ...terms.glossary };
+    const small = (lines: Array<[string, string]>): string[] =>
+      lines.flatMap(([key, text]) =>
+        names.flatMap((english) => {
+          const german = words[english] ?? "";
+          const named = new RegExp(String.raw`(?<!\p{L})${english}(?!\p{L})`, english === "Radiant" ? "iu" : "u");
+          const lower = new RegExp(String.raw`(?<!\p{L})${german.charAt(0).toLowerCase()}${german.slice(1)}`, "u");
+          return german !== "" && named.test(key) && lower.test(text) ? [`${english}: ${text}`] : [];
+        }),
+      );
+    expect(small([["Discover a Radiant Unit.", "Entdecke eine strahlende Einheit."]])).toHaveLength(1);
+    expect(names.filter((english) => words[english] === undefined)).toEqual([]);
+    expect(small(germanLines())).toEqual([]);
+  });
+
   /** Every German sentence of both files, with its English key. */
   function germanLines(): Array<[key: string, text: string]> {
     const interfaceWords = JSON.parse(readFileSync(join(HERE, "de.json"), "utf8")) as Dictionary;
