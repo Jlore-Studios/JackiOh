@@ -73007,41 +73007,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-8"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-24T23:29:13Z",
-        "every": 5,
-        "findings": 0,
-        "head": "39f86495fd814101d61cb930065405ec8662beba",
-        "issue": 9110,
-        "merged_at": "2026-12-24T23:17:42Z",
-        "n": 1515,
-        "pr": 9121,
-        "queued_at": "2026-12-24T23:17:42Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51685985431",
-        "sha": "c0f1a8481ef6fd67e82834e0f40ca70832e60004",
-        "started_at": "2026-12-24T23:25:13Z",
-        "status": "done",
-        "title": "Patch: leaving a Puzzle Rush or a Rush battle that is still running asks first, as every other live game does",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-7",
           "tier": "strong"
         },
@@ -76527,7 +76492,9 @@
           "provider": "claude-3"
         },
         "difficulty": "medium",
+        "done_at": "2027-01-01T22:02:36Z",
         "every": 5,
+        "findings": 0,
         "head": "e15c85f926d31ee96e94ea7f243a8af20e399c90",
         "issue": 10811,
         "merged_at": "2027-01-01T21:53:01Z",
@@ -76540,12 +76507,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:81a00b4d-1798840690",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53205885078",
         "sha": "1bc05cafd4e5314d689dc74aa2b9c43e471ef1a1",
         "started_at": "2027-01-01T21:58:47Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the Battlegrounds pick dialogs close by View the board, as every other dialog does",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 2016
