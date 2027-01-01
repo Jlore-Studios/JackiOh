@@ -72661,41 +72661,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-24T20:37:29Z",
-        "every": 5,
-        "findings": 0,
-        "head": "5eb62bc6fb2e97952e4245cf17524af92e582e9b",
-        "issue": 9089,
-        "merged_at": "2026-12-24T20:24:39Z",
-        "n": 1510,
-        "pr": 9122,
-        "queued_at": "2026-12-24T20:24:39Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51661977582",
-        "sha": "890487a559b53fe8c2ee24e61433b36f50bcbc95",
-        "started_at": "2026-12-24T20:30:38Z",
-        "status": "done",
-        "title": "Patch: the AI deals itself again the cards still banned over one slow decision, or as never played under a rule since replaced",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-8",
           "tier": "strong"
         },
@@ -76181,7 +76146,9 @@
           "provider": "muse-4"
         },
         "difficulty": "medium",
+        "done_at": "2027-01-01T20:20:36Z",
         "every": 5,
+        "findings": 0,
         "head": "5e2cc32f630bf7f3520f1dcc27ad29184f12e3b9",
         "issue": 10814,
         "merged_at": "2027-01-01T20:14:23Z",
@@ -76194,12 +76161,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:1dae053e-1798834562",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53193757256",
         "sha": "9082fdba80c57892348009ff5a4a3fbeb124e052",
         "started_at": "2027-01-01T20:16:48Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: one workshop Back button behind the deck, trio and import heads",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 2010
