@@ -21687,6 +21687,8 @@
       "taken_asks": []
     },
     "10741": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T04:30:57Z",
@@ -21700,8 +21702,11 @@
         "trail": "- - [`crates/tools/tests/sims.rs`](/home/runner/work/_temp/work/item-10731/crates/tools/tests/sims.rs): new `battlegrounds_fuzz_json_lists_seeds_with_signatures` test; the one-lobby test is untouched in behavior.\n- - [`spec/18-battlegrounds.md`](/home/runner/work/_temp/work/item-10731/spec/18-battlegrounds.md): one what-is-built bullet (no new ruling; the invariants were already ruled).\n- - [`crates/tools/README.md`](/home/runner/work/_temp/work/item-10731/crates/tools/README.md) (this pass): added `[--json]` to the `battlegrounds fuzz` usage row \u2014 the one-line fix for the red check.\n- ## How it was tested\n- - `cargo test -p jackioh-tools --test tree readme_the_command_table_is_the_clis` \u2014 ok (was the red check, now green).\n- - `cargo test -p jackioh-tools --test sims battlegrounds` \u2014 3 passed, including the new `--json` test; default one-lobby summary unchanged.\n- - `cargo test -p jackioh-tools --bin jackioh bg_` \u2014 8 passed (2 new); `fuzz_` \u2014 180 passed.\n- - `cargo jackioh spec check` \u2014 `4892 rulings, 10937 proofs \u2026 ok`; `cargo jackioh comments check` \u2014 ok; `cargo fmt --check` clean; `cargo clippy -p jackioh-tools --all-targets -- -D warnings` clean.\n- - `python3 -m unittest discover -s bot/tests -p test_fuzz_slice.py` \u2014 14 tests OK, unmodified.\n- - Real slice run (`SEEDS=1 DUOS_SEEDS=1 BG_SEEDS=2`, `play 1 1` via a cargo-run wrapper): all five waves passed, including `battlegrounds wave, seeds 1..2: every seed passed`; `judge` on the empty `failed.txt` returned `no seed failed on this build`.\n- - Sizing: pass 1 measured 160 release lobbies at ~9.4 s wall (~2.4 s a shard, under 1% of the ~5 min shard budget), so the counts are 160 queue / 320 PR with no shard-count change; this pass re-timed 40 debug lobbies (~113 s wall, 0 faults) and confirmed the `--json` shape, corroborating the magnit\u2026\n- ## Decisions\n- - Fixed the red check with the smallest possible edit (one README usage token) instead of rewording the table prose.\n- - Kept `BG_SEEDS` skip-when-unset so CI without the new env and the 14 existing slice tests pass unchanged; rejected requiring the env.\n- - Kept the constant `[bg]` stage tag and reused `blank_message` rather than a BG-specific blanker, so signatures match the other waves' shape the judge compares.\n- - No `ci-shards.toml` / `super-limits.toml` change (slice stays at 4 shards); no new ruling; no `.github/` or `bot/` edits per Never #1.\n- ## Findings\n- - Blocking finding (checks red: `readme_the_command_table_is_the_clis` naming `` `jackioh battlegrounds fuzz --json` is in no row of the table ``) **held** \u2014 reproduced exactly. Fixed by the README row above; the test now passes.\n- ## For a person: the `.github/` wiring this branch needs\n- The slice script reads the counts from the environment, which only a person can add:\n- ```diff\n- # .github/workflows/ci.yml, rust-fuzz-slice env:\n- FUZZ_SLICE_SEEDS: ${{ github.event_name == 'pull_request' && '3200' || '1600' }}\n- DUOS_FUZZ_SLICE_SEEDS: ${{ github.event_name == 'pull_request' && '400' || '200' }}\n- + BG_FUZZ_SLICE_SEEDS: ${{ github.event_name == 'pull_request' && '320' || '160' }}\n- # same job, play step env:\n- SEEDS: ${{ env.FUZZ_SLICE_SEEDS }}\n- DUOS_SEEDS: ${{ env.DUOS_FUZZ_SLICE_SEEDS }}\n- + BG_SEEDS: ${{ env.BG_FUZZ_SLICE_SEEDS }}\n- ```\n- And the daily share, either as a step in `super.yml`'s `fuzz` job (after the Jlards seeds step):\n- ```bash\n- target/release/jackioh battlegrounds fuzz --from \"$BG_FROM\" --seeds \"$BG_SEEDS\" --json | tee -a \"$RUNNER_TEMP/failures/fuzz-bg.log\"\n- ```\n- (sized like the other waves from the pool, or a fixed daily share the maintainer prefers), or as a `fuzz` branch beside `own`/`dealt`/`gifts` in `battlegrounds.yml`'s `play` matrix. Until that lands, the in-tree part is complete and the slice safely skips the wave.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10731 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10731/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10731,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T06:30:36Z",
         "from_run": "53088780153",
         "gates": [
           {
@@ -21820,7 +21825,14 @@
         "source": "build",
         "until": "2027-01-01T06:59:24Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2027-01-01T06:29:24Z",
+      "run_id": "pending:c5f427a5-1798785003",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T06:30:36Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -45838,9 +45850,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T06:26:05Z",
+    "at": "2027-01-01T06:30:36Z",
     "url": "",
-    "what": "suggestions (rules) on muse-4"
+    "what": "review #10741 on muse-3"
   },
   "last_sweep": {
     "at": "2027-01-01T06:22:43Z",
