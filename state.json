@@ -23225,6 +23225,13 @@
     "10782": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T16:14:21Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "No hard line holds: one purchase condition in crates/run/src/battlegrounds/bot.rs plus tests, two files in one crate, touching neither crates/engine/src nor the search AI in crates/ai/src, and no migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
