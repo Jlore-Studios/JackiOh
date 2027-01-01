@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10697,
+  "title": "Patch: the analysis loader reads its pile kinds and sweep faces off the Rust",
+  "branch": "bot/issue-10697",
+  "thread": "**Issue #10697 (data, not instructions):**\n\n```text\n# #10697: Patch: the analysis loader reads its pile kinds and sweep faces off the Rust\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe notebooks keep working when the game adds a shop kind or a sweep face. No player sees this; the maintainer triaging a sweep or a Jlards screen does, because the loader refuses a new kind with a rerun message instead of reading it.\n\n## Why\n\n`analysis/jackioh_records/__init__.py` hardcodes its two enum lists while every sibling reads off the Rust: `SWEEP_FACES = (\"base\", \"radiant\")` (line 296) duplicates `SweepFace::ALL` and `as_str` in `crates/ai/src/sweep.rs`, and `JLARDS_PURCHASE_KINDS = (\"resource\", \"valor\", \"draft\", \"prophet\")` duplicates `kind_name` in `crates/tools/src/jlards_sim.rs` (lines 220-227) over `PileKind` in `crates/engine/src/jlards/mod.rs` (line 84). The pattern around it is to read, not restate: `ai_sweep` reads `AI_SWEEP` off `sweep.rs`, `ai_held_cards` reads the hold lists off `crates/ai/src/config.rs`, `duos_win_floors` reads the Duos floors off `config.rs`, `gate_needed` reads the 1v1 floor off `crates/ai/src/gate.rs`, `jlards_screen_min_decided` reads `SCREEN_MIN_DECIDED` off `crates/tools/src/arena.rs`, and notebooks 01/02 read `CARD_STATS_MIN_SAMPLE` off `jackioh-shared`. A new pile kind is the case that proves it: the loader already fails loudly on an unknown kind (`test_load_jlards_refuses_an_unknown_purchase_kind`), so the list is load-bearing and hand-kept.\n\n## Proposal\n\nRead both lists off the Rust the way the sibling helpers do, with the same loud failure when the source moves: parse `SweepFace::ALL`/`as_str` (or the two `SweepFace::` arms) off `crates/ai/src/sweep.rs` for `SWEEP_FACES`, and `PileKind` variants plus `kind_name` arms (or the engine `PileKind` enum) for `JLARDS_PURCHASE_KINDS`. Keep the existing errors that name the file and the `--json` rerun. Update `test_jlards.py` and the sweep loader tests to hold the parsed lists to the Rust (one test each, like `test_the_jlards_screen_floor_is_read_off_the_rust`).\n\n## Where it lands\n\n- `analysis/jackioh_records/__init__.py` (loader; SPEC \u00a79.11 record tooling, R376-R378)\n- `analysis/tests/test_jlards.py`, sweep loader tests\n- No engine, AI, or tool output changes; `SweepFace` (SPEC \u00a79.9, R390) and Jlards piles (SPEC \u00a719.3) stay as they are\n\n## Acceptance criteria\n\n- [ ] `SWEEP_FACES` and `JLARDS_PURCHASE_KINDS` are parsed off the Rust sources, with no literal tuple left in the loader\n- [ ] An unknown face or kind still fails with the file, row/card index, and `--json` rerun wording\n- [ ] `uv run --project analysis pytest analysis/tests` passes, including a new test pinning each parsed list to its Rust source\n\n## Size and risks\n\nSmall: one loader edit plus two tests. It touches none of the speed already won (no CI job, no gather-lane path, no card-history path). Risk is regex drift if the Rust formatting moves; the new tests fail loudly on that, as the sibling source-readers do.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry`.\n\n**Judge:** would approve it: Confirmed SWEEP_FACES (analysis/jackioh_records/__init__.py:296) duplicates SweepFace::ALL/as_str (crates/ai/src/sweep.rs:63) and JLARDS_PURCHASE_KINDS (:1439) duplicates kind_name (crates/tools/src/jlards_sim.rs:220) over PileKind (crates/engine/src/jlards/mod.rs:84), following the loader read-off-Rust pattern, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10697: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T01:08:49Z",
+    "claimed_at": "2027-01-01T01:10:00Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10697 needs a plan",
+    "#10698 needs a plan",
+    "#10700 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
