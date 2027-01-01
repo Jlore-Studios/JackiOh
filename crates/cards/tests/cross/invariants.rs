@@ -1926,8 +1926,8 @@ mod unoffered_row_forge_is_refused_and_skips_the_lawful {
     use super::*;
 
     const FLYING: &str = "classicplus-051"; // Jlockeed's J15 Fighter: Flying, so Flexible
-    const GOO_PUDDLE: &str = "vainglorious-151-1"; // a Field Spell printing Flexible (R10014000)
-    const MANA_WELL: &str = "core-006"; // a Field Spell without Flexible
+    const GOO_PUDDLE: &str = "vainglorious-151-1"; // Goo Puddle: a Field Spell printing Flexible (R10014000)
+    const MANA_WELL: &str = "core-006"; // Mana Well: a Field Spell without Flexible
 
     fn hand(board: Value) -> Scenario {
         let mut p1 = json!({ "hand": [VANILLA, FLYING, GOO_PUDDLE, MANA_WELL], "mana": 10 });
