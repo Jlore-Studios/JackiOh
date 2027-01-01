@@ -22532,11 +22532,11 @@
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "53178183407",
+            "run": "53201532283",
             "tier": "strong"
           }
         ],
-        "sha": "49185b9a5f2a370445ff86259fbeb16c962ede51",
+        "sha": "7d4acd4012e280e1fe8ba3e68b729493480da671",
         "tiers": {
           "claude": "strong"
         }
