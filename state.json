@@ -76181,7 +76181,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10836": {
+        "at": "2027-01-01T20:21:26Z",
+        "why": "Confirmed on main: jlards-sim times only the whole run (crates/tools/src/jlards_sim.rs:1075) and JlardsDecisionRow carries no elapsed (crates/ai/src/jlards_play.rs:141), while Hard runs at AI_BUDGET (crates/ai/src/jlards.rs:1088); plan mirrors the Duos yardstick with no per-PR cost."
+      }
+    },
     "auto_approved": [
       "2026-12-31T21:01:50Z",
       "2026-12-31T21:02:55Z",
