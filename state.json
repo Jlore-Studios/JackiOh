@@ -74442,7 +74442,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10800": {
+        "at": "2027-01-01T17:02:02Z",
+        "why": "Confirmed run_bot_pool (crates/server/src/bots/pool.rs:346) only warns on failure with no FailingStreak, the only spawned loop in app.rs:2218-2288 lacking one under the loops.rs:89-100 contract."
+      }
+    },
     "auto_approved": [
       "2026-12-31T17:29:29Z",
       "2026-12-31T17:29:29Z",
