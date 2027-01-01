@@ -19759,6 +19759,13 @@
     "10698": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T01:42:48Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "No hard line holds: one assertion in one test file (crates/ai/tests/ai/jlards_gate.rs), with no change to crates/ai/src, the engine, a migration or a cross-crate contract"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
