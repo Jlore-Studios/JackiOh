@@ -46079,9 +46079,14 @@
     "what": "build #10745 on claude-3"
   },
   "last_sweep": {
-    "at": "2027-01-01T06:38:47Z",
+    "at": "2027-01-01T06:48:03Z",
     "notes": [
-      "#10711: `rust (test tools, wasm 2/3)` red in CI run 53100239755; its other early jobs have until 2027-01-01T06:41:31Z to report"
+      "#10743 needs a plan",
+      "#10744 needs a plan",
+      "#10745 needs a plan",
+      "#10745: typed it Task",
+      "#10744: typed it Task",
+      "#10743: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -46803,7 +46808,7 @@
     "53102882486": "2027-01-01T06:49:27Z",
     "53102961189": "2027-01-01T06:50:13Z"
   },
-  "loop_tick": "2027-01-01T06:38:47Z",
+  "loop_tick": "2027-01-01T06:48:03Z",
   "machine_disk": {
     "issue": null,
     "reading": {
