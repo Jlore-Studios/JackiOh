@@ -1234,6 +1234,7 @@ sentences:
   "Your opponent has the most Valor.": "你的對手的勇武最多。"
   "{card} is in {holder} now": "{card}現在在{holder}之中"
   "{seat} bought {card}": "{seat}購買了{card}"
+  "{seat} took {value} {card}": "{seat}拿走了{value}張{card}"
   "{target} gained {attack} Attack": "{target}獲得了{attack}點攻擊力"
   "{target} gained {attack} Attack and lost {health} Health": "{target}獲得了{attack}點攻擊力，並失去了{health}點生命值"
   "{target} gained {health} Health": "{target}獲得了{health}點生命值"

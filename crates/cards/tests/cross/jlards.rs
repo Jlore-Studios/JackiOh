@@ -11,8 +11,8 @@ use jackioh_engine::jlards::{JlardsSetup, Pile, PileKind, buys_of, prophet_of, v
 use jackioh_engine::mana::{CostOptions, effective_cost};
 use jackioh_engine::prelude::{
     ChoosePileArgs, Effect, GainCardArgs, GainTo, JlardsAmountArgs, LockPileArgs, PlayerSpec, Script,
-    StealValorArgs, choose_pile, discount_next_buy, gain_buys, gain_card, hook, lock_pile, next_buy_to_hand,
-    steal_valor,
+    StealValorArgs, TakeFromPileArgs, choose_pile, discount_next_buy, gain_buys, gain_card, hook, lock_pile,
+    next_buy_to_hand, steal_valor, take_from_pile,
 };
 use jackioh_engine::testkit::*;
 use jackioh_engine::{
@@ -821,6 +821,119 @@ fn s19_1_a_card_gains_cards_into_a_graveyard_a_hand_or_the_top_of_a_library() {
     assert_eq!((pigs("p1", "graveyard"), pigs("p1", "hand"), pigs("p1", "library")), (1, 1, 1));
     assert_eq!(pigs("p2", "graveyard"), 1);
     assert_eq!(s.pile("p1", "library")[0].def_id, PIG);
+}
+
+// The shop's wholeness (I36, R10743000)
+
+/// Turn 1 with a free take verb for `pile` in hand: played, it takes `copies` without buying.
+fn take_setup(pile: &str, copies: i32) -> Scenario {
+    const VERB: &str = "jlards-take-verb";
+    let pile = pile.to_string();
+    let mut s = game(json!({ "p1": { "hand": [SPELL], "library": [SPELL], "mana": 9 } }));
+    super::fixture(
+        &mut s,
+        VERB,
+        CardType::Spell,
+        Script {
+            cry: Some(hook(move |_| {
+                vec![take_from_pile(TakeFromPileArgs {
+                    pile: Some(pile.clone()),
+                    copies,
+                    steal_the_rest: None,
+                })]
+            })),
+            ..Script::default()
+        },
+        None,
+    );
+    super::in_hand(&mut s, VERB, P1);
+    s
+}
+
+/// The I36 findings of one monitored step.
+fn pile_findings(monitor: &mut InvariantMonitor, s: &Scenario) -> Vec<String> {
+    monitor
+        .after(s.last_events(), s.state())
+        .into_iter()
+        .filter(|message| message.starts_with("I36"))
+        .collect()
+}
+
+/// The I36 findings of the I14 branches off `s`.
+fn branch_pile_findings(monitor: &InvariantMonitor, s: &Scenario) -> Vec<String> {
+    monitor
+        .listed_findings(s.state(), reduce)
+        .into_iter()
+        .map(|finding| finding.message)
+        .filter(|message| message.contains(": I36 "))
+        .collect()
+}
+
+#[test]
+fn r10743000_scripted_buy_and_take_hold_the_piles() {
+    let mut s = take_setup(SILVER, 2);
+    let mut monitor = create_invariant_monitor(s.state());
+    s.play("jlards-take-verb", Value::Null);
+    assert_eq!(s.count("pileTaken"), 1, "the take is recorded");
+    assert_eq!(count_of(&s.pile("p1", "hand"), SILVER), 2, "the copies are in hand");
+    assert_eq!(monitor.hidden(s.state()), Vec::<String>::new(), "the take names only its public pile (I6)");
+    assert_eq!(pile_findings(&mut monitor, &s), Vec::<String>::new(), "the take holds the piles");
+    s.buy(COPPER, false);
+    assert_eq!(pile_findings(&mut monitor, &s), Vec::<String>::new(), "the buy holds the piles");
+    assert!(!legal_actions(s.state(), P1).is_empty(), "there are branches to probe");
+    assert_eq!(branch_pile_findings(&monitor, &s), Vec::<String>::new(), "I14 branches hold the piles");
+}
+
+#[test]
+fn r10743000_a_reset_deals_the_piles_again_and_its_takes_are_forgotten() {
+    let mut s = take_setup(SILVER, 2);
+    let mut monitor = create_invariant_monitor(s.state());
+    let left_of =
+        |s: &Scenario| piles(s.state()).iter().find(|pile| pile.id == SILVER).expect("a silver pile").left;
+    let dealt = left_of(&s);
+    s.play("jlards-take-verb", Value::Null);
+    assert_eq!(pile_findings(&mut monitor, &s), Vec::<String>::new());
+    assert_eq!(left_of(&s), dealt - 2);
+    // R676: a Glitch's reset goes once the next action settles, in each I14 branch and on the played path.
+    // A scenario's opening record is a card game's, so it borrows a real game's of the mode.
+    s.state_mut().opening = create_game(&options("i36-reset")).opening;
+    s.state_mut().reset_owed = Some(true);
+    assert!(!legal_actions(s.state(), P1).is_empty(), "there are branches to probe");
+    assert_eq!(branch_pile_findings(&monitor, &s), Vec::<String>::new(), "a branch that resets is whole");
+    s.buy(COPPER, false);
+    assert_eq!(s.state().resets, Some(1), "the match was reset");
+    assert_eq!(left_of(&s), dealt, "the shop was dealt again");
+    assert_eq!(pile_findings(&mut monitor, &s), Vec::<String>::new(), "the reset shop is whole");
+}
+
+#[test]
+fn r10743000_tampered_left_fails_naming_the_pile() {
+    let mut s = take_setup(SILVER, 2);
+    let mut monitor = create_invariant_monitor(s.state());
+    s.play("jlards-take-verb", Value::Null);
+    assert_eq!(pile_findings(&mut monitor, &s), Vec::<String>::new());
+    s.buy(COPPER, false);
+    assert_eq!(pile_findings(&mut monitor, &s), Vec::<String>::new());
+    let left_of =
+        |s: &Scenario| piles(s.state()).iter().find(|pile| pile.id == SILVER).expect("a silver pile").left;
+    let set_left = |s: &mut Scenario, left: i32| {
+        let pile =
+            s.state_mut().jlards.as_mut().expect("the mode").piles.iter_mut().find(|pile| pile.id == SILVER);
+        pile.expect("a silver pile").left = left;
+    };
+    let whole = left_of(&s);
+    set_left(&mut s, whole + 1);
+    let found = pile_findings(&mut monitor, &s);
+    assert_eq!(found.len(), 1, "one pile up is one finding");
+    assert!(found[0].contains(SILVER), "it names the pile: {}", found[0]);
+    set_left(&mut s, whole - 1);
+    let found = pile_findings(&mut monitor, &s);
+    assert_eq!(found.len(), 1, "one pile down is one finding");
+    assert!(found[0].contains(SILVER), "it names the pile: {}", found[0]);
+    set_left(&mut s, -1);
+    let found = pile_findings(&mut monitor, &s);
+    assert_eq!(found.len(), 1, "below none is one finding");
+    assert!(found[0].contains(SILVER), "it names the pile: {}", found[0]);
 }
 
 // Whole games
