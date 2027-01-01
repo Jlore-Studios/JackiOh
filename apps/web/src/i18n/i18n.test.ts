@@ -1252,6 +1252,13 @@ describe("R711000 internationalisation and reader language", () => {
         "下一個法術獲得回音+1",
         "次數 (2)",
       ],
+      ru: [
+        "Нанести 2 ед. урона всем врагам. Ваш герой получает +2 к Броне",
+        "Предсмертный хрип: добавьте в руку случайные Книги: 2.",
+        "Усилить каждую карту в вашей руке и колоде дважды",
+        "Следующее заклинание получает Эхо +1",
+        "Разы (2)",
+      ],
     };
     // A language turned on later owes its five here too.
     expect(Object.keys(want).sort()).toEqual(SHOWN_LOCALES.filter((locale) => locale !== "en").sort());

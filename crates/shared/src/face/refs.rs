@@ -423,7 +423,11 @@ mod tests {
         assert_eq!(named("МегаГолем"), None);
         assert_eq!(named("Возьмите Голема"), Some((9, false)), "an ending");
         assert_eq!(named("карту «Голем Сияния»"), Some((7, true)));
-        assert_eq!(named("карту «Голем» Сияния"), Some((7, false)), "the quotes close after both");
+        assert_eq!(
+            named("карту «Голем» Сияния"),
+            Some((7, false)),
+            "the quotes close after both"
+        );
     }
 
     /// R9602000: each word of a name may take its plural in another language, and the Radiant word after it too.

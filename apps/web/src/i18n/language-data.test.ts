@@ -1352,6 +1352,9 @@ describe("#10602 Russian", () => {
       (match) => !/(?:^|[.!?…:;]["»”)]?\s+|\n|[«(“"·—/|]\s*)$/u.test(text.slice(0, match.index)),
     );
 
+  /** What a formula of the math cards is written with in every language: functions, differentials and runs of variables. */
+  const FORMULA = /(?<![A-Za-z])(?:sin|cos|ln|log|lim|mod|det|dim|trace|Var|Fib|BB|GL|abab|xy|ix|kt|ct|d[Arsxyz])(?![A-Za-z])/gu;
+
   /** Lines that hold no Russian word on purpose, each with its reason. */
   const ENGLISH: ReadonlySet<string> = new Set([
     // Each language's own name for itself.
@@ -1386,11 +1389,12 @@ describe("#10602 Russian", () => {
     expect(ALL.filter(([, text]) => /(?<!\p{L})(?:ты|тебя|тебе|твой|твоя|твои|твое)(?!\p{L})/iu.test(text))).toEqual([]);
     const english = (dictionary: Dictionary): string[] =>
       Object.entries(dictionary).flatMap(([key, entry]) =>
-        written(entry).some((text) => (text === key || !/\p{Script=Cyrillic}/u.test(text)) && /[A-Za-z]{2,}/u.test(text.replace(/\{[^{}]*\}/gu, "")))
+        written(entry).some((text) => (text === key || !/\p{Script=Cyrillic}/u.test(text)) && /[A-Za-z]{2,}/u.test(text.replace(/\{[^{}]*\}/gu, "").replace(FORMULA, "")))
           ? [key]
           : [],
       );
     expect(english({ "Sign out": "Sign out" })).toEqual(["Sign out"]);
+    expect(english({ "∫₀¹ xy dx = ?": "∫₀¹ xy dx = ?", "log in": "log in" })).toEqual(["log in"]);
     const found = [...new Set([...english(russian), ...english(shared.sentences)])];
     expect(found.filter((key) => !ENGLISH.has(key))).toEqual([]);
     expect([...ENGLISH].filter((key) => !found.includes(key)), "a listed line that reads in Russian now").toEqual([]);
@@ -1424,11 +1428,11 @@ describe("#10602 Russian", () => {
       [/\bRush battles?\b/u, /гоночн/iu],
       [/\bpatch notes\b/iu, /(?:описани\p{L}*|описании) патч/iu],
       [/\bopening (?:hand|cards)\b/iu, /начальн/iu],
-      [/\bnerf/iu, /нерф/iu],
+      [/(?<!\{)\bnerf/iu, /нерф/iu],
       [/\bdeck builder\b/iu, /редактор\p{L}* колод/iu],
       [/\bequip/iu, /экипир/iu],
       // A leaderboard is a table: "The boards" is that sense.
-      [/\bboards?\b/iu, /пол[еяюи]|таблиц/iu],
+      [/(?<!\{)\bboards?\b/iu, /пол[еяюи]|таблиц/iu],
       [/\b(?:un)?locked\b/iu, /блокир/iu],
       [/\bhost of\b|\bask the host\b/iu, /хост/iu],
       [/\benemy's\b/iu, /враг|вражеск/iu],
@@ -1438,7 +1442,8 @@ describe("#10602 Russian", () => {
       // A tavern's or a Unit's tier; the stats tier list ("Tier", "Тир") is another sense.
       [/\bTier \{tier\}|\btier \{tier\}|\bTier \d|\btavern's tier\b|\bto tier\b/iu, /уров/iu],
       [/\baugments?\b/iu, /аугментаци/iu],
-      [/(?<!\{)\bseed\b/iu, /сид/iu],
+      // A game's seed, not a card of that name.
+      [/(?<!\{|Munion )\bseed\b/iu, /сид/iu],
       [/\bcontroller'?s?\b/iu, /управляющ/iu],
       [/^Utility$/u, /вспомогательн/iu],
     ];
@@ -1482,30 +1487,42 @@ describe("#10602 Russian", () => {
     expect(toUnit([["Cry: Gain 2 random combat keywords.", "Боевой клич: получите свойства: 2."]])).toHaveLength(1);
     expect(toUnit(ALL)).toEqual([]);
     // A verb's object is accusative, not the genitive plural of a count; a negated "может быть" takes the genitive.
+    // The two are one form for a living thing ("добавьте бойцов"), and "копии" takes the genitive.
     const ungrammatical = (text: string): boolean =>
-      /(?:Превратите|Пометьте|Добавьте)[^.:;]* случайных [^.:;]*: \{/u.test(text) || /не может быть (?:две|три) /u.test(text);
+      /(?:Превратите|Пометьте|Добавьте|Раскопайте)(?:(?! копи[юи] )[^.:;])* (?:случайных|разных) (?!(?:\p{L}+[иы]х )*(?:бойцов|дрейков|людей|фелиноров|существ)(?!\p{L}))[^.:;]*: \{/iu.test(
+        text,
+      ) || /не может быть (?:две|три) /u.test(text);
     expect(ungrammatical("Пометьте случайных карт в руке: {steal}")).toBe(true);
+    expect(ungrammatical("Раскопайте разных карт из этих: {cards}")).toBe(true);
+    expect(ungrammatical("Добавьте в руку случайных бойцов: {units}")).toBe(false);
     expect(ungrammatical("В тройке не может быть две одинаковые колоды.")).toBe(true);
     expect(ALL.filter(([, text]) => ungrammatical(text))).toEqual([]);
   });
 
   /** The Latin words a Russian line may hold: names, brands, codes and a request's field names. */
   const LATIN: ReadonlySet<string> = new Set([
-    "API", "Authenticator", "Authy", "Big", "Billy", "Bot", "Buff", "Claude", "Cloudflare", "ETHICS", "EX",
-    "Enter", "Felinors", "Fiender", "GIF", "Gary", "Goetzmann", "Google", "Humans", "ID", "JSON", "JackiOh",
-    "JavaScript", "Jazakus", "Jlards", "Jlockeed", "Jlore", "Jlorious", "KY", "Kwzka", "MELCHIOR", "MOUSE",
-    "Max", "Meditative", "Mindustrial", "Mr", "Mrow", "Oomen", "Password", "QR", "Roblox", "Shift",
-    "Shredder", "Silas", "Silly", "Space", "Stinkyscape", "Studios", "Tab", "Tatches", "Tempo", "Timmy",
-    "Tommy", "Vainglorious", "Vanilla", "XXX", "Yates", "Yile", "YileGPT", "Zoomerbin", "bo", "com", "deckId",
-    "deckIds", "example", "exe", "false", "fender", "gameNo", "iPad", "iPhone", "id", "leanNewest", "lease",
-    "mk", "mode", "name", "null", "portrait", "push", "random", "scopes", "stakes", "trioId", "true",
-    "username", "vs", "xxFreshJack",
+    "API", "Alpha", "Ardan", "Authenticator", "Authy", "BALTHASAR", "Baptiste", "Baron", "Big", "Billy", "Blackclaw",
+    "Blackfeather", "Bot", "Brim", "Buff", "CASPER", "Catherine", "Celeste", "Churnwalker", "Claude", "Cloudflare",
+    "Clove", "DC", "DH", "ETHICS", "EX", "Enter", "Felinors", "Fiender", "GIF", "Gary", "Ghostwing", "Glaive",
+    "Goetzmann", "Gokugains", "Google", "Grumpjaw", "Humans", "ID", "IN", "Ishtar", "JSON", "JackiOh", "Jafka",
+    "JavaScript", "Jazakus", "Jlards", "Jlarna", "Jlockeed", "Jlore", "Jlorious", "Joule", "KY", "Kenny", "Kestrel",
+    "Koshka", "Krul", "Kwzka", "Kwzki", "Lance", "Lorelai", "Lyra", "MELCHIOR", "MOUSE", "Malene", "Max",
+    "Meditative", "Miho", "Mindustrial", "Mr", "Mrow", "Oomen", "Ozo", "Password", "Petal", "Phinn", "Ping", "Profe",
+    "QR", "RR", "Radi", "Ringo", "Roblox", "Robux", "Rona", "SAW", "Scornboi", "Shift", "Shockwave", "Shredder",
+    "Silas", "Silly", "Skaarf", "Skye", "Space", "Stinkyscape", "Studios", "Tab", "Taka", "Tatches", "Tempo", "Timmy",
+    "Tix", "Tommy", "VG", "Vainglorious", "Vamos", "Vanilla", "Viola", "Vox", "XXX", "Yarma", "Yates", "Yile",
+    "YileGPT", "Zoomerbin", "bo", "com", "deckId", "deckIds", "example", "exe", "false", "fender", "gameNo", "iKwzki",
+    "iPad", "iPhone", "id", "leanNewest", "lease", "mk", "mode", "name", "null", "portrait", "push", "random",
+    "scopes", "stakes", "trioId", "true", "username", "vs", "xxFreshJack",
   ]);
 
   it("#10603 a Russian card keeps every number its English writes", () => {
+    // `{n|(1) Cost Unit|(1) Cost Units}` writes a number in its noun, which the Russian writes outside the braces.
+    const spoken = (english: string): string => english.replace(/\{\w+\|[^|{}]*\|([^|{}]*)\}/gu, "$1");
     const lost = (pairs: Array<[string, string]>): string[] =>
-      pairs.flatMap(([english, own]) => (writtenNumbers(english).sort().join() === writtenNumbers(own).sort().join() ? [] : [english]));
+      pairs.flatMap(([english, own]) => (writtenNumbers(spoken(english)).sort().join() === writtenNumbers(own).sort().join() ? [] : [english]));
     expect(lost([["Deal 3 damage. Draw 2.", "Нанесите 2 ед. урона. Возьмите 2 карты."]])).toHaveLength(1);
+    expect(lost([["Draw {n|(1) Cost Unit|(1) Cost Units}.", "Возьмите бойцов стоимостью (2): {n}."]])).toHaveLength(1);
     expect(CARD_LINES.length).toBeGreaterThan(5000);
     expect(lost(CARD_LINES)).toEqual([]);
   });
@@ -1519,9 +1536,10 @@ describe("#10602 Russian", () => {
   });
 
   it("#10603 a Russian card writes no noun after a filled-in number", () => {
-    // "{draw} карт" is wrong at 1 and at 2: the noun goes first, or the number takes "ед.".
+    // "{draw} карт" is wrong at 1 and at 2: the noun goes first, or the number takes "ед.". "Навсегда", "больше" and
+    // "всем" agree with no number.
     const noun = (pairs: Array<[string, string]>): string[] =>
-      pairs.flatMap(([, own]) => (/\{\w+\} (?!(?:из|ед\.|на|в|во|за|и|или|к|до|с|от|для|по|у)(?![а-яё]))[а-яё]/u.test(own) ? [own] : []));
+      pairs.flatMap(([, own]) => (/\{\w+\} (?!(?:из|ед\.|на|в|во|за|и|или|к|до|с|от|для|по|у|навсегда|больше|всем)(?![а-яё]))[а-яё]/u.test(own) ? [own] : []));
     expect(noun([["Draw {draw}.", "Возьмите {draw} карт."]])).toHaveLength(1);
     expect(noun([["Draw {draw}.", "Возьмите карт: {draw}."]])).toEqual([]);
     expect(noun(CARD_LINES)).toEqual([]);
@@ -1540,7 +1558,7 @@ describe("#10602 Russian", () => {
     const stray = (pairs: Array<[string, string]>): string[] =>
       pairs.flatMap(([, text]) =>
         /\p{Script=Cyrillic}/u.test(text)
-          ? (text.replace(/\{[^{}]*\}/gu, "").match(/[A-Za-z]{2,}/gu) ?? []).filter((word) => !LATIN.has(word))
+          ? (text.replace(/\{[^{}]*\}/gu, "").replace(FORMULA, "").match(/[A-Za-z]{2,}/gu) ?? []).filter((word) => !LATIN.has(word))
           : [],
       );
     expect(stray([["", "жетонов Warhero"]])).toEqual(["Warhero"]);
