@@ -22213,6 +22213,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-01T09:40:36Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-4` (claude, opus) rejected it: `crates/tools/src/jlards_sim.rs:968`: `--extend` does nothing at any real screen size, in both drivers, because it counts every non-draw game as decided instead "
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 3
