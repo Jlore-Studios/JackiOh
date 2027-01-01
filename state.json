@@ -20369,7 +20369,16 @@
       "failures": 0,
       "feedback_since": "2027-01-01T02:17:37Z",
       "issue": 10707,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "05c723e6d86bfd88ecf6a86ea18affa8c0dab66b",
+        "tiers": {}
+      }
     },
     "8519": {
       "action": "build",
