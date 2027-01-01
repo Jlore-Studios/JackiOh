@@ -21303,7 +21303,7 @@
       "started_at": "2027-01-01T05:02:27Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [],
         "builder": "claude",
