@@ -8,7 +8,14 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from jackioh_records import gate_needed, load_1v1_gate
+from jackioh_records import (
+    GATE_SOURCE_PATH,
+    gate_counted_matchup,
+    gate_matchups,
+    gate_needed,
+    gate_uncounted_matchups,
+    load_1v1_gate,
+)
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 GATE_1V1 = FIXTURES / "1v1-gate-small.jsonl"
@@ -371,4 +378,31 @@ def test_the_gate_floors_are_read_off_the_rust(tmp_path):
     bare = tmp_path / "gate.rs"
     bare.write_text("pub const AI_GATE: AiGate = AiGate {\n    false_alarm: 0.05,\n};\n", encoding="utf-8")
     with pytest.raises(ValueError, match="no measured"):
+        gate_needed("ai-vs-greedy", 20, bare)
+
+
+def test_the_gate_matchups_are_read_off_the_rust(tmp_path):
+    assert gate_matchups() == ("ai-vs-random", "ai-vs-greedy", "hard-vs-easy")
+    assert gate_counted_matchup() == "ai-vs-greedy"
+    assert gate_uncounted_matchups() == ("ai-vs-random", "hard-vs-easy")
+    assert gate_counted_matchup() in gate_matchups()
+    assert tuple(matchup for matchup in gate_matchups() if matchup != gate_counted_matchup()) == (
+        gate_uncounted_matchups()
+    )
+
+    text = GATE_SOURCE_PATH.read_text(encoding="utf-8")
+    impl = re.search(r"impl Matchup \{(.*?)\n\}", text, re.DOTALL)
+    assert impl is not None, "gate.rs has no impl Matchup"
+    assert gate_matchups() == tuple(re.findall(r'Matchup::\w+ => "([^"]+)"', impl[1]))
+    arms = dict(re.findall(r'Matchup::(\w+) => "([^"]+)"', impl[1]))
+    needed = re.search(r"fn gate_needed\(.*?Matchup::(\w+)", text, re.DOTALL)
+    assert needed is not None, "gate.rs has no gate_needed matchup"
+    assert gate_counted_matchup() == arms[needed[1]]
+
+    bare = tmp_path / "gate.rs"
+    bare.write_text("pub const OTHER: u32 = 1;\n", encoding="utf-8")
+    for reader in (gate_matchups, gate_counted_matchup, gate_uncounted_matchups):
+        with pytest.raises(ValueError, match=re.escape(str(bare))):
+            reader(bare)
+    with pytest.raises(ValueError, match=re.escape(str(bare))):
         gate_needed("ai-vs-greedy", 20, bare)
