@@ -16699,6 +16699,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-01T02:15:41Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-8` (claude, opus) rejected it: `crates/cards/languages/it.yaml:sentences`: The two Italian files translate the same English sentence differently 289 times, so the interface and the faces or lo"
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 3
     },
