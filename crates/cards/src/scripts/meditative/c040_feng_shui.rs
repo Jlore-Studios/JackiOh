@@ -5,11 +5,13 @@
 //! both records through `preview` (R982). The Cry (a Field Spell's, as Core #73's, run as it is played, R1)
 //! and the Activate (R384, once a turn, its controller's alone, no cost) are each one `add_to_hand` of
 //! Meditative #39.1 Auspicious Rock, Radiant on the Radiant face as every other Rock source has it (M #39,
-//! #43, #44); the Feng Shui stays. It declares no number. `script_v0_6_5b`, with no Cry, is kept for those
+//! #43, #44); the Feng Shui stays. The Cry then sets its player's hand in a good order (R10742016;
+//! `script_before_10742` keeps the replays of before, R767000). It declares no number. `script_v0_6_5b`, with no Cry, is kept for those
 //! replays (R767000). Luck: `script_v0_5_11o` keeps the "You have Luck {luck}" it gave through v0.5.11r
 //! (ME-LUCK, R987, R767000); no card gives Luck now (R3140000), the engine keeping `luck_of`, the flag and
 //! its fixture.
 
+use jackioh_engine::effects::align_elements;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-040";
@@ -89,7 +91,23 @@ fn with_cry(script: Script, radiant: bool) -> Script {
     }
 }
 
+/// R10742016: the Rock first, so it is aligned with the rest.
+fn aligning(radiant: bool) -> Script {
+    Script {
+        cry: Some(hook(move |_ctx| vec![add_rock(radiant), align_elements()])),
+        ..judge()
+    }
+}
+
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: aligning(false),
+        radiant: aligning(true),
+    }
+}
+
+/// R767000: before #10742 every card kept its index's element.
+pub fn script_before_10742() -> CardScripts {
     CardScripts {
         base: with_cry(judge(), false),
         radiant: with_cry(judge(), true),
@@ -135,7 +153,7 @@ pub fn script_v0_5_11o() -> CardScripts {
 // The Meditative set ships: the record is written only while it is open (R982).
 #[cfg(test)]
 mod tests {
-    use super::{ID, THEIR_LAST, YOUR_LAST};
+    use super::{ID, THEIR_LAST, YOUR_LAST, script_before_10742};
     use jackioh_engine::effects::cast_new;
     use jackioh_engine::subsystems::activate::why_cannot_activate_ability;
     use crate::testing::*;
@@ -254,6 +272,52 @@ mod tests {
         assert!(!s.card(WATER).radiant);
         assert_eq!(judged(&s), 0);
         s.expect_health(P1, 30);
+    }
+
+    /// p1 plays Feng Shui, then its whole hand in order; how many of those plays were rewarded.
+    fn rewarded_in_hand_order(radiant: bool) -> (usize, usize) {
+        let mut s = scenario(json!({
+            "seed": "meditative-040-aligned",
+            "p1": { "mana": 10, "hand": [card_spec(ID, radiant), WOOD, EARTH, FIRE] },
+            "p2": { "hand": [WATER] },
+        }));
+        s.state_mut().players[P1].auto_end_turn = Some(false);
+        s.play(ID, json!({}));
+        let hand: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
+        for id in &hand {
+            s.state_mut().players[P1].mana.current = 10;
+            s.play(id.as_str(), json!({}));
+        }
+        let good = s
+            .events()
+            .iter()
+            .filter(|event| matches!(event, GameEvent::FengShui { outcome: FengShuiOutcome::Positive, .. }))
+            .count();
+        (good, hand.len())
+    }
+
+    #[test]
+    fn r10742016_every_card_of_the_hand_played_in_order_is_rewarded() {
+        for radiant in [false, true] {
+            let (good, cards) = rewarded_in_hand_order(radiant);
+            assert_eq!((good, cards), (4, 4), "radiant {radiant}: the three and the Rock");
+        }
+        crate::under_kept(ID, script_before_10742(), || assert!(rewarded_in_hand_order(false).0 < 4));
+    }
+
+    #[test]
+    fn r10742016_a_later_draw_and_the_enemy_hand_keep_their_index_element() {
+        let mut s = scenario(json!({
+            "seed": "meditative-040-later",
+            "p1": { "mana": 10, "hand": [ID, FIRE], "library": [WOOD, WOOD, WOOD] },
+            "p2": { "hand": [WATER], "library": [EARTH, EARTH, EARTH] },
+        }));
+        s.play(ID, json!({}));
+        assert!(s.card(FIRE).element.is_some());
+        assert_eq!(s.card(WATER).element, None);
+        s.end_turn();
+        s.end_turn();
+        assert_eq!(hand_element(&s, P1, WOOD), Some(CardElement::Wood));
     }
 
     #[test]

@@ -323,3 +323,50 @@ fn r5888008_r7867003_r7403000_old_grum_may_be_traded_and_a_card_of_the_ais_that_
     .clone();
     assert!(offered(&normalizer, GRUM));
 }
+
+/// R10742019: each listed side a candidate plays `treant` onto.
+fn treant_sides(actions: &[ActionBody], treant: &str) -> Vec<PlayerId> {
+    let mut sides: Vec<PlayerId> = actions
+        .iter()
+        .filter_map(|action| match action {
+            ActionBody::Play {
+                instance_id,
+                zone: Some(zone),
+                ..
+            } if instance_id == treant => Some(zone.player.unwrap_or(AI)),
+            _ => None,
+        })
+        .collect();
+    sides.sort();
+    sides.dedup();
+    sides
+}
+
+#[test]
+fn r10742019_the_ai_plays_a_base_gold_treant_across_alone() {
+    const GOLD_TREANT: &str = "vainglorious-141";
+    let across = AI.opponent();
+    for (radiant, listed, tried) in [
+        (false, vec![AI, across], vec![across]),
+        (true, vec![AI], vec![AI]),
+    ] {
+        let state = scene(
+            "ai-gold-treant",
+            2,
+            json!([{ "def": GOLD_TREANT, "radiant": radiant }, VANILLA]),
+            json!([]),
+            json!([]),
+        );
+        let treant = in_hand(&state, GOLD_TREANT);
+        assert_eq!(
+            treant_sides(&legal_actions(&state, AI), &treant),
+            listed,
+            "radiant {radiant}"
+        );
+        assert_eq!(
+            treant_sides(&candidate_set(&state, AI), &treant),
+            tried,
+            "radiant {radiant}"
+        );
+    }
+}

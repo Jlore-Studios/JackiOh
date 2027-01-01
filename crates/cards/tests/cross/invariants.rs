@@ -1716,7 +1716,7 @@ mod i8_a_play_reduce_accepts_that_the_list_leaves_out {
             .collect();
         lanes.sort_unstable();
         let lane = *lanes.first().expect("the list should hold a unit lane for the Vanilla");
-        let left_out = ZoneChoice { row: Row::Units, lane, player: None };
+        let left_out = ZoneChoice { row: Row::Units, lane, player: None, place: None };
         let legal = without_matching(&g, |body| {
             is_play_of(body, &card.id)
                 && matches!(body, ActionBody::Play { zone: Some(at), .. } if *at == left_out)
@@ -1747,7 +1747,7 @@ mod i8_a_play_reduce_accepts_that_the_list_leaves_out {
         }));
         // Crater Locks the zone its card enters (R1850006), which the setup's placement does not run: play it from the hand.
         let crater = g.card(CRATER).clone();
-        let into_lane_2 = ZoneChoice { row: Row::Backrow, lane: 2, player: None };
+        let into_lane_2 = ZoneChoice { row: Row::Backrow, lane: 2, player: None, place: None };
         let play = g
             .plays_of(&crater)
             .into_iter()

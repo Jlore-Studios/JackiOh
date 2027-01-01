@@ -177,6 +177,7 @@ mod the_lethal_solvers_walks {
                     row: Row::Units,
                     lane: 4,
                     player: None,
+                    place: None,
                 }),
                 x: None,
                 embiggen: None,
