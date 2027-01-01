@@ -6027,8 +6027,8 @@ stinkyscape-066: # Miner mk5
     hurt: Rig's taking hits!
   zh:
     name: 采矿机mk5
-    base: "幸运2，星舰部件\n激活：获得{resources}个随机臭臭星景资源。"
-    radiant: "幸运2，星舰部件\n激活：获得{resources}个随机光辉臭臭星景资源。"
+    base: "幸运1，星舰部件\n激活：获得{resources}个随机臭臭星景资源。"
+    radiant: "幸运1，星舰部件\n激活：获得{resources}个随机光辉臭臭星景资源。"
 stinkyscape-067: # Tractor Beam
   flavour: Anything that floats past is salvage, legally speaking.
   voice:
@@ -6415,8 +6415,8 @@ stinkyscape-096: # Ocean Tsunami
     hurt: Just a ripple.
   zh:
     name: 海洋海啸
-    base: "献祭2\n战吼：弃掉你的手牌。用随机臭臭星景资源填满你的手牌。"
-    radiant: "献祭2\n战吼：弃掉你的手牌。用随机光辉臭臭星景资源填满你的手牌。"
+    base: "战吼：过载({overload})。弃掉你的手牌。用随机臭臭星景资源填满你的手牌。"
+    radiant: "战吼：过载({overload})。弃掉你的手牌。用随机光辉臭臭星景资源填满你的手牌。"
 stinkyscape-097: # Asteroid Field
   flavour: Nobody flies into an asteroid field on purpose. Nobody flies out empty-handed, either.
   voice:
@@ -8586,8 +8586,8 @@ stinkyscapeplus-024: # Forced Propagation
       - One becomes many, dearie.
   zh:
     name: 强制增殖
-    base: "选择你手牌或场上的一张牌。将它的{copy}张复制洗入你的牌库。"
-    radiant: "选择你手牌或场上的一张牌。将它的{copy}张复制洗入你的牌库，然后强化它们。"
+    base: "选择你手牌或场上的一张牌。将它的{copy}张复制洗入你的牌库，并将{added}张复制置入你的手牌。"
+    radiant: "选择你手牌或场上的一张牌。将它的{copy}张复制洗入你的牌库，并将{added}张复制置入你的手牌，然后强化它们。"
 stinkyscapeplus-025: # Snom Bunny
   flavour: Sweet, fluffy and entirely untrustworthy. It steals while you pet it.
   voice:
@@ -13710,8 +13710,8 @@ vainglorious-030: # Thieves Gloves
     cast: Yoink!
   zh:
     name: "窃贼手套"
-    base: "回合开始时：放逐此牌旁边的牌，并将每张替换为一件随机装备。"
-    radiant: "回合开始时：放逐此牌旁边的牌，并将每张替换为一件随机光辉装备。"
+    base: "激活：放逐此牌旁边的牌，并将每张替换为一件随机装备。"
+    radiant: "激活：放逐此牌旁边的牌，并将每张替换为一件随机光辉装备。"
 vainglorious-031: # VG Flare
   flavour: Shoot it up and everyone's secrets come down.
   voice:
@@ -13953,8 +13953,8 @@ vainglorious-054: # Viola
     death: Final note.
   zh:
     name: "维奥拉"
-    base: "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的牌库。\n战吼：将{notes}张随机和谐音符或不和音符置入你的手牌。\n悠扬之曲：获得“在你施放一个法术后，获得+{spellDamage}法术伤害。”\n和谐：获得“激活：施放一个和谐音符。”\n不和：获得“激活：施放一个不和音符。”\n力量民谣：获得“激活：消耗你最近的3个音符，演奏它们组合对应的乐曲。”"
-    radiant: "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的牌库。\n战吼：将一张和谐音符、一张不和音符、一张光辉和谐音符和一张光辉不和音符置入你的手牌。它们的法力值消耗为({setCost})。\n悠扬之曲：获得“在你施放一个法术后，获得+{spellDamage}法术伤害。”\n和谐：获得“激活：施放一个和谐音符。”\n不和：获得“激活：施放一个不和音符。”\n力量民谣：获得“激活：消耗你最近的3个音符，演奏它们组合对应的乐曲。”"
+    base: "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的牌库。\n战吼：将一张和谐音符和一张不和音符置入你的手牌。\n悠扬之曲：获得“在你施放一个法术后，获得+{spellDamage}法术伤害。”\n和谐：获得“激活：施放一个和谐音符。”\n不和：获得“激活：施放一个不和音符。”\n力量民谣：获得“激活：消耗你最近的3个音符，演奏它们组合对应的乐曲。”"
+    radiant: "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的牌库。\n战吼：将一张光辉和谐音符和一张光辉不和音符置入你的手牌。它们的法力值消耗为({setCost})。\n悠扬之曲：获得“在你施放一个法术后，获得+{spellDamage}法术伤害。”\n和谐：获得“激活：施放一个和谐音符。”\n不和：获得“激活：施放一个不和音符。”\n力量民谣：获得“激活：消耗你最近的3个音符，演奏它们组合对应的乐曲。”"
 vainglorious-054-1: # Harmony Note
   flavour: A chord that mends.
   voice:
@@ -14109,8 +14109,10 @@ vainglorious-069: # Yates
     death: Pack scatters.
   zh:
     name: "耶茨"
-    base: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，你打出一张名称和文本共同包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击单位{attacks}次。攻击英雄会结束其本回合的攻击。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成{damage}点伤害，此纵列中的为{laneDamage}点。\n铁律：获得“激活：与一个友方单位双人。只能使用一次。”"
-    radiant: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，任意玩家打出一张名称和文本共同包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击单位{attacks}次。攻击英雄会结束其本回合的攻击。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成{damage}点伤害，此纵列中的为{laneDamage}点。\n铁律：获得“激活：与一个友方单位双人。该单位变为光辉。只能使用一次。”"
+    base: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，你打出{plays}张名称和文本共同包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击单位{attacks}次。攻击英雄会结束其本回合的攻击。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示，并对其造成{mawDamage}点穿透伤害。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成{damage}点伤害，此纵列中的为{laneDamage}点。\n铁律：获得“激活：与一个友方单位双人。只能使用一次。”"
+    radiant: "英勇：毁灭连枷、狼之颚、压制或铁律。\n当这张牌在你的手牌中时，任意玩家打出{plays}张名称和文本共同包含字母M、O、U、S和E的牌后，它变为强力。\n毁灭连枷：获得“每回合可以攻击单位{attacks}次。攻击英雄会结束其本回合的攻击。”\n狼之颚：获得“激活：将一个敌方单位拉到此单位面前并转为守备表示，并对其造成{mawDamage}点穿透伤害。直到回合结束，其攻击力为0。”\n压制：冻结所有敌方单位并对每个造成{damage}点伤害，此纵列中的为{laneDamage}点。\n铁律：获得“激活：与一个友方单位双人。该单位变为光辉。只能使用一次。”"
+    previews:
+      "{plays} cards whose name and text hold the letters M, O, U, S and E": "{plays}张名称和文本共同包含字母M、O、U、S和E的牌"
 vainglorious-070: # Windmill
   flavour: It grinds grain, and sometimes sheep.
   voice:
@@ -15669,7 +15671,7 @@ vainglorious-212: # Boosting Session
     cast: Boost my rank up.
   zh:
     name: "代练时段"
-    base: "牌受虚荣之耀段位系统影响。你的单位被代练提升{boost}个段位。\n光环：记住每名玩家上一张打出的牌被代练提升后的段位。当一名玩家打出一张未提升段位低于该段位的牌时，使其变为光辉。\n你的上一个段位，你的对手的上一个段位。"
+    base: "牌受虚荣之耀段位系统影响。你的单位被代练提升{boost}个段位。\n光环：记住每名玩家上一张打出的牌被代练提升后的段位。当一名玩家打出一张未提升段位不高于该段位的牌时，使其变为光辉。\n你的上一个段位，你的对手的上一个段位。"
     radiant: "牌受虚荣之耀段位系统影响。你的单位被代练提升{boost}个段位。\n光环：记住每名玩家上一张打出的牌被代练提升后的段位。当一名玩家打出一张未提升段位不高于该段位的牌时，使其变为光辉。\n你的上一个段位，你的对手的上一个段位。"
     previews:
       Your last rank: 你的上一个段位
@@ -15715,7 +15717,7 @@ vainglorious-215-2: # The Second Winter
   zh:
     name: "第二个冬天"
     base: "施放骤寒。为你的对手召唤{giants}个霜巨人。"
-    radiant: "施放骤寒。为你的对手召唤{giants}个霜巨人。"
+    radiant: "施放骤寒。为你的对手召唤{giants}个霜巨人，并将其属性值设为{stats}/{stats}。"
 vainglorious-215-3: # The Third Winter
   flavour: The world holds its breath, and so, for a long while, do you.
   voice:
@@ -19754,8 +19756,8 @@ vaingloriousplus-010: # Fufuka
     cast: Once more, from the grave.
   zh:
     name: "风符华"
-    base: "使一个单位获得一次性的“亡语：重新召唤此单位”。\n加码(+2)：改为永久。"
-    radiant: "顺劈\n使一个单位获得一次性的“亡语：重新召唤此单位”。\n加码(+2)：改为永久。"
+    base: "可交易\n使一个单位获得一次性的“亡语：重新召唤此单位”。\n加码(+2)：改为永久。"
+    radiant: "可交易，顺劈\n使一个单位获得一次性的“亡语：重新召唤此单位”。\n加码(+2)：改为永久。"
 vaingloriousplus-011: # Jafka
   flavour: She read how your story ends, closed the book and picked out a coat for it.
   voice:
@@ -19764,8 +19766,8 @@ vaingloriousplus-011: # Jafka
     death: As the script said.
   zh:
     name: "嘉夫卡"
-    base: "远程\n造成的伤害施加等量的毒素。\n英勇：慈悲非宽恕、月光轻抚、暮色颤音或温柔且残忍。\n你在本局对战中造成过{instances}次伤害后，它变为强力。\n慈悲非宽恕：对所有敌人施加毒素{toxic}。\n月光轻抚：对一个单位造成{damage}点穿透伤害，具有顺劈。\n暮色颤音：触发你对手的毒素{times}次。\n温柔且残忍：在另一个友方单位攻击后，此单位攻击其目标{attacks}次。"
-    radiant: "远程\n造成的伤害施加等量的毒素。\n英勇：慈悲非宽恕、月光轻抚、暮色颤音或温柔且残忍。\n你在本局对战中造成过{instances}次伤害后，它变为强力。\n慈悲非宽恕：对所有敌人施加毒素{toxic}。\n月光轻抚：对一个单位造成{damage}点穿透伤害，具有顺劈。\n暮色颤音：触发你对手的毒素{times}次。\n温柔且残忍：在另一个友方单位攻击后，此单位攻击其目标{attacks}次。"
+    base: "远程\n造成的伤害施加等量的毒素。\n英勇：慈悲非宽恕、月光轻抚、暮色颤音或温柔且残忍。\n你在本局对战中造成过{instances}次伤害后，它变为强力。\n慈悲非宽恕：对所有敌人施加毒素{toxic}。\n月光轻抚：对一个单位造成{damage}点穿透伤害，具有顺劈。\n暮色颤音：触发你对手的毒素{times}次。\n温柔且残忍：在另一个友方单位攻击后，此单位攻击其目标，每回合最多{attacks}次。"
+    radiant: "远程\n造成的伤害施加等量的毒素。\n英勇：慈悲非宽恕、月光轻抚、暮色颤音或温柔且残忍。\n你在本局对战中造成过{instances}次伤害后，它变为强力。\n慈悲非宽恕：对所有敌人施加毒素{toxic}。\n月光轻抚：对一个单位造成{damage}点穿透伤害，具有顺劈。\n暮色颤音：触发你对手的毒素{times}次。\n温柔且残忍：在另一个友方单位攻击后，此单位攻击其目标，每回合最多{attacks}次。"
     previews:
       "dealt damage {instances} times this game": "在本局对战中造成过{instances}次伤害"
 vaingloriousplus-012: # Midnight Tumulation
@@ -19776,8 +19778,8 @@ vaingloriousplus-012: # Midnight Tumulation
     death: My own shovel...
   zh:
     name: "午夜埋葬"
-    base: "穿透\n嘉夫卡的门徒。\n造成的伤害施加等量的燃烧。\n战吼：花费0至{most}点法力值，造成1、3、6或10点伤害，随机分配到所有敌方单位身上。"
-    radiant: "穿透\n嘉夫卡的门徒。\n造成的伤害施加等量的燃烧。\n战吼：花费0至{most}点法力值，造成2、6、12或20点伤害，随机分配到所有敌方单位身上。"
+    base: "穿透\n嘉夫卡的门徒。\n造成的伤害施加等量的燃烧。\n战吼：过载({overload})。花费0至{most}点法力值，造成2、4、6或10点伤害，随机分配到所有敌方单位身上。"
+    radiant: "穿透\n嘉夫卡的门徒。\n造成的伤害施加等量的燃烧。\n战吼：过载({overload})。花费0至{most}点法力值，造成4、8、12或20点伤害，随机分配到所有敌方单位身上。"
 vaingloriousplus-013: # Soul Mirror
   flavour: It shows you exactly who you are. Then it swings first.
   voice:
@@ -19806,8 +19808,8 @@ vaingloriousplus-015: # Jel Japo
     death: They found the tunnel.
   zh:
     name: "杰尔·贾波"
-    base: "献祭1，闪回\n战吼：将{cards}张随机BUSTED牌偷运进你的牌库。"
-    radiant: "献祭1，闪回\n战吼：将{cards}张随机光辉BUSTED牌偷运进你的牌库。"
+    base: "献祭1，闪回，剧毒\n战吼：将{cards}张随机BUSTED牌偷运进你的牌库。"
+    radiant: "献祭1，闪回，剧毒\n战吼：将{cards}张随机光辉BUSTED牌偷运进你的牌库。"
 vaingloriousplus-016: # Wastes Titan
   flavour: It eats what you built, and what you were going to build walks out of the rubble.
   voice:

@@ -100,7 +100,7 @@
 //!      R3920001, R459, R2533000, R452, R11, R7767003, `discard_cast_step`).
 //!   I32 every hand card's Mighty progress is its stay's feeds (§6.3, R5865401, R5865402, R7759000):
 //!      `heroic.unlucky` its holder's `unlucky` cues, `spelled` whether a counting play's words spelled its
-//!      letters, since it entered that hand (a leave or a change of holder ends the stay, R1140; a countered
+//!      letters (`spelledPlays` how many did, for terms that count them, R10742002), since it entered that hand (a leave or a change of holder ends the stay, R1140; a countered
 //!      play and a cast feed nothing, R70, R448; an opponent's play feeds an `eitherPlayer` face only
 //!      face-up), and no listed play offers a Mighty that progress keeps shut. Played path and each Duos
 //!      duel; the listing half also on I14's sampled branches.
@@ -2364,8 +2364,10 @@ impl TextRecord {
                 "vanilla",
             ),
             (
-                self.tuning != now.tuning
-                    && !kept_grants_only(self.tuning.as_ref(), now.tuning.as_ref(), kept),
+                {
+                    let (was, is) = (but_luck(self.tuning.as_ref()), but_luck(now.tuning.as_ref()));
+                    was != is && !kept_grants_only(was.as_ref(), is.as_ref(), kept)
+                },
                 "tuning",
             ),
             (self.hidden_nerfs != now.hidden_nerfs, "hiddenNerfs"),
@@ -2488,6 +2490,16 @@ fn grants_differ(before: Option<&Vec<Grant>>, after: Option<&Vec<Grant>>, own_de
         working.remove(at);
     }
     working.iter().any(|addition| !grant_is_own(addition, own_def))
+}
+
+/// I23, R6554000: a tuning less what Lucky and Unlucky cancelled, which settles in silence as either lands or a
+/// face that prints one turns up; I30 judges it.
+fn but_luck(tuning: Option<&Tuning>) -> Option<Tuning> {
+    let bare = Tuning {
+        luck_cancelled: None,
+        ..tuning?.clone()
+    };
+    (bare != Tuning::default()).then_some(bare)
 }
 
 /// I23, R4609003: whether `now` is `was` plus `addKeywords` the step kept for good (R1870007, R4154202), a
@@ -5525,6 +5537,7 @@ pub fn malformed_answers(
 pub const UNOFFERED_TARGET_ACTION: &str = "unoffered-target";
 pub const UNOFFERED_MODE_ACTION: &str = "unoffered-mode";
 pub const UNOFFERED_ZONE_ACTION: &str = "unoffered-zone";
+pub const UNOFFERED_ROW_ACTION: &str = "unoffered-row";
 pub const NEGATIVE_X_ACTION: &str = "negative-x";
 pub const UNOFFERED_TRIBUTE_ACTION: &str = "unoffered-tribute";
 pub const UNOFFERED_PLAGUE_ACTION: &str = "unoffered-plague";
@@ -5552,6 +5565,57 @@ fn with_unoffered<T: Clone>(picks: Option<&[T]>, unoffered: T) -> Vec<T> {
         None => out.push(unoffered),
     }
     out
+}
+
+/// R3543000, R10014000 (§3.2, §10.5 `refuse_zone`): the other row's first open lane at the card's
+/// entry size, for a play that may not stand there: never for an Equip (the zone follows the host),
+/// a zoneless Spell or stacker, a card the gate lets cross rows, or a play already listed outside
+/// its lawful row (a carried or stack-base Unit: forging back would name a lawful zone the gate
+/// accepts). Face-down sets are Traps (backrow only), so the Flexible carve-out never skips them.
+/// `None` when no such lane stands open: a refused-for-occupancy probe would prove nothing about
+/// the row.
+fn unoffered_row_zone(state: &GameState, player: PlayerId, play: &PlayAction) -> Option<ZoneChoice> {
+    if play.equip == Some(true) {
+        return None;
+    }
+    let card = find_instance(state, &play.instance_id)?;
+    if !crate::play_choices::needs_zone(state, card) {
+        return None;
+    }
+    // A set reads the Trap's row; an unnamed face-up zone the card's own.
+    let named = match play.zone.map(|zone| zone.row) {
+        Some(row) => row,
+        None if play.face_down.is_some() => Row::Backrow,
+        None => crate::play_choices::row_for_card(state, card),
+    };
+    // The row the gate requires of this play: a set is a Trap (backrow only, R3806000), anything
+    // else the card's own. A listed carrier or stack-base play already stands outside it, so the
+    // way back is lawful and forges nothing.
+    let lawful = if play.face_down.is_some() {
+        Row::Backrow
+    } else {
+        crate::play_choices::row_for_card(state, card)
+    };
+    if named != lawful {
+        return None;
+    }
+    let other = crate::giga::other_row(named);
+    // The gate's carve-outs, face-up only (R3806000).
+    if play.face_down.is_none() {
+        if crate::play_choices::row_for_card(state, card) == Row::Units {
+            if crate::layers::is_flexible(state, card) {
+                return None;
+            }
+        } else if crate::layers::is_flexible_field_spell(state, card) {
+            return None;
+        }
+    }
+    let anchor = crate::giga::open_anchor(state, player, card, other)?;
+    Some(ZoneChoice {
+        row: other,
+        lane: anchor.lane,
+        player: None,
+    })
 }
 
 /// `chosen`, a listed action of `player`'s, with one declared choice made impossible (not merely unlisted),
@@ -5595,6 +5659,17 @@ pub fn malformed_actions(
                 ..play.clone()
             },
         );
+        // R3543000, R10014000 (§3.2, §10.5): the same play into the other row, where only a
+        // Flexible Unit or a Flexible Field Spell may stand. `judge_probe` fails an acceptance.
+        if let Some(zone) = unoffered_row_zone(state, player, &play) {
+            push(
+                UNOFFERED_ROW_ACTION,
+                PlayAction {
+                    zone: Some(zone),
+                    ..play.clone()
+                },
+            );
+        }
         // R43: an X a cost hook fixes is ignored whatever the play names, so only a chosen X is forged.
         if play.x.is_some() {
             push(
@@ -6178,6 +6253,8 @@ struct HandStay {
     /// The progress expected, each feed credited under the terms of its moment (R5865401).
     unlucky: i32,
     spelled: bool,
+    /// R10742002: the plays that spelled its letters, credited under terms that count them.
+    spelled_plays: i32,
     /// The terms the last check read.
     terms: Option<StayTerms>,
     /// Whether a `radiantSet` or `deradianted` named the card since the stay began, so it may have worn its
@@ -6197,6 +6274,7 @@ impl HandStay {
             seen_plays: start_plays,
             unlucky: 0,
             spelled: false,
+            spelled_plays: 0,
             terms: None,
             turned: false,
             ever_unlucky: false,
@@ -6215,8 +6293,9 @@ fn anchored_stays(state: &GameState, cues: &PerPlayer<i32>, plays: usize) -> Ind
             let mut stay = HandStay::new(player, cues[player], plays);
             stay.unlucky = memory.unlucky.unwrap_or(0);
             stay.spelled = memory.spelled == Some(true);
+            stay.spelled_plays = memory.spelled_plays.unwrap_or(0);
             stay.ever_unlucky = memory.unlucky.is_some();
-            stay.ever_letters = memory.spelled.is_some();
+            stay.ever_letters = memory.spelled.is_some() || memory.spelled_plays.is_some();
             stays.insert(card.id.clone(), stay);
         }
     }
@@ -6229,6 +6308,8 @@ struct StayTerms {
     unlucky: bool,
     letters: Option<String>,
     either: bool,
+    /// R10742002: its letters are counted, never marked.
+    counted: bool,
 }
 
 impl StayTerms {
@@ -6237,6 +6318,7 @@ impl StayTerms {
             unlucky: terms.is_some_and(|terms| terms.unlucky.is_some()),
             letters: terms.and_then(|terms| terms.letters.clone()),
             either: terms.is_some_and(|terms| terms.either_player == Some(true)),
+            counted: terms.is_some_and(|terms| terms.plays.is_some()),
         }
     }
 }
@@ -6298,11 +6380,18 @@ fn mighty_listing_findings(state: &GameState, viewer: PlayerId, legal: &[ActionB
         }
         let seen = memory.unlucky.unwrap_or(0);
         let short = heroic::mighty_unlucky_needed(state, card).filter(|need| seen < *need);
-        let unspelled = terms.letters.as_deref().filter(|_| memory.spelled != Some(true));
-        let why = match (short, unspelled) {
-            (Some(need), _) => format!("it counted {seen} of {need} Unlucky outcomes"),
-            (None, Some(letters)) => format!("no play spelled {letters}"),
-            (None, None) => continue,
+        // R10742002: a count of plays shuts it until its need, and one play otherwise.
+        let needed = heroic::mighty_plays_needed(state, card);
+        let plays = memory.spelled_plays.unwrap_or(0);
+        let unspelled = terms.letters.as_deref().filter(|_| match needed {
+            Some(need) => plays < need,
+            None => memory.spelled != Some(true),
+        });
+        let why = match (short, unspelled, needed) {
+            (Some(need), ..) => format!("it counted {seen} of {need} Unlucky outcomes"),
+            (None, Some(letters), Some(need)) => format!("{plays} of {need} plays spelled {letters}"),
+            (None, Some(letters), None) => format!("no play spelled {letters}"),
+            (None, None, _) => continue,
         };
         let listed = legal.iter().any(|action| {
             matches!(action, ActionBody::Play { instance_id, embiggen: Some(true), .. } if instance_id == &card.id)
@@ -6916,20 +7005,46 @@ impl InvariantMonitor {
             // R5865401, R7759000: whether a counting play's words spelled its letters since the stay began; a
             // play no record judged (`counts: None`) may have been a cast or not.
             let new_plays = &self.heroic_plays[stay.seen_plays..];
-            let spells_under = |terms: &StayTerms, sure: bool| {
-                stay.spelled
-                    || terms.letters.as_deref().is_some_and(|letters| {
-                        new_plays.iter().enumerate().any(|(offset, play)| {
-                            let counts = play.counts.unwrap_or(!sure);
-                            let reaches = play.player == *holder || (terms.either && !play.face_down);
-                            counts
-                                && reaches
-                                && self.heroic_words[stay.seen_plays + offset]
-                                    .as_deref()
-                                    .is_some_and(|words| heroic::spells(words, letters))
-                        })
-                    })
+            let spelling_plays = |terms: &StayTerms, sure: bool| {
+                let Some(letters) = terms.letters.as_deref() else {
+                    return 0;
+                };
+                let spelling = new_plays.iter().enumerate().filter(|(offset, play)| {
+                    let counts = play.counts.unwrap_or(!sure);
+                    let reaches = play.player == *holder || (terms.either && !play.face_down);
+                    counts
+                        && reaches
+                        && self.heroic_words[stay.seen_plays + offset]
+                            .as_deref()
+                            .is_some_and(|words| heroic::spells(words, letters))
+                });
+                crate::capped_i32(spelling.count())
             };
+            let spells_under = |terms: &StayTerms, sure: bool| {
+                stay.spelled || (!terms.counted && spelling_plays(terms, sure) > 0)
+            };
+            // R10742002: terms that count them count each such play.
+            let counted_under = |terms: &StayTerms, sure: bool| {
+                let new = if terms.counted {
+                    spelling_plays(terms, sure)
+                } else {
+                    0
+                };
+                stay.spelled_plays + new
+            };
+            let have_plays = memory.and_then(|memory| memory.spelled_plays).unwrap_or(0);
+            let count_lawful = |terms: &StayTerms| {
+                (counted_under(terms, true)..=counted_under(terms, false)).contains(&have_plays)
+            };
+            let mut plays = have_plays;
+            if !fused && !count_lawful(&old) && !count_lawful(&now) {
+                plays = counted_under(&now, true);
+                found.push(format!(
+                    "I32 heroic spelled count drift: {} counts {have_plays} plays on turn {}, but {plays} counting plays' words spelled its letters since its stay began (§6.3, R5865401, R10742002)",
+                    name_of(card),
+                    state.turn
+                ));
+            }
             let have_spelled = memory.and_then(|memory| memory.spelled) == Some(true);
             let lawful = |terms: &StayTerms| {
                 if have_spelled {
@@ -6966,6 +7081,7 @@ impl InvariantMonitor {
                 stay.seen_plays = seen_plays;
                 stay.unlucky = unlucky;
                 stay.spelled = spelled;
+                stay.spelled_plays = plays;
                 stay.terms = Some(now);
                 stay.ever_unlucky = ever_unlucky;
                 stay.ever_letters = ever_letters;
@@ -9720,6 +9836,7 @@ mod tests {
         const GAMBLER: &str = "i31-gambler";
         /// (4) Heroic Unit, Mighty after a "MOUSE" play in hand (Radiant: either player's).
         const SPELLER: &str = "i31-speller";
+        const COUNTER: &str = "i32-counter";
         /// (0) Spell "Mouse Squeak": its words spell MOUSE.
         const MOUSE: &str = "i31-mouse";
         /// (0) Spell "Plain Card": its words spell nothing.
@@ -9836,6 +9953,7 @@ mod tests {
             for def in [
                 unit(1, GAMBLER, "Gambler"),
                 unit(2, SPELLER, "Speller"),
+                unit(9, COUNTER, "Counter"),
                 spell(3, MOUSE, "Mouse Squeak", "Squeak."),
                 spell(4, PLAIN, "Plain Card", "Nothing."),
                 trap(5, TRAP, "Mouse Trap", "Snaps shut."),
@@ -9868,6 +9986,14 @@ mod tests {
                 CardScripts {
                     base: heroic(serde_json::json!({ "letters": "MOUSE" })),
                     radiant: heroic(serde_json::json!({ "letters": "MOUSE", "eitherPlayer": true })),
+                },
+            );
+            let counted = || heroic(serde_json::json!({ "letters": "MOUSE", "plays": 2 }));
+            scripts.insert(
+                COUNTER.into(),
+                CardScripts {
+                    base: counted(),
+                    radiant: counted(),
                 },
             );
             scripts.insert(
@@ -10035,6 +10161,64 @@ mod tests {
             s.play(mouse.as_str(), serde_json::json!({}));
             assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
             assert!(spelled(&s, speller.as_str()));
+        }
+
+        /// R10742002: terms that count their plays hold the count, never the mark, and stay shut short of it.
+        #[test]
+        fn r10742002_i32_counts_the_plays_that_spelled_its_letters() {
+            let (mut s, _guard) = board(
+                "i32-counted-letters",
+                "p1",
+                serde_json::json!({ "hand": [COUNTER, PLAIN, MOUSE, MOUSE] }),
+                serde_json::json!({}),
+            );
+            let counter = hand_id(&s, P1, COUNTER);
+            let plays = |s: &Scenario| heroic::spelled_plays(s.card(counter.as_str()));
+            let mut monitor = create_invariant_monitor(s.state());
+            for (def, counted) in [(PLAIN, 0), (MOUSE, 1), (MOUSE, 2)] {
+                let id = hand_id(&s, P1, def);
+                s.play(id.as_str(), serde_json::json!({}));
+                assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
+                assert_eq!(plays(&s), counted);
+                assert!(!spelled(&s, counter.as_str()));
+                assert_eq!(
+                    heroic::mighty_open(s.state(), s.card(counter.as_str())),
+                    counted == 2
+                );
+            }
+            s.card_mut(counter.as_str()).heroic = Some(heroic::HeroicMemory {
+                spelled_plays: Some(1),
+                ..Default::default()
+            });
+            let found = i32_only(monitor.after(&[], s.state()));
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(
+                found[0].starts_with("I32 heroic spelled count drift"),
+                "{}",
+                found[0]
+            );
+            let mighty: Vec<ActionBody> = serde_json::from_value(serde_json::json!([{
+                "type": "play", "playerId": "p1", "nonce": "n", "instanceId": counter, "embiggen": true,
+            }]))
+            .unwrap();
+            let listed = mighty_listing_findings(s.state(), P1, &mighty);
+            assert!(listed[0].contains("1 of 2 plays spelled MOUSE"), "{listed:?}");
+        }
+
+        /// R10742002, R1140: a card that leaves the hand, stolen or played, starts its count again.
+        #[test]
+        fn r10742002_a_count_ends_with_the_hand_stay() {
+            let (mut s, _guard) = board(
+                "i32-count-ends",
+                "p1",
+                serde_json::json!({ "hand": [COUNTER, MOUSE, PLAIN] }),
+                serde_json::json!({}),
+            );
+            let (counter, mouse) = (hand_id(&s, P1, COUNTER), hand_id(&s, P1, MOUSE));
+            s.play(mouse.as_str(), serde_json::json!({}));
+            assert_eq!(heroic::spelled_plays(s.card(counter.as_str())), 1);
+            heroic::end_hand_stay(s.card_mut(counter.as_str()));
+            assert_eq!(s.card(counter.as_str()).heroic, None);
         }
 
         /// R448: a countered play feeds nothing, having no `cardPlayed`.

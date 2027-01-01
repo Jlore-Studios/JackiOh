@@ -75,6 +75,8 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_PUZZLE_DEAL_EASY` | How an Easy puzzle is made: 2 or 3 moves, from rounds 3 to 5, with 1 refresh, 5 Units a shop and 4 cards in hand at most; and what a seed may search | [[§18.15]] |
 | `BG_PUZZLE_DEAL_MEDIUM` | A Medium one: 4 to 6 moves, rounds 2 to 4, 1 refresh, 4 Units a shop, 3 cards in hand | [[§18.15]] |
 | `BG_PUZZLE_DEAL_HARD` | A Hard one: 7 to 9 moves, rounds 2 and 3, 1 refresh, 2 Units a shop, 1 card in hand | [[§18.15]] |
+| `PUZZLE_BG_POOL_TIER` | The puzzles of a tier the server's pool holds before it stops making more, a strawman: 60 | [[§18.15]], [[R9973000]] |
+| `PUZZLE_BG_GENERATE_PER_PASS` | The seeds a pass of that pool runs for a tier that is short, a strawman: 2 | [[§18.15]], [[R9973000]] |
 | `BG_BOT_NOISE` | By strength from 1, how much a card's worth is misjudged by at most: [420, 220, 70, 50, 0] | [[§18.11]] |
 | `BG_BOT_AUGMENT_MOST` | The most an augment's worth moves a bot: 40 | [[§18.11]] |
 | `BG_BOT_TASTE_HERO` | What a bot of any strength likes a hero for its own sake, at most: 40 | [[§18.11]] |
@@ -252,7 +254,7 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - Bots' games played every day on three of GitHub's runners (issue #9956): what they say together ([[R9956000]]), and one issue of what is broken ([[R9956001]]). They reach no statistics page.
 - Ten cards that beat a bigger warband by a trick, how often the smaller side wins ([[R9966000]]), and the bots that play them ([[R9966001]]) (issue #9966).
 - The fuzz wave (issue #10731): random-action lobbies with forged refusals among them, holding every step to the log's fold ([[R9249000]]), the pool's wholeness ([[R9249001]]), singly awarded places ([[§18.9]]) and rival-view secrecy ([[R9249009]]). It reports its failures with signatures like the other waves', and the merge queue plays its first seeds before they land, judging them against the base the same way.
-- The rules of puzzles and their judge ([[§18.15]], issue #9971), in the browser's module and on the server, and their solver and generator (issue #9972), as commands. No screen has them yet: the rest is issue #9970's parts.
+- The rules of puzzles and their judge ([[§18.15]], issue #9971), in the browser's module and on the server, their solver and generator (issue #9972), as commands, and the server that serves, judges and rates them (issue #9973). Players reach them from the mode's door: a list of one Easy, one Medium and one Hard puzzle, and the screen that plays one ([[R10668000]], issue #10668). The rest is issue #9970's parts.
 - The switch `BATTLEGROUNDS` ([[R9249050]]), on at both sites since the owner opened production ([[R10449000]]). The rest of the mode is issue #9248's parts.
 
 ### 18.13 Ranked
@@ -307,3 +309,14 @@ A puzzle is one shop turn from a written position, and a goal its fight has to m
 | Hard | 7 to 9 |
 
 - **The answer is kept beside the puzzle**, never in it, so a client that is sent the puzzle is not sent the answer.
+
+**The server** (issue #9973) serves, judges and rates them by the ways of [[§17.8]] to [[§17.10]], in `crates/server/src/battlegrounds/puzzles/` and migration 0154's three server-only tables. No table of the card game's puzzles is read or written.
+
+- **Who and where** ([[R9973003]]). Only while both `PUZZLES_OPEN` and `BATTLEGROUNDS` are on; each route is a 404 otherwise. A guest plays unrated and leaves nothing stored, a bot token is refused, and the hourly limits and the judge's permits are shared with the card game's puzzles.
+- **The pool** ([[R9973000]]). The loop that stocks the card game's pool then keeps `PUZZLE_BG_POOL_TIER` puzzles of each tier, more for a tier an account is running out of.
+- **Infinite**, `GET /api/battlegrounds/puzzles/next?tier=`, serves the one the account has never tried that is nearest its rating.
+- **The Daily**, `GET /api/battlegrounds/puzzles/daily?day=`, is three a day, the same for everyone, with a streak of its own.
+- **The version** ([[R9973001]]). A stored puzzle is checked by the rules as they are before it is shown or judged: one whose solution still holds is stamped with their version, any other is retired. An attempt names the version it was shown and is refused (409) under another.
+- **The attempt** ([[R9973002]]), `POST /api/battlegrounds/puzzles/attempts`, is judged again on the server. An account's first on a puzzle is rated, against a rating these puzzles alone move, and a solve counts once. `GET /api/battlegrounds/puzzles/me` answers the account's numbers.
+- **The solution**, `GET /api/battlegrounds/puzzles/:id/solution`, is sent only to an account that has attempted the puzzle. No solve counts after it was seen.
+- **Playing one** ([[R10668000]]): the screens show the one Infinite serves of each tier. Its turn is played on the shop's own screen under the enemy's hero, warband and backrow, with Undo and Restart until Submit, and judged in the browser. It is practice: no attempt is sent.

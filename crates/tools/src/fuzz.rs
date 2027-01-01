@@ -7038,7 +7038,7 @@ pub(crate) mod tests {
         use super::*;
         use jackioh_engine::testkit::{
             ANSWERED_MULLIGAN_ACTION, I8_NONCE, I14_NONCE, PROMPT_OPEN_END_TURN_ACTION,
-            PROMPT_OPEN_PLAY_ACTION, UNDEALT_KEEP_ACTION,
+            PROMPT_OPEN_PLAY_ACTION, UNDEALT_KEEP_ACTION, UNOFFERED_ROW_ACTION,
         };
 
         /// The seeds searched for a game with a prompt open that is no mulligan.
@@ -7190,6 +7190,78 @@ pub(crate) mod tests {
                 assert_caught(seed, probe, name);
             }
             assert_caught_at_a_prompt(lenient, MALFORMED_ANSWER_PROBE);
+        }
+
+        /// A reducer that accepts the `unoffered-row` probe's cross-row plays, which the engine
+        /// refuses (§3.2, R3543000, R10014000): a face-up, non-Equip play naming the other row of
+        /// a card the row gate keeps there. Any other action reduces as sent.
+        fn accepts_unoffered_row(state: &GameState, action: &Action) -> ReduceResult {
+            if action.nonce.starts_with("fuzz-probe-")
+                && let ActionBody::Play {
+                    instance_id,
+                    zone: Some(zone),
+                    equip,
+                    face_down,
+                    ..
+                } = &action.body
+                && *equip != Some(true)
+                && face_down.is_none()
+                && let Some(card) = find_instance(state, instance_id)
+                && jackioh_engine::play_choices::needs_zone(state, card)
+            {
+                let own = jackioh_engine::play_choices::row_for_card(state, card);
+                let lawful = if own == jackioh_engine::Row::Units {
+                    jackioh_engine::layers::is_flexible(state, card)
+                } else {
+                    jackioh_engine::layers::is_flexible_field_spell(state, card)
+                };
+                if zone.row != own && !lawful {
+                    return ReduceResult {
+                        state: state.clone(),
+                        events: Vec::new(),
+                        error: None,
+                    };
+                }
+            }
+            reduce(state, action)
+        }
+
+        #[test]
+        fn cross_row_acceptance_fails_the_probe() {
+            register_all();
+            let mut reached = None;
+            for seed in 1..=20 {
+                let setup = GameSetup {
+                    strides: Strides::EVERY_STATE,
+                    ..GameSetup::gate(seed)
+                };
+                match run_seed(&setup, decks_for_seed(seed), accepts_unoffered_row) {
+                    Err(failure) => {
+                        assert_eq!(failure.stage, FailureStage::Probe, "{}", failure.message);
+                        assert!(
+                            failure
+                                .message
+                                .starts_with(&format!("{MALFORMED_ACTION_PROBE} probe after step ")),
+                            "{}",
+                            failure.message
+                        );
+                        assert!(
+                            failure.message.contains(UNOFFERED_ROW_ACTION),
+                            "{}",
+                            failure.message
+                        );
+                        reached = Some(seed);
+                        break;
+                    }
+                    Ok(_) => continue,
+                }
+            }
+            let seed = reached.expect("a seed reaches an unoffered-row probe");
+            let setup = GameSetup {
+                strides: Strides::EVERY_STATE,
+                ..GameSetup::gate(seed)
+            };
+            assert!(run_seed(&setup, decks_for_seed(seed), reduce).is_ok());
         }
 
         #[test]
@@ -11433,6 +11505,7 @@ pub(crate) mod tests {
                     decisions: Default::default(),
                     nodes: Default::default(),
                     most_nodes: Default::default(),
+                    came_round: 0,
                     decision_rows: Vec::new(),
                     fallbacks: 0,
                     faults: Vec::new(),

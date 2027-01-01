@@ -1528,7 +1528,8 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
      change's fault: `cargo fmt --check`, `cargo clippy`, the `cargo jackioh` catalog, patches,
      spec and comment-density checks (`comments check`, the ratchet CI's tools tests hold), the cargo tests, and the web's unit tests the change can affect
      ([`web-gate.mjs`](web-gate.mjs), without the daily audio, fx and asset tests): what
-     `vitest --changed` selects, plus each test that reads a changed file by its path. The WASM
+     `vitest --changed` selects, plus each test that reads a changed file by its path; a change to a
+     language's words runs only the tests that can read a language (#10756). The WASM
      module is built only for a test to load or when what builds it changed; any other crate change
      is compiled for its target, unoptimized (#8277). The check's last lines say
      what the module and the tests each took. A check with a `scope` runs what CI would run for the change (#6045,

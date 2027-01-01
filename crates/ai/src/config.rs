@@ -716,7 +716,6 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-019", NO_RANKING),
     ("traininggrounds-020", NO_RANKING),
     ("traininggrounds-060", NO_RANKING),
-    ("vainglorious-030", NO_RANKING),
     ("vainglorious-049", NO_RANKING),
     ("vainglorious-150", NO_RANKING),
     ("vainglorious-197", NO_RANKING),
@@ -1106,6 +1105,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     (
         "vainglorious-025",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 4 times in 2 plays and 6 playable turns (Radiant 8 in 5 and 6)",
+    ),
+    (
+        "vainglorious-030",
+        "unjudged: #10742 (2027-01-01) made its Start of turn an Activate after its last sweep (sweep-2026-12-30.md), a step the walk reaches unlisted as vg_power_items.rs's r10742006_ scene shows",
     ),
     (
         "vainglorious-035",
@@ -2080,6 +2083,23 @@ pub const AI_TRADED_CLEARS: [&str; 1] = ["vainglorious-001"];
 pub const AI_TRADED_CLEAR_DISCARD_CASTS: usize = 3;
 /// R10232011: the most other cards in hand its discard is no loss of.
 pub const AI_TRADED_CLEAR_SMALL_HAND: usize = 1;
+
+/// R10742010: VG+ #10 Fufuka, a Death given to one Unit, traded away unless the seat's own field holds a Unit worth
+/// bringing back (`evaluate::dead_in_hand`).
+pub const AI_TRADED_RESUMMONS: [&str; 1] = ["vaingloriousplus-010"];
+/// R10742010: the least printed Cost of such a Unit.
+pub const AI_TRADED_RESUMMON_MIN_COST: i32 = 3;
+
+/// R10742009: the quests the AI sees through once their card stands on its field, VG #215 Frozen Through Time, and
+/// each one's goals with the hand card whose cast meets it. The evaluation prices no Winter's step (R7996001).
+pub const AI_QUESTS_SEEN_THROUGH: &[(&str, &[(&str, &str)])] = &[(
+    "vainglorious-215",
+    &[
+        ("first-winter", "vainglorious-215-1"),
+        ("second-winter", "vainglorious-215-2"),
+        ("third-winter", "vainglorious-215-3"),
+    ],
+)];
 
 /// R9127000: the held effects no probe prices, so each firing counts the flat one: both players hold them,
 /// and a price for each side would no longer cancel out (R9020000).
@@ -3214,21 +3234,12 @@ pub const AI_TURN_HOOK_PROBE_NODES: usize = 24;
 /// leaves the hook unpriced. FvH #171 Plagiarized: Deep Crawler's Radiant asks three times.
 pub const AI_TURN_HOOK_PROBE_ANSWERS: usize = 4;
 
-/// R7981005: the Field Spells whose turn hook reads the backrow zones beside them, so a hand copy is priced
-/// in each open backrow zone of its controller's beside a taken one, each price keyed by that lane
-/// (`evaluate::lane_hook_probes`), rather than once in the first entry zone: VG #30 Thieves Gloves, which
-/// exiles the cards beside it and summons a random Item into each of those zones (R5865704).
-/// Test-pinned: Field Spells; every card of its shape is listed or waived (#10125).
-pub const AI_LANE_HOOKS: &[&str] = &["vainglorious-030"];
-
-/// #10125: the cards of that shape not in `AI_LANE_HOOKS`, each with why. The AI never reads it.
+/// #10125, R7981005: the Field Spells whose turn hook reads the backrow zones beside them, each with why no price
+/// by zone reads it. None: VG #30 Thieves Gloves was the one, until #10742 made it an Activate. The AI never reads it.
 pub const LANE_HOOK_WAIVED: &[(&str, &str)] = &[];
 
-/// R7981005: the nodes `AI_TURN_HOOK_PROBE_NODES` grows by for each hand card of `AI_LANE_HOOKS`: a spawn
-/// and a firing for each of the four zones its play can take beside a taken one.
-pub const AI_LANE_HOOK_PROBE_NODES: usize = 8;
-
-/// R10126000: as `AI_LANE_HOOKS`, for a hook that reads the Units in its lane and beside it: S+ #40 Mender.
+/// R7981005, R10126000: the Field Spells whose turn hook reads the Units in its lane and beside it, so a hand copy
+/// is priced in each backrow zone it can take (`evaluate::lane_hook_probes`): S+ #40 Mender.
 /// Deal screen with R10126001, 400 games on improve-dev, 200-200, edge 0.000 (0.000 to 0.000), 0 decided (0–0), 0
 /// diverged vs control f7beb6cdf: inconclusive (R4319000), so mender_lanes.rs's scenes settle it.
 pub const AI_LANE_UNIT_HOOKS: &[&str] = &["stinkyscapeplus-040"];
@@ -3236,7 +3247,8 @@ pub const AI_LANE_UNIT_HOOKS: &[&str] = &["stinkyscapeplus-040"];
 /// R10126000: the firings chained in each lane, the first included: a heal leaves the second nothing (R7391001).
 pub const AI_LANE_UNIT_HOOK_FIRINGS: usize = 2;
 
-/// R10126000: `AI_LANE_HOOK_PROBE_NODES` for `AI_LANE_UNIT_HOOKS`: a spawn, a firing and the chain in five lanes.
+/// R10126000: the nodes `AI_TURN_HOOK_PROBE_NODES` grows by for each such hand card: a spawn, a firing and the
+/// chain in five lanes.
 pub const AI_LANE_UNIT_HOOK_PROBE_NODES: usize = 20;
 
 /// R7391001: the firings of a staying card's turn hooks a root probes in a chain, the first included.
@@ -5654,28 +5666,14 @@ mod tests {
     }
 
     #[test]
-    fn every_lane_hook_card_is_listed_or_waived() {
-        let missing = unlisted_shapes(lane_hook_shape, AI_LANE_HOOKS, LANE_HOOK_WAIVED);
+    fn r7981005_every_lane_hook_card_is_waived() {
+        let missing = unlisted_shapes(lane_hook_shape, &[], LANE_HOOK_WAIVED);
         assert!(
             missing.is_empty(),
-            "Field Spells whose turn hook reads the zones beside them in neither AI_LANE_HOOKS nor \
-             LANE_HOOK_WAIVED: {missing:?}. List one whose worth is the backrow zone it takes (its own \
-             ruling, as R7981005) or waive it with the reason it is not"
+            "Field Spells whose turn hook reads the zones beside them, not in LANE_HOOK_WAIVED: {missing:?}. Price one \
+             whose worth is the backrow zone it takes by that zone (its own ruling, as R7981005 and R10126000) or \
+             waive it with the reason it is not"
         );
-        for id in AI_LANE_HOOKS {
-            listed("AI_LANE_HOOKS", id);
-            assert!(
-                lane_hook_shape(id),
-                "AI_LANE_HOOKS lists {id}, whose turn hook reads no zone beside it"
-            );
-        }
-    }
-
-    #[test]
-    fn lane_hook_coverage_names_a_card_in_neither_list() {
-        coverage_names_each(AI_LANE_HOOKS, LANE_HOOK_WAIVED, |listed, waived| {
-            unlisted_shapes(lane_hook_shape, listed, waived)
-        });
     }
 
     /// #10125: a new card is named by its text, on one face alone and with no script registered.
@@ -5684,7 +5682,7 @@ mod tests {
         const NEW_HOOK: &str = "test-lane-hook";
         jackioh_cards::register_all();
         let mut catalog = registered_catalog().clone();
-        let mut def = listed("AI_LANE_HOOKS", AI_LANE_HOOKS[0]).clone();
+        let mut def = listed("AI_LANE_UNIT_HOOKS", AI_LANE_UNIT_HOOKS[0]).clone();
         def.id = NEW_HOOK.to_string();
         def.index = NEW_HOOK.to_string();
         def.base.text = String::new();
@@ -5692,8 +5690,8 @@ mod tests {
             "Tradable\nEnd of turn: Draw a card. Bounce each card adjacent to this.".to_string();
         catalog.insert(def.id.clone(), def);
         register_catalog(catalog);
-        let missing = unlisted_shapes(lane_hook_shape, AI_LANE_HOOKS, LANE_HOOK_WAIVED);
-        let waived = unlisted_shapes(lane_hook_shape, AI_LANE_HOOKS, &[(NEW_HOOK, "a made-up waiver")]);
+        let missing = unlisted_shapes(lane_hook_shape, &[], LANE_HOOK_WAIVED);
+        let waived = unlisted_shapes(lane_hook_shape, &[], &[(NEW_HOOK, "a made-up waiver")]);
         clear_overrides();
         assert_eq!(missing, [NEW_HOOK]);
         assert_eq!(waived, Vec::<&str>::new());
@@ -5704,13 +5702,13 @@ mod tests {
         waivers_hold(
             "LANE_HOOK_WAIVED",
             LANE_HOOK_WAIVED,
-            "AI_LANE_HOOKS",
-            AI_LANE_HOOKS,
+            "AI_LANE_UNIT_HOOKS",
+            AI_LANE_UNIT_HOOKS,
             lane_hook_shape,
         );
     }
 
-    /// #10125: S+ #40 Mender reads the lanes of Units, not the backrow zones `AI_LANE_HOOKS` prices.
+    /// #10125: S+ #40 Mender reads the lanes of Units, not the backrow zones beside it.
     #[test]
     fn lane_hook_reads_a_turn_hook_on_the_zones_beside_it() {
         for text in [
@@ -5809,7 +5807,7 @@ mod tests {
             |script| script.condition_met.is_some(),
         );
         of_type("AI_HELD_UNSUPPORTED", AI_HELD_UNSUPPORTED, CardType::Unit);
-        of_type("AI_LANE_HOOKS", AI_LANE_HOOKS, CardType::FieldSpell);
+        of_type("AI_LANE_UNIT_HOOKS", AI_LANE_UNIT_HOOKS, CardType::FieldSpell);
         of_type("AI_TRIGGER_PROBE_UNIT", &[AI_TRIGGER_PROBE_UNIT], CardType::Unit);
         let probe = listed("AI_TRIGGER_PROBE_UNIT", AI_TRIGGER_PROBE_UNIT);
         for face in [&probe.base, &probe.radiant] {
@@ -5860,11 +5858,9 @@ mod tests {
             .map(|(id, _)| id.as_str())
             .collect();
         found.sort_unstable();
-        let mut listed = [AI_LANE_HOOKS, AI_LANE_UNIT_HOOKS].concat();
-        listed.sort_unstable();
         assert_eq!(
-            found, listed,
-            "AI_LANE_HOOKS names a hook that reads the zones beside it, AI_LANE_UNIT_HOOKS one that reads Units"
+            found, AI_LANE_UNIT_HOOKS,
+            "AI_LANE_UNIT_HOOKS names every Field Spell whose turn hook reads where it stands"
         );
     }
 

@@ -79,7 +79,7 @@ const RUN_START_FIXTURE: &str = include_str!("../tests/fixtures/runstart-golden.
 const RUN_START_FIXTURE_SEED: u32 = 32;
 
 /// The state hash `RUN_START_FIXTURE` ends on.
-pub(crate) const RUN_START_HASH: &str = "1a73769f";
+pub(crate) const RUN_START_HASH: &str = "77205b5c";
 
 /// The `args` keys a dungeon-fight record holds, each an object: the run start's marks and handicaps.
 const RUN_START_KEYS: [&str; 2] = ["deckMarks", "handicaps"];
@@ -136,10 +136,10 @@ const START_FIXTURE_SEED: u32 = 58;
 #[cfg(test)]
 const STINKYSCAPE_FIXTURE_SEED: u32 = 92;
 
-/// The golden seed `VAINGLORIOUS_FIXTURE` records: 12 (44 steps) since #10343, found by #7130's method: the one of
-/// seeds 1..=240 that replays identically with every pool rotated (R10232000).
+/// The golden seed `VAINGLORIOUS_FIXTURE` records: 67 (50 steps) since #10742, found by #7130's method: one of the
+/// three of seeds 1..=240 that replay identically with every pool rotated (R10232000).
 #[cfg(test)]
-const VAINGLORIOUS_FIXTURE_SEED: u32 = 12;
+const VAINGLORIOUS_FIXTURE_SEED: u32 = 67;
 
 /// The state hash `DEALT_FIXTURE` ends on. Refresh it with the record, on a deliberate change to the fold.
 pub(crate) const DEALT_HASH: &str = "928fe3bd";
@@ -163,7 +163,7 @@ pub(crate) const MEDITATIVE_HASH: &str = "48ae00fe";
 pub(crate) const STINKYSCAPE_HASH: &str = "eace4e05";
 
 /// The state hash `VAINGLORIOUS_FIXTURE` ends on.
-pub(crate) const VAINGLORIOUS_HASH: &str = "fb553d1f";
+pub(crate) const VAINGLORIOUS_HASH: &str = "5648baac";
 
 /// The pinned played co-op record: `golden record --duos-seed DUOS_PLAYED_SEED` (#8559).
 const DUOS_PLAYED_FIXTURE: &str = include_str!("../tests/fixtures/duos-played-golden.json");
@@ -195,14 +195,14 @@ pub(crate) const ENDINGS_HASH: &str = "f967897c";
 /// The pinned Jlards record: `golden record --jlards-seed JLARDS_SEED` (§19, #10521).
 const JLARDS_FIXTURE: &str = include_str!("../tests/fixtures/jlards-golden.json");
 
-/// The Jlards wave's seed `JLARDS_FIXTURE` records: of seeds 1..=240, 139 replay identically with every pool
-/// rotated (R380), all buying and playing a card; 27 is the shortest (135 steps) that ends on `valor`.
-pub(crate) const JLARDS_SEED: u32 = 27;
+/// The Jlards wave's seed `JLARDS_FIXTURE` records: one that replays identically with every pool rotated (R380),
+/// buys and plays a card, and ends on `valor` in few steps (82).
+pub(crate) const JLARDS_SEED: u32 = 215;
 
 /// The state hash `JLARDS_FIXTURE` ends on. Refresh it with the record on a deliberate change to the fold: a card
 /// added to `DRAFT_POOL` or `PROPHET_POOL`, a pooled card's cost or rarity, or `JLARDS_EDITION`
 /// (`cargo jackioh golden record --jlards-seed K --out crates/tools/tests/fixtures/jlards-golden.json`).
-pub(crate) const JLARDS_HASH: &str = "6ccbc6e4";
+pub(crate) const JLARDS_HASH: &str = "0672e51f";
 
 /// The co-op record's pinned setup, which `golden record --duos` plays: its seed, then a deck for each seat of
 /// `DUOS_SEATS`, `core-NNN` from `DUOS_RECORD_FIRST_CARD` on, `DUOS_RECORD_DECK_SIZE` cards a seat, in seat order.

@@ -25,6 +25,7 @@ import { ShopRow } from "./shop/ShopRow.tsx";
 import { TavernBar } from "./shop/TavernBar.tsx";
 import { ShopMotion } from "./shop/motion.tsx";
 import { carriedBy, heldRows, ShopContext, useShopTable } from "./shop/table.ts";
+import { bgTestid } from "./testids.ts";
 import "./shop/shop.css";
 
 /** What a drag's ghost draws: the card as it lay, or the hero power's name. */
@@ -35,7 +36,8 @@ function ghostFace(view: BgView, hero: BgHero | undefined, what: string): ReactN
   return <HeldCard card={source.card} table={source.on !== "hand"} own={source.on !== "shop"} />;
 }
 
-export function ShopScreen(): ReactElement {
+/** `onSubmit`: a puzzle's shop (§18.15), which ends with that press, and has no next round to freeze or be Ready for. */
+export function ShopScreen({ onSubmit }: { onSubmit?: () => void }): ReactElement {
   useLocale();
   const table = useShopTable();
   const { view, own, hero, drop, lift, hush } = table;
@@ -61,8 +63,8 @@ export function ShopScreen(): ReactElement {
       <ShopMotion view={view}>
         <Backdrop seat={view.seat} />
         <Standings view={view} />
-        <ShopHead />
-        <TavernBar />
+        <ShopHead titled={onSubmit === undefined} />
+        <TavernBar freezes={onSubmit === undefined} />
         <ShopRow />
         <Lanes />
         <HeroSeat
@@ -81,7 +83,13 @@ export function ShopScreen(): ReactElement {
               : null
           }
         />
-        <ReadyButton onOwed={offerAway ? openOffer : null} />
+        {onSubmit === undefined ? (
+          <ReadyButton onOwed={offerAway ? openOffer : null} />
+        ) : (
+          <button type="button" className="button-primary bg-ready" data-testid={bgTestid.puzzleSubmit} onClick={onSubmit}>
+            {t("Submit")}
+          </button>
+        )}
         <Purse />
       </ShopMotion>
 

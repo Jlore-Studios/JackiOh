@@ -123,7 +123,7 @@ mod tests {
             }
 
             #[test]
-            fn r1221_the_tribute_query_holds_the_40_shipped_tribute_cost_cards() {
+            fn r1221_the_tribute_query_holds_the_39_shipped_tribute_cost_cards() {
                 crate::register_all();
                 // A pool naming no set draws from the sets that ship (R1420), as SPEC §8.8 row 88 lists
                 // them. Turtinator's Tribute is an Activate's cost, M #97's buildings are tokens, and
@@ -154,7 +154,6 @@ mod tests {
                         "stinkyscape-080",
                         "stinkyscape-085",
                         "stinkyscape-086",
-                        "stinkyscape-096",
                         "stinkyscape-109",
                         "stinkyscape-115",
                         "traininggrounds-025",

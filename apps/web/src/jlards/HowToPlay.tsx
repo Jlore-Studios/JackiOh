@@ -13,6 +13,7 @@ import {
   JLARDS_GLORY_THRESHOLDS,
   JLARDS_GOAL,
   JLARDS_HAND,
+  JLARDS_HERO_HEALTH,
   JLARDS_PROPHET_PILES,
   JLARDS_RADIANT_PRICE_MULTIPLIER,
   JLARDS_RADIANT_PRICE_STEP,
@@ -63,6 +64,7 @@ export default function HowToPlay(): ReactElement {
         <div className="one-screen__body one-screen__stack" tabIndex={0} role="region" aria-labelledby={PAGE_TITLE_ID}>
           <Part id="goal" title={t("How to win")}>
             <p>{t("Reach {goal} Valor, or bring the enemy hero down to 0 Health.", { goal: formatNumber(JLARDS_GOAL) })}</p>
+            <p>{t("Each hero starts with {health} Health.", { health: formatNumber(JLARDS_HERO_HEALTH) })}</p>
             <p>{t("After {turns} turns, counting both players', the player with more Valor wins.", { turns: formatNumber(TURN_CAP_PLAYER_TURNS) })}</p>
           </Part>
           <Part id="deck" title={t("Your deck")}>

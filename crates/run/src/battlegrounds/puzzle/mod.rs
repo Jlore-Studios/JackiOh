@@ -16,6 +16,7 @@ mod solve_tests;
 use std::collections::VecDeque;
 
 use jackioh_engine::catalog::catalog_version;
+use jackioh_engine::replay::fnv1a32_utf16;
 use jackioh_engine::wire::Keyword;
 use serde::{Deserialize, Serialize};
 
@@ -258,6 +259,14 @@ pub fn bg_puzzle_seeds(name: &str) -> Vec<String> {
     (1..=BG_PUZZLE_FIGHTS)
         .map(|fight| format!("{fight}-puzzle-{name}"))
         .collect()
+}
+
+/// R9973002: the seeds of a generated puzzle, named by its position, which its solver is shown anyway: named by the
+/// generator's seed, they would let anyone who has the generator make the answer.
+pub fn bg_position_seeds(position: &BgPuzzlePosition) -> Vec<String> {
+    bg_puzzle_seeds(&fnv1a32_utf16(
+        &serde_json::to_string(position).unwrap_or_default(),
+    ))
 }
 
 /// R9971001: `puzzle`'s shop after `log`, for `bg_view` to show to seat 0; the log is empty at the start, and less its

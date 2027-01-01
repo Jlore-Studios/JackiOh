@@ -417,6 +417,8 @@ export const paths = {
   /** `BG_LOBBY_PATH` in `crates/server/src/config.rs`, the link a lobby answers with. */
   battlegroundsLobby: (code: string): string => `/battlegrounds/lobby/${code}`,
   battlegroundsGame: (gameId: string): string => `/battlegrounds/game/${gameId}`,
+  /** §18.15: Battlegrounds puzzles: the list, and one tier's play by `?tier=`. */
+  battlegroundsPuzzles: "/battlegrounds/puzzles",
   /** #10378: Jlore Jlards; this and the two under it are a 404 where the server says the mode is closed. */
   jlards: "/jlards",
   jlardsHowTo: "/jlards/how-to-play",
@@ -511,6 +513,7 @@ export function isBattlegroundsPath(path: string): boolean {
     path === paths.battlegroundsHowTo ||
     path === paths.battlegroundsLeaderboard ||
     path === paths.battlegroundsStats ||
+    path === paths.battlegroundsPuzzles ||
     battlegroundsLobbyCodeOf(path) !== null ||
     battlegroundsGameIdOf(path) !== null
   );
