@@ -55,11 +55,11 @@ use crate::db::store::{
     DailyInviteKind, DailyInviteRow, DailyInviteState, DailyNotifyRow, DeckVersion, DeckVersionOutcome,
     EmoteEventRow, FacePatch, FoldedRecords, FrozenDeck, FrozenTrio, GameRecordQuery, InviteCluster,
     LastBoardKind, LoadoutSample, MatchActionRow, MatchCheckpointRow, MatchClocks, MatchPortraits, MatchRow,
-    MatchSeats, MatchSignalRow, MeReads, NewBot, PlayTelemetry, PlayerSettingsGroup, PlayerSettingsLimits,
-    PlayerSettingsMergeInput, PlayerSettingsMergeOutcome, PlayerSettingsRow, PlayerStatsListOptions,
-    PlayerStatsRow, Profile, ProfileCreateInput, ProfileKind, ProfileRecord, ProfileStatus,
-    PublicPlayerSummary, PushSubRow, QueueMode, QueueReadout, RatedGameRow, RatedSide, RecentGame,
-    ReplayCursor, ReplayListRow, ReplayPageOpen, ReplayRow, ResultRow, RetentionPurgeInput,
+    MatchSeats, MatchSignalRow, MatchWatch, MeReads, NewBot, PlayTelemetry, PlayerSettingsGroup,
+    PlayerSettingsLimits, PlayerSettingsMergeInput, PlayerSettingsMergeOutcome, PlayerSettingsRow,
+    PlayerStatsListOptions, PlayerStatsRow, Profile, ProfileCreateInput, ProfileKind, ProfileRecord,
+    ProfileStatus, PublicPlayerSummary, PushSubRow, QueueMode, QueueReadout, RatedGameRow, RatedSide,
+    RecentGame, ReplayCursor, ReplayListRow, ReplayPageOpen, ReplayRow, ResultRow, RetentionPurgeInput,
     RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding, SeatedProfile, SeriesRow,
     SeriesSide, SignalOutcomeRow, StatsAnswerRow, StatsRows, StatsTotalsQuery, StoreError,
     TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome,
@@ -3706,33 +3706,34 @@ pub async fn matches_seats(t: &mut PgTx<'_>, match_id: &str) -> Result<Option<Ma
     }))
 }
 
-/// B50 (#10759): `watchable_in`'s 1v1 checks as one statement: a live row seating the friend but not
-/// the viewer, friends with neither blocking the other. `is distinct from` keeps a deleted seat's
-/// null from turning the refusal into null; `least`/`greatest` match `friendships`' stored order,
-/// which no self-pair ever holds, and a non-uuid id answers false before Postgres would refuse it.
+/// One statement: false for no friendship or a block either way, else whether the match may be watched, null
+/// when no row has the id. `is distinct from` keeps a deleted seat's null from making a row's answer null too.
 pub async fn matches_may_watch(
     t: &mut PgTx<'_>,
     viewer: &str,
     friend: &str,
     match_id: &str,
-) -> Result<bool, StoreError> {
+) -> Result<MatchWatch, StoreError> {
     if ![viewer, friend, match_id].into_iter().all(is_uuid) {
-        return Ok(false);
+        return Ok(MatchWatch::Refused);
     }
     run_as(t, Some(viewer)).await?;
-    let allowed: bool = sqlx::query_scalar(
-        "select exists (
-           select 1 from public.matches m
-            where m.id = $3::uuid and m.status = 'live'
-              and (m.p1_profile_id = $2::uuid or m.p2_profile_id = $2::uuid)
-              and $1::uuid is distinct from m.p1_profile_id
-              and $1::uuid is distinct from m.p2_profile_id
-              and exists (select 1 from public.friendships f
-                           where f.a = least($1::uuid, $2::uuid)
-                             and f.b = greatest($1::uuid, $2::uuid))
-              and not exists (select 1 from public.blocks k
-                               where (k.blocker = $1::uuid and k.blocked = $2::uuid)
-                                  or (k.blocker = $2::uuid and k.blocked = $1::uuid)))",
+    let allowed: Option<bool> = sqlx::query_scalar(
+        "select case
+           when not exists (select 1 from public.friendships f
+                             where f.a = least($1::uuid, $2::uuid)
+                               and f.b = greatest($1::uuid, $2::uuid))
+             or exists (select 1 from public.blocks k
+                         where (k.blocker = $1::uuid and k.blocked = $2::uuid)
+                            or (k.blocker = $2::uuid and k.blocked = $1::uuid))
+           then false
+           else (select m.status = 'live'
+                    and (m.p1_profile_id is not distinct from $2::uuid
+                         or m.p2_profile_id is not distinct from $2::uuid)
+                    and m.p1_profile_id is distinct from $1::uuid
+                    and m.p2_profile_id is distinct from $1::uuid
+                   from public.matches m where m.id = $3::uuid)
+         end",
     )
     .bind(viewer)
     .bind(friend)
@@ -3740,7 +3741,11 @@ pub async fn matches_may_watch(
     .fetch_one(&mut **t)
     .await
     .map_err(db_error)?;
-    Ok(allowed)
+    Ok(match allowed {
+        Some(true) => MatchWatch::Allowed,
+        Some(false) => MatchWatch::Refused,
+        None => MatchWatch::NoMatch,
+    })
 }
 
 // Replays (R768)

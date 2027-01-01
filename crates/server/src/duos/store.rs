@@ -260,8 +260,7 @@ impl Tx<'_> {
     /// friends with neither blocking the other, a live game seating the friend (team B's people as
     /// team A's, R3731002) but not the viewer, and no block either way between the viewer and the
     /// friend's teammate. A block with anyone else stays ignorable, as #4685 decided. A self-watch, a
-    /// non-uuid id, an unknown or ended game, or a deleted seat answers false, as `watchable_in`'s
-    /// sequential reads do.
+    /// non-uuid id, an unknown or ended game, or a deleted seat answers false.
     pub async fn duos_matches_may_watch(
         &mut self,
         viewer: &str,
@@ -998,9 +997,8 @@ mod fake {
         Ok(tables.matches.iter().find(|row| row.id == match_id).cloned())
     }
 
-    /// B50, R2881000 (#10759): `watchable_in`'s co-op checks as one call, judging the same seats the
-    /// sequential reads judge (`seat_of`, the teammate pair). A block with anyone but the teammate
-    /// stays ignorable, as #4685 decided.
+    /// B50, R2881000 (#10759): `watchable_in`'s co-op checks as one call (`seat_of`, the teammate
+    /// pair). A block with anyone but the teammate stays ignorable, as #4685 decided.
     pub fn may_watch(
         f: &mut FakeTx<'_>,
         viewer: &str,

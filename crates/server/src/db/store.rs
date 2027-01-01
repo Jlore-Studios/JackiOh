@@ -654,6 +654,18 @@ pub struct MatchSeats {
     pub players: Vec<String>,
 }
 
+/// B50: `matches_may_watch`'s answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MatchWatch {
+    /// Friends with neither blocking the other, and a live match seating the friend but not the viewer.
+    Allowed,
+    /// Not such friends, or the id's 1v1 match (a reservation included) may not be watched: no other mode's
+    /// game need be read.
+    Refused,
+    /// Such friends, and no 1v1 match has the id: another mode's game may.
+    NoMatch,
+}
+
 /// R768: a finished match's row, result and log length (none once purged).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -2298,16 +2310,17 @@ impl Tx<'_> {
         dispatch!(self, matches_seats(match_id))
     }
 
-    /// B50 (#10759): whether `viewer` may watch `friend` in 1v1 `match_id`, as one read: friends with
-    /// neither blocking the other, a live row seating the friend but not the viewer. A self-watch, a
-    /// non-uuid id, an unknown or unfinished row, or a deleted seat answers false, as `watchable_in`'s
-    /// sequential reads do.
+    /// B50 (#10759): what 1v1 `match_id` says to `viewer` watching `friend`, as one read. Watching oneself is
+    /// refused unread, as no friendship joins an account to itself.
     pub async fn matches_may_watch(
         &mut self,
         viewer: &str,
         friend: &str,
         match_id: &str,
-    ) -> StoreResult<bool> {
+    ) -> StoreResult<MatchWatch> {
+        if viewer == friend {
+            return Ok(MatchWatch::Refused);
+        }
         dispatch!(self, matches_may_watch(viewer, friend, match_id))
     }
 

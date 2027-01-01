@@ -30,12 +30,13 @@ use jackioh_server::db::store::{
     AccountActivation, ActivateInput, BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling,
     CardRows, CollectionEntry, CollectionGrant, Db, DeckVersion, FacePatch, FoldedRecords, FrozenTrio,
     GameRecordQuery, InviteCluster, LastBoardKind, MatchActionRow, MatchCheckpointRow, MatchClocks,
-    MatchPhase, MatchRow, MatchStatus, NewBot, PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput,
-    PlayerSettingsRow, PlayerStatsListOptions, Profile, ProfileCreateInput, ProfileKind, ProfileStatus,
-    RatedGameRow, RecentGame, ReplayCursor, ReplayListRow, ReplayPageOpen, ResultRow, RetentionPurgeInput,
-    Room, SavedDeck, SavedTrio, Season, SeasonStanding, SeriesRow, StatsAnswerRow, StatsTotalsQuery,
-    StoreError, TermsSource, Ticket, TicketStatus, TutorialMergeInput, TutorialProgressRow, Tx,
-    UnreadableGameRecord, UsernameClaim, UsernameClaimOutcome, file_card_totals, thin_stats,
+    MatchPhase, MatchRow, MatchStatus, MatchWatch, NewBot, PlayTelemetry, PlayerSettingsLimits,
+    PlayerSettingsMergeInput, PlayerSettingsRow, PlayerStatsListOptions, Profile, ProfileCreateInput,
+    ProfileKind, ProfileStatus, RatedGameRow, RecentGame, ReplayCursor, ReplayListRow, ReplayPageOpen,
+    ResultRow, RetentionPurgeInput, Room, SavedDeck, SavedTrio, Season, SeasonStanding, SeriesRow,
+    StatsAnswerRow, StatsTotalsQuery, StoreError, TermsSource, Ticket, TicketStatus, TutorialMergeInput,
+    TutorialProgressRow, Tx, UnreadableGameRecord, UsernameClaim, UsernameClaimOutcome, file_card_totals,
+    thin_stats,
 };
 use jackioh_server::loadout::Loadout;
 use jackioh_server::ranked::glicko2::Glicko;
@@ -9210,7 +9211,7 @@ mod social {
         ))
     }
 
-    /// `watchable_in`'s friendship gate as its two reads give it.
+    /// The friendship gate `watchable_in` had before #10759, as its two reads gave it.
     async fn old_friends(harness: &StoreHarness, viewer: &str, friend: &str) -> bool {
         if viewer == friend {
             return false;
@@ -9221,25 +9222,29 @@ mod social {
         !q!(harness, blocks_between(viewer, friend))
     }
 
-    /// `watchable_in`'s 1v1 checks as its three reads give them.
-    async fn old_1v1(harness: &StoreHarness, viewer: &str, friend: &str, match_id: &str) -> bool {
+    /// The 1v1 checks `watchable_in` made before #10759, as its reads gave them.
+    async fn old_1v1(harness: &StoreHarness, viewer: &str, friend: &str, match_id: &str) -> MatchWatch {
         if !old_friends(harness, viewer, friend).await {
-            return false;
+            return MatchWatch::Refused;
         }
         let Some(seats) = q!(harness, matches_seats(match_id)) else {
-            return false;
+            return MatchWatch::NoMatch;
         };
         if seats.phase != MatchPhase::Live {
-            return false;
+            return MatchWatch::Refused;
         }
         let Some(row) = q!(harness, matches_get(match_id)) else {
-            return false;
+            return MatchWatch::Refused;
         };
         let seated = |id: &str| row.players.0 == id || row.players.1 == id;
-        row.status == MatchStatus::Live && seated(friend) && !seated(viewer)
+        if row.status == MatchStatus::Live && seated(friend) && !seated(viewer) {
+            MatchWatch::Allowed
+        } else {
+            MatchWatch::Refused
+        }
     }
 
-    /// `watchable_in`'s co-op checks as its four reads give them.
+    /// The co-op checks `watchable_in` made before #10759, as its reads gave them.
     async fn old_duos(harness: &StoreHarness, viewer: &str, friend: &str, match_id: &str) -> bool {
         if !old_friends(harness, viewer, friend).await {
             return false;
@@ -9261,7 +9266,7 @@ mod social {
         viewer: &str,
         friend: &str,
         match_id: &str,
-        expected: bool,
+        expected: MatchWatch,
         case: &str,
     ) {
         let one = q!(harness, matches_may_watch(viewer, friend, match_id));
@@ -9282,8 +9287,8 @@ mod social {
         assert_eq!(one, expected, "{case}");
     }
 
-    /// #10759: the 1v1 one-read agrees with `watchable_in`'s sequential reads on every matrix case; an
-    /// open reservation has no row to read, so the unknown id covers it on both stores.
+    /// #10759: the 1v1 one-read agrees with the reads `watchable_in` made before it on every matrix case,
+    /// an open reservation among them.
     async fn matches_may_watch_agrees_with_watchable_in(harness: &StoreHarness) {
         let [viewer, friend, rival, stranger, blocked] = active_profiles(harness).await;
         let now = harness.now();
@@ -9295,39 +9300,94 @@ mod social {
 
         let live = id();
         q!(harness, matches_create(&match_row(&live, &friend.id, &rival.id, harness, now)));
-        watch_1v1_agrees(harness, &viewer.id, &friend.id, &live, true, "live, friend seated").await;
-        watch_1v1_agrees(harness, &friend.id, &viewer.id, &live, false, "the friend is not seated").await;
-        watch_1v1_agrees(harness, &rival.id, &friend.id, &live, false, "the watcher is seated").await;
-        watch_1v1_agrees(harness, &stranger.id, &friend.id, &live, false, "strangers").await;
-        watch_1v1_agrees(harness, &viewer.id, &stranger.id, &live, false, "a stranger watched").await;
-        watch_1v1_agrees(harness, &viewer.id, &viewer.id, &live, false, "a self-watch").await;
+        watch_1v1_agrees(harness, &viewer.id, &friend.id, &live, MatchWatch::Allowed, "live, friend seated")
+            .await;
+        watch_1v1_agrees(
+            harness,
+            &friend.id,
+            &viewer.id,
+            &live,
+            MatchWatch::Refused,
+            "the friend is not seated",
+        )
+        .await;
+        watch_1v1_agrees(harness, &rival.id, &friend.id, &live, MatchWatch::Refused, "the watcher is seated")
+            .await;
+        watch_1v1_agrees(harness, &stranger.id, &friend.id, &live, MatchWatch::Refused, "strangers").await;
+        watch_1v1_agrees(harness, &viewer.id, &stranger.id, &live, MatchWatch::Refused, "a stranger watched")
+            .await;
+        watch_1v1_agrees(harness, &viewer.id, &viewer.id, &live, MatchWatch::Refused, "a self-watch").await;
 
         let over = id();
         q!(harness, matches_create(&match_row(&over, &friend.id, &rival.id, harness, now)));
         q!(harness, matches_finish(&over, now));
-        watch_1v1_agrees(harness, &viewer.id, &friend.id, &over, false, "a finished match").await;
+        watch_1v1_agrees(harness, &viewer.id, &friend.id, &over, MatchWatch::Refused, "a finished match")
+            .await;
 
-        watch_1v1_agrees(harness, &viewer.id, &friend.id, &id(), false, "an unknown match").await;
-        watch_1v1_agrees(harness, &viewer.id, &friend.id, "no-id", false, "a match id that is none").await;
-        watch_1v1_agrees(harness, "no-id", &friend.id, &live, false, "a viewer id that is none").await;
-        watch_1v1_agrees(harness, &viewer.id, "no-id", &live, false, "a friend id that is none").await;
+        watch_1v1_agrees(harness, &viewer.id, &friend.id, &id(), MatchWatch::NoMatch, "an unknown match")
+            .await;
+        watch_1v1_agrees(
+            harness,
+            &stranger.id,
+            &friend.id,
+            &id(),
+            MatchWatch::Refused,
+            "strangers, no match",
+        )
+        .await;
+        // Postgres refuses it unread; the fake finds no match by it.
+        let none = q!(harness, matches_may_watch(&viewer.id, &friend.id, "no-id"));
+        assert_ne!(none, MatchWatch::Allowed, "a match id that is none");
+
+        // A reservation is a 1v1 match not yet live.
+        let open = id();
+        q!(harness, rooms_create(&super::rooms::room(harness, "ABC234", &friend.id, json!({}))));
+        must(q!(harness, rooms_claim("ABC234", &rival.id, &open, now)), "the claim");
+        watch_1v1_agrees(harness, &viewer.id, &friend.id, &open, MatchWatch::Refused, "a reservation").await;
+        watch_1v1_agrees(
+            harness,
+            "no-id",
+            &friend.id,
+            &live,
+            MatchWatch::Refused,
+            "a viewer id that is none",
+        )
+        .await;
+        watch_1v1_agrees(
+            harness,
+            &viewer.id,
+            "no-id",
+            &live,
+            MatchWatch::Refused,
+            "a friend id that is none",
+        )
+        .await;
 
         // A block either way refuses, and lifting it lets the watcher back in.
         let held = id();
         q!(harness, matches_create(&match_row(&held, &blocked.id, &rival.id, harness, now)));
-        watch_1v1_agrees(harness, &viewer.id, &blocked.id, &held, false, "blocked either way").await;
-        watch_1v1_agrees(harness, &blocked.id, &viewer.id, &held, false, "blocked the other way").await;
+        watch_1v1_agrees(harness, &viewer.id, &blocked.id, &held, MatchWatch::Refused, "blocked either way")
+            .await;
+        watch_1v1_agrees(
+            harness,
+            &blocked.id,
+            &viewer.id,
+            &held,
+            MatchWatch::Refused,
+            "blocked the other way",
+        )
+        .await;
         assert!(q!(harness, blocks_remove(&viewer.id, &blocked.id)));
-        watch_1v1_agrees(harness, &viewer.id, &blocked.id, &held, true, "unblocked").await;
+        watch_1v1_agrees(harness, &viewer.id, &blocked.id, &held, MatchWatch::Allowed, "unblocked").await;
 
         // A deleted seat answers false, as the empty id no profile holds does; the live match ends
         // first, since no account holding one can be deleted.
         q!(harness, matches_finish(&live, now));
         assert!(q!(harness, profiles_remove(&friend.id)));
-        watch_1v1_agrees(harness, &viewer.id, &friend.id, &live, false, "a deleted seat").await;
+        watch_1v1_agrees(harness, &viewer.id, &friend.id, &live, MatchWatch::Refused, "a deleted seat").await;
     }
 
-    /// #10759: the co-op one-read agrees with `watchable_in`'s sequential reads on every matrix case,
+    /// #10759: the co-op one-read agrees with the reads `watchable_in` made before it on every matrix case,
     /// R2881000's teammate-only block among them (#4685's broader check stays rejected).
     async fn duos_may_watch_agrees_with_watchable_in(harness: &StoreHarness) {
         let [viewer, friend, mate, other, stranger, blocked] = active_profiles(harness).await;

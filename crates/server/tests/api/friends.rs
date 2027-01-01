@@ -1183,46 +1183,6 @@ mod r9256005_a_friend_in_battlegrounds {
         assert_eq!(friend_entry(&listed, &cyd.id)["status"], "inMatch", "{listed}");
     }
 
-    /// #10759: a 1v1 hello's allow is one store call.
-    #[tokio::test]
-    async fn a_1v1_watch_hello_reads_in_one_store_call() {
-        let (app, [ada, bea, cyd]) = app_with_accounts(["Ada", "Bea", "Cyd"]).await;
-        befriend(&app, &ada, &bea).await;
-        let match_id = uuid(510);
-        start_live_match(&app, &match_id, &bea, &cyd, false).await;
-        let calls = record_store_calls(&app).await;
-
-        let hello = WatchHello { match_id: match_id.clone(), friend_id: bea.id.clone() };
-        let watched = may_watch(&app, &ada.id, &hello).await.expect("a check");
-
-        assert_eq!(watched, Some(Watched::Match));
-        let calls = calls.lock().expect("the call log");
-        let count = |name: &str| calls.iter().filter(|method| *method == name).count();
-        let legacy =
-            ["friends.get", "blocks.between", "matches.seats", "matches.get", "duos.matches.get"].map(count);
-        assert_eq!(legacy, [0, 0, 0, 0, 0], "{calls:?}");
-        assert_eq!(count("matches.mayWatch"), 1, "{calls:?}");
-    }
-
-    /// #10759: a Duos hello's allow is one decisive store call (past the 1v1 miss).
-    #[tokio::test]
-    async fn a_duos_watch_hello_reads_in_one_store_call() {
-        let (app, [ada, bea, gus]) = app_with_accounts(["Ada", "Bea", "Gus"]).await;
-        befriend(&app, &ada, &bea).await;
-        let match_id = duos_match(&app, &bea, &gus).await;
-        let calls = record_store_calls(&app).await;
-
-        let hello = WatchHello { match_id: match_id.clone(), friend_id: bea.id.clone() };
-        let watched = may_watch(&app, &ada.id, &hello).await.expect("a check");
-
-        assert_eq!(watched, Some(Watched::Duos));
-        let calls = calls.lock().expect("the call log");
-        let count = |name: &str| calls.iter().filter(|method| *method == name).count();
-        let legacy = ["friends.get", "blocks.between", "matches.seats", "duos.matches.get"].map(count);
-        assert_eq!(legacy, [0, 0, 0, 0], "{calls:?}");
-        assert_eq!(count("duos.mayWatch"), 1, "{calls:?}");
-    }
-
     #[tokio::test]
     async fn r9256005_the_friends_list_reads_battlegrounds_once_and_only_while_it_is_open() {
         for (app, expected) in [(empty_test_app().await, 1), (live_app().await, 0)] {
@@ -1237,6 +1197,91 @@ mod r9256005_a_friend_in_battlegrounds {
             let calls = calls.lock().expect("the call log");
             let reads = calls.iter().filter(|method| *method == "battlegrounds.watchable").count();
             assert_eq!(reads, expected, "{calls:?}");
+        }
+    }
+}
+
+// #10759 — a watch hello's store reads: one a game mode, and none past a refusal
+
+mod watch_hello_reads {
+    use super::*;
+
+    /// What `viewer`'s hello for `friend` in `match_id` is answered, and the store calls it made.
+    async fn hello(
+        app: &App,
+        viewer: &Account,
+        friend: &Account,
+        match_id: &str,
+    ) -> (Option<Watched>, Vec<String>) {
+        let calls = record_store_calls(app).await;
+        let hello = WatchHello { match_id: match_id.to_string(), friend_id: friend.id.clone() };
+        let watched = may_watch(app, &viewer.id, &hello).await.expect("a check");
+        let calls = calls.lock().expect("the call log").clone();
+        (watched, calls)
+    }
+
+    fn calls(names: &[&str]) -> Vec<String> {
+        names.iter().map(ToString::to_string).collect()
+    }
+
+    #[tokio::test]
+    async fn a_1v1_watch_hello_reads_in_one_store_call() {
+        let (app, [ada, bea, cyd, dov]) = app_with_accounts(["Ada", "Bea", "Cyd", "Dov"]).await;
+        befriend(&app, &ada, &bea).await;
+        befriend(&app, &ada, &dov).await;
+        let match_id = uuid(510);
+        start_live_match(&app, &match_id, &bea, &cyd, false).await;
+        let one = calls(&["matches.mayWatch"]);
+
+        assert_eq!(hello(&app, &ada, &bea, &match_id).await, (Some(Watched::Match), one.clone()));
+        assert_eq!(hello(&app, &ada, &dov, &match_id).await, (None, one.clone()), "a friend not in it");
+
+        let mut tx = app.db.begin(None).await.expect("a store transaction");
+        tx.matches_finish(&match_id, now_ms()).await.expect("the finish");
+        tx.commit().await.expect("commit");
+        assert_eq!(hello(&app, &ada, &bea, &match_id).await, (None, one), "a finished match");
+    }
+
+    #[tokio::test]
+    async fn a_duos_watch_hello_reads_in_one_store_call() {
+        let (app, [ada, bea, gus]) = app_with_accounts(["Ada", "Bea", "Gus"]).await;
+        befriend(&app, &ada, &bea).await;
+        let match_id = duos_match(&app, &bea, &gus).await;
+
+        let answer = hello(&app, &ada, &bea, &match_id).await;
+
+        assert_eq!(answer, (Some(Watched::Duos), calls(&["matches.mayWatch", "duos.mayWatch"])));
+    }
+
+    #[tokio::test]
+    async fn a_battlegrounds_watch_hello_reads_once_a_game_mode() {
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
+        befriend(&app, &ada, &bea).await;
+        let game = battlegrounds_game(&app, &[&bea]).await;
+
+        let answer = hello(&app, &ada, &bea, &game.id).await;
+
+        let reads = calls(&["matches.mayWatch", "duos.mayWatch", "battlegrounds.mayWatch"]);
+        assert_eq!(answer, (Some(Watched::Battlegrounds), reads));
+    }
+
+    /// A stranger's or a blocked account's hello ends at the first read, whatever mode the game is, and a
+    /// watch of oneself reads nothing.
+    #[tokio::test]
+    async fn a_hello_from_no_friend_reads_once_at_most() {
+        let (app, [ada, bea, cyd, dov]) = app_with_accounts(["Ada", "Bea", "Cyd", "Dov"]).await;
+        befriend(&app, &dov, &bea).await;
+        block(&app, &dov, &bea).await;
+        let duel = uuid(511);
+        start_live_match(&app, &duel, &bea, &cyd, false).await;
+        let game = battlegrounds_game(&app, &[&bea]).await;
+
+        for match_id in [&duel, &game.id] {
+            for viewer in [&ada, &dov] {
+                let answer = hello(&app, viewer, &bea, match_id).await;
+                assert_eq!(answer, (None, calls(&["matches.mayWatch"])), "{} of {match_id}", viewer.name);
+            }
+            assert_eq!(hello(&app, &bea, &bea, match_id).await, (None, Vec::new()), "oneself");
         }
     }
 }

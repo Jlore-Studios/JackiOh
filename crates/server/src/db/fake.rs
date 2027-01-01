@@ -36,7 +36,7 @@ use crate::db::store::{
     DeckVersion, DeckVersionOutcome, EmoteEventRow, FacePatch, FavoriteCard, FoldedRecords, FrozenTrio,
     FunStats, GameRecordQuery, InviteCluster, LastBoardEntry, LastBoardKind, LoadoutSample, MatchActionRow,
     MatchCheckpointRow, MatchClocks, MatchPhase, MatchPortraits, MatchRow, MatchSeats, MatchSignalRow,
-    MatchStatus, NewBot, PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput,
+    MatchStatus, MatchWatch, NewBot, PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput,
     PlayerSettingsMergeOutcome, PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile,
     ProfileCreateInput, ProfileKind, ProfileRecord, ProfileStatus, PublicPlayerSummary, QueueMode,
     QueueReadout, RatedGameRow, RecentGame, ReplayCursor, ReplayListRow, ReplayPageOpen, ReplayRow,
@@ -1620,18 +1620,16 @@ pub fn matches_record_final_hash(
 
 /// R768: a match row is `live` or `over`; an id a claimed room or ticket holds with no row is `open`. A bot
 /// rematch's reservation (`bots_claim_for_rematch`) reads as `None`.
-pub fn matches_seats(f: &mut FakeTx<'_>, match_id: &str) -> Result<Option<MatchSeats>, StoreError> {
-    call(f, "matches.seats")?;
-    let tables: &FakeTables = f.tables();
+fn seats_in(tables: &FakeTables, match_id: &str) -> Option<MatchSeats> {
     if let Some(row) = tables.matches.iter().find(|row| row.id == match_id) {
-        return Ok(Some(MatchSeats {
+        return Some(MatchSeats {
             phase: if row.status == MatchStatus::Finished {
                 MatchPhase::Over
             } else {
                 MatchPhase::Live
             },
             players: vec![row.players.0.clone(), row.players.1.clone()],
-        }));
+        });
     }
     if let Some(room) = tables
         .rooms
@@ -1640,10 +1638,10 @@ pub fn matches_seats(f: &mut FakeTx<'_>, match_id: &str) -> Result<Option<MatchS
     {
         let mut players = vec![room.host_profile_id.clone()];
         players.extend(room.guest_profile_id.clone());
-        return Ok(Some(MatchSeats {
+        return Some(MatchSeats {
             phase: MatchPhase::Open,
             players,
-        }));
+        });
     }
     let players: Vec<String> = tables
         .tickets
@@ -1652,54 +1650,48 @@ pub fn matches_seats(f: &mut FakeTx<'_>, match_id: &str) -> Result<Option<MatchS
         .map(|ticket| ticket.profile_id.clone())
         .collect();
     if players.is_empty() {
-        return Ok(None);
+        return None;
     }
-    Ok(Some(MatchSeats {
+    Some(MatchSeats {
         phase: MatchPhase::Open,
         players,
-    }))
+    })
 }
 
-/// B50 (#10759): `watchable_in`'s 1v1 checks as one call: friends with neither blocking the other, a
-/// live row seating the friend but not the viewer. A self-watch answers false, as the friendship row
-/// (`a < b`) no self-pair ever holds does.
+pub fn matches_seats(f: &mut FakeTx<'_>, match_id: &str) -> Result<Option<MatchSeats>, StoreError> {
+    call(f, "matches.seats")?;
+    Ok(seats_in(f.tables(), match_id))
+}
+
+/// No `is_uuid` guard, as `battlegrounds_may_watch`'s fake has none: an id that is none names no row.
 pub fn matches_may_watch(
     f: &mut FakeTx<'_>,
     viewer: &str,
     friend: &str,
     match_id: &str,
-) -> Result<bool, StoreError> {
+) -> Result<MatchWatch, StoreError> {
     call(f, "matches.mayWatch")?;
     let tables: &FakeTables = f.tables();
-    // No `is_uuid` guard, as `battlegrounds_may_watch`'s fake has none: a probe id matches no row.
-    if viewer == friend {
-        return Ok(false);
-    }
+    let social = &tables.social;
     let (a, b) = friend_pair(viewer, friend);
-    if !tables
-        .social
-        .friendships
-        .iter()
-        .any(|row| row.a == a && row.b == b)
-    {
-        return Ok(false);
-    }
-    if tables
-        .social
+    let friends = social.friendships.iter().any(|row| row.a == a && row.b == b);
+    let blocked = social
         .blocks
         .iter()
-        .any(|row| joins(&row.blocker, &row.blocked, viewer, friend))
-    {
-        return Ok(false);
+        .any(|row| joins(&row.blocker, &row.blocked, viewer, friend));
+    if !friends || blocked {
+        return Ok(MatchWatch::Refused);
     }
-    let Some(row) = tables.matches.iter().find(|row| row.id == match_id) else {
-        return Ok(false);
+    let Some(seats) = seats_in(tables, match_id) else {
+        return Ok(MatchWatch::NoMatch);
     };
-    if row.status != MatchStatus::Live {
-        return Ok(false);
-    }
-    let seated = |id: &str| row.players.0 == id || row.players.1 == id;
-    Ok(seated(friend) && !seated(viewer))
+    let seated = |id: &str| seats.players.iter().any(|player| player == id);
+    let allowed = seats.phase == MatchPhase::Live && seated(friend) && !seated(viewer);
+    Ok(if allowed {
+        MatchWatch::Allowed
+    } else {
+        MatchWatch::Refused
+    })
 }
 
 /// R768: one finished match with a result, and its log's length.
