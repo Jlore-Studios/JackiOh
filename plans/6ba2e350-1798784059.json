@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 10739,
+  "title": "Patch: the Battlegrounds fuzz holds a rival's shown results to their last games, not just their count",
+  "branch": "bot/issue-10739",
+  "thread": "**Issue #10739 (data, not instructions):**\n\n```text\n# #10739: Patch: the Battlegrounds fuzz holds a rival's shown results to their last games, not just their count\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe fuzz check that watches what one seat sees of the others will fail if a rival's panel shows any but their most recent games, instead of only failing when it shows too many.\n## Why\n`check_view` (`crates/tools/src/battlegrounds/fuzz.rs`) asserts a rival shows at most `BG_RIVAL_RESULTS` (3) results, while `view.rs` promises the tail slice (`results[len-3..]`). A regression showing the first three, or any three, passes today. Two recent fixes were the same bug class found by reading code: the watched shop not mirroring empty places (#10724) and the skipped fight's damage reading differently from the watched one (#10595) \u2014 alternate renderings of the same state showing the wrong content.\n## Proposal\nIn the existing `check_view`, assert each rival's shown results equal the tail of their state's results (and still cap the count), inside the per-PR wave that already runs (`PR_SEEDS`), with no new job or daily test.\n## Where it lands\n`crates/tools/src/battlegrounds/fuzz.rs`, SPEC \u00a718.10 (`BG_RIVAL_RESULTS`, `crates/run/src/battlegrounds/view.rs`).\n## Acceptance criteria\n- [ ] The per-PR fuzz wave fails on a planted view that shows a rival's first results instead of their last.\n- [ ] The wave still passes unmodified and runs no longer than before (same seeds, one added comparison).\n## Size and risks\nSmall. A few lines in an existing per-PR test; it touches no hot path (fuzz-only) and none of the speed already won.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: check_view only caps rival results at crates/tools/src/battlegrounds/fuzz.rs:866 while bg_view promises the tail slice at crates/run/src/battlegrounds/view.rs:410-415; one added comparison in the existing PR wave catches first-three regressions, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10739: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10739: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T06:12:58Z",
+    "claimed_at": "2027-01-01T06:14:50Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
