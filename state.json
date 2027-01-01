@@ -71014,12 +71014,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10718": {
-        "at": "2027-01-01T02:52:06Z",
-        "why": "It restores the watched shop's missing bought-out, frost, gap and empty-hand states confirmed at WatchedShop.tsx:150-162 against ShopRow.tsx:45 and HandRow.tsx:37-44."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-31T02:58:58Z",
       "2026-12-31T02:58:58Z",
@@ -71086,7 +71081,8 @@
       "2027-01-01T02:12:48Z",
       "2027-01-01T02:12:48Z",
       "2027-01-01T02:12:48Z",
-      "2027-01-01T02:48:39Z"
+      "2027-01-01T02:48:39Z",
+      "2027-01-01T02:52:08Z"
     ],
     "decided": [
       {
