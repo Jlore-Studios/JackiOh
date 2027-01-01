@@ -1,0 +1,65 @@
+{
+  "action": "build",
+  "number": 10836,
+  "title": "Patch: the Jlards screen times its slowest Hard decision and re-times it against the yardstick",
+  "branch": "bot/issue-10836",
+  "thread": "**Issue #10836 (data, not instructions):**\n\n```text\n# #10836: Patch: the Jlards screen times its slowest Hard decision and re-times it against the yardstick\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI's speed is guarded everywhere it plays at full budget except Jlards. A duel decision and a Duos decision that run too long fail their gates; a Jlards Hard decision, thinking on the same budget over a bigger move list with shop buys, is never timed at all, so a slow position there could ship without any check noticing. After this lands, the Jlards simulator reports each run's slowest decision and re-times it against the same yardstick the other gates use, the analysis loader reads it, the sweep notebook triages it, and one slow position is pinned the way the other gates pin theirs. Nobody playing notices anything; the night bot and the maintainer get the same speed guard for the third AI.\n\n## Why\n\nSPEC \u00a79.9 budgets: AI_BUDGET is 1,200 nodes; the 1v1 gates and the sweep play at the browser's budget and one decision at that budget takes under 1.5 s on the development machine; the timing gate converts the clock against a yardstick and also times four pinned positions (R9185000). The Duos gate does the same at its own budget (R6654000, R6467000; `crates/tools/src/duos_gate.rs` `timed_decision`, `retimed_slowest`). Jlards Hard runs at exactly AI_BUDGET (`jlards_tier`'s Hard arm in `crates/ai/src/jlards.rs` sets `budget: AI_BUDGET`), over a strictly larger candidate space (shop piles x faces weighed against plays: `ranked_buys` in the same file), yet nothing times it: `crates/tools/src/jlards_sim.rs` records only whole-run elapsed; `JlardsDecisionRow`/`JlardsRecord` in `crates/ai/src/jlards_play.rs` carry nodes and determinizations but no elapsed; the analysis loader's `JLARDS_*_COLUMNS` have no slowest fields while `DUOS_*`/`GATE_*` carry the `slowest_decision_ms/at/ordinal` trio; notebook 03 triages slowest decisions for the Duos and 1v1 gates but has no slowest section for the Jlards screen; fixtures pin the Duos slowest position (`pinned-duos-gate-slowest.json`) and 1v1 audit positions but no slowest Jlards position (`pinned-jlards-1v1-hard.json` is a decision pin). R10634000 says a `--json` decision carries its action, its reason and what its search spent (search cost), so wall time is new, not a contradiction. The bug class is already here: slow decisions are routine enough that every other AI gate re-times against the yardstick (R6654000, R977000); Jlards is the one gate left with no measurement at all.\n\n## Proposal\n\nMirror R6654000 in jlards-sim: thread an optional timing sink through the Jlards runner (default off; the pure crate stays clock-free with the tool supplying the clock, the way `AiOptions` carries `should_stop`), time each policy decision tools-side as `timed_decision` wraps `duos_decision`, track the slowest per report (milliseconds, seat, action number), print slowest and mean, re-time the slowest through the perf gate's yardstick and fail the run on time the way the Duos gate does. Carry the slowest fields in the `--json` report (an addition to R10634000's row), read them strictly in `analysis/jackioh_records` (a missing field names file and line, as the other Jlards fields do), triage them in notebook 03's Jlards screen section, and pin the slowest Hard position beside the Duos slowest pin with the `pinned.rs` determinism and budget tests. Note the Jlards timing in SPEC \u00a719.7 (the \u00a79.9 timing paragraph stays as is unless the note fits better there) in the same PR.\n\n## Where it lands\n\n`crates/tools/src/jlards_sim.rs` (timing sink, report fields, fail-on-time); `crates/ai/src/jlards_play.rs` (only if a field must travel the pure runner, tools-side state preferred as `SlowDuosDecision` does); `crates/ai/tests/ai/pinned.rs` plus a new `pinned-jlards-slowest.json` fixture; `analysis/jackioh_records/__init__.py` (Jlards slowest columns); `analysis/tests/test_jlards.py` and `test_notebooks.py`; `analysis/notebooks/03-ai-sweep-and-generations.ipynb` (Jlards slowest section); `spec/19-jlore-jlards.md` \u00a719.7.\n\n## Acceptance criteria\n\n- [ ] `jlards-sim --json` names each run's slowest decision (milliseconds, seat, action number) and the report's slowest and mean.\n- [ ] A slowest decision still over the limit after the yardstick re-timer fails the run, naming the seed and the replay command, as the Duos gate does.\n- [ ] No per-PR wall-time assertion: the few-game gate tests keep asserting faults and fallbacks only; timing runs in the tool and the daily.\n- [ ] The loader refuses a report without the new fields, naming file and line; new tests cover present and absent shapes.\n- [ ] Notebook 03 renders the Jlards slowest section on the committed fixtures without raising.\n- [ ] The pinned slowest-Jlards fixture decides deterministically, legally and within budget under the `pinned.rs` patterns.\n- [ ] `cargo test -p jackioh-ai --features testkit`, the tools tests touched, `cargo fmt --check`, clippy on the touched crates, and the analysis tests all pass.\n\n## Size and risks\n\nMedium: tools plus AI tests plus analysis plus one spec note; no engine changes, no `.github/` changes, no per-PR suite cost. What it slows: one clock read per Jlards-sim decision (negligible next to a budgeted search) and one re-timed decision replay on runs over the limit, the same price the 1v1 and Duos gates already pay; jlards-sim is not the gather path, so the gather lane stays untouched. If the re-timer proves flaky on shop-heavy positions, the fallback is report-only timing with no fail, recorded in the pull request.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry`.\n\n**Judge:** would approve it: Confirmed on main: jlards-sim times only the whole run (crates/tools/src/jlards_sim.rs:1075) and JlardsDecisionRow carries no elapsed (crates/ai/src/jlards_play.rs:141), while Hard runs at AI_BUDGET (crates/ai/src/jlards.rs:1088); plan mirrors the Duos yardstick with no per-PR cost, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10836: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T20:21:35Z",
+    "claimed_at": "2027-01-01T20:25:54Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10603 skipped: it waits for #10602 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
