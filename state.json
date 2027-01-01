@@ -21803,6 +21803,13 @@
     "10739": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T06:54:57Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "no hard line holds: one test-tooling file (crates/tools/src/battlegrounds/fuzz.rs), with no engine rules, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
