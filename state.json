@@ -22150,10 +22150,10 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "at": "2027-01-01T09:19:31Z",
-        "built_by": "muse-2",
-        "by": "`muse` (medium), `claude` (strong)",
-        "sha": "2469fef9408198faec0abb3edb840112d7c23163"
+        "at": "2027-01-01T11:36:54Z",
+        "built_by": "claude-8",
+        "by": "`claude` (strong)",
+        "sha": "083e0241e4296baa25dd076850952e2d7412f50c"
       },
       "cross_rounds": 0,
       "died": 0,
