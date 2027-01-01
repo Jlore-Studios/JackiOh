@@ -21991,7 +21991,7 @@
       "waiting_comment": 8278532274
     },
     "10752": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -22017,7 +22017,7 @@
           "where": "crates/engine/src/testkit/invariants.rs:8478"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
@@ -22025,10 +22025,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "53149840177",
+      "run_id": "pending:91da12f5-1798812985",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2027-01-01T14:10:48Z",
+      "started_at": "2027-01-01T14:16:58Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -46698,9 +46698,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T14:11:38Z",
+    "at": "2027-01-01T14:16:58Z",
     "url": "",
-    "what": "suggestions (tests) on muse-4"
+    "what": "revise #10752 on claude-7"
   },
   "last_sweep": {
     "at": "2027-01-01T14:11:13Z",
