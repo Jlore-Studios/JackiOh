@@ -22063,12 +22063,13 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-3",
       "queued_at": "2027-01-01T06:55:20Z",
-      "run_id": "53103636503",
+      "run_id": "pending:2bf51341-1798788326",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1985,
-      "started_at": "2027-01-01T06:56:35Z",
+      "started_at": "2027-01-01T07:25:54Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -46153,9 +46154,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T07:17:50Z",
+    "at": "2027-01-01T07:25:54Z",
     "url": "",
-    "what": "build #10637 on claude-6"
+    "what": "spot-check #10746 on claude-3"
   },
   "last_sweep": {
     "at": "2027-01-01T07:16:50Z",
@@ -72566,7 +72567,15 @@
         "n": 1985,
         "pr": 10746,
         "queued_at": "2027-01-01T07:24:14Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:2bf51341-1798788326",
         "sha": "7bb07ed55c898e7695d5a75615b18cc69753a0a7",
+        "started_at": "2027-01-01T07:25:54Z",
         "status": "queued",
         "title": "Patch: the Battlegrounds fuzz holds a rival's shown results to their last games, not just their count",
         "tries": 0
