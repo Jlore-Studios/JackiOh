@@ -21745,6 +21745,13 @@
     "10740": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-01T06:59:49Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "no hard line holds: a behaviour-neutral client refactor of four files in apps/web/src/battlegrounds, with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
