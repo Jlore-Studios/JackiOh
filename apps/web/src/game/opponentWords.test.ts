@@ -98,4 +98,15 @@ describe("the opponent-words scan (#10676)", () => {
     );
     expect(choosing).toHaveLength(1);
   });
+
+  // Text outside the client that quotes the notice: the app's contract, the browser spec of the
+  // mulligan wait (which runs daily, after a merge) and R338's note on the series pick.
+  it.each(["apps/web/README.md", "e2e/cypress/e2e/20-mulligan-concede-draw.cy.ts", "spec/rulings/R0338.md"])(
+    "%s quotes the helper's line, not the old one",
+    (file) => {
+      const text = readFileSync(`${SRC}/../../../${file}`, "utf8");
+      expect(text).toContain(`"${CHOOSING}"`);
+      expect(text).not.toContain(`"${WAITING}"`);
+    },
+  );
 });
