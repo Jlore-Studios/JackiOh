@@ -21148,42 +21148,17 @@
     "10735": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 2,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2027-01-01T13:51:49Z",
+      "feedback_since": "2027-01-01T16:10:10Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10606,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "Three lines still say \"note sulla patch\" although the glossary term and the branch's own test require \"note della patch\", so the new test '#10735 Italian gives one English term one word\u2026' fails and the `web` check goes red.",
-          "evidence": "Lines 2195 (\"Non ci sono ancora note sulla patch.\"), 2235 (\"Caricamento delle note sulla patch\u2026\") and 2253 (\"Legenda delle note sulla patch\"), against \"Patch notes\": \"Note della patch\" at line 230. I extracted ITALIAN_TERMS from language-data.test.ts and ran its logic over both Italian files with node: all three come out as strays, and the test asserts `expect(strays(lines)).toEqual([])`. Fix: change the three lines to \"note della patch\".",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/it.json:2195"
-        },
-        {
-          "claim": "PUZZLE_RUSH matches \"Your Rush Tokens\", so the test demands \"Corsa\" (the puzzle race) in a correct line about the Rush keyword's Tokens and fails on right Italian.",
-          "evidence": "The alternative `[Yy]our) Rush(?:es)?\\b` matches the key \"Start of combat: Summon a Rush Token.\\nYour Rush Tokens have +3/+3.\" (it.json:6673, correctly \"Pedina Assalto\"/\"Pedine Assalto\"). The rule `{ english: PUZZLE_RUSH, says: /\\bCors[ae]\\b/, never: /\\bAssalt/ }` then reports it as a stray in my node emulation. Fix the regex, not the translation: for example, add `(?! Tokens?\\b)` after the Rush group, so the key is still held to \"Assalto\" by the keyword row.",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/language-data.test.ts:1109"
-        },
-        {
-          "claim": "The sentence tells the player to press \"Controlla di nuovo\", but the button is labelled \"Ricontrollare\", so the player is pointed at a label that is not on the screen and the branch's label test fails.",
-          "evidence": "\"Check again\": \"Ricontrollare\" at it.json:1094; line 4454 reads \"Aprilo, poi premi qui Controlla di nuovo.\" The ITALIAN_LABELS row at language-data.test.ts:1153 (`/\\bpress Check again\\b/`) requires the sentence to contain the label, and emulating '#10735 an Italian sentence that names a control says the label on the screen' reports exactly this line. Fix: \"\u2026poi premi qui Ricontrollare.\"",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/it.json:4454"
-        },
-        {
-          "claim": "\"Practice\" is translated two ways, \"Allenamento\" and \"pratica\", which breaks the issue's requirement that the same English term is the same Italian term everywhere.",
-          "evidence": "The mode is \"Allenamento\", with \"Partite di allenamento su questo dispositivo\", \"Mazzi di allenamento\" and \"Le partite di allenamento\u2026\". But \"Practice game\" is \"Partita di pratica\" (1799), \"Play a practice game\" is \"Giocare una partita di pratica\" (1894), 1884 is \"Partite di pratica ({tiers})\", 1720-1722 send the player to the \"menu di pratica\", and 1772-1778, 1781 and 1796 also say \"pratica\": 15 lines in all. Fix: use \"allenamento\" in all of them and add a row to ITALIAN_TERMS (`/\\bpractice\\b/i`, never `/\\bpratica\\b/i`) so it stays fixed (CLAUDE.md rule 15).",
-          "severity": "blocking",
-          "where": "apps/web/src/i18n/it.json:1799"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-1",
@@ -21194,7 +21169,7 @@
       "round_tier": "strong",
       "run_id": "53163796922",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2027-01-01T16:10:10Z",
       "stop_requested": false,
       "taken_asks": [],
