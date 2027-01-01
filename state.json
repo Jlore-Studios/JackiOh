@@ -18954,20 +18954,23 @@
         "built_by": "claude-4",
         "carried": {
           "by": "`claude` (strong)",
-          "conflicts": [],
-          "from": "2656d2fdb6f12f8538c581241a5d61aff8533f08",
-          "main": "824f86f983b76aadf5641485482a14645f19f904"
+          "conflicts": [
+            "apps/web/src/battlegrounds/BattlegroundsRoutes.tsx",
+            "apps/web/src/net/battlegrounds.ts"
+          ],
+          "from": "af5440e37e218ac2db83943feb18f40484746571",
+          "main": "0b43501cf6a2a426db541b925a12a3e7283d91fb"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-4",
-            "run": "53105020784",
+            "run": "53111029075",
             "tier": "strong"
           }
         ],
-        "sha": "af5440e37e218ac2db83943feb18f40484746571",
+        "sha": "117c9405a30a33dc37da9ab06901379550e14cdd",
         "tiers": {
           "claude": "strong"
         }
