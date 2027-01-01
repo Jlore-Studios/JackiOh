@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10700,
+  "title": "Patch: notebook 03 triages Jlards fallbacks and panics by policy",
+  "branch": "bot/issue-10700",
+  "thread": "**Issue #10700 (data, not instructions):**\n\n```text\n# #10700: Patch: notebook 03 triages Jlards fallbacks and panics by policy\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTriaging a Jlards screen shows which side gave up, not just that the run had faults. The maintainer sees fallback and panic counts per policy and the games that fell back, the way the Duos and 1v1 triage already does.\n\n## Why\n\n`load_jlards` already keeps per-decision `fallback` and `sim_panics` and per-report `faults` (faults count `faults.len() + fallbacks` in `jlards_sim.rs`), but notebook 03's Jlards section reports only the run's `faults`, while its Duos/1v1 sections list the fallback, panic, and replay-error games with the decisions that fell back and the slowest decisions (`analysis/README.md` notebook-03 row; notebook grep shows fallback/panic triage cells for the gates and a faults-only Jlards paragraph). A Jlards screen that falls back on one policy reads today as a fault total with no place to look next.\n\n## Proposal\n\nAdd Jlards triage cells to notebook 03 using only fields the loader already keeps: per-file fallback and panic counts split by policy `a`/`b`, the game seeds with fallbacks or panics, and the decisions that fell back (game, turn, seat, policy, type/pile, reason). Handle the common case explicitly (fixtures have no fallbacks: print that there are none, as the gate triage does). No Rust, JSON, or loader changes.\n\n## Where it lands\n\n- `analysis/notebooks/03-ai-sweep-and-generations.ipynb` (Jlards triage; SPEC \u00a719.7 screen, training/improve.md Jlards screen)\n- `analysis/tests/test_notebooks.py` (holds the new cells to the fixtures)\n- Reads `analysis/jackioh_records/__init__.py` `load_jlards` games/decisions as they are\n\n## Acceptance criteria\n\n- [ ] On the fixtures the new cells run and report no fallbacks/panics instead of failing or drawing empty charts\n- [ ] On a crafted two-file run with a fallback row, the cells attribute it to the right file, game, and policy\n- [ ] `uv run --project analysis pytest analysis/tests` passes (notebook runner included)\n\n## Size and risks\n\nSmall: notebook cells plus test coverage, no engine/AI/tool changes and no new data collected. It touches none of the speed already won and adds no per-PR cost. Risk is notebook output churn; outputs stay cleared per `analysis/README.md`, and the cells triage only (`jlards-compare` stays the verdict of record).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry`.\n\n**Judge:** would approve it: Confirmed load_jlards already keeps fallback and sim_panics (analysis/jackioh_records/__init__.py:1480) but notebook 03 Jlards cells report only faults, while its Duos/1v1 cells triage fallback and panic games; this adds only triage on existing fields, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10700: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10700: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-01T01:09:06Z",
+    "claimed_at": "2027-01-01T01:11:22Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9974 skipped: it waits for #9973 to close first",
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10380 skipped: it waits for #10379 to close first",
+    "#10637 skipped: it waits for #10421 to close first",
+    "#10638 skipped: it waits for #10637 to close first"
+  ]
+}
