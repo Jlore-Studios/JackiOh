@@ -50815,7 +50815,10 @@
     "open": true
   },
   "older_questions_labelled": "2026-11-04T06:29:37Z",
-  "planning": null,
+  "planning": {
+    "at": "2027-01-01T19:25:32Z",
+    "owner": "run 53187183193"
+  },
   "providers": {
     "agy": {
       "infra": {
