@@ -49929,15 +49929,8 @@
     "what": "revise #10792 on claude-3"
   },
   "last_sweep": {
-    "at": "2027-01-01T21:59:42Z",
-    "notes": [
-      "CI on #10830: #10830: queued a CI fix",
-      "#10735: approved and green, so its strikes are cleared",
-      "delivered review #10845 on claude-7 (run 53205885078): reviewed",
-      "delivered review #10792 on claude-3 (run 53205792644): reviewed",
-      "delivered review #10846 on claude-8 (run 53204726119): approved",
-      "#10847: typed it Task"
-    ],
+    "at": "2027-01-01T22:11:34Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -50655,7 +50648,7 @@
     "53206169533": "2027-01-01T22:01:14Z",
     "53207709127": "2027-01-01T22:14:00Z"
   },
-  "loop_tick": "2027-01-01T21:59:42Z",
+  "loop_tick": "2027-01-01T22:11:34Z",
   "machine_disk": {
     "issue": null,
     "reading": {
