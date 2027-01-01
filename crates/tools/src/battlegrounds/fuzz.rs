@@ -3,9 +3,10 @@
 //! holding every applied step to the log's fold (R9249000), the pool's wholeness (R9249001), singly
 //! awarded places (§18.9) and rival-view secrecy (R9249009), and every refusal to the mode's known
 //! wording. A fight the engine refused and an offer of the wrong augments are faults too, as in
-//! `battlegrounds sim`. A failure prints a `reproduce:` line that replays its lobby, and any exits 1.
-//! The forcing flags deal or pick the named content the way `sim`'s do, so a rotation can hold a changed
-//! id, and a forced lobby must also end within `sim`'s step cap.
+//! `battlegrounds sim`. A lobby not over at its step bound is a fault. A failure prints a
+//! `reproduce:` line that replays its lobby, and any exits 1. The forcing flags deal or pick the named
+//! content the way `sim`'s do, so a rotation can hold a changed id, and a forced lobby's step bound is
+//! `sim`'s cap.
 //!
 //! Most steps are `bg_bot_leaning_step`'s, the rest forgeries: a stale-`Ready` round or phase, an action
 //! for the wrong phase, unknown card uids and ids, a replayed step, a stale round on `Refresh` or the hero
@@ -32,9 +33,9 @@ use jackioh_run::battlegrounds::{
 use jackioh_run::config::{BG_ACTIONS_MAX, BG_BOT_NOISE, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_RIVAL_RESULTS};
 use rayon::prelude::*;
 
-/// Driver steps of one unforced lobby at most: past it the lobby stops, still folded, never a fault. A
-/// forced lobby runs to `sim`'s cap instead, where no end is a fault as it is there.
-const STEPS_MAX: usize = 1_500;
+/// Driver steps of one unforced lobby at most: past it a lobby still short of over faults. A forced lobby
+/// runs to `sim`'s cap instead. Sized with headroom: 200 measured unforced lobbies peak at 1,400 steps.
+const STEPS_MAX: usize = 3_000;
 /// Legal bot steps of each hundred driver steps, about.
 const LEGAL_SHARE: i32 = 80;
 /// What `forge` may name that no lobby holds.
@@ -372,9 +373,10 @@ fn play_steps(
             }
         }
     }
-    if forces && state.phase != BgPhase::Over {
+    if state.phase != BgPhase::Over {
         return Err(fault(format!(
-            "no end after {cap} steps, in round {}",
+            "no end after {cap} driver steps, {} applied, in round {}",
+            steps.len() - refusals.len(),
             state.round
         )));
     }
@@ -1236,6 +1238,28 @@ mod tests {
                 bg_step(state, content, entry)
             },
             "A planted refusal.",
+        );
+    }
+
+    #[test]
+    fn fuzz_a_lobby_past_its_step_bound_fails_with_its_reproduce_line() {
+        let stuck: Stepper = |state, _, _| Ok(state.clone());
+        let (held, faults) = wave("bound", 0, 1, stuck);
+        assert_eq!((held.len(), faults.len()), (0, 1), "{faults:?}");
+        assert!(faults[0].starts_with("bound-0: "), "{}", faults[0]);
+        for want in [
+            &format!("no end after {STEPS_MAX}"),
+            "applied, in round",
+            &reproduce_line(&unforced("bound", 0, 1), 0),
+        ] {
+            assert!(faults[0].contains(want), "{}: {want}", faults[0]);
+        }
+        let (seed, from) = reproduced(&faults[0]);
+        assert_eq!((seed.as_str(), from), ("bound", 0));
+        assert_eq!(
+            wave(&seed, from, 1, stuck).1,
+            faults,
+            "the line replays the fault"
         );
     }
 
