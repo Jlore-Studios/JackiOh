@@ -74392,6 +74392,10 @@
       "10795": {
         "at": "2027-01-01T16:46:26Z",
         "why": "Confirmed only Hard-vs-Easy has a per-PR few-game test while Hard-vs-Medium and Medium-vs-Easy are daily-only (crates/ai/tests/ai/jlards_gate.rs:45-105), so two small mirrored tests fail fast for seconds of CI."
+      },
+      "10796": {
+        "at": "2027-01-01T16:46:33Z",
+        "why": "Confirmed unit_doomed 0.5 is the admitted unscreened start (crates/ai/src/config.rs:2416-2418) with scenes covering only its sibling, so one 400-game screen decided by edgeLow above 0 is the sound next step."
       }
     },
     "auto_approved": [
