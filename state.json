@@ -22028,9 +22028,11 @@
         "by": "`claude` (strong)",
         "sha": "b245f581783cc09086537c57daed06b3b7496096"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T06:14:50Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T06:53:29Z",
         "family": "claude",
@@ -22040,6 +22042,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status; wc -l crates/tools/src/battlegrounds/fuzz.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10739/crates/tools/src/battlegrounds/fuzz.rs\"}\n- Bash: {\"command\": \"grep -n \\\"BG_RIVAL_RESULTS\\\\|pub fn bg_view\\\\|results\\\\|struct BgRivalView\\\\|struct BgResult\\\" -B2 crates/run/src/battlegrounds/view.rs | head -60; grep -rn \\\"struct BgResult\\\" -B4 crate\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10739/crates/run/src/battlegrounds/view.rs\", \"offset\": 380, \"limit\": 45}\n- Bash: {\"command\": \"sed -n 480,520p crates/run/src/battlegrounds/mod.rs; grep -rn \\\"results.push\\\\|\\\\.results\\\\b\\\" crates/run/src/battlegrounds/*.rs | head -20; grep -n \\\"changed_bg_rotation\\\\|fn changed_bg\u2026\n- Bash: {\"command\": \"printf '\\\\n# Log\\\\n- Editing fuzz.rs per plan (view seam, tail equality, planted test).\\\\n' >> .bot-notes.md && cat > /tmp/edit_10739.py <<'EOF'\\nimport sys, pathlib\\np = pathlib.Path(sy\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools battlegrounds::fuzz 2>&1 | grep -E \\\"^test |test result: ok\\\\. [1-9]|FAIL|failed|panicked|error\\\" | head -40\", \"description\": \"Show the fuzz module's test res\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools changed_bg_rotation 2>&1 | grep -E \\\"^test |test result: ok\\\\. [1-9]|FAIL|failed|panicked|^error\\\" ; cargo fmt --check && echo FMT-OK; cargo clippy -p jackioh\u2026\n- Bash: {\"command\": \"cargo jackioh battlegrounds fuzz --seeds 300 2>&1 | tail -5; git diff; git status --porcelain; printf -- '- Done: module tests 8 pass, rotation 3 pass, fmt/clippy/comments/spec/scans ok.\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds fuzz holds a rival's shown results to their last games, not just their count\"} --> The Battlegrounds fuzz now fails if a rival's panel shows anything but their most recent results. Before, it only failed when the panel showed too many.\u2026"
       },
+      "interruptions": 0,
       "issue": 10739,
       "kind": "review",
       "live": "reviewing",
