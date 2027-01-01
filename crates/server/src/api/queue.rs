@@ -1862,6 +1862,8 @@ pub(crate) async fn sweep_for_join<Q: SweptQueue>(app: &Arc<App>) -> JoinSweep<Q
 /// after the last, on tokio's clock, so a test drives it with `tokio::time::advance`.
 pub async fn run_matchmaker(app: Arc<App>) {
     let mut failing = FailingStreak::new("matchmaker");
+    // Its own streak: a healthy card queue must not reset it.
+    let mut failing_battlegrounds = FailingStreak::new("battlegrounds.queue");
     loop {
         tokio::time::sleep(Duration::from_secs(MATCHMAKER_SWEEP_INTERVAL_SECONDS as u64)).await;
         // R1454: a bot (and its player) a cut-off start still holds is let go before the sweep, whatever
@@ -1879,8 +1881,9 @@ pub async fn run_matchmaker(app: Arc<App>) {
             tracing::warn!(event = "arena.sweep_failed", message = %error.message);
         }
         // R9257000: Battlegrounds' queue, emptied while the mode is closed, and then its bots' own games (R9257002).
-        // Its runner logs a failed sweep.
-        let _ = shared_sweep::<crate::battlegrounds::queue::RankedQueue>(&app).await;
+        // Its runner logs a failed sweep; the beat only counts the run of them.
+        let _ =
+            failing_battlegrounds.track(shared_sweep::<crate::battlegrounds::queue::RankedQueue>(&app).await);
         crate::battlegrounds::careers::kick_off(&app);
         // R1555000: after the sweep, so a ticket it could pair is never left for a bot match, and only
         // with the queue empty.

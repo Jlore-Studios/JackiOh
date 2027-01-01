@@ -166,7 +166,6 @@ use jackioh_ai::{JlardsPolicy, JlardsRecord, play_jlards};
 use jackioh_cards::{CATALOG, register_all, shipped_versions};
 use jackioh_engine::config::JLARDS_EDITION;
 use jackioh_engine::jlards::JlardsSetup;
-use jackioh_engine::jlards::pool::{DRAFT_POOL, PROPHET_POOL, RESOURCE_PILES, VALOR_PILES};
 use jackioh_engine::testkit::{
     I6_GATE_STRIDE, I8_GATE_STRIDE, I14_GATE_STRIDE, ListedFinding, create_invariant_monitor,
     malformed_actions, malformed_answers, preview_every_set, prompt_blocked_action, set_ships,
@@ -538,82 +537,27 @@ fn play_changed_handicap_rotation(forcing: &Forcing) -> Vec<String> {
     failed
 }
 
-/// What one Jlards seed's game can hold: its piles, the starting deck, and any card no pile sells that one of
-/// those names in its `refs` (Cursed Pig, which the witches make). Creating a game is cheap, so this asks
-/// `create_game` rather than copying the shop's dealing rules.
+/// What one Jlards seed's game can hold, over this wave's streams (`jlards_shops` owns the picker).
 fn jlards_held_ids(seed: u32) -> IndexSet<String> {
-    let setup = GameSetup::jlards(seed);
-    let state = create_game(&setup.create_options((Vec::new(), Vec::new())));
-    let mut held: IndexSet<String> = jackioh_engine::jlards::deal::starting_deck()
-        .into_iter()
-        .collect();
-    if let Some(jlards) = &state.jlards {
-        held.extend(jlards.piles.iter().map(|pile| pile.def_id.clone()));
-    }
-    let sold = jlards_sold_ids();
-    let made: Vec<String> = held
-        .iter()
-        .filter_map(|id| CATALOG.get(id.as_str()))
-        .flat_map(|def| def.refs.iter().flatten())
-        .filter(|id| !sold.contains(id.as_str()))
-        .cloned()
-        .collect();
-    held.extend(made);
-    held
-}
-
-/// Every id a Jlards shop can sell, whatever its set.
-fn jlards_sold_ids() -> IndexSet<&'static str> {
-    RESOURCE_PILES
-        .iter()
-        .chain(VALOR_PILES)
-        .map(|pile| pile.def_id)
-        .chain(DRAFT_POOL.iter().copied())
-        .chain(PROPHET_POOL.iter().map(|card| card.def_id))
-        .collect()
+    crate::jlards_shops::held_ids_for_seed(&GameSetup::jlards(seed).stream(""))
 }
 
 /// What each seed the rotation may play can hold.
 fn jlards_shops() -> Vec<(u32, IndexSet<String>)> {
-    let _preview = preview_every_set();
-    register_all();
     (1..=CHANGED_JLARDS_SEARCH_SEEDS)
         .map(|seed| (seed, jlards_held_ids(seed)))
         .collect()
 }
 
-/// The seeds of `shops` to play for `ids`, ascending, at most `CHANGED_JLARDS_MAX_GAMES`. Each pick is the
-/// seed holding the most ids not held yet, then the most still short of `CHANGED_JLARDS_DEALS_PER_CARD`
-/// games, then the lowest.
+/// The seeds of `shops` to play for `ids`, ascending, at most `CHANGED_JLARDS_MAX_GAMES`
+/// (`jlards_shops` owns the picker).
 fn jlards_rotation_seeds(shops: &[(u32, IndexSet<String>)], ids: &[String]) -> Vec<u32> {
-    let mut games: IndexMap<&str, u32> = ids.iter().map(|id| (id.as_str(), 0)).collect();
-    let mut chosen: Vec<u32> = Vec::new();
-    while chosen.len() < CHANGED_JLARDS_MAX_GAMES {
-        let holding = |held: &IndexSet<String>, below: u32| {
-            games
-                .iter()
-                .filter(|(id, count)| **count < below && held.contains(**id))
-                .count()
-        };
-        let best = shops
-            .iter()
-            .filter(|(seed, _)| !chosen.contains(seed))
-            .map(|(seed, held)| {
-                let short = holding(held, CHANGED_JLARDS_DEALS_PER_CARD);
-                ((holding(held, 1), short, std::cmp::Reverse(*seed)), held)
-            })
-            .filter(|((_, short, _), _)| *short > 0)
-            .max_by_key(|(rank, _)| *rank);
-        let Some(((_, _, std::cmp::Reverse(seed)), held)) = best else {
-            break;
-        };
-        chosen.push(seed);
-        for (id, count) in &mut games {
-            *count += u32::from(held.contains(*id));
-        }
-    }
-    chosen.sort_unstable();
-    chosen
+    crate::jlards_shops::rotation_seeds(
+        shops,
+        ids,
+        usize::try_from(CHANGED_JLARDS_DEALS_PER_CARD).unwrap_or(usize::MAX),
+        CHANGED_JLARDS_MAX_GAMES,
+    )
 }
 
 /// The summary's passed-over line for the Jlards rotation, if any.
@@ -11225,7 +11169,10 @@ pub(crate) mod tests {
                 let holding = shops.iter().filter(|(_, held)| held.contains(id));
                 holding.map(|(seed, _)| *seed).collect()
             };
-            let mut set: Vec<String> = jlards_sold_ids().into_iter().map(str::to_string).collect();
+            let mut set: Vec<String> = crate::jlards_shops::sold_ids()
+                .into_iter()
+                .map(str::to_string)
+                .collect();
             set.retain(|id| CATALOG[id.as_str()].set == SetName::JloreJlards);
             assert!(!set.is_empty());
             // Sold by no pile: the cards that make it stand for it.

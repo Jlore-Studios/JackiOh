@@ -273,12 +273,13 @@ impl Accounts {
         }
     }
 
-    /// Whether Amplify's account `auth_id` is a player of the login, whatever address it holds now.
-    pub async fn is_from_login(&self, auth_id: &str) -> Result<bool, StoreError> {
+    /// Whether Amplify's account `auth_id` was let in here, and never through the login, whatever address it holds
+    /// now.
+    pub async fn is_from_before(&self, auth_id: &str) -> Result<bool, StoreError> {
         match self {
             Accounts::Pg(pool) => sqlx::query_scalar(
-                "select exists (select 1 from public.jlore_accounts j join app.auth_users a on a.id = j.user_id
-                  where a.auth_id = $1)",
+                "select exists (select 1 from app.auth_users a where a.auth_id = $1
+                  and not exists (select 1 from public.jlore_accounts j where j.user_id = a.id))",
             )
             .bind(auth_id)
             .fetch_one(pool)
@@ -286,8 +287,9 @@ impl Accounts {
             .map_err(StoreError::Db),
             Accounts::Held(held) => {
                 let held = lock(held);
-                let user_id = held.id_of(auth_id);
-                Ok(held.links.values().any(|link| Some(&link.user_id) == user_id))
+                Ok(held
+                    .id_of(auth_id)
+                    .is_some_and(|user_id| held.links.values().all(|link| link.user_id != *user_id)))
             }
         }
     }
