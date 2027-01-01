@@ -75442,7 +75442,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10819": {
+        "at": "2027-01-01T18:29:26Z",
+        "why": "Golden pins every mode except BG and Assault (crates/tools/src/golden.rs; fixtures/ has neither file); BG folds only in-process (crates/tools/src/battlegrounds/fuzz.rs:366, PR_SEEDS at :1065) and Assault replays only failing days (assault_sim.rs:541), so this completes the set for seconds per PR."
+      }
+    },
     "auto_approved": [
       "2026-12-31T18:20:49Z",
       "2026-12-31T18:20:49Z",
