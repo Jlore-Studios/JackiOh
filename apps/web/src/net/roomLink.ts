@@ -142,6 +142,10 @@ export function forgetCoopLink(): void {
 
 export const BATTLEGROUNDS_LINK_STORAGE_KEY = "jackioh.battlegrounds.lobbyLink";
 
+export function forgetBattlegroundsLink(): void {
+  removeStored(BATTLEGROUNDS_LINK_STORAGE_KEY, sessionStorageOrNull());
+}
+
 /** Where the link kept in this tab goes. */
 function keptLobbyPath(): string | null {
   const code = readRoomLink()?.code ?? readCoopLink();
@@ -159,7 +163,7 @@ export function useKeptLinkOpensLobby(account: Account): void {
     if (path === null) return;
     forgetRoomLink();
     forgetCoopLink();
-    removeStored(BATTLEGROUNDS_LINK_STORAGE_KEY, sessionStorageOrNull());
+    forgetBattlegroundsLink();
     if (currentPath() !== path) navigate(path, { replace: true });
   }, [active]);
 }

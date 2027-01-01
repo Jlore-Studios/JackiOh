@@ -831,6 +831,7 @@ const NEVER_ONE: readonly { key: string; reason: string }[] = [
     reason: "the featured cosmetics stand for 2 days",
   },
   { key: "{count} players. A better place earns more rating.", reason: "a Battlegrounds game seats 8" },
+  { key: "{count} players, and no rating at stake.", reason: "a Battlegrounds game seats 8" },
   { key: "After {turns} turns, counting both players', the player with more Valor wins.", reason: "the turn cap is 60" },
   { key: "A trio is {count} decks with no card in common, for Conquest.", reason: "a Conquest trio holds 3 decks" },
   { key: "At least {floor} of your {size} cards come from {set}.", reason: "the floor is 15 cards of a 30-card deck" },

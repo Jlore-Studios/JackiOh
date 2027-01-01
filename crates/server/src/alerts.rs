@@ -499,8 +499,8 @@ pub fn meaning(event: &str) -> &'static str {
             "A game a restart interrupted waits for one of its players to come back."
         ),
         "battlegrounds.queue.failing" => failing_step!(
-            "The ranked Battlegrounds queue sweep (R9257000), which starts games from waiting tickets, or empties the queue while the mode is closed, is failing.",
-            "Ranked Battlegrounds players wait and no game starts from the queue."
+            "The Battlegrounds queues' sweep (R9257000, R10421001), which starts ranked and unranked games from waiting tickets, or empties both queues while the mode is closed, is failing.",
+            "Battlegrounds players wait, ranked and unranked, and no game starts from either queue."
         ),
         "challenges.sweeper.failing" => failing_step!(
             "The challenge sweeper (B49), which deletes lapsed friend challenges, is failing.",

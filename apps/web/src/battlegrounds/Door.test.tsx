@@ -4,14 +4,17 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { QUEUE_ENDED_AFTER_READS, SERIES_POLL_SECONDS } from "@jackioh/server-config";
+import { DEVICE_KEY_PREFIX, MIN_ACCOUNT_AGE_YEARS, QUEUE_ENDED_AFTER_READS, SERIES_POLL_SECONDS } from "@jackioh/server-config";
 
-import { shellTestid } from "../auth/testids.ts";
+import { utcToday } from "../auth/consent.ts";
+import { consentTestid, guestTestid, shellTestid } from "../auth/testids.ts";
 import { formatList } from "../i18n/i18n.ts";
 import { lobbyTestid } from "../lobby/testids.ts";
 import { waitingLines } from "../modes/WaitingLine.tsx";
 import type { MeResponse } from "../net/api.ts";
 import { battlegroundsOpenNow, noteBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
+import { keepGuest } from "../net/guest.ts";
+import { noteGuestPlay } from "../net/guestPlay.ts";
 import { documentTitleFor } from "../net/head.ts";
 import { forgetQueued, readWaiting, rememberQueued } from "../net/liveGame.ts";
 import { paths } from "../net/navigate.ts";
@@ -21,6 +24,7 @@ import { playGroupTestid, playTestid } from "../routes/playTestids.ts";
 import { menuShellTestid } from "../shell/testids.ts";
 import { settle } from "../test/settle.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
+import { SITE_KEY, stubTurnstile } from "../test/turnstile.ts";
 import { bgConstants } from "./content.ts";
 import { TRIBES, modeWords } from "./terms.ts";
 import { bgTestid } from "./testids.ts";
@@ -53,6 +57,7 @@ const found = (testId: string): Promise<HTMLElement> => screen.findByTestId(test
 
 beforeEach(() => {
   noteBattlegroundsOpen(null);
+  noteGuestPlay(null);
   window.localStorage.clear();
   window.sessionStorage.clear();
 });
@@ -64,6 +69,7 @@ afterEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
   noteBattlegroundsOpen(null);
+  noteGuestPlay(null);
   at("/");
 });
 
@@ -217,6 +223,127 @@ describe("the ranked queue", () => {
     };
     fireEvent.click(screen.getByTestId(bgTestid.queue));
     expect(await found(bgTestid.rejoin)).toHaveAttribute("href", paths.battlegroundsGame(GAME));
+  });
+});
+
+describe("R10421004 with no account", () => {
+  const KEY = `${DEVICE_KEY_PREFIX}first`;
+  const ALLOWED = ["/api/auth/me", "/api/battlegrounds/queue", "/api/battlegrounds/lobbies"];
+
+  /** A server with the mode open whose guest play is `guests`, and which refuses a device's key what it may not ask. */
+  function serveGuests(guests: boolean, special: (call: Call) => Reply | undefined = () => undefined): StubServer {
+    return serve(true, { guestPlay: guests }, (call) => {
+      const answer = special(call);
+      if (answer !== undefined) return answer;
+      if (call.path === "/api/device-accounts") {
+        if (!guests) return refusal(404, "not_found", "no such endpoint");
+        return call.method === "GET" ? { status: 200, body: { open: true, siteKey: SITE_KEY } } : { status: 201, body: { key: KEY, username: "Guest#7" } };
+      }
+      const authorization = call.headers.authorization ?? "";
+      if (!authorization.startsWith("Device ")) return undefined;
+      if (!guests || authorization !== `Device ${KEY}`) return refusal(401, "unauthorized", "this device key is not valid");
+      return ALLOWED.includes(call.path) ? undefined : refusal(403, "device_forbidden", "this needs an account; sign up to use it");
+    });
+  }
+
+  const joined = (server: StubServer): unknown[] => server.to("POST", "/api/battlegrounds/queue").map((call) => call.body);
+
+  function expectNothingForbidden(server: StubServer): void {
+    const asked = server.calls.filter((call) => (call.headers.authorization ?? "").startsWith("Device ")).map((call) => call.path);
+    expect([...new Set(asked)].filter((path) => !ALLOWED.includes(path))).toEqual([]);
+  }
+
+  async function open(testid: string): Promise<HTMLElement> {
+    at(paths.battlegrounds);
+    render(<App />);
+    return await found(testid);
+  }
+
+  it("R10421004 with guest play off the door is as it was, signed in and out", async () => {
+    const server = serveGuests(false);
+    keepGuest(KEY);
+    expect(await open(bgTestid.door)).toHaveTextContent("You need an account");
+    await waitFor(() => {
+      expect(server.to("GET", "/api/device-accounts")).not.toHaveLength(0);
+    }, SLOW);
+    expect(screen.getByTestId(bgTestid.door)).toHaveTextContent("Sign in to queue for a ranked game or to open a lobby.");
+    expect(screen.queryByTestId(bgTestid.unranked)).toBeNull();
+    expect(screen.queryByTestId(bgTestid.custom)).toBeNull();
+    cleanup();
+
+    signIn();
+    const ways = (await open(bgTestid.ranked)).parentElement;
+    expect([...(ways?.children ?? [])].map((panel) => panel.getAttribute("data-testid"))).toEqual([bgTestid.ranked, bgTestid.custom]);
+    expect(screen.getByTestId(bgTestid.ranked)).toContainElement(screen.getByTestId(bgTestid.queueStatus));
+  });
+
+  it("R10421004 a visitor's press goes through the one screen into the unranked queue", async () => {
+    const check = stubTurnstile();
+    const server = serveGuests(true);
+    fireEvent.click(await open(bgTestid.queueUnranked));
+    await found(guestTestid.screen);
+    await check.pass();
+    fireEvent.change(screen.getByTestId(consentTestid.birthMonth), { target: { value: "1" } });
+    fireEvent.change(screen.getByTestId(consentTestid.birthYear), { target: { value: String(utcToday().year - MIN_ACCOUNT_AGE_YEARS - 1) } });
+    fireEvent.click(screen.getByTestId(consentTestid.agree));
+    fireEvent.click(screen.getByTestId(guestTestid.submit));
+    await waitFor(() => {
+      expect(joined(server)).toEqual([{ ranked: false }]);
+      expect(readWaiting()).toBe("battlegrounds");
+    }, SLOW);
+    expect(await found(menuShellTestid.queue)).toHaveTextContent("Looking for Battlegrounds players");
+    expect(screen.getByTestId(bgTestid.queueUnranked)).toBeDisabled();
+    expectNothingForbidden(server);
+  });
+
+  it("R10421004 a guest's door asks for no rating and links no leaderboard", async () => {
+    keepGuest(KEY);
+    const server = serveGuests(true, ({ method, path }) =>
+      method === "POST" && path === "/api/battlegrounds/lobbies" ? { status: 201, body: { code: "K7Q2XM", link: paths.battlegroundsLobby("K7Q2XM") } } : undefined,
+    );
+    await open(bgTestid.queueUnranked);
+    await waitFor(() => {
+      expect(server.to("GET", "/api/battlegrounds/lobbies")).toHaveLength(1);
+    }, SLOW);
+    expect(screen.queryByTestId(bgTestid.ranked)).toBeNull();
+    expect(screen.queryByTestId(bgTestid.rating)).toBeNull();
+    expect(screen.queryByTestId(bgTestid.toLeaderboard)).toBeNull();
+    expect(screen.getByTestId(bgTestid.signIn)).toHaveAttribute("href", paths.login);
+    expect(joined(server), "it searches only when it is asked to").toEqual([]);
+    fireEvent.click(screen.getByTestId(bgTestid.createLobby));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(paths.battlegroundsLobby("K7Q2XM"));
+    }, SLOW);
+    expect(server.calls.filter((call) => call.path === "/api/battlegrounds/leaderboard")).toEqual([]);
+  });
+
+  it("R10421004 a guest whose ticket is held already takes it up again", async () => {
+    keepGuest(KEY);
+    serveGuests(true, ({ method, path }) => {
+      if (path === "/api/auth/me") return { status: 200, body: meBody({ battlegroundsOpen: true, battlegroundsQueued: true }) };
+      return method === "POST" && path === "/api/battlegrounds/queue" ? refusal(409, "already_queued", "You are already in a queue.") : undefined;
+    });
+    fireEvent.click(await open(bgTestid.queueUnranked));
+    await waitFor(() => {
+      expect(readWaiting()).toBe("battlegrounds");
+    }, SLOW);
+    expect(screen.queryByTestId(bgTestid.doorError)).toBeNull();
+  });
+
+  it("R10421004 a person picks Ranked or Unranked", async () => {
+    const server = serveGuests(true);
+    signIn();
+    for (const [testid, ranked] of [[bgTestid.queueUnranked, false], [bgTestid.queue, true]] as const) {
+      fireEvent.click(await open(testid));
+      await waitFor(() => {
+        expect(readWaiting()).toBe("battlegrounds");
+      }, SLOW);
+      expect(joined(server).at(-1)).toEqual({ ranked });
+      for (const button of [bgTestid.queue, bgTestid.queueUnranked]) expect(screen.getByTestId(button)).toBeDisabled();
+      expect(screen.getAllByTestId(bgTestid.queueStatus)).toHaveLength(1);
+      cleanup();
+      forgetQueued();
+    }
   });
 });
 
