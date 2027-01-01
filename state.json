@@ -20815,6 +20815,8 @@
           10602
         ],
         "ends": "2027-01-01T05:04:18Z",
+        "lifted": true,
+        "lifted_at": "2027-01-01T05:05:14Z",
         "paths": [
           "apps/web/README.md",
           "crates/tools/src/fuzz.rs",
@@ -20823,7 +20825,8 @@
           "apps/web/src/auth/GuestGate.test.tsx",
           "apps/web/src/battlegrounds/Door.tsx"
         ],
-        "since": "2027-01-01T03:04:18Z"
+        "since": "2027-01-01T03:04:18Z",
+        "why": "it waited 120 minutes behind #10530, #10602, #10681, #10695, #10701, #10711 and #10733, the most an item waits for files it shares (`overlap_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2027-01-01T02:50:16Z",
