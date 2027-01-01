@@ -218,7 +218,8 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
     const { JLORE_LOGIN_URL, JLORE_ID_DOMAIN, JLORE_MOVE_PLAYERS } = worker.vars;
     expect(JLORE_LOGIN_URL).toBe(label === "production" ? "" : "https://account-staging.jlorestudios.com");
     // Staging's have moved, and a start that still asked the login to import them would fail once it stops.
-    expect(JLORE_MOVE_PLAYERS).toBe("");
+    // Production's are only listed: with `yes` here its server would not start.
+    expect(JLORE_MOVE_PLAYERS).toBe(label === "production" ? "list https://account.jlorestudios.com" : "");
     expect(JLORE_ID_DOMAIN).toBe(label === "production" ? "id.jlorestudios.com" : "id-staging.jlorestudios.com");
     const page = readFileSync(join(ROOT, `apps/web/.env.${label}`), "utf8");
     expect(page).toContain(`\nVITE_JLORE_LOGIN_URL=${JLORE_LOGIN_URL}\nVITE_JLORE_ID_DOMAIN=${JLORE_ID_DOMAIN}\n`);
