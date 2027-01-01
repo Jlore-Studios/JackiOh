@@ -26002,6 +26002,8 @@
       }
     },
     "10840": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T20:10:56Z",
@@ -26015,8 +26017,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: hold SPEC \u00a719's constants table to the engine's JLARDS_* constants\"} -->\n- The \u00a719 constants table now names every `JLARDS_*` constant and a new scan keeps it that way.\n- What changed and why: SPEC \u00a719 promised every mode number is a constant of `crates/engine/src/config.rs`, but its table held 11 rows against 29 constants, so a balance pass could move a number in code and leave the doc stale. I added `jlards_the_spec_section_tables_every_jlards_constant` in [accept\u2026\n- How I tested it: the new test failed before the spec edit naming all 18 missing rows with zero stale ones, then passed after. `cargo test -p jackioh-scans` passes (218 passed), `cargo jackioh spec check` passes (4932 rulings, 11012 proofs), and `cargo fmt --check` and `cargo clippy -p jackioh-scans\u2026\n- Decisions the issue left open, all following the plan: the shop stream is tabled rather than exempted because `deal.rs` builds the shop rng from `seed + JLARDS_SHOP_STREAM`, the same seed-derivation class as \u00a718's `BG_COMBAT_SEEDS`; one row per constant instead of teaching the parser comma-splits; \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10832 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10832/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10832,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-01T20:38:49Z",
         "from_run": "53193039838",
         "gates": [
           {
@@ -26135,7 +26140,14 @@
         "source": "build",
         "until": "2027-01-01T21:05:28Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2027-01-01T20:35:28Z",
+      "run_id": "pending:bcdb6c73-1798835870",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-01T20:38:49Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -50335,9 +50347,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T20:27:06Z",
+    "at": "2027-01-01T20:38:49Z",
     "url": "",
-    "what": "revise #10830 on claude-7"
+    "what": "review #10840 on muse-4"
   },
   "last_sweep": {
     "at": "2027-01-01T20:22:12Z",
