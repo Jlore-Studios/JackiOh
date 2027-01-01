@@ -38,6 +38,7 @@ mod json_layout;
 mod languages;
 mod legibility;
 mod names;
+mod paired_save;
 mod patches;
 mod perf;
 mod puzzle;
