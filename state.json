@@ -22267,9 +22267,11 @@
     "10757": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T09:40:36Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-01T11:08:18Z",
         "family": "muse",
@@ -22279,6 +22281,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos and Jlards screens resume from a save file and extend to enough decided deals\"} -->\n- This adds `--save` and `--extend` to the two remaining multi-hour screens, reusing the duel screen's save helpers unchanged.\n- What changed:\n- - `gate --duos` takes `--save PATH` and `--extend` (both require `--duos`, refused on the 1v1 path) and passes them to `duos_gate::run`.\n- - `duos_gate.rs`: save lines store each game plus its timing numbers and slowest seat/cursor; resume replays each matchup's first saved game for identity (`won`/`drawn`/`reason`/`actions`), plays only missing games, and replays the slowest game once at completion. `--extend` batches 100 games per m\u2026\n- - `jlards_sim.rs`: `--save`/`--extend` with full-record save lines (tools-side mirrors, no ai/engine changes), header carrying join/from/cards and policy `Debug`, identity replay of the first saved position, and 100-game extend batches.\n- - Docs: `tools/README.md` rows and `training/improve.md` Duos/Jlards sections with example record lines.\n- How tested (all observed):\n- - `cargo test -p jackioh-tools --bin jackioh duos_gate`: 23 passed, including 4 new save/extend tests.\n- - `cargo test -p jackioh-tools --bin jackioh jlards_sim`: 16 passed, including 4 new save/extend tests.\n- - `cargo test -p jackioh-tools --bin jackioh gate`: 80 passed; `compare`: 40 passed; full `cargo test -p jackioh-tools` exit 0.\n- - `cargo fmt --check`, `cargo clippy -p jackioh-tools --all-targets -- -D warnings`, `cargo jackioh spec check` (4901 rulings ok), `cargo jackioh comments check` all green.\n- Decisions (with rejected alternatives):\n- - Reused `split_save`/`parse_save_lines`/`create_save`/`heal_save`/`append_save_line`/`check_header`/`plan_missing`/`screen_done` unchanged; each driver adds only its line type and `screen: \"duos\"`/`\"jlards\"` header. Rejected a new save module per driver.\n- - Decided proxy is within-run only (Duos: non-draw finished games pooled; Jlards: winner p1/p2), never the cross-build edge. Rejected per-batch verdicts; reports and exit codes compute once at the end.\n- - Jlards policy identity is `Debug` rendering in the header labels; `--threads`/`--json` stay out (timing only / composes with save). Rejected raw CLI-text plumbing.\n- - Finished saves play nothing (not even identity games or slowest replay) and reprint stored lines with recomputed reports. Rejected replaying for timing fidelity on finished saves.\n- - No spec change: screens are training procedure; R4319000/R4607000 cited, not added.\n- Reviewer notes: Duos save keys stride matchups by 1M; Jlards `set` encodes join/from/cards so header mismatches refuse before any game plays; Jlards save `seconds` is wall-clock (compare ignores it); `GameRow` gained `PartialEq` and `PlannedGame` gained `Clone` for tests only.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10754 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10754/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10754,
       "kind": "review",
       "live": "reviewing",
