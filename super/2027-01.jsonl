@@ -4,3 +4,4 @@
 {"date":"2027-01-01","run":53115115296,"commit":"85dfcd0d8d1a983aedc9f4092ee3e277e10b765b","halves":"gating","gating":"passed","findings":null,"oldest_days":null}
 {"date":"2027-01-01","run":53137560775,"commit":"77dc0487aed6e26d78c73a6b896019ab1d5ddc82","halves":"gating","gating":"failed","findings":null,"oldest_days":null}
 {"date":"2027-01-01","run":53151102285,"commit":"493c65fa3c84cfd215e8afb80609c1daa1a84d5f","halves":"gating","gating":"passed","findings":null,"oldest_days":null}
+{"date":"2027-01-01","run":53161068152,"commit":"493c65fa3c84cfd215e8afb80609c1daa1a84d5f","halves":"report-only","gating":"not run","findings":9,"oldest_days":2}
