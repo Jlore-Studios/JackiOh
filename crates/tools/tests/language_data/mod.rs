@@ -18,8 +18,10 @@ use indexmap::IndexMap;
 use jackioh_cards::CATALOG;
 use jackioh_engine::{CardDef, FaceKind, fill_params, param_placeholders};
 use jackioh_shared::config::TAG_SHORT_MAX_CHARS;
+use jackioh_shared::face::data::ShortForm;
 use jackioh_shared::face::glossary::entry;
 use jackioh_shared::face::refs::{RADIANT_WORD, RefStyle, find_refs};
+use jackioh_shared::face::short::short_form_of;
 use jackioh_shared::face::spans::terms_marked;
 use jackioh_shared::face::{
     FaceAnswer, FaceCall, FaceModel, Language, Locale, RichText, Tongue, apply, apply_in,
@@ -151,6 +153,132 @@ fn linked(
         .collect()
 }
 
+/// Words that once said another rule than their English: the language, its wording, and the English words of which one
+/// must stand beside it. With none, the wording is wrong wherever it stands.
+const MISREAD: &[(&str, &str, &[&str])] = &[
+    // The Rare rarity's own word, not "uncommon", and "rarity" itself is "ความหายาก".
+    ("th", "หายาก", &["Rare", "number: rare", "rarity"]),
+    ("th", "ต่อรอง", &["haggle"]),
+    ("th", "กับคุณ", &["and you", "for you"]),
+    (
+        "th",
+        "ซ้ำ",
+        &[
+            "again",
+            "epeat",
+            "ecast",
+            "ifferent",
+            "Recurs",
+            "twice",
+            "more time",
+            "more X",
+            "|times}",
+            "loop",
+        ],
+    ),
+    // "This" left out: only those Units could attack at all.
+    ("th", "เท่านั้นที่โจมตีได้", &["may attack"]),
+    ("th", "แล้วรับอีก", &[]),
+    // The table's Permanent reads "card on the field", wrong for one in a deck or a hand.
+    ("th", "จั่วการ์ดบนสนาม", &[]),
+    ("th", "เกณฑ์พลการ์ดบนสนาม", &[]),
+    ("th", "เลือกการ์ดบนสนามหนึ่งใบในมือ", &[]),
+    ("th", "เลือกการ์ดบนสนามสองใบในมือ", &[]),
+    // "That much" with nothing it counts reads as "only".
+    ("th", "ค่าร่ายเท่านั้น", &[]),
+    // The cost straight after the excluded word reads as the cost of what is excluded.
+    ("th", "ไม่ใช่อาวุธค่าร่าย", &[]),
+    // A step up or down from the card's own cost, not a limit: "กว่าเดิม".
+    ("th", "ค่าร่ายสูงกว่า ({step})", &[]),
+    ("th", "ค่าร่ายต่ำกว่า ({step})", &[]),
+    // A discount or an increase on the new card, not a card of another Cost: "กว่าเดิม" again.
+    ("th", "ที่ค่าร่ายเพิ่มขึ้น ({step})", &[]),
+    ("th", "ที่ค่าร่ายลดลง ({step})", &[]),
+    // "ทีละ" misspelled, and that is "at a time": so many from each place is "แห่งละ".
+    ("th", "ที่ละ {", &[]),
+    // The turn after the next one is "ในเทิร์นถัดจากนั้น".
+    ("th", "}) ในเทิร์นถัดไป", &["next turn"]),
+    // Short forms: the card alone is Indestructible, the Unit is given Ranged, and only the Frostburn is Radiant.
+    ("th", "และทำลายไม่ได้ถ้ามี", &[]),
+    ("th", "ถ้ามีระยะไกล", &[]),
+    ("th", "ฮริมเธอร์ {giants} ตัวแบบเรืองรอง", &[]),
+    // The damage reads as random, not the card: "แบบสุ่ม" goes before the clause.
+    ("th", "ที่สร้างความเสียหายแบบสุ่ม", &[]),
+    ("th", "เวทมนตร์สร้างความเสียหายแบบสุ่ม", &[]),
+    ("th", "พอร่ายแบบสุ่ม", &[]),
+    // Any damage counts, not an attack's alone.
+    ("th", "โจมตีโดน", &[]),
+    // With no subject, "not by itself" can be the ship's own launch: it is the player who has none by hand (R3539000).
+    ("th", "ปล่อยยาน ปล่อยเองไม่ได้", &[]),
+    // A space alone between the options reads as "do not infuse 40%".
+    ("th", "ไม่ถ่าย 40%", &[]),
+    // The complexity level, by the name the client gives it: "ง่าย".
+    ("th", "แบบเรียบง่าย", &[]),
+];
+
+/// Each `MISREAD` wording `own` holds without its English beside it.
+fn misread(tag: &str, english: &str, own: &str) -> Vec<&'static str> {
+    MISREAD
+        .iter()
+        .filter(|(of, wording, _)| *of == tag && own.contains(wording))
+        .filter(|(_, _, beside)| !beside.iter().any(|word| english.contains(word)))
+        .map(|(_, wording, _)| *wording)
+        .collect()
+}
+
+/// Short forms that name a card in other words all the same: the language and the card. Each declines the name ("two
+/// Coins") or says a word two names share once ("Scout Mine or Trap").
+const SHORTENED: &[(&str, &str)] = &[
+    ("es", "meditativeplus-024"),
+    ("es", "stinkyscape-121"),
+    ("es", "vainglorious-081"),
+    ("es", "vainglorious-116"),
+    ("fr", "meditativeplus-024"),
+    ("fr", "stinkyscape-121"),
+    ("fr", "vainglorious-081"),
+    ("id", "stinkyscape-121"),
+    ("id", "vainglorious-081"),
+    ("id", "vainglorious-116"),
+    ("ko", "stinkyscapeplusplus-042"),
+    ("pt-BR", "meditativeplus-024"),
+    ("pt-BR", "stinkyscape-121"),
+    ("pt-BR", "vainglorious-081"),
+    ("pt-BR", "vaingloriousplus-004-2"),
+];
+
+/// Each card a written short form names by its whole name and its translation does not, by the name the language gives
+/// that card: a line a problem.
+fn short_name_problems(tag: &str, source: &Source) -> Vec<String> {
+    let mut problems = Vec::new();
+    for (id, card) in CATALOG.iter() {
+        if SHORTENED.contains(&(tag, id.as_str())) {
+            continue;
+        }
+        for face in FACES {
+            let Some(ShortForm::Written { en, .. }) = short_form_of(id, face == FaceKind::Radiant) else {
+                continue;
+            };
+            let Some(own) = source.sentences.get(en) else {
+                continue;
+            };
+            let ids = |links: BTreeSet<(String, bool)>| -> BTreeSet<String> {
+                links.into_iter().map(|(named, _)| named).collect()
+            };
+            let told = ids(linked(card, own, face, Some(source)));
+            for named in ids(linked(card, en, face, None)).difference(&told) {
+                if let Some(name) = source.cards.get(named).and_then(|entry| entry.name.as_deref()) {
+                    problems.push(format!(
+                        "{tag} {id} {face}: its short form names {} but not as {:?}",
+                        CATALOG[named.as_str()].name,
+                        bare(name)
+                    ));
+                }
+            }
+        }
+    }
+    problems
+}
+
 /// What is wrong with a language's file, a line a problem.
 fn problems(tag: &str, source: &Source) -> Vec<String> {
     let mut problems = Vec::new();
@@ -170,6 +298,9 @@ fn problems(tag: &str, source: &Source) -> Vec<String> {
         }
         if keys_of(english) != keys_of(own) {
             problems.push(format!("the sentence {english:?} has other {{key}}s in {own:?}"));
+        }
+        for wording in misread(tag, english, own) {
+            problems.push(format!("the sentence {english:?} does not say {wording:?}"));
         }
     }
     let mut names: IndexMap<&str, &str> = IndexMap::new();
@@ -199,6 +330,12 @@ fn problems(tag: &str, source: &Source) -> Vec<String> {
         }
         if entry.age(card) == Age::Current {
             card_problems(id, card, entry, source, &mut problems);
+            for face in FACES {
+                let own = entry.face(face).map_or("", String::as_str);
+                for wording in misread(tag, &card.face(face).text, own) {
+                    problems.push(format!("{id} {face}: its English does not say {wording:?}"));
+                }
+            }
         }
     }
     problems
@@ -311,6 +448,15 @@ fn card_problems(id: &str, card: &CardDef, entry: &Entry, source: &Source, probl
                 "{id} {face}: names {} but not as {shown:?}{as_radiant}",
                 CATALOG[named.as_str()].name
             ));
+        }
+        // R9602000: a name is found inside a longer word where a language writes no spaces (Thai).
+        for (named, _) in &told {
+            let written = bare(&CATALOG[named.as_str()].name);
+            if !english.contains(written) && !(written == "The Coin" && english.contains("Coin")) {
+                problems.push(format!(
+                    "{id} {face}: links {written}, which its English does not name"
+                ));
+            }
         }
     }
     // A label no preview of the card has is never read, and one missing leaves its value after the text: the card
@@ -456,6 +602,243 @@ fn r9602000_a_face_names_the_cards_its_english_links() {
         plain.ends_with("names Reminisce but not as \"Reminisce\", as Radiant"),
         "{plain}"
     );
+}
+
+/// R9602000: a name that is part of another word would link a card the English does not name. A plural the English
+/// spells without linking ("Corrupted Processes") names its card all the same.
+#[test]
+fn r9602000_a_face_links_no_card_its_english_does_not_name() {
+    let of = |card: &str, name: &str, own: &str, other: &str| -> Vec<String> {
+        let yaml = format!(
+            "terms:\n  radiantName: \"{{name}}เรืองรอง\"\ncards:\n  {other}:\n    name: {name}\n  {card}:\n    base: \"{own}\""
+        );
+        let source = parse("th", &yaml).expect("a language");
+        problems("th", &source)
+            .into_iter()
+            .filter(|line| line.contains("which its English does not name"))
+            .collect()
+    };
+    let armored = "เปิดใช้: ฮีโร่ของคุณได้รับพลังชีวิต";
+    assert_eq!(
+        of("infiniteassault-143", "พลัง", armored, "infiniteassault-143-1"),
+        Vec::<String>::new(),
+        "its English spells the plural"
+    );
+    let [inside] = of("classic-032", "พลัง", armored, "core-t-felinor")
+        .try_into()
+        .expect("one problem");
+    assert!(inside.contains("links Felinor Token"), "{inside}");
+}
+
+#[test]
+fn a_short_form_names_cards_as_the_language_does() {
+    let mut problems = Vec::new();
+    for (tag, path) in sources() {
+        let source = parse(&tag, &read(&path)).expect("a language");
+        problems.extend(short_name_problems(&tag, &source));
+    }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+
+    let english = "Costs ({discount}) less each turn.\nSummon {turrets|Radiant Turret|Radiant Turrets}, {armories|Radiant Armory|Radiant Armories}, a Radiant Vain Crystal, Blackclaw and Ghostwing where each fits best.";
+    let of = |own: &str| {
+        let sentences = json!({ english: own });
+        let yaml = format!("sentences: {sentences}\ncards:\n  vainglorious-188:\n    name: ปีกผี\n");
+        short_name_problems("th", &parse("th", &yaml).expect("a language"))
+    };
+    assert_eq!(of("อัญเชิญปีกผี"), Vec::<String>::new());
+    let [other] = of("อัญเชิญปีกวิญญาณ").try_into().expect("one problem");
+    assert!(other.contains("names Ghostwing but not as"), "{other}");
+}
+
+/// Wordings a review of the Thai corrected stay corrected, and stand where the English does say them.
+#[test]
+fn a_wording_that_said_another_rule_is_caught() {
+    for (card, face, own, caught) in [
+        ("classicplus-t-ai-09", FaceKind::Base, "ที่เล็งยูนิตฝ่ายเรากับคุณ", true),
+        ("vainglorious-101", FaceKind::Radiant, "คุณต่อรองราคาได้", true),
+        (
+            "classicplus-019-1",
+            FaceKind::Base,
+            "เฉพาะยูนิตในเลนนี้เท่านั้นที่โจมตีได้",
+            true,
+        ),
+        (
+            "stinkyscapeplus-099",
+            FaceKind::Base,
+            "จั่วการ์ดบนสนามที่ค่าร่ายสูงที่สุด",
+            true,
+        ),
+        ("felinorsvshumans-111", FaceKind::Radiant, "แล้วรับอีกหนึ่งอย่าง", true),
+        ("vainglorious-080-3", FaceKind::Base, "โดยเลือกใบหายากก่อน", true),
+        (
+            "classicplus-019",
+            FaceKind::Base,
+            "ทำเสียงคำรามศึกของขี้แพ้เลนกลางซ้ำ",
+            true,
+        ),
+        ("stinkyscape-081", FaceKind::Base, "ค้นพบอาวุธหายาก", false),
+        ("classic-018", FaceKind::Base, "การ์ดทุกใบบนสนามที่มีค่าร่ายเท่านั้น", true),
+        ("classic-064", FaceKind::Base, "จั่วจำนวนเท่านั้น", false),
+        (
+            "stinkyscapeplusplus-003",
+            FaceKind::Base,
+            "ชิ้นส่วนยานอวกาศที่ไม่ใช่อาวุธค่าร่าย ({cost})",
+            true,
+        ),
+        (
+            "stinkyscapeplus-104",
+            FaceKind::Base,
+            "เป็นใบที่ค่าร่ายสูงกว่า ({step})",
+            true,
+        ),
+        (
+            "infiniteassault-234",
+            FaceKind::Base,
+            "ที่ค่าร่ายต่ำกว่า ({step})",
+            true,
+        ),
+        (
+            "infiniteassault-234",
+            FaceKind::Base,
+            "ที่ค่าร่ายต่ำกว่าเดิม ({step})",
+            false,
+        ),
+        (
+            "vainglorious-185",
+            FaceKind::Base,
+            "ยูนิตมีเกราะ +{armor} และทำลายไม่ได้ถ้ามีเพื่อนในเลน",
+            true,
+        ),
+        (
+            "vaingloriousplus-006",
+            FaceKind::Radiant,
+            "ถ้ามีระยะไกล มันโจมตีจากมือได้หนึ่งครั้ง",
+            true,
+        ),
+        (
+            "meditativeplus-009",
+            FaceKind::Base,
+            "เพิ่มเวทมนตร์ที่สร้างความเสียหายแบบสุ่มหนึ่งใบและเวทมนตร์สนามแบบสุ่มหนึ่งใบเข้ามือ",
+            true,
+        ),
+        (
+            "meditative-069",
+            FaceKind::Base,
+            "เนรเทศการ์ดแบบสุ่มที่ละ {exiles} ใบ",
+            true,
+        ),
+        (
+            "felinorsvshumans-061",
+            FaceKind::Base,
+            "เป็นตัวที่ค่าร่ายลดลง ({step})",
+            true,
+        ),
+        (
+            "stinkyscapeplus-103",
+            FaceKind::Base,
+            "เป็นใบที่ค่าร่ายเพิ่มขึ้น ({step})",
+            true,
+        ),
+        (
+            "meditative-019",
+            FaceKind::Base,
+            "แล้ว ({lossAfter}) ในเทิร์นถัดไป",
+            true,
+        ),
+        (
+            "meditative-019",
+            FaceKind::Base,
+            "แล้ว ({lossAfter}) ในเทิร์นถัดจากนั้น",
+            false,
+        ),
+        (
+            "vainglorious-201",
+            FaceKind::Base,
+            "เพิ่มเวทมนตร์สร้างความเสียหายแบบสุ่มหนึ่งใบเข้ามือ",
+            true,
+        ),
+        (
+            "felinorsvshumans-103",
+            FaceKind::Base,
+            "เพิ่มเวทมนตร์ที่คุณมีมานาพอร่ายแบบสุ่มหนึ่งใบเข้ามือ",
+            true,
+        ),
+        (
+            "stinkyscape-136",
+            FaceKind::Base,
+            "เพิ่มเวทมนตร์แบบสุ่ม {spells} ใบที่สร้างความเสียหายได้เข้ามือ",
+            false,
+        ),
+        (
+            "stinkyscapeplus-t-terminus-starship-ark-of-ashes",
+            FaceKind::Base,
+            "จำศีลจนกว่าจะปล่อยยาน ปล่อยเองไม่ได้",
+            true,
+        ),
+        (
+            "stinkyscapeplus-t-terminus-starship-ark-of-ashes",
+            FaceKind::Base,
+            "จำศีลจนกว่าจะปล่อยยาน คุณสั่งปล่อยเองไม่ได้",
+            false,
+        ),
+        ("vainglorious-191", FaceKind::Base, "ไม่ถ่าย 40% หรือทั้งหมด", true),
+        (
+            "felinorsvshumans-114",
+            FaceKind::Base,
+            "การ์ดมนุษย์และเผ่าแมวแบบเรียบง่ายทุกใบ",
+            true,
+        ),
+    ] {
+        let english = &CATALOG[card].face(face).text;
+        assert_eq!(!misread("th", english, own).is_empty(), caught, "{card}: {own}");
+        assert_eq!(misread("es", english, own), Vec::<&str>::new());
+    }
+}
+
+/// Spanish and French wrote a few lines two ways before this was checked, and French agrees with what a line is on:
+/// "Colossal" or "Colossale", and "{damage|dégât|dégâts}" only where the damage can be 1.
+const TWO_WORDINGS: &[&str] = &["es", "fr"];
+
+/// Each English line of a face that `source` says in more than one way (docs/i18n.md: the same English phrase is
+/// always the same translation).
+fn reworded(source: &Source) -> Vec<String> {
+    let mut said: IndexMap<&str, (&str, &str)> = IndexMap::new();
+    let mut found = Vec::new();
+    for (id, entry) in &source.cards {
+        let Some(card) = CATALOG.get(id).filter(|card| entry.age(card) == Age::Current) else {
+            continue;
+        };
+        for face in FACES {
+            let own = entry.face(face).map_or("", String::as_str);
+            for (english, own) in card.face(face).text.split('\n').zip(own.split('\n')) {
+                if own.is_empty() {
+                    continue;
+                }
+                let (first, wording) = *said.entry(english).or_insert((id, own));
+                if wording != own {
+                    found.push(format!(
+                        "{id} {face}: says {english:?} as {own:?}, {first} as {wording:?}"
+                    ));
+                }
+            }
+        }
+    }
+    found
+}
+
+#[test]
+fn a_line_with_the_same_english_reads_the_same_on_every_card() {
+    for (tag, path) in sources() {
+        if TWO_WORDINGS.contains(&tag.as_str()) {
+            continue;
+        }
+        let source = parse(&tag, &read(&path)).expect("a language");
+        assert_eq!(reworded(&source), Vec::<String>::new(), "{tag}");
+    }
+    let yaml = "cards:\n  stinkyscapeplusplus-002:\n    base: \"ก\\nข\"\n  stinkyscapeplusplus-003:\n    base: \"ก\\nค\"";
+    let two = reworded(&parse("th", yaml).expect("a language"));
+    assert_eq!(two.len(), 1, "{two:?}");
+    assert!(two[0].starts_with("stinkyscapeplusplus-003 base"), "{two:?}");
 }
 
 /// A card or glossary change leaves every language's file sound: here core-076 without the preview label its
@@ -619,6 +1002,42 @@ const UNMARKED: &[(&str, &str, &str, &str)] = &[
         "meditativeplus-004",
         "Choose one",
         "its short form lists the choices alone",
+    ),
+    (
+        "th",
+        "stinkyscape-131",
+        "Starship",
+        "launching a Starship is one word in Thai, bold as Launch",
+    ),
+    (
+        "th",
+        "stinkyscape-144",
+        "Starship",
+        "launching a Starship is one word in Thai, bold as Launch",
+    ),
+    (
+        "th",
+        "stinkyscape-t-ai-05",
+        "Starship",
+        "launching a Starship is one word in Thai, bold as Launch",
+    ),
+    (
+        "th",
+        "stinkyscapeplus-075",
+        "Starship",
+        "launching a Starship is one word in Thai, bold as Launch",
+    ),
+    (
+        "th",
+        "stinkyscapeplus-087",
+        "Starship",
+        "launching a Starship is one word in Thai, bold as Launch",
+    ),
+    (
+        "th",
+        "stinkyscapeplus-142",
+        "Starship",
+        "launching a Starship is one word in Thai, bold as Launch",
     ),
 ];
 

@@ -17,7 +17,8 @@
 //!    token's conduct and hour rows, old or of a token gone with its account (`purge_bot_records`, R7865001),
 //!    with the closed arena tickets and the address hashes of closed tickets in that step (R8776000);
 //!  - a finished Battlegrounds game and its seats (`purge_battlegrounds`, R9259005);
-//!  - a device account nobody used for a while (`purge_device_accounts`, R10417004).
+//!  - a device account nobody used for a while (`purge_device_accounts`, R10417004);
+//!  - the kept ban of a player who left long ago (`db::kept_bans`, R10222009).
 //!
 //! It also empties an old puzzle attempt's log and keeps the row (`purge_puzzle_logs`, R9094000).
 
@@ -31,6 +32,7 @@ use crate::api::http::{log_info, log_warn, now_ms};
 use crate::api::practice::Swept;
 use crate::api::stats::{RolledUp, roll_up_totals};
 use crate::app::App;
+use crate::auth::Auth;
 use crate::bot_api::store::BotRecordsPurged;
 use crate::config::{
     BOT_CONDUCT_RETENTION_DAYS, BOT_HOUR_COUNTS_RETENTION_DAYS, CODE_ATTEMPT_RETENTION_DAYS,
@@ -127,7 +129,7 @@ pub async fn purge_device_accounts(app: &App) -> Result<DevicesPurged, StoreErro
         }
         match delete_unused_device(app, &profile_id, before).await {
             Ok(true) => {
-                app.seats.forget_device(&profile_id);
+                app.seats.forget_visitor(&profile_id);
                 purged.deleted += 1;
             }
             Ok(false) => {}
@@ -230,6 +232,7 @@ pub async fn run_purge(app: Arc<App>) {
     let mut puzzling = FailingStreak::new("puzzles.logs.purge");
     let mut lobbies_over = FailingStreak::new("battlegrounds.purge");
     let mut leaving = FailingStreak::new("device_accounts.purge");
+    let mut forgetting = FailingStreak::new("kept_bans.purge");
     let mut expiring = FailingStreak::new("idempotency.sweep");
     let mut lobbying = FailingStreak::new("lobbies.sweep");
     let mut settling = FailingStreak::new("practice.sweep");
@@ -347,6 +350,14 @@ pub async fn run_purge(app: Arc<App>) {
                 "device_accounts.purge_failed",
                 json!({ "message": error.to_string() }),
             ),
+        }
+        // R10222009: the bans of players who left long ago.
+        if let Auth::Amplify(auth) = &app.auth {
+            match forgetting.track(auth.accounts.purge_bans(now_ms()).await) {
+                Ok(0) => {}
+                Ok(purged) => log_info("kept_bans.purged", json!({ "marks": purged })),
+                Err(error) => log_warn("kept_bans.purge_failed", json!({ "message": error.to_string() })),
+            }
         }
         // R2124000: the spends' idempotency keys.
         match expiring.track(crate::economy::idempotency::sweep_expired(&app).await) {

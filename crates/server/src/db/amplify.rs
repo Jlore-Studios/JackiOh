@@ -120,6 +120,8 @@ pub struct Held {
     proofs: IndexMap<SessionHash, (String, i64)>,
     /// By Jlore ID (`db::jlore`).
     pub(super) links: IndexMap<String, super::jlore::HeldLink>,
+    /// By mark (`db::kept_bans`).
+    pub(super) bans: IndexMap<String, super::kept_bans::HeldBan>,
 }
 
 impl Held {

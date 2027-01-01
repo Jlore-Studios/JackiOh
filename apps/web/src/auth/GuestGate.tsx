@@ -49,12 +49,14 @@ async function resolveGuest(ask: boolean): Promise<Step> {
 export type GuestGateProps = {
   /** Whether a device with no account is asked for one, as a lobby's link does; a game under way asks nobody. */
   ask: boolean;
+  /** What did not load, when the server does not answer. */
+  what: string;
   /** Neither a guest nor able to become one: the gate sends them to sign in. */
   onSignIn: () => void;
   children: (account: { token: string; me: MeResponse }) => ReactElement;
 };
 
-export default function GuestGate({ ask, onSignIn, children }: GuestGateProps): ReactElement {
+export default function GuestGate({ ask, what, onSignIn, children }: GuestGateProps): ReactElement {
   const [step, setStep] = useState<Step>({ kind: "reading" });
   const [round, setRound] = useState(0);
   const signIn = useEffectEvent(onSignIn);
@@ -70,7 +72,8 @@ export default function GuestGate({ ask, onSignIn, children }: GuestGateProps): 
         setStep(next);
       },
       (cause: unknown) => {
-        if (!canceled) setStep({ kind: "failed", failure: readFailureOf(cause) });
+        // A re-read that fails leaves a guest who is in where they are.
+        if (!canceled) setStep((now) => (now.kind === "ready" ? now : { kind: "failed", failure: readFailureOf(cause) }));
       },
     );
     return () => {
@@ -78,13 +81,14 @@ export default function GuestGate({ ask, onSignIn, children }: GuestGateProps): 
     };
   }, [ask, round]);
 
-  // A lobby request the server refused as nobody's (`playerRequest`): the account is gone, so the device is asked again.
-  useEffect(() => {
-    if (!ask) return undefined;
-    return onAccountChange(() => {
-      setRound((before) => before + 1);
-    });
-  }, [ask]);
+  // A request the server refused as nobody's (`playerRequest`): the account is gone, so the device is asked again.
+  useEffect(
+    () =>
+      onAccountChange(() => {
+        setRound((before) => before + 1);
+      }),
+    [],
+  );
 
   const again = (): void => {
     setStep({ kind: "reading" });
@@ -112,7 +116,7 @@ export default function GuestGate({ ask, onSignIn, children }: GuestGateProps): 
     return (
       <ShellPanel>
         <LoadFailed
-          what={ask ? t("The lobby didn't load.") : t("The match didn't load.")}
+          what={what}
           failure={step.failure}
           testId={guestTestid.error}
           retryTestId={guestTestid.retry}

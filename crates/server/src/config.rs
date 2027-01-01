@@ -320,6 +320,11 @@ pub const JLORE_SIGNATURE_AGE_SECONDS: i64 = 300;
 pub const JLORE_MESSAGE_KEY_MIN_BYTES: usize = 24;
 /// A question the login leaves unanswered this long is a login that is down.
 pub const JLORE_TIMEOUT_SECONDS: u64 = 8;
+/// R10222007: how long the move waits for Amplify to end one player's sessions, or to count them. Nobody is served
+/// meanwhile, and the player moves either way.
+pub const JLORE_END_SESSIONS_TIMEOUT_SECONDS: u64 = 5;
+/// R10222009: how long a banned player who deleted their account is still known, about five years.
+pub const BAN_KEPT_DAYS: i64 = 5 * 365;
 /// R9324007: how much of a table goes to Amplify's database at a time. Server-only.
 pub const COPY_CHUNK_BYTES: usize = 64 * 1024;
 // ---- Authenticator apps on Amplify (R9324002, R9324003). Server-only. ----
@@ -373,7 +378,7 @@ pub const BIRTH_YEAR_EARLIEST: i32 = 1900;
 /// then the privacy policy's (`TERMS_LAST_UPDATED` in `terms.tsx`, `PRIVACY_LAST_UPDATED` in `privacy.tsx`,
 /// held to it by a web test); a change asks every account to agree again. R970001: a same-day second
 /// change adds a letter (`2026-10-15b`).
-pub const TERMS_VERSION: &str = "2026-12-30/2026-12-28";
+pub const TERMS_VERSION: &str = "2026-12-31/2026-12-31";
 
 // ---- Redemption rate limits (§9.4) ----
 
@@ -1371,10 +1376,16 @@ pub const BG_LOBBY_TTL_MS: i64 = ROOM_CODE_TTL_SECONDS * MS_PER_SECOND;
 pub const BG_LOBBY_PATH: &str = "/battlegrounds/lobby/";
 /// R9258005: the live Battlegrounds games there may be at once, of every kind.
 pub const BG_LIVE_GAMES_MAX: i64 = 50;
-/// R10417003: the device accounts that may be in games at once, of every kind: a class, and few enough that
-/// they never fill Battlegrounds alone.
+/// R10417003: the visitors that may be in games at once, of every kind, device accounts and signed-up accounts not
+/// active yet (R10639000): a class, and few enough that they never fill Battlegrounds alone.
 pub const DEVICE_ACCOUNTS_IN_GAMES_MAX: usize = 40;
 const _: () = assert!((DEVICE_ACCOUNTS_IN_GAMES_MAX as i64) < BG_LIVE_GAMES_MAX);
+/// R10639000: of those, the ones one network (R190) may have in games at once: a quarter, so no fewer than four
+/// networks fill the places, and one still has five games between its own visitors.
+pub const VISITORS_PER_NETWORK_IN_GAMES_MAX: usize = 10;
+const _: () = assert!(VISITORS_PER_NETWORK_IN_GAMES_MAX < DEVICE_ACCOUNTS_IN_GAMES_MAX);
+/// R10639000: how long the server remembers the network of a visitor who holds no seat and sends nothing, in ms.
+pub const VISITOR_NETWORK_KEEP_MS: i64 = 10 * MS_PER_MINUTE;
 /// R9265002: a seat's actions a second on `/ws/battlegrounds`, in place of `MATCH_ACTIONS_PER_SECOND`.
 pub const BG_ACTIONS_PER_SECOND: usize = 10;
 /// R10375004: a seat's actions a second in a match of Jlore Jlards, in place of `MATCH_ACTIONS_PER_SECOND`: a turn

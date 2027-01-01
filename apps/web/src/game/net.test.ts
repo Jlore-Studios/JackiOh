@@ -23,6 +23,7 @@ import {
   NOT_CONNECTED_ERROR,
   RECONNECT_DELAYS_MS,
   REFUSAL_CLOSE_CODES,
+  SOCKET_REFUSED_ERROR,
   VOIDED_CLOSE_CODE,
   WAKE_PROBE_MS,
   awaitsYou,
@@ -1018,6 +1019,23 @@ describe("reconnect", () => {
       expect(h.client.snapshot().error).toBe("you're not in that match");
       expect(h.pending()).toBe(0);
     }
+  });
+
+  it("#10641 a 1v1 open with no token says to sign in again, and opens no socket", () => {
+    const factory = vi.fn((url: string) => new FakeSocket(url));
+    // Not through `harness()`, which puts a token in place of a missing one.
+    const client = createMatchClient({ matchId: "m-1", token: null as unknown as string, socketFactory: factory });
+    client.connect();
+    expect(client.snapshot()).toMatchObject({ connection: "refused", error: "Sign in again to play.", errorCode: "forbidden" });
+    expect(factory).not.toHaveBeenCalled();
+    client.close();
+  });
+
+  it("#10641 a refusal with no reason still says the server refused the match socket", () => {
+    const h = connected();
+    h.socket().drop(4403, "");
+    expect(h.client.snapshot().connection).toBe("refused");
+    expect(h.client.snapshot().error).toBe(SOCKET_REFUSED_ERROR);
   });
 
   it("R679 a voided match's close (4410) is final: no reconnect, the last view kept", () => {

@@ -6414,5 +6414,17 @@
   "This lobby needs an account.": "このロビーにはアカウントが必要です。",
   "This mode needs an account. Ask the host for Best of 1 or All random.": "このモードにはアカウントが必要です。1本勝負かオールランダムをホストに頼んでください。",
   "The check didn't finish. Try again.": "確認が完了しませんでした。もう一度お試しください。",
-  "The check didn't pass. Try it again.": "確認を通過できませんでした。もう一度お試しください。"
+  "The check didn't pass. Try it again.": "確認を通過できませんでした。もう一度お試しください。",
+  "Play now": "今すぐプレイ",
+  "Casual": "カジュアル",
+  "Nobody's counting.": "勝敗は気にしない。",
+  "No rank at stake": "ランクは動かない",
+  "No rank is at stake, win or lose.": "勝っても負けてもランクは動きません。",
+  "An account": "アカウント",
+  "Needs an account": "アカウントが必要",
+  "Play someone right now, with no account. Both of you get a random deck, and no rank is at stake.": "アカウントなしで、今すぐ誰かと対戦できます。両プレイヤーにランダムなデッキが配られ、ランクは動きません。",
+  "An account keeps your rank, decks and cards.": "アカウントがあれば、ランク、デッキ、カードが残ります。",
+  "Play right away, no account needed. Make an account to make progress and earn skins.": "アカウントなしですぐにプレイできます。アカウントを作成すると、進行状況が残り、装飾品を獲得できます。",
+  "Make an account": "アカウントを作成",
+  "Online play didn't load.": "オンラインプレイを読み込めませんでした。"
 }
