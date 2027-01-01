@@ -2044,6 +2044,22 @@ mod unoffered_row_forge_is_refused_and_skips_the_lawful {
     }
 
     #[test]
+    fn a_unit_listed_outside_its_lawful_row_forges_no_row() {
+        // R7770002: a backrow stack base takes any Unit its controller plays, so the plain Unit
+        // lists a backrow play onto the Goo Puddle there; forging back into the unit row would
+        // name a lawful zone the gate accepts, so no row is forged.
+        let g = hand(json!({
+            "backrow": [{ "def": GOO_PUDDLE, "lane": 1 }],
+            "library": [VANILLA, VANILLA],
+        }));
+        let play = named_play(&g, VANILLA, Row::Backrow);
+        assert!(
+            !forged_names(g.state(), PlayerId::P1, &play).contains(&UNOFFERED_ROW_ACTION),
+            "a backrow-listed plain Unit forges no {UNOFFERED_ROW_ACTION}"
+        );
+    }
+
+    #[test]
     fn a_face_down_flexible_unit_still_forges_the_unit_row_and_is_refused() {
         let g = board();
         // A set is a Trap (backrow only), so the Flexible carve-out never skips it (R3806000).

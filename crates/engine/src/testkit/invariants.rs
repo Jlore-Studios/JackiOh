@@ -5557,9 +5557,11 @@ fn with_unoffered<T: Clone>(picks: Option<&[T]>, unoffered: T) -> Vec<T> {
 
 /// R3543000, R10014000 (§3.2, §10.5 `refuse_zone`): the other row's first open lane at the card's
 /// entry size, for a play that may not stand there: never for an Equip (the zone follows the host),
-/// a zoneless Spell or stacker, or a card the gate lets cross rows. Face-down sets are Traps (backrow
-/// only), so the Flexible carve-out never skips them. `None` when no such lane stands open: a
-/// refused-for-occupancy probe would prove nothing about the row.
+/// a zoneless Spell or stacker, a card the gate lets cross rows, or a play already listed outside
+/// its lawful row (a carried or stack-base Unit: forging back would name a lawful zone the gate
+/// accepts). Face-down sets are Traps (backrow only), so the Flexible carve-out never skips them.
+/// `None` when no such lane stands open: a refused-for-occupancy probe would prove nothing about
+/// the row.
 fn unoffered_row_zone(state: &GameState, player: PlayerId, play: &PlayAction) -> Option<ZoneChoice> {
     if play.equip == Some(true) {
         return None;
@@ -5574,6 +5576,17 @@ fn unoffered_row_zone(state: &GameState, player: PlayerId, play: &PlayAction) ->
         None if play.face_down.is_some() => Row::Backrow,
         None => crate::play_choices::row_for_card(state, card),
     };
+    // The row the gate requires of this play: a set is a Trap (backrow only, R3806000), anything
+    // else the card's own. A listed carrier or stack-base play already stands outside it, so the
+    // way back is lawful and forges nothing.
+    let lawful = if play.face_down.is_some() {
+        Row::Backrow
+    } else {
+        crate::play_choices::row_for_card(state, card)
+    };
+    if named != lawful {
+        return None;
+    }
     let other = crate::giga::other_row(named);
     // The gate's carve-outs, face-up only (R3806000).
     if play.face_down.is_none() {
