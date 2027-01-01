@@ -160,7 +160,7 @@ number.
 | felinorsvshumans-091 | KY's Log Exp of the FFT | 2 |
 | stinkyscapeplusplus-023 | Probe Swarm | 1 |
 | vainglorious-062-1 | Second Jolt | twice |
-| vaingloriousplus-012 | Midnight Tumulation | 0, 1, 3, 6, 10, 2, 12, 20 |
+| vaingloriousplus-012 | Midnight Tumulation | 0, 2, 4, 6, 10, 8, 12, 20 |
 
 ### Double, triple and half
 

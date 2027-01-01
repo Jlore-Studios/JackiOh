@@ -334,6 +334,11 @@ pub const RULES: Rules<'static> = Rules {
             "the singular of a label its card's `previews` hold",
         ),
         (
+            "crates/cards/src/scripts/vainglorious/c069_yates.rs",
+            &["whose name and text hold the letters M, O, U, S and E"],
+            "the end of a label its card's `previews` hold whole",
+        ),
+        (
             "crates/cards/src/scripts/vainglorious_plus/c011_jafka.rs",
             &["dealt damage 1 time this game"],
             "the singular of a label its card's `previews` hold",

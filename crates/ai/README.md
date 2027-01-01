@@ -332,12 +332,10 @@ within `AI_STAY_FIRING_PROBE_NODES`; where the second firing's gain differs from
 `AI_STAY_FIRING_REPEAT`, `TurnHookPrice::later` keeps the later gains and `stay_hook_value` counts each
 turn's own firing from those already run since the root (`priced_on`). The Field Spells a hand card names
 in its `refs` are priced the same, set first (`summoned_field_spells`, R7391000): S+ #61 Jayaad's Shawarma
-Law. A hand Field Spell whose hook reads the backrow zones beside it (`AI_LANE_HOOKS`, VG #30 Thieves Gloves)
-is set instead in each open backrow zone of the seat's beside a taken one, within `AI_LANE_HOOK_PROBE_NODES`
-more, and each price keyed by that lane (`TurnHookPrice::lane`), so a play reads the price of the zone it
-takes and a zone with nothing beside it reads none (R7981005).
-One whose hook reads its controller's Units in its lane and beside it (`AI_LANE_UNIT_HOOKS`, S+ #40 Mender) is
-priced so in each open backrow zone that reaches one, within `AI_LANE_UNIT_HOOK_PROBE_NODES` more, each lane's
+Law. A hand Field Spell whose hook reads its controller's Units in its lane and beside it (`AI_LANE_UNIT_HOOKS`,
+S+ #40 Mender) is set instead in each open backrow zone that reaches one, within `AI_LANE_UNIT_HOOK_PROBE_NODES`
+more, and each price keyed by that lane (`TurnHookPrice::lane`), so a play reads the price of the zone it takes and
+a zone that reaches none reads none (R7981005). Each lane's
 firing followed by a second (`AI_LANE_UNIT_HOOK_FIRINGS`), since a heal leaves the next turn's nothing to do
 (R10126000). `collapse_zones` lists such a card's lanes best price first, before its cap, so the beam keeps the
 best two rather than the first two (R10126001).
@@ -1248,7 +1246,7 @@ real script lands:
 | `every_last_resort_card_is_listed_or_waived`, `every_refilled_last_resort_is_listed_or_waived` | a whole deck drawn, exiled, discarded or destroyed | text | `AI_LAST_RESORT`, `AI_LAST_RESORT_REFILLED` | `LAST_RESORT_WAIVED`, `LAST_RESORT_REFILLED_WAIVED` |
 | `every_doomed_card_is_listed_or_waived` | a field glow beside a start-of-turn hook, or a start-of-turn end of itself | text and script | `AI_HELD_WHILE_DOOMED` | `HELD_WHILE_DOOMED_WAIVED` |
 | `every_unsupported_card_is_listed_or_waived` | a Unit that can neither attack nor defend and has no Taunt, Tradable or not | text and script | `AI_HELD_UNSUPPORTED` | `HELD_UNSUPPORTED_WAIVED` |
-| `every_lane_hook_card_is_listed_or_waived` | a Field Spell whose turn hook reads the zones beside it | text | `AI_LANE_HOOKS` | `LANE_HOOK_WAIVED` |
+| `r7981005_every_lane_hook_card_is_waived` | a Field Spell whose turn hook reads the zones beside it | text | none (VG #30 left it in #10742) | `LANE_HOOK_WAIVED` |
 
 A card of a held set has no sweep yet, so it is waived as "unjudged" with its issue (or with what it does
 instead, when it only words like the shape), and a listing is a change of its own with a ruling and beam

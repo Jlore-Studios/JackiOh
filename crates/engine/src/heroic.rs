@@ -29,6 +29,9 @@ pub struct MightyTerms {
     /// With `letters`: "you or your opponent".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub either_player: Option<bool>,
+    /// R10742002, with `letters`: how many such plays; absent, one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plays: Option<i32>,
     /// R7760030: Books its controller played this game.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub books: Option<i32>,
@@ -80,6 +83,10 @@ pub struct HeroicMemory {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub spelled: Option<bool>,
+    /// R10742002: such plays counted, for terms with `plays`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub spelled_plays: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub options: Option<Vec<String>>,
@@ -258,6 +265,7 @@ pub fn has_mighty_terms(state: &GameState, card: &CardInstance) -> bool {
 const MIGHTY_UNLUCKY_KEY: &str = "unlucky";
 const MIGHTY_BOOKS_KEY: &str = "books";
 const MIGHTY_HITS_KEY: &str = "instances";
+const MIGHTY_PLAYS_KEY: &str = "plays";
 const MIGHTY_TRIBUTE_KEY: &str = "tribute";
 
 /// R5865754: the Unlucky count asked, moved as tunes moved its `unlucky`.
@@ -265,6 +273,21 @@ pub fn mighty_unlucky_needed(state: &GameState, card: &CardInstance) -> Option<i
     mighty_terms(state, card)?
         .unlucky
         .map(|flag| declared_or(state, card, MIGHTY_UNLUCKY_KEY, flag))
+}
+
+/// R10742002: the plays its letters ask, tuned as `plays`.
+pub fn mighty_plays_needed(state: &GameState, card: &CardInstance) -> Option<i32> {
+    mighty_terms(state, card)?
+        .plays
+        .map(|flag| declared_or(state, card, MIGHTY_PLAYS_KEY, flag))
+}
+
+/// R10742002: the plays of its letters counted so far.
+pub fn spelled_plays(card: &CardInstance) -> i32 {
+    card.heroic
+        .as_ref()
+        .and_then(|memory| memory.spelled_plays)
+        .unwrap_or(0)
 }
 
 /// R5865401: its terms leave the Mighty play open now (none: open); R7782008 for a marked one.
@@ -277,7 +300,10 @@ pub fn mighty_open(state: &GameState, card: &CardInstance) -> bool {
         return true;
     }
     let seen = memory.and_then(|memory| memory.unlucky).unwrap_or(0);
-    let spelled = memory.and_then(|memory| memory.spelled) == Some(true);
+    let spelled = match mighty_plays_needed(state, card) {
+        Some(need) => spelled_plays(card) >= need,
+        None => memory.and_then(|memory| memory.spelled) == Some(true),
+    };
     if terms.always == Some(true) {
         return true;
     }
@@ -461,7 +487,7 @@ pub fn played_words(state: &GameState, card: &CardInstance) -> String {
 pub(crate) fn note_play(state: &mut GameState, player: PlayerId, card: &CardInstance, face_down: bool) {
     let words = played_words(state, card);
     for side in [player, opponent_of(player)] {
-        let opened: Vec<String> = state.players[side]
+        let opened: Vec<(String, bool)> = state.players[side]
             .hand
             .iter()
             .filter(|held| held.id != card.id)
@@ -475,11 +501,16 @@ pub(crate) fn note_play(state: &mut GameState, player: PlayerId, card: &CardInst
                             .is_some_and(|letters| spells(&words, letters))
                 })
             })
-            .map(|held| held.id.clone())
+            .map(|held| (held.id.clone(), mighty_plays_needed(state, held).is_some()))
             .collect();
-        for id in opened {
+        for (id, counts) in opened {
             if let Some(held) = find_instance_mut(state, &id) {
-                held.heroic.get_or_insert_with(HeroicMemory::default).spelled = Some(true);
+                let memory = held.heroic.get_or_insert_with(HeroicMemory::default);
+                if counts {
+                    memory.spelled_plays = Some(memory.spelled_plays.unwrap_or(0) + 1);
+                } else {
+                    memory.spelled = Some(true);
+                }
             }
         }
     }
