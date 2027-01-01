@@ -8910,6 +8910,24 @@ mod i23 {
     }
 
     #[test]
+    fn r6554000_lucky_cancelling_unlucky_changes_no_immutable_cards_text() {
+        let (state, ids) = holders("r6554000");
+        let id = &ids[2];
+        let tuned = |tuning: Value| edited(&state, id, |card| card.tuning = Some(json_as(tuning.clone())));
+        let cancelled = json!({ "Lucky": 1, "Unlucky": 1 });
+        let settled = tuned(json!({ "luckCancelled": cancelled }));
+        assert_eq!(i23(&state, &[], &settled), Vec::<String>::new());
+        assert_eq!(i23(&settled, &[], &state), Vec::<String>::new(), "nor back");
+        // Anything else beside it is a finding.
+        let nerfed = tuned(json!({ "luckCancelled": cancelled, "attack": -1 }));
+        only(
+            &i23(&state, &[], &nerfed),
+            id,
+            &["I23 Immutable record changed", "tuning"],
+        );
+    }
+
+    #[test]
     fn r4609003_a_keyword_kept_for_good_is_no_buff_and_i23_allows_it() {
         let (state, ids) = holders("r4609003");
         let id = &ids[2];

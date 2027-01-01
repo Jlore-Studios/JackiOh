@@ -255,7 +255,7 @@ mod tests {
 
         /// R640: Overload (3) takes 3 of the next turn's mana, on both faces, and none of the turn after's.
         #[test]
-        fn issue_10343_it_costs_0_and_overloads_3() {
+        fn issue_10742_it_costs_0_and_overloads_2() {
             for radiant in [false, true] {
                 let mut s = scn(json!({
                     "p1": { "hand": [card_spec(RECYCLING, radiant), TIMMY, SPELL], "library": [MENACE, POSTDOC, MENACE, POSTDOC] },
@@ -264,7 +264,7 @@ mod tests {
                 s.play(RECYCLING, json!({}));
                 s.expect_mana("p1", 5);
                 s.end_turn().end_turn();
-                s.expect_mana("p1", 2);
+                s.expect_mana("p1", 3);
                 s.end_turn().end_turn();
                 s.expect_mana("p1", 5);
             }
@@ -536,7 +536,7 @@ mod tests {
 
             s.play(&copy, json!({ "zone": 2 }));
             s.expect_stats(&copy, json!({ "attack": 6, "health": 6, "maxHealth": 6 }));
-            s.expect_mana("p1", 2);
+            s.expect_mana("p1", 3);
         }
 
         #[test]
@@ -574,9 +574,9 @@ mod tests {
             let copy = copy_in_hand(&s, BIG_D);
             s.end_turn();
 
-            s.expect_mana("p1", 2); // the Overload took 3 of the 5
+            s.expect_mana("p1", 3); // the Overload took 2 of the 5
             s.play(&copy, json!({ "zone": 2 }));
-            s.expect_mana("p1", 1);
+            s.expect_mana("p1", 2);
         }
 
         #[test]

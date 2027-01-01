@@ -17,12 +17,16 @@ const SCRIPT = join(ROOT, "bot/web-gate.mjs");
 const CI = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
 
 type Gate = {
-  DICTIONARY: string;
+  LANGUAGE_WORDS: RegExp;
   LEFT_OUT: readonly string[];
   moduleStep: (changed: readonly string[], tests: number) => "build" | "compile" | "none";
   readersOf: (changed: readonly string[], tests: ReadonlyMap<string, string>, helpers: ReadonlyMap<string, string>) => string[];
 };
 const gate = (await import(/* @vite-ignore */ SCRIPT)) as Gate;
+
+/** One language's two files (#10756). */
+const SENTENCES = "apps/web/src/i18n/vi.json";
+const CARD_WORDS = "crates/cards/languages/vi.json";
 
 /** What the gate runs for a change to `files`, by the committed tree's module graph. */
 const selected = (...files: string[]): string[] =>
@@ -63,6 +67,8 @@ describe("#8277 the tests that read a changed file by its path", () => {
     ["apps/web/src/d.test.tsx", 'await setLocale("zh-CN");'],
     ["apps/web/src/e.test.tsx", 'expect(screen.getByText("开始")).toBeVisible();'],
     ["apps/web/src/f.test.tsx", 'import { chineseBoard } from "./test/chineseBoard.ts";'],
+    ["apps/web/src/g.test.ts", 'await loadLanguage("es", data);'],
+    ["apps/web/src/h.test.tsx", 'render(<Board />); // in English, whatever a reader picks'],
     ["apps/web/src/net/promote-production.test.ts", "readdirSync(dir)"],
   ]);
   const helpers = new Map([
@@ -76,8 +82,11 @@ describe("#8277 the tests that read a changed file by its path", () => {
     expect(read("crates/engine/src/layers.rs")).toEqual([]);
   });
 
-  it("runs every test that can read Chinese for a change to the dictionary, by itself or through a helper", () => {
-    expect(read(gate.DICTIONARY)).toEqual(["c.test.ts", "d.test.tsx", "e.test.tsx", "f.test.tsx"]);
+  it("runs every test that can read a language for a change to any language's words, by itself or through a helper", () => {
+    const readers = ["d.test.tsx", "e.test.tsx", "f.test.tsx", "g.test.ts"];
+    expect(read("apps/web/src/i18n/zh-CN.json")).toEqual(["c.test.ts", ...readers]);
+    expect(read(SENTENCES)).toEqual(["c.test.ts", ...readers]);
+    expect(read(CARD_WORDS)).toEqual(readers);
   });
 });
 
@@ -96,15 +105,25 @@ describe("#8277 what the gate runs for the committed tree", () => {
     expect(tests.filter((file) => /\/src\/(audio|fx)\//.test(file))).toEqual([]);
   }, 120_000);
 
-  it("has one file of the client that loads the dictionary, when a test switches the language", () => {
-    const loads = [...files(join(ROOT, "apps/web/src"), ".ts", { excludeTests: true }), ...files(join(ROOT, "apps/web/src"), ".tsx", { excludeTests: true })]
-      .filter((file) => /(?:import\(|from )"[^"]*zh-CN\.json"/.test(readFileSync(file, "utf8")))
-      .map((file) => relative(ROOT, file));
-    expect(loads).toEqual(["apps/web/src/i18n/i18n.ts"]);
+  it("has one file of the client that loads the Chinese dictionary, and one the other languages' words, when a test switches the language", () => {
+    const client = [...files(join(ROOT, "apps/web/src"), ".ts", { excludeTests: true }), ...files(join(ROOT, "apps/web/src"), ".tsx", { excludeTests: true })];
+    const loads = (pattern: RegExp): string[] =>
+      client.filter((file) => pattern.test(readFileSync(file, "utf8"))).map((file) => relative(ROOT, file));
+    expect(loads(/(?:import\(|from )"[^"]*zh-CN\.json"/)).toEqual(["apps/web/src/i18n/i18n.ts"]);
+    expect(loads(/glob<[^(]*\((?:\["\.\/\*\.json", "!\.\/zh-CN\.json"|"[^"]*\/languages\/\*\.json")/)).toEqual(["apps/web/src/i18n/languages.ts"]);
   });
 
-  it("runs the dictionary's own tests and a Chinese screen's, and no English one", () => {
-    const tests = selected(gate.DICTIONARY);
+  it("knows every language's two files", () => {
+    const folders = ["apps/web/src/i18n", "crates/cards/languages"];
+    for (const folder of folders) {
+      const words = files(join(ROOT, folder), ".json").map((file) => relative(ROOT, file));
+      expect(words.length, folder).toBeGreaterThan(5);
+      for (const file of words) expect(file).toMatch(gate.LANGUAGE_WORDS);
+    }
+  });
+
+  it.each([["apps/web/src/i18n/zh-CN.json"], [SENTENCES], [CARD_WORDS]])("runs the language tests and a Chinese screen's for %s, and no English one", (words) => {
+    const tests = selected(words);
     for (const name of ["i18n/i18n.test.ts", "i18n/LanguageButton.test.tsx", "writing.test.ts", "shop/Shop.test.tsx"]) {
       expect(tests).toContain(`apps/web/src/${name}`);
     }
