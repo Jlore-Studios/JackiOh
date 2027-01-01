@@ -11294,8 +11294,8 @@ const AI_CATCHES: &[(&str, &str, usize, &str, &str)] = &[
     ),
     (
         "jlards_play.rs",
-        "play_jlards_on",
-        1,
+        "play_jlards_on_with_hook",
+        2,
         "panic_message(",
         "the seat's move is replaced, its message kept in the game's `faults`, which fail the simulation (R10374003)",
     ),
