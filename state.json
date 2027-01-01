@@ -24955,12 +24955,13 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-7",
       "queued_at": "2027-01-01T18:57:18Z",
-      "run_id": "53202673081",
+      "run_id": "pending:a2f6987b-1798842506",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 2020,
-      "started_at": "2027-01-01T21:31:05Z",
+      "started_at": "2027-01-01T22:28:47Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -49839,9 +49840,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T22:24:19Z",
+    "at": "2027-01-01T22:28:47Z",
     "url": "",
-    "what": "suggestions (client) on muse-1"
+    "what": "spot-check #10822 on claude-7"
   },
   "last_sweep": {
     "at": "2027-01-01T22:21:34Z",
@@ -76253,7 +76254,15 @@
         "n": 2020,
         "pr": 10822,
         "queued_at": "2027-01-01T22:27:14Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:a2f6987b-1798842506",
         "sha": "a7ab71b7711c6a8afee0355877de3dc6ad17219c",
+        "started_at": "2027-01-01T22:28:47Z",
         "status": "queued",
         "title": "Patch: the Battlegrounds leaderboard answers its page, counts and own rank in one kept read",
         "tries": 0
