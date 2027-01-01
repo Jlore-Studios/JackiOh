@@ -72723,41 +72723,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-25T01:57:36Z",
-        "every": 5,
-        "findings": 0,
-        "head": "3294be0764ee256f4a855a3b3b8faa1009e68ad7",
-        "issue": 9127,
-        "merged_at": "2026-12-25T01:32:32Z",
-        "n": 1520,
-        "pr": 9172,
-        "queued_at": "2026-12-25T01:32:32Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51704823206",
-        "sha": "74bd1688d42d0091cedbcb71e64600cec139fabf",
-        "started_at": "2026-12-25T01:51:26Z",
-        "status": "done",
-        "title": "Patch: the AI values a start-of-turn effect by what it gives each turn, not the same amount for every card",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-3",
           "tier": "strong"
         },
@@ -76243,7 +76208,9 @@
           "provider": ""
         },
         "difficulty": "medium",
+        "done_at": "2027-01-01T22:33:34Z",
         "every": 5,
+        "findings": 0,
         "head": "c1e7a8139e04d564cc5470f229d5468ce50a02a6",
         "issue": 10801,
         "merged_at": "2027-01-01T22:27:14Z",
@@ -76256,12 +76223,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:a2f6987b-1798842506",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53209469839",
         "sha": "a7ab71b7711c6a8afee0355877de3dc6ad17219c",
         "started_at": "2027-01-01T22:28:47Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the Battlegrounds leaderboard answers its page, counts and own rank in one kept read",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 2020
