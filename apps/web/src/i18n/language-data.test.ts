@@ -1422,6 +1422,10 @@ describe("#10602 Russian", () => {
       [/\bcells?\b/iu, /клет/iu],
       [/\bCN cards\b/u, /«Китай»/u],
       [/\bmodifiers\b/iu, /модификатор/iu],
+      // A tavern's or a Unit's tier; the stats tier list ("Tier", "Тир") is another sense.
+      [/\bTier \{tier\}|\btier \{tier\}|\bTier \d|\btavern's tier\b|\bto tier\b/iu, /уров/iu],
+      [/\baugments?\b/iu, /аугментаци/iu],
+      [/(?<!\{)\bseed\b/iu, /сид/iu],
     ];
     const other = (pairs: Array<[string, string]>): string[] =>
       pairs.flatMap(([key, text]) => (terms.some(([english, word]) => english.test(key) && !word.test(text)) ? [key] : []));
@@ -1454,6 +1458,13 @@ describe("#10602 Russian", () => {
       pairs.flatMap(([key, text]) => (/^Gain [+“]/u.test(key) && /(?<!\p{L})получите(?!\p{L})/iu.test(text) ? [key] : []));
     expect(toPlayer([["Gain +{armor} Armor", "Получите +{armor} ед. брони"]])).toHaveLength(1);
     expect(toPlayer(ALL)).toEqual([]);
+    // So is what a Unit's own text gains: stats or combat keywords, never gold.
+    const toUnit = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([key, text]) =>
+        /\bgain (?:\+|(?:\d+ )?random combat keywords?)/iu.test(key) && /(?<!\p{L})получите(?!\p{L})/iu.test(text) ? [key] : [],
+      );
+    expect(toUnit([["Cry: Gain 2 random combat keywords.", "Боевой клич: получите свойства: 2."]])).toHaveLength(1);
+    expect(toUnit(ALL)).toEqual([]);
     // A verb's object is accusative, not the genitive plural of a count; a negated "может быть" takes the genitive.
     const ungrammatical = (text: string): boolean =>
       /(?:Превратите|Пометьте|Добавьте)[^.:;]* случайных [^.:;]*: \{/u.test(text) || /не может быть (?:две|три) /u.test(text);
