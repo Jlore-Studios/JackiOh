@@ -24047,7 +24047,7 @@
       "started_at": "2027-01-01T18:37:08Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "10805": {
       "action": "review",
