@@ -14146,7 +14146,7 @@
       "started_at": "2027-01-01T02:57:11Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 4,
+      "verdict_rounds": 7,
       "votes": {
         "approvals": [],
         "builder": "claude",
