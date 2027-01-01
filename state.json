@@ -47919,9 +47919,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-01T16:40:05Z",
+    "at": "2027-01-01T16:41:21Z",
     "url": "",
-    "what": "review #10790 on claude-7"
+    "what": "suggestions (server) on muse-1"
   },
   "last_sweep": {
     "at": "2027-01-01T16:25:53Z",
@@ -76988,9 +76988,9 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2027-01-01T16:34:08Z",
-    "last_area": "ai",
-    "last_run": "2027-01-01T16:28:01Z",
+    "idle_since": "2027-01-01T16:41:21Z",
+    "last_area": "server",
+    "last_run": "2027-01-01T16:41:21Z",
     "provider": null,
     "requested": false,
     "run_id": null,
@@ -77012,9 +77012,18 @@
         "rejudge": [],
         "run_id": "53165983541",
         "taken_asks": []
+      },
+      "3": {
+        "area": "server",
+        "count": 4,
+        "last_run": "2027-01-01T16:41:21Z",
+        "provider": "muse-1",
+        "rejudge": [],
+        "run_id": "pending:50bb4e21-1798821621",
+        "taken_asks": []
       }
     },
-    "survey_on_at": "2027-01-01T16:28:01Z",
+    "survey_on_at": "2027-01-01T16:41:21Z",
     "taken_asks": []
   },
   "usage": null,
