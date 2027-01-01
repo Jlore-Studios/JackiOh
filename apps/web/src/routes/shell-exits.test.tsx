@@ -17,6 +17,8 @@ import { SITE_ORIGIN, paths } from "../net/navigate.ts";
 import { E2E_SESSION_STORAGE_KEY, SESSION_STORAGE_KEY } from "../net/session.ts";
 import { at, jsonResponse, meBody, signIn } from "../test/stubServer.ts";
 
+import { DELETE_CONFIRM_WORD, deleteAccountTestid } from "./DeleteAccount.tsx";
+
 const main = await import("../main.tsx");
 const { App, Gated } = main;
 
@@ -33,6 +35,8 @@ type MeAnswer = "active" | "pending" | "banned" | "unauthorized" | "failing" | "
 
 let meAnswer: MeAnswer = "active";
 let meCalls = 0;
+/** The `Authorization` of each `DELETE /api/account`. */
+let deletions: (string | null)[] = [];
 
 function meReply(): Promise<Response> {
   switch (meAnswer) {
@@ -54,11 +58,15 @@ function meReply(): Promise<Response> {
 function serve(): void {
   vi.stubGlobal(
     "fetch",
-    vi.fn((input: unknown) => {
+    vi.fn((input: unknown, init?: RequestInit) => {
       const url = typeof input === "string" ? input : String((input as URL).href ?? input);
       if (url.endsWith("/api/auth/me")) {
         meCalls += 1;
         return meReply();
+      }
+      if (url.endsWith("/api/account") && init?.method === "DELETE") {
+        deletions.push(new Headers(init.headers).get("authorization"));
+        return Promise.resolve(jsonResponse(204));
       }
       if (url.endsWith("/api/account/activation")) {
         return Promise.resolve(
@@ -108,6 +116,7 @@ beforeEach(() => {
   window.localStorage.clear();
   meAnswer = "active";
   meCalls = 0;
+  deletions = [];
   serve();
   at("/decks");
 });
@@ -276,6 +285,37 @@ describe("B40 the banned panel", () => {
       expect(window.localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
       expect(window.localStorage.getItem(E2E_SESSION_STORAGE_KEY)).toBeNull();
     }, SLOW);
+  });
+});
+
+describe("R10222004 a banned player's way to delete the account", () => {
+  it("R10222004 the banned panel deletes the account once the word is typed, and signs the device out", async () => {
+    signIn(TOKEN);
+    meAnswer = "banned";
+    renderGated();
+
+    fireEvent.click(await screen.findByTestId(deleteAccountTestid.deleteStart, undefined, SLOW));
+    expect(screen.getByTestId(deleteAccountTestid.deleteConfirm), "not before the word").toBeDisabled();
+    fireEvent.change(screen.getByTestId(deleteAccountTestid.deleteInput), { target: { value: DELETE_CONFIRM_WORD } });
+    fireEvent.click(screen.getByTestId(deleteAccountTestid.deleteConfirm));
+
+    await waitFor(() => {
+      expect(window.sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
+      expect(window.localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
+    }, SLOW);
+    expect(deletions).toEqual([`Bearer ${TOKEN}`]);
+    expect(screen.queryByTestId("opened")).toBeNull();
+  });
+
+  it("R10222004 a pending player's panel offers no deletion of its own", async () => {
+    signIn(TOKEN);
+    meAnswer = "pending";
+    renderGated();
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe(paths.activate);
+    }, SLOW);
+    expect(screen.queryByTestId(deleteAccountTestid.deleteStart)).toBeNull();
   });
 });
 
