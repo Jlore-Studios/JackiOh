@@ -17,7 +17,7 @@ use super::luck::is_certain;
 use super::solve::{Bout, Ending, Held, Walk, told_apart};
 use super::{
     BgPuzzle, BgPuzzleCard, BgPuzzleFind, BgPuzzleGoal, BgPuzzleOffer, BgPuzzlePosition, BgPuzzleShop,
-    BgPuzzleSide, Turn, bg_puzzle_seeds, bg_puzzle_version,
+    BgPuzzleSide, Turn, bg_position_seeds, bg_puzzle_version,
 };
 use crate::config::{
     BG_BACKROW_UNITS, BG_BOT_NOISE, BG_FIND_OPTIONS, BG_HERO_HEALTH, BG_LANES, BG_PUZZLE_ANSWERS_MOST,
@@ -407,7 +407,7 @@ impl<'c> Search<'c> {
             let others = order.iter().filter(|seat| *seat != solver);
             let enemies = others.flat_map(|seat| &seats[*seat].closed);
             let rivals: Vec<Rival<'c>> = enemies
-                .filter_map(|enemy| self.rival(name, &seats[*solver].opened, enemy))
+                .filter_map(|enemy| self.rival(&seats[*solver].opened, enemy))
                 .collect();
             if let Some(made) = self.position(rivals) {
                 return Ok(Some(made));
@@ -418,7 +418,7 @@ impl<'c> Search<'c> {
 
     /// The solver's shop against that enemy; none where a warband is too small, a position cannot hold it, or the
     /// strongest bot's own turn hardly ever wins or loses: a search that long needs a fight that can go either way.
-    fn rival(&mut self, name: &str, solver: &BgPuzzlePosition, enemy: &BgPuzzleSide) -> Option<Rival<'c>> {
+    fn rival(&mut self, solver: &BgPuzzlePosition, enemy: &BgPuzzleSide) -> Option<Rival<'c>> {
         let units = |side: &BgPuzzleSide| {
             let fielded = side.board.iter().chain(&side.backrow).flatten();
             fielded
@@ -428,14 +428,15 @@ impl<'c> Search<'c> {
         if units(enemy) < BG_PUZZLE_UNITS_LEAST || units(&solver.solver) == 0 {
             return None;
         }
+        let position = BgPuzzlePosition {
+            enemy: enemy.clone(),
+            ..solver.clone()
+        };
         let puzzle = BgPuzzle {
             version: bg_puzzle_version(self.content),
-            position: BgPuzzlePosition {
-                enemy: enemy.clone(),
-                ..solver.clone()
-            },
+            seeds: bg_position_seeds(&position),
+            position,
             goal: BgPuzzleGoal::Win,
-            seeds: bg_puzzle_seeds(name),
         };
         let start = Turn::open(&puzzle, self.content).ok()?;
         let mut bout = Bout::new(self.content, start.fielded().p2, &puzzle.seeds);

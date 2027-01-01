@@ -11,7 +11,7 @@ use super::solve::{Bout, Walk};
 use super::solve_tests::at;
 use super::{
     BgGenerated, BgPuzzleCard, BgPuzzleGoal, BgPuzzlePosition, BgPuzzleShop, BgSolveBudget, BgSolveEnd, Turn,
-    bg_puzzle_generate, bg_puzzle_told,
+    bg_position_seeds, bg_puzzle_generate, bg_puzzle_told,
 };
 use crate::config::BG_PUZZLE_ANSWERS_MOST;
 use crate::puzzle::{Tier, band};
@@ -57,6 +57,16 @@ fn r9972001_a_seed_makes_the_same_puzzle_every_time() {
     }
     let refused = bg_puzzle_generate("s", Tier::HallOfFame, &content).expect_err("people choose those");
     assert_eq!(refused.lobbies, 0);
+}
+
+/// What a client is sent is the same whatever seed made it, so it cannot tell the seed.
+#[test]
+fn r9973002_a_generated_puzzle_never_names_its_seed() {
+    for made in MADE.iter() {
+        assert_eq!(made.puzzle.seeds, bg_position_seeds(&made.puzzle.position));
+        let sent = serde_json::to_string(&made.puzzle).expect("json");
+        assert!(!sent.contains(&made.seed), "{}: {sent}", made.seed);
+    }
 }
 
 #[test]
