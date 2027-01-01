@@ -62,6 +62,16 @@ fn r10374003_few_games_hard_beats_a_plan_without_valor() {
     beats("hard", "no-valor", 3, 0.3);
 }
 
+#[test]
+fn r10374003_few_games_hard_beats_medium() {
+    beats("hard", "medium", 3, 0.5);
+}
+
+#[test]
+fn r10374003_few_games_medium_beats_easy() {
+    beats("medium", "easy", 3, 0.5);
+}
+
 // The floors stand below what `cargo jackioh jlards-sim` measured when they were set, which each names.
 
 #[test]

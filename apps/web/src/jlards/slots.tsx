@@ -1,8 +1,9 @@
 // What stands in a Jlards entry's slot while its chunk loads, or once it failed (#10510). The slots' rules load with the
-// board (slots.css, and purse.css whole, as a purse's size is its words'), and the purse and the toggle hold the entry's
-// own words unseen, so an entry that arrives moves nothing. Board.jlardsLazy.test.tsx holds them to the entries.
+// board (slots.css, and purse.css whole, as a purse's size is its words'), and the purse holds the entry's own words
+// unseen, so an entry that arrives moves nothing. The shop's button is the board's own, so no chunk loads to draw it
+// (#10802). Board.jlardsLazy.test.tsx holds them to the entries.
 
-import type { ReactElement } from "react";
+import type { ReactElement, RefObject } from "react";
 
 import type { JlardsView, PlayerView } from "@jackioh/shared";
 
@@ -56,29 +57,56 @@ export function PurseSlot({ view, jlards, side, failure }: SlotProps & { side: "
   );
 }
 
-/** The control bar's button for the shop's sheet (Shop.tsx, `ShopSheet`): once failed, the button asks again. */
-export function ToggleSlot({ view, jlards, failure }: SlotProps): ReactElement {
-  useLocale();
-  const button = (
-    <button
-      type="button"
-      className="jl-shop-toggle jl-slot"
-      data-testid={jlardsTestid.toggle}
-      aria-hidden={failure === undefined ? true : undefined}
-      disabled={failure === undefined || failure.busy}
-      onClick={failure?.retry}
-    >
+/** What the shop's button says: the word, and the mana and Buys there are. */
+function ToggleWords({ mana, buys }: { mana: string; buys: string }): ReactElement {
+  return (
+    <>
       <span className="jl-shop-toggle-word">{t("Shop")}</span>
-      <span className="jl-shop-toggle-mana">{manaWords(view.you)}</span>
-      <span className="jl-shop-toggle-buys">{formatNumber(jlards.you.buys)}</span>
-      {failure === undefined ? null : <span className="jl-slot-retry">{t("Try again")}</span>}
+      <span className="jl-shop-toggle-mana">{mana}</span>
+      <span className="jl-shop-toggle-buys">{buys}</span>
+    </>
+  );
+}
+
+/** The control bar's button for the shop's sheet (Shop.tsx, `ShopSheet`). */
+export function ShopToggle({
+  view,
+  jlards,
+  open,
+  onOpenChange,
+  sheetId,
+  ref,
+}: Omit<SlotProps, "failure"> & { open: boolean; onOpenChange: (open: boolean) => void; sheetId: string; ref: RefObject<HTMLButtonElement | null> }): ReactElement {
+  useLocale();
+  const mana = manaWords(view.you);
+  const buys = formatNumber(jlards.you.buys);
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className="jl-shop-toggle"
+      data-testid={jlardsTestid.toggle}
+      aria-expanded={open}
+      aria-controls={sheetId}
+      aria-label={t("Shop: {mana} mana, {buys} Buys", { mana, buys })}
+      onClick={() => {
+        onOpenChange(!open);
+      }}
+    >
+      <ToggleWords mana={mana} buys={buys} />
     </button>
   );
-  return failure === undefined ? (
-    button
-  ) : (
+}
+
+/** In the button's place once the sheet's chunk failed: pressing it asks again. */
+export function ToggleSlot({ view, jlards, failure }: Omit<SlotProps, "failure"> & { failure: PanelFailure }): ReactElement {
+  useLocale();
+  return (
     <span className="jl-slot-alert" role="alert">
-      {button}
+      <button type="button" className="jl-shop-toggle jl-slot" data-testid={jlardsTestid.toggle} disabled={failure.busy} onClick={failure.retry}>
+        <ToggleWords mana={manaWords(view.you)} buys={formatNumber(jlards.you.buys)} />
+        <span className="jl-slot-retry">{t("Try again")}</span>
+      </button>
     </span>
   );
 }
