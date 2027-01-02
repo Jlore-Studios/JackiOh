@@ -2,7 +2,7 @@
 //! of their own (`gate --duos`, `jlards-sim`). One run cannot see which deals the change decided, so
 //! `--extend` names the other build's save file: both runs count the same pairs and stop at the same deal.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -187,6 +187,19 @@ fn read_other<G: SavedGame>(screen: &PairedScreen<'_>, path: &Path) -> Result<Ga
     };
     check_header(&header, &expected, path)?;
     Ok(parse_save_lines(path, &lines, |line: &Line<G>| line.number)?.0)
+}
+
+/// R10836000: the game numbers a save file already holds, so a timed screen can tell the games
+/// it played now (whose wall time it measured) from the resumed ones (whose it did not). A file that
+/// does not exist holds none.
+pub(crate) fn saved_numbers(path: &Path) -> Result<BTreeSet<i32>> {
+    use crate::fork_screen::{parse_save_lines, split_save};
+    if !path.exists() {
+        return Ok(BTreeSet::new());
+    }
+    let (_, lines) = split_save(path)?;
+    let (games, _) = parse_save_lines(path, &lines, |line: &Line<serde_json::Value>| line.number)?;
+    Ok(games.keys().copied().collect())
 }
 
 /// R4607000: plays each matchup's first saved game again and refuses the file when one differs, which
