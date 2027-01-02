@@ -397,6 +397,11 @@ pub const RULES: Rules<'static> = Rules {
             "what it finds in a card's text, each language's in the `quest` of its `terms`",
         ),
         (
+            "crates/shared/src/face/refs.rs",
+            &["La Moneta", "Moneta"],
+            "The Coin's Italian name and the short one it is found by in a card's text (R10607000)",
+        ),
+        (
             "crates/shared/src/face/tuning.rs",
             &["Tribute"],
             "a keyword's key",

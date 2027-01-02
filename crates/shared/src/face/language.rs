@@ -439,6 +439,7 @@ impl<'a> Tongue<'a> {
                     before,
                     after,
                     suffixed: true,
+                    italian: own.locale == Locale::It,
                 }
             }
         }
