@@ -29257,27 +29257,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-1",
-        "rejections": [
-          "claude"
-        ],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-1",
-            "run": "53281852121",
-            "tier": "medium"
-          }
-        ],
-        "sha": "4d0a9f83fdc2e11eebc2dac7c26976fd48c80a3f",
-        "tiers": {
-          "claude": "strong",
-          "muse": "medium"
-        }
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "cb098693a5bd737f92d901833e6bc79edc20eae4",
+        "tiers": {}
       }
     },
     "10962": {
