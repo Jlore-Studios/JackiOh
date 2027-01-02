@@ -28619,6 +28619,8 @@
       }
     },
     "10954": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2027-01-02T07:20:43Z",
@@ -28632,8 +28634,11 @@
         "trail": "0,450p docs/i18n.md; grep -rn -i \\\"german\\\" docs apps/web/README.md crates/cards/README.md crates/tools/README.md --include=*.md | gr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10605; grep -n -i \\\"stack\\\\|stapel\\\" apps/web/src/i18n/language-data.test.ts; sed -n 440,540p apps/web/src/i18n/language-data.test.ts; grep -n -i \\\"h\u2026\n- said: Only one interface test differs: \"Unbalanced 5-Stack\" is a name, not the keyword. I'll fix that and write the docs section while the full gates run.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10605; sed -i '450s/\\\"staple\\\"/\\\"staple|5er-stack\\\"/' apps/web/src/i18n/language-data.test.ts\\npython3 - <<'E'\\np='docs/i18n.md';t=open(p).read()\\ns=\u2026\n- said: All 27 export tests pass with nothing left to regenerate. Two of my docs examples quoted English names from memory, so I'm replacing them with the real ones and tightening the last clamped face.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10605; f=$(git ls-files | grep 'catalog.json$'); echo $f; for n in meditative-031 puzzlebox-032 meditative-017 meditative-100 stinkyscapeplus-059 cor\u2026\n- said: No face is cut at either size now. I'm fixing the docs examples, removing my throwaway spec and running the final checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10605; python3 - <<'E'\\np='docs/i18n.md';t=open(p).read()\\na='''\\\"Chain Conductor\\\" is a train's\\n Schaffner, not a Dirigent, and \\\"Strafe\\\" is no St\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10605; export CARGO_TARGET_DIR=/home/runner/work/JackiOh/JackiOh/target\\n(cargo test -q -p jackioh-scans 2>&1 | tail -25 >/tmp/scans.log) &\\n(cargo t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10605; ls bot/web-gate.mjs; cd apps/web; timeout 580 npx vitest run 2>&1 | tail -60 | cut -c1-300\", \"timeout\": 600000}\n- tool error: Exit code 143 bot/web-gate.mjs Terminated timeout 580 npx vitest run 2>&1 | tail -60 | cut -c1-300\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10605; tail -8 /tmp/tc.log | cut -c1-200; tail -12 /tmp/tc2.log | cut -c1-300; sed -n 1,40p bot/web-gate.mjs; free -g | head -2; (pnpm --dir apps/web\u2026\n- said: Both failures are real, not caused by load. The Cypress one is a type error in the German row the earlier run added. I'll look at that and at why the web typecheck runs out of memory.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10605; head -20 /tmp/tc.log | cut -c1-200; git diff 76cfad30a -- e2e/cypress/component/languages.cy.tsx; sed -n 735,800p e2e/cypress/component/langua\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10605/apps/web; (for s in 1 2; do timeout 1500 npx vitest run --shard=$s/4 --maxWorkers=3 > /tmp/shard$s.log 2>&1; done; for s in 3 4; do timeout 150\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10605; echo \\\"NODE_OPTIONS=[$NODE_OPTIONS]\\\"; node -e 'console.log(v8.getHeapStatistics().heap_size_limit/1e6)'; git diff 76cfad30a -- apps/web/src |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10605; sed -n 24,31p e2e/cypress/component/languages.cy.tsx; grep -n \\\"said\\\" e2e/cypress/component/languages.cy.tsx\\nsed -i 's/ const said: Readonly\u2026\n- said: The base commit needs the same memory (3,461 MB against 3,388 MB with my change), so this isn't from my change. I'm removing that worktree and finishing the type fix.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10605; git worktree remove --force ../jackioh-wt/tcbase && git branch -D wt/tcbase; rmdir ../jackioh-wt 2>/dev/null\\nsed -i '30s/.*/ type Dictionary,\u2026\n- said: Both typechecks are settled. While the web shards run, I'm checking the search hint in the final screenshots.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10605; find e2e/artifacts -name \\\"de-*.png\\\"; grep -n \\\"## State\\\" -A3 .bot-notes.md; date -u; git diff --check; grep -c . /tmp/shard1.log\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10605/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/de-deckbuilder-phone.png\"}\n- said: One dot of the hint is still cut on a phone, so I'll shorten it once more, then wait for the shards.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10605; sed -i 's/\\\"Name, Text, Merkmal\\u2026\\\"/\\\"Name oder Text\\u2026\\\"/' apps/web/src/i18n/de.json; grep -n '\\\"Search name, text' apps/web/src/i18n/\u2026\n- said: Shard 1 passed in full (5,345 tests). The other three are still running. On the spare core I'm re-running the German tests against the last wording and type edits.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10605; (sh /tmp/de/web.sh src/i18n src/net/old-browser.test.ts src/net/languageOffer.test.ts src/net/web-gate.test.ts src/settings/controls.test.tsx \u2026\n- Bash: {\"command\": \"for i in $(seq 58); do [ -f /tmp/shard4.log ] && break; sleep 10; done; grep -hE \\\"Test Files|Tests |FAIL|Duration\\\" /tmp/shard*.log | cut -c1-200\", \"timeout\": 600000}\n- said: Two sets of failures to explain: four in my subset run, probably `web-gate`, and two in the Battlegrounds music test.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10605; grep -E \\\"FAIL|Error:|\\u00d7\\\" /tmp/web1.log | sort | uniq -c | cut -c1-260 | head -20; grep -A25 \\\"FAIL.*modeMusic\\\" /tmp/shard2.log | head -\u2026\n- Bash: {\"command\": \"for i in $(seq 56); do grep -q Duration /tmp/shard4.log 2>/dev/null && break; sleep 10; done; grep -hE \\\"Test Files|Tests |FAIL|Duration|Error:\\\" /tmp/shard4.log | cut -c1-220\", \"timeout\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10605/apps/web; for i in $(seq 20); do grep -q Duration /tmp/shard4.log && break; sleep 10; done; npx vitest run src/i18n src/net/old-browser.test.ts\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: German, every card, and the language goes live\"} --> German now covers every card, and the language is on. All 2,005 cards and tokens have a German name, both faces, and card previews where the English has them. The engine's sentences and all 212 short \u2026"
       },
       "issue": 10605,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T09:43:17Z",
         "from_run": "53265508222",
         "gates": [
           {
@@ -28768,7 +28773,14 @@
         "source": "build",
         "until": "2027-01-02T10:11:55Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2027-01-02T09:41:55Z",
+      "run_id": "pending:fcb62b92-1798882959",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T09:43:17Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -47911,9 +47923,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T09:37:29Z",
+    "at": "2027-01-02T09:43:17Z",
     "url": "",
-    "what": "suggestions (rules) on muse-3"
+    "what": "review #10954 on claude-6"
   },
   "last_sweep": {
     "at": "2027-01-02T09:27:10Z",
