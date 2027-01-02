@@ -78046,7 +78046,8 @@
       "2027-01-02T10:56:42Z,claude-6,stream,call,53277189784,70,2027-01-02T12:20:00Z,,,allowed,70,,"
     ],
     "runs": [
-      "2027-01-02T10:58:30Z,53280017475,claude-6,opus,review,10954,hard,interrupted,5-hour cap,36.5,72,38798,5635793,9.7069,42,71,,,1.4,,none,,3,,,"
+      "2027-01-02T10:58:30Z,53280017475,claude-6,opus,review,10954,hard,interrupted,5-hour cap,36.5,72,38798,5635793,9.7069,42,71,,,1.4,,none,,3,,,",
+      "2027-01-02T10:56:42Z,53277189784,claude-6,opus,review,10926,hard,interrupted,5-hour cap,48.9,34,15514,1898202,2.4852,39,70,,,1.4,claude-6,none,,3,,,"
     ]
   },
   "version": 1
