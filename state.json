@@ -25896,6 +25896,7 @@
       "queued_at": "2027-01-02T04:14:06Z",
       "run_id": "53247008586",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 2045,
       "started_at": "2027-01-02T04:16:20Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -71830,9 +71831,33 @@
         "title": "Patch: the statistics About sheet takes the Battlegrounds dialog width",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "f3f21264aaea94ee968a56c3e286a5280d5d45b5",
+        "issue": 10896,
+        "merged_at": "2027-01-02T05:08:30Z",
+        "n": 2045,
+        "pr": 10899,
+        "queued_at": "2027-01-02T05:08:30Z",
+        "sha": "bff8df7bfd712c862fc071f275d89822fe7ac138",
+        "status": "queued",
+        "title": "Patch: the analysis README documents the Jlards loader and the Rust-reading helpers",
+        "tries": 0
       }
     ],
-    "count": 2044
+    "count": 2045
   },
   "statistics": {
     "at": "2027-01-02T05:04:58Z"
