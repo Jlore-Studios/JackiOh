@@ -29082,6 +29082,8 @@
       "suggestion": true
     },
     "10961": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T08:07:05Z",
@@ -29095,8 +29097,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every deadline countdown ticks from the shared monotonic clock\"} -->\n- All deadlines now tick from the shared monotonic clock, so a wall-clock step moves no countdown and no alarm.\n- **What changed (whole branch)**\n- - Added `anchorDeadline` beside `defaultMonotonic` in [net.ts](/home/runner/work/_temp/work/item-10938/apps/web/src/game/net.ts), anchoring a server deadline to the monotonic clock at receipt.\n- - `DeadlineAlarm` in [DeadlineAlarm.tsx](/home/runner/work/_temp/work/item-10938/apps/web/src/game/DeadlineAlarm.tsx) and `DeadlineCountdown` in [DeadlineCountdown.tsx](/home/runner/work/_temp/work/item-10938/apps/web/src/game/DeadlineCountdown.tsx) take an optional `monotonic` (default `defaultMon\u2026\n- - Battlegrounds `table.deadline` is now monotonic: [online.ts](/home/runner/work/_temp/work/item-10938/apps/web/src/battlegrounds/online.ts) anchors the `clock` frame at receipt, [local.ts](/home/runner/work/_temp/work/item-10938/apps/web/src/battlegrounds/local.ts) anchors `view.seconds` in `start\u2026\n- - Rush drops wall-clock skew: [useRushRun.ts](/home/runner/work/_temp/work/item-10938/apps/web/src/puzzles/useRushRun.ts) stores `receivedAt` plus `monotonic`, exposes `deadlineMono`/`rushServerNow`; [RushClock.tsx](/home/runner/work/_temp/work/item-10938/apps/web/src/puzzles/RushClock.tsx), [RushP\u2026\n- - Wall-step tests beside the touched modules hold the monotonic source still while stepping fake `Date.now()` and assert no readout moves and no alarm beat is added or skipped. Hidden-tab tick behavior and restart rules (`restartMs`, `CLOCK_RESTART_MS`, R9256002) are unchanged.\n- **This pass**\n- - The gate's only red was `Rush.test.tsx` \u2014 \"a next puzzle that comes after the deadline is not dealt\". It held as a test-timing flake, not an implementation bug: the test answered 1 ms before the deadline under `shouldAdvanceTime`, so real execution time under a loaded full-suite run pushed the an\u2026\n- **How it was tested**\n- - `pnpm --dir apps/web exec vitest run src/puzzles/Rush.test.tsx` \u2014 51 passed.\n- - `pnpm --dir apps/web exec vitest run src/puzzles/` \u2014 202 passed.\n- - `pnpm --dir apps/web exec vitest run src/battlegrounds/ src/game/DeadlineAlarm.test.tsx src/game/DeadlineCountdown.test.tsx src/game/PromptCountdown.test.tsx src/game/Clock.test.tsx` \u2014 52 files, 689 passed, including the unmodified match-clock and prompt-countdown suites.\n- - `cargo fmt --check`, `cargo jackioh spec check` (4939 rulings ok), `cargo clippy --workspace --all-targets -- -D warnings` \u2014 all clean.\n- **Decisions**\n- - Fixed the flaky test by widening its two timer advances rather than touching the monotonic implementation or weakening the assertion; the 1 ms margin tested nothing the 10 s margin does not.\n- - Kept leaf props as numbers on the monotonic clock with an injectable `monotonic`, rather than an object prop or a parallel `skew` path, so there is one time source per countdown.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10938 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10938/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10938,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T10:01:19Z",
         "from_run": "53270117362",
         "gates": [
           {
@@ -29215,7 +29220,14 @@
         "source": "build",
         "until": "2027-01-02T10:29:46Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2027-01-02T09:59:46Z",
+      "run_id": "pending:71574d3a-1798884039",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T10:01:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48358,9 +48370,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T09:54:39Z",
+    "at": "2027-01-02T10:01:19Z",
     "url": "",
-    "what": "spot-check #10949 on claude-8"
+    "what": "review #10961 on muse-1"
   },
   "last_sweep": {
     "at": "2027-01-02T09:50:51Z",
