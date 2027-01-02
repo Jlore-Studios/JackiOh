@@ -29211,6 +29211,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2027-01-02T10:38:49Z",
+        "family": "muse",
+        "kind": "draft",
+        "notes": "",
+        "provider": "muse-4",
+        "reason": "rated difficulty:hard, which needs a stronger model than this run's to plan it",
+        "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search, crates/ai/src/) decides it because the fix changes decide_jlards_at in crates/ai/src/jlards.rs\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10962 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10962/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "building",
