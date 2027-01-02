@@ -73136,7 +73136,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10940": {
+        "at": "2027-01-02T08:05:33Z",
+        "why": "Confirmed linear scan per ticket in queue.rs:242 and per-call Rng reseed in fallback.rs:69; the plan reuses profiles_by_id and memoizes fallback seconds with no extra round trips."
+      }
+    },
     "auto_approved": [
       "2027-01-01T09:37:30Z",
       "2027-01-01T11:44:32Z",
