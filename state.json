@@ -27513,6 +27513,13 @@
     "10937": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T08:39:39Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "none of the hard lines hold: two-file client polish, no engine/AI/cross-crate/migration/40-file scope"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
