@@ -1,6 +1,7 @@
 //! The ladder bots' own Battlegrounds games (R9257002): a lobby of eight played out in one step off the request
 //! path, which moves their ratings and leaves nothing else, so the leaderboard lives with few people on it.
 
+use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -15,7 +16,7 @@ use crate::app::{App, now_ms};
 use crate::battlegrounds::actor::advanced;
 use crate::battlegrounds::queue::{Idle, idle_bots};
 use crate::battlegrounds::ratings::{Finished, rate};
-use crate::battlegrounds::registry::registry;
+use crate::battlegrounds::registry::{BgRegistry, registry, registry_if_made};
 use crate::battlegrounds::{content, is_open};
 use crate::config::{BOT_VS_BOT_MIN_GAP_SECONDS, MS_PER_SECOND};
 
@@ -31,6 +32,8 @@ struct Pace {
 #[derive(Default)]
 pub struct Careers {
     pace: Mutex<Pace>,
+    /// R9257002: the bots of the career game now running, so a sweep cannot draft them.
+    in_game: Mutex<HashSet<String>>,
 }
 
 struct Playing<'a>(&'a Careers);
@@ -39,6 +42,38 @@ impl Drop for Playing<'_> {
     fn drop(&mut self) {
         lock(&self.0.pace).playing = false;
     }
+}
+
+/// The bots marked as in a career game, freed on drop (R9257002).
+pub struct CareerMark {
+    registry: Arc<BgRegistry>,
+    ids: Vec<String>,
+}
+
+impl Drop for CareerMark {
+    fn drop(&mut self) {
+        let mut in_game = lock(&self.registry.careers.in_game);
+        for id in &self.ids {
+            in_game.remove(id);
+        }
+    }
+}
+
+/// Marks these bots as in a career game until the mark drops (R9257002).
+pub fn mark_career_bots(app: &Arc<App>, ids: &[String]) -> CareerMark {
+    let registry = registry(app);
+    lock(&registry.careers.in_game).extend(ids.iter().cloned());
+    CareerMark {
+        registry,
+        ids: ids.to_vec(),
+    }
+}
+
+/// The bots of the career game now running, if any (R9257002).
+pub(crate) fn career_bots_in_game(app: &App) -> HashSet<String> {
+    registry_if_made(app)
+        .map(|registry| lock(&registry.careers.in_game).clone())
+        .unwrap_or_default()
 }
 
 impl Careers {
@@ -99,6 +134,8 @@ pub async fn play(app: &Arc<App>, now: i64) -> Result<bool, ApiError> {
         return Ok(false);
     };
     let chosen: Vec<&Idle> = chosen.iter().map(|at| &idle[*at]).collect();
+    let ids: Vec<String> = chosen.iter().map(|one| one.bot.profile_id.clone()).collect();
+    let _career = mark_career_bots(app, &ids);
     let setup = BgSetup {
         seed: system_ids.seed(),
         seats: chosen

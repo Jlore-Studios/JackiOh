@@ -25,6 +25,7 @@ use crate::api::queue::{
 };
 use crate::api::ranked::usernames_of;
 use crate::app::{App, now_ms};
+use crate::battlegrounds::careers::career_bots_in_game;
 use crate::battlegrounds::ranked_store::BgTicketRow;
 use crate::battlegrounds::registry::registry;
 use crate::battlegrounds::{Player, Start, Started, ensure_open, is_open, run_start};
@@ -142,10 +143,13 @@ pub(super) async fn idle_bots(app: &App, now: i64) -> Result<Vec<Idle>, StoreErr
     let ratings = tx.battlegrounds_ratings_of(&ids).await?;
     tx.commit().await?;
     let ratings: IndexMap<&str, _> = ratings.iter().map(|row| (row.profile_id.as_str(), row)).collect();
+    let in_career = career_bots_in_game(app);
     Ok(bots
         .iter()
         .filter(|bot| bot.retired_at.is_none() && bot.in_match_id.is_none())
         .filter(|bot| !busy.contains(&bot.profile_id) && app.seats.of(&bot.profile_id).is_none())
+        // R9257002: a bot mid career game sits in no other lobby.
+        .filter(|bot| !in_career.contains(bot.profile_id.as_str()))
         .map(|bot| {
             let row = ratings.get(bot.profile_id.as_str());
             Idle {
