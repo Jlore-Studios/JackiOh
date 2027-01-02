@@ -21100,15 +21100,6 @@
       "failures": 0,
       "feedback_since": "2027-01-01T17:13:32Z",
       "forced": false,
-      "handoff": {
-        "at": "2027-01-02T00:13:32Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nRevise run on #10733, second fix pass (after its review): DONE. Both blocking findings held and are fixed.\n- offerTable.ts: dropped the `no` field main removed (#10788).\n- 12 interface sentences from #10762/#10755 translated, 5 of them also in de.yaml; leftover removed.\n- Green: translations 0 interface/0 leftover, export_card_text 27, web subset 627, typecheck, eslint i18n, fmt, spec,\n  comments, patches, catalog, scans 217, clippy. Full web gate left to the harness.\n- origin/main (7fb587b77) adds no new i18n keys.\n## Log\n- export_card_text 27/27, web i18n+battlegrounds 992/992, scans 217/217, typecheck, eslint, fmt, spec/comments/patches/catalog ok.\n- pass 2: fixed the 6 findings by /tmp/rd/apply.py; now 10 subagents read the whole file in chunks (the issue's \"second read\"), fixes land in /tmp/rd/r*.json, then apply, then tests + docs/i18n.md.\n- pass 2: reader fixes applied (339 keys, /tmp/rd/all.json); tests+docs extended; next: export_card_text x2, web tests, translations --lang de, scans, eslint, typecheck\n- pass 3: 5 findings applied by /tmp/apply.py; next: scan for more term drift, tests, docs\n- pass 3: all done and verified\n## Log\n- pass 2 of new run (#10733 review): removed 'no' from de offer; added 12 UI + 5 shared sentences (/tmp/fix3.py); now verifying\n- verification done, all green; writing the report\n- pass 3 of new run: fixed validator-fragment finding in language-data.test.ts (2 lines); running messages+language-data tests, then full web gate\n- web gate: 736 files, 15825 passed, 267 skipped. typecheck (8G heap), eslint, fmt, spec, comments, patches, scans 217 ok. Report written; nothing left.\n- pass 4: both findings already fixed in HEAD; main moved to 8b9307e27; verifying the merge result in ../jackioh-wt/merged\n- pass 4 result: merge result with main 8b9307e27 green (typecheck, eslint, vitest 91 files/2390, scans 217); tmp worktree removed; translations: 0 terms / 0 interface missing. No code change needed. Writing report.\n- pass 5 (merge run): main 7d9e3c48c merged with conflicts in 5 files; resolving them now\n- resolved 5 conflicts (/tmp/merge_docs.py, merge_rest.py); next: German for main's new keys, language tests\n- German keys updated, export 27/27; running translations/fmt/spec/comments/patches/catalog/scans, typecheck, web subset, clippy\n- all green (translations, fmt, spec, comments, patches, catalog, clippy, scans 218, shared tests, typecheck, web 2381, eslint); files staged; writing report\n",
-        "provider": "claude-6",
-        "reason": "used its 4 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": ""
-      },
       "interruptions": 0,
       "issue": 10604,
       "kind": "review",
