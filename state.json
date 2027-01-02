@@ -29881,6 +29881,8 @@
       }
     },
     "10980": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T11:15:35Z",
@@ -29894,8 +29896,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared copy behind the deck, trio and lobby copy buttons\"} -->\n- The deck, trio and lobby copy buttons now share `useCopied`'s write instead of hand-writing the clipboard guard. Nothing players see changes apart from one noted delta below.\n- **What changed**\n- - [`apps/web/src/net/useCopied.ts`](/home/runner/work/_temp/work/item-10973/apps/web/src/net/useCopied.ts): `copy` now returns `Promise<boolean>` \u2014 true when the write landed, false on refusal or a missing clipboard API, never throwing. The `copied`/`refused` flags, `COPIED_MS` timing and unmount g\u2026\n- - [`apps/web/src/game/deckbuilder/DeckEditor.tsx`](/home/runner/work/_temp/work/item-10973/apps/web/src/game/deckbuilder/DeckEditor.tsx) and [`apps/web/src/game/deckbuilder/TrioEditor.tsx`](/home/runner/work/_temp/work/item-10973/apps/web/src/game/deckbuilder/TrioEditor.tsx): copy-code paths drive \u2026\n- - [`apps/web/src/lobby/shared.tsx`](/home/runner/work/_temp/work/item-10973/apps/web/src/lobby/shared.tsx): code-copy path uses the shared write, keeping `selectCode()`, the raw `CODE_COPY_FAILED` sentence (so language switches still re-read it) and first-error-wins ordering via the functional upda\u2026\n- - Tests: new settled-path test in `useCopied.test.tsx`; deck refused + updated no-clipboard tests and two new trio posture tests in `DeckWorkshop.test.tsx`; selection assertion added to the lobby refused test. No SPEC change (presentation only, rule 7).\n- **How I tested it**\n- - `pnpm --dir apps/web test src/net/useCopied.test.tsx`: 5 passed; `src/game/deckbuilder/DeckWorkshop.test.tsx`: 96 passed; `src/lobby/LobbyScreen.test.tsx`: 99 passed.\n- - Web typecheck passes (needs `NODE_OPTIONS=--max-old-space-size=8192` here \u2014 the default 2GB heap OOMs in this container on the base tree too, so that's environmental).\n- - `eslint` on all 7 touched files, `cargo fmt --check`, `cargo jackioh spec check` (4939 rulings, 11037 proofs: ok) and `cargo jackioh comments check` (11 units under ceilings) all pass.\n- - `grep navigator.clipboard` across the three copy-code files returns nothing; `git status` shows only the 7 intended files.\n- **Decisions the issue left open**\n- - Promise return instead of a callback param or a second hook, because ignoring a return keeps every silent caller working; rejected the larger surface.\n- - An unmounted success resolves true (the write did land) while flag updates stay mount-gated; rejected reporting false for a landed write.\n- - One visible delta: a refused lobby copy now also selects the visible code (previously only the missing-clipboard path did). The note already says \"Copy it by hand\", so the selection serves exactly that note.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10973 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10973/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10973,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T12:06:54Z",
         "from_run": "53289624593",
         "gates": [
           {
@@ -30014,7 +30019,14 @@
         "source": "build",
         "until": "2027-01-02T12:32:44Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2027-01-02T12:02:44Z",
+      "run_id": "pending:95eaabda-1798891567",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T12:06:54Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -49329,9 +49341,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T12:05:51Z",
+    "at": "2027-01-02T12:06:54Z",
     "url": "",
-    "what": "review #10981 on claude-3"
+    "what": "review #10980 on muse-2"
   },
   "last_sweep": {
     "at": "2027-01-02T11:51:01Z",
