@@ -14,7 +14,7 @@ import { HeroPortrait } from "./HeroPortrait.tsx";
 import { bgConstants, bgContent } from "./content.ts";
 import { entryName, tribeWord } from "./face.ts";
 import { SpectatorContext } from "./store.ts";
-import { readHealth, seatState } from "./heroState.ts";
+import { readHealth, seatState, vitalsWords } from "./heroState.ts";
 import { useNote } from "./shop/Note.tsx";
 import { bgTestid } from "./testids.ts";
 import "./standings.css";
@@ -51,7 +51,7 @@ function seatWords(view: BgView, seat: BgRivalView, last: BgResult | undefined, 
   const lines = last === undefined ? [] : [resultWords(last)];
   if (seat.place !== null) return { who, lines: [...lines, t("Place {place}", { place: formatNumber(seat.place) })] };
   lines.push(
-    t("{health} Health, {armor} Armor", { health: readHealth(seat.health), armor: formatNumber(seat.armor) }),
+    vitalsWords(seat.health, seat.armor),
     t("Tier {tier}", { tier: formatNumber(seat.tier) }),
   );
   if (seat.streak > 0) lines.push(t("Wins in a row: {streak}", { streak: formatNumber(seat.streak) }));
