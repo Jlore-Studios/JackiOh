@@ -9,7 +9,7 @@ import { readerComma } from "../cards/chinese.ts";
 import { TierStar } from "./TierStar.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Icon } from "../icons/Icon.tsx";
-import { PowerBadge, powerWords } from "./bgIcons.tsx";
+import { PowerBadge, powerWords, tierWords } from "./bgIcons.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { bgConstants, bgContent } from "./content.ts";
 import { entryName, tribeWord } from "./face.ts";
@@ -52,7 +52,7 @@ function seatWords(view: BgView, seat: BgRivalView, last: BgResult | undefined, 
   if (seat.place !== null) return { who, lines: [...lines, t("Place {place}", { place: formatNumber(seat.place) })] };
   lines.push(
     vitalsWords(seat.health, seat.armor),
-    t("Tier {tier}", { tier: formatNumber(seat.tier) }),
+    tierWords(seat.tier),
   );
   if (seat.streak > 0) lines.push(t("Wins in a row: {streak}", { streak: formatNumber(seat.streak) }));
   if (seat.streak < 0) lines.push(t("Losses in a row: {streak}", { streak: formatNumber(-seat.streak) }));

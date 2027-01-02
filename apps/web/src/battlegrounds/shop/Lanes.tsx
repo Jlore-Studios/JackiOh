@@ -11,6 +11,7 @@ import { zonePlace } from "../../game/placeWords.ts";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { STAR_PATH } from "../star.ts";
 import { BgCard } from "../BgCard.tsx";
+import { tierWords } from "../bgIcons.tsx";
 import { bgConstants } from "../content.ts";
 import { lightsPlace, planMove, type BgRow } from "../moves.ts";
 import { bgTestid } from "../testids.ts";
@@ -40,7 +41,7 @@ function Place({ on, lane, card, pieces }: { on: BgRow; lane: number; card: BgCa
         side="you"
         row={on}
         lane={lane}
-        label={locked ? t("{place}, opens at {tier}", { place, tier: t("Tier {tier}", { tier: formatNumber(opens) }) }) : place}
+        label={locked ? t("{place}, opens at {tier}", { place, tier: tierWords(opens) }) : place}
         locked={locked}
         legal={glows}
         pickable={carried !== null && card === null}
