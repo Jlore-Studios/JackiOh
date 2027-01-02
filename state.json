@@ -29012,6 +29012,8 @@
       "suggestion": true
     },
     "10964": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T10:05:53Z",
@@ -29025,8 +29027,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10960/apps/web/src/battlegrounds; cat .bot 2>/dev/null; cat ../../../../.bot-notes.md; cat bgIcons.tsx TierTribeFilters.tsx shop/TavernKeeper.tsx; ca\u2026\n- Bash: {\"command\": \"cat bgIcons.tsx TierTribeFilters.tsx shop/TavernKeeper.tsx\"}\n- Bash: {\"command\": \"cat bgIcons.test.tsx ../test/otherDigits.ts; grep -rn '\\\"Tier {tier}\\\"' .; grep -n 'formatNumber\\\\|\\\\bt(\\\\|bgIcons\\\\|^import' Standings.tsx BgCard.tsx WatchedShop.tsx shop/Lanes.tsx\"}\n- Bash: {\"command\": \"cat > /tmp/edit.py <<'EOF'\\nimport re\\ndef sub(f, a, b):\\n s = open(f).read()\\n assert s.count(a) == 1, (f, a, s.count(a))\\n open(f, \\\"w\\\").write(s.replace(a, b))\\nsub(\\\"bgIcons.tsx\\\", '\u2026\n- said: Typecheck aborted with a Node crash, so I'm rerunning it to see why.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10960; free -g; pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo exit $?; head -40 /tmp/tc.log; grep -i 'heap\\\\|error' /tmp/tc.log | head\", \"ti\u2026\n- said: Node ran out of its default 2 GB heap, so I'm rerunning with a larger one.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10960; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -15; echo exit ${PIPESTATUS[0]}; git status --short | wc -l\\n\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared tier-words helper behind every Battlegrounds tier reading\"} --> The six places where Battlegrounds reads out a tavern tier in words now share one helper, `tierWords(tier)`, added beside `augmentTierWord` in `battlegrounds/bgIcons.tsx`. The si\u2026"
       },
       "issue": 10960,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T10:32:37Z",
         "from_run": "53282330365",
         "gates": [
           {
@@ -29145,7 +29150,14 @@
         "source": "build",
         "until": "2027-01-02T11:01:09Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2027-01-02T10:31:09Z",
+      "run_id": "pending:b3d634be-1798885917",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T10:32:37Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -48288,9 +48300,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T10:27:23Z",
+    "at": "2027-01-02T10:32:37Z",
     "url": "",
-    "what": "suggestions (server) on muse-1"
+    "what": "review #10964 on claude-7"
   },
   "last_sweep": {
     "at": "2027-01-02T10:18:48Z",
