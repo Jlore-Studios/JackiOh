@@ -29659,7 +29659,7 @@
       "verdict_rounds": 0
     },
     "10974": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "died": 0,
       "difficulty": "medium",
@@ -29669,23 +29669,16 @@
       "interruptions": 0,
       "issue": 10966,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "pending_request": false,
       "provider": "muse-1",
       "queued_at": "2027-01-02T12:10:38Z",
-      "run_id": "53291467385",
+      "run_id": "pending:5d95470c-1798892029",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
-      "started_at": "2027-01-02T11:32:57Z",
+      "started_at": "2027-01-02T12:14:32Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-1",
-        "since": "2027-01-02T12:10:38Z",
-        "until": "2027-01-02T12:40:38Z",
-        "why": "#10863, which it waited behind, closed"
-      },
       "votes": {
         "approvals": [
           "muse"
@@ -49520,9 +49513,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T12:13:34Z",
+    "at": "2027-01-02T12:14:32Z",
     "url": "",
-    "what": "review #10862 on claude-7"
+    "what": "revise #10974 on muse-1"
   },
   "last_sweep": {
     "at": "2027-01-02T11:51:01Z",
