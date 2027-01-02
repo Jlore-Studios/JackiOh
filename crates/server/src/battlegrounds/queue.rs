@@ -132,6 +132,7 @@ pub(super) struct Idle {
 }
 
 /// The ladder bots in no game, with their Battlegrounds ratings.
+/// One transaction on purpose, as [`read_queue`]'s is: each more costs three round trips (#10903).
 pub(super) async fn idle_bots(app: &App, now: i64) -> Result<Vec<Idle>, StoreError> {
     let hour = hour_of(now);
     let mut tx = app.db.begin(None).await?;
@@ -215,6 +216,7 @@ impl Queued {
     }
 }
 
+/// One transaction on purpose, not one a read: each more costs three round trips (#10903).
 async fn read_queue(app: &App, now: i64) -> Result<Queued, StoreError> {
     let mut tx = app.db.begin(None).await?;
     let queued = tx.battlegrounds_tickets().await?;
