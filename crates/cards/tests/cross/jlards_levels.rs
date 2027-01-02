@@ -6,11 +6,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use jackioh_cards::CATALOG;
 use jackioh_engine::catalog::is_luck_based;
 use jackioh_engine::config::{
-    JLARDS_COPPER_DEF_ID, JLARDS_DRAFT_MYTHIC_DEF_ID, JLARDS_DRAFT_MYTHIC_PRICE, JLARDS_DRAFT_OWN_MIN,
-    JLARDS_DRAFT_PERMANENT_MIN, JLARDS_DRAFT_PILES, JLARDS_DRAFT_SPELL_MIN, JLARDS_DRAFT_UNIT_MIN,
-    JLARDS_GLORY_PRIZES, JLARDS_PROPHET_PILES, JLARDS_STARTING_COPPERS, JLARDS_STARTING_OTHERS,
-    RANDOM_KEYWORD_POOL, TUNE_BUFF_ANY_KEYWORDS, TUNE_BUFF_HAND_KEYWORDS, TUNE_DAMAGE_KEYWORDS,
-    TUNE_FIELD_SPELL_KEYWORDS, TUNE_NERF_HAND_KEYWORDS, TUNE_NERF_UNIT_KEYWORDS,
+    DRONE_CORE_XXX_DEF_ID, DRONE_CORE_XXX_ODDS_DENOMINATOR, DRONE_CORE_XXX_STREAM,
+    GIGA_RUSH_ODDS_DENOMINATOR, GIGA_RUSH_STREAM, JLARDS_COPPER_DEF_ID, JLARDS_DRAFT_MYTHIC_DEF_ID,
+    JLARDS_DRAFT_MYTHIC_PRICE, JLARDS_DRAFT_OWN_MIN, JLARDS_DRAFT_PERMANENT_MIN, JLARDS_DRAFT_PILES,
+    JLARDS_DRAFT_SPELL_MIN, JLARDS_DRAFT_UNIT_MIN, JLARDS_GLORY_PRIZES, JLARDS_PROPHET_PILES,
+    JLARDS_STARTING_COPPERS, JLARDS_STARTING_OTHERS, RANDOM_KEYWORD_POOL, RUSH_TOKEN_DEF_ID,
+    TUNE_BUFF_ANY_KEYWORDS, TUNE_BUFF_HAND_KEYWORDS, TUNE_DAMAGE_KEYWORDS, TUNE_FIELD_SPELL_KEYWORDS,
+    TUNE_NERF_HAND_KEYWORDS, TUNE_NERF_UNIT_KEYWORDS,
 };
 use jackioh_engine::jlards::deal::{Band, band_of, draft_price_of, is_backrow_type, starting_deck};
 use jackioh_engine::jlards::levels::{LEVELS, LevelRules, draft_level_of, draft_pool, rules_of};
@@ -20,7 +22,7 @@ use jackioh_engine::jlards::{PileKind, owned_cards_of, prophet_of};
 use jackioh_engine::layers::{card_keywords, unit_view};
 use jackioh_engine::testkit::*;
 use jackioh_engine::zones::in_units_row_or_standing;
-use jackioh_engine::{GameState, PlayerId, create_game, legal_actions, view_for};
+use jackioh_engine::{GameState, PlayerId, create_game, is_giga, legal_actions, rare_side_roll, view_for};
 
 use super::jlards::{options_at, piles, played_at};
 use super::scenario;
@@ -31,6 +33,9 @@ const PIG: &str = "jlorejlards-013";
 const TIX: &str = "jlorejlards-005";
 const JOON_JUICER: &str = "meditative-061";
 const NGMI_JOE: &str = "felinorsvshumans-001";
+const ME_AND_MR_TOKEN: &str = "core-015";
+const RUSH_TOKEN_BOSS: &str = "felinorsvshumans-108";
+const DRONE_CORE_III: &str = "stinkyscape-029";
 const SPELL: &str = "stand-in (1) Spell";
 const LEVEL_RADIANT: u8 = 3;
 const LEVEL_MOST: u8 = 4;
@@ -429,12 +434,24 @@ fn face_needs(card: &CardDef, radiant: bool) -> Result<BTreeMap<String, u8>, Str
     }
 }
 
+/// What the engine's rare rolls may make of `card` where they are rolled, which neither its text nor its `refs`
+/// says (R8190003, R8566018).
+fn rarely(card: &CardDef) -> Option<&'static str> {
+    if card.id == RUSH_TOKEN_DEF_ID {
+        return Some("GIGA");
+    }
+    card.tags.contains(&Tag::DroneCore).then_some("Drone Core XXX")
+}
+
 /// The mechanics `def_id` needs that `rules` leaves out, the cards it makes included.
 fn left_out_by(rules: &LevelRules, def_id: &str) -> Result<Vec<String>, String> {
     let mut found = Vec::new();
     for card in closure(def_id) {
         if is_backrow_type(card.type_) && !rules.permanents {
             found.push(format!("{}: a {:?}", card.name, card.type_));
+        }
+        if let Some(rare) = rarely(card).filter(|_| rules.rare_rolls && rules.complexity < LEVEL_MOST) {
+            found.push(format!("{}: rarely {rare}", card.name));
         }
         for radiant in [false, true] {
             // A level without Radiant shows one face alone.
@@ -499,6 +516,65 @@ fn r10807000_a_card_on_too_low_a_level_is_caught() {
     // What its Buff can give, and not only the word.
     let juicer = left_out_by(rules_of(2), JOON_JUICER).expect("every word is placed");
     assert!(juicer.iter().any(|found| found.contains("Flashback")), "{juicer:?}");
+    // And what the engine's rare rolls would make, were they rolled there.
+    let rolled = LevelRules { rare_rolls: true, ..*rules_of(2) };
+    for (def_id, rare) in [(ME_AND_MR_TOKEN, "GIGA"), (DRONE_CORE_III, "Drone Core XXX")] {
+        let found = left_out_by(&rolled, def_id).expect("every word is placed");
+        assert!(found.iter().any(|found| found.contains(rare)), "{def_id}: {found:?}");
+    }
+}
+
+/// `act` at `complexity`, with the next card made one whose GIGA roll hits: the Rush Tokens on P1's board.
+fn rush_tokens(complexity: u8, setup: Value, act: fn(&mut Scenario)) -> Vec<CardInstance> {
+    let mut s = scenario(setup);
+    s.jlards_at(complexity);
+    let seed = s.state().seed.clone();
+    let hits =
+        |id: &u32| rare_side_roll(&seed, GIGA_RUSH_STREAM, &id.to_string(), GIGA_RUSH_ODDS_DENOMINATOR);
+    s.state_mut().next_id = (s.state().next_id..u32::MAX).find(hits).expect("an id");
+    act(&mut s);
+    let units = s.state().players[P1].units.iter().flatten().flatten();
+    units.filter(|card| card.def_id == RUSH_TOKEN_DEF_ID).cloned().collect()
+}
+
+#[test]
+fn r10807000_a_rush_token_is_giga_at_level_4_alone() {
+    for rules in LEVELS {
+        let played =
+            rush_tokens(rules.complexity, json!({ "p1": { "hand": [ME_AND_MR_TOKEN], "mana": 10 } }), |s| {
+                s.play(ME_AND_MR_TOKEN, json!({}));
+            });
+        let ended = rush_tokens(rules.complexity, json!({ "p1": { "field": [RUSH_TOKEN_BOSS] } }), |s| {
+            s.end_turn();
+        });
+        for tokens in [played, ended] {
+            assert!(!tokens.is_empty(), "PREMISE: a Rush Token lands");
+            let giga = tokens.iter().any(is_giga);
+            assert_eq!(giga, rules.complexity == LEVEL_MOST, "level {}: {tokens:?}", rules.complexity);
+        }
+    }
+}
+
+#[test]
+fn r10807000_a_drone_core_becomes_drone_core_xxx_at_level_4_alone() {
+    for rules in LEVELS {
+        let mut s = scenario(json!({ "p1": { "hand": [DRONE_CORE_III] } }));
+        s.jlards_at(rules.complexity);
+        let mut core = s.card(DRONE_CORE_III).clone();
+        let state = s.state_mut();
+        state.players[P1].hand.clear();
+        core.zone = Zone::Gone { player: P1 };
+        let key = format!("{}:{}", core.id, state.rng_cursor);
+        state.seed = (0..20 * DRONE_CORE_XXX_ODDS_DENOMINATOR)
+            .map(|n| format!("r10807000-xxx-{n}"))
+            .find(|seed| rare_side_roll(seed, DRONE_CORE_XXX_STREAM, &key, DRONE_CORE_XXX_ODDS_DENOMINATOR))
+            .expect("some seed hits");
+        let mut events = Vec::new();
+        let mut rng = Rng::new(&state.seed, state.rng_cursor);
+        jackioh_engine::draw::add_to_hand(&mut EngineSink::new(state, &mut events, &mut rng), &mut core);
+        let wanted = if rules.complexity == LEVEL_MOST { DRONE_CORE_XXX_DEF_ID } else { DRONE_CORE_III };
+        assert_eq!(s.hand(P1)[0].def_id, wanted, "level {}", rules.complexity);
+    }
 }
 
 /// The keywords `card` has now that `rules` leaves out, or that no level has. What Defense Position gives is the
@@ -566,6 +642,7 @@ fn r10807000_each_level_holds_the_ones_below_and_level_4_is_the_whole_mode() {
             |rules: &LevelRules| rules.radiant,
             |rules: &LevelRules| rules.prophet,
             |rules: &LevelRules| rules.chaos,
+            |rules: &LevelRules| rules.rare_rolls,
         ] {
             assert!(!has(&low) || has(&high), "level {} drops a mechanic", high.complexity);
         }
@@ -767,12 +844,14 @@ fn r10807000_glory_pays_what_the_level_has() {
 /// Games of a pull request's run, at each level.
 const GAMES: usize = 12;
 
+/// Below level 4.
 fn check_cards(state: &GameState, rules: &LevelRules, held: &BTreeSet<&str>) {
     for seat in PLAYER_IDS {
         for card in owned_cards_of(state, seat).into_iter().chain(&state.players[seat].exile) {
             let level = rules.complexity;
             assert!(held.contains(card.def_id.as_str()), "level {level} holds {}", card.def_id);
             assert!(rules.radiant || !card.radiant, "level {level} holds a Radiant {}", card.def_id);
+            assert!(!is_giga(card), "level {level} holds a GIGA {}", card.def_id);
             let gained = keywords_left_out(state, rules, card);
             assert!(gained.is_empty(), "level {level}: {} has {gained:?}", card.def_id);
         }

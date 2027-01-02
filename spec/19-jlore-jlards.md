@@ -132,7 +132,7 @@ A game is at one of four complexity levels, picked as it is made. Each level hol
 | Tribute, Recruit, Freeze, Burn, Allure, Stack, Float, Dormant, Tradable, Spell Damage, a Locked zone, Nerf and Fragile | 2 |
 | Radiant copies in the shop, cards that make or read Radiant, and the Radiant prizes at 75; Buff, Indestructible, Immutable, Lucky, Echo, Flashback | 3 |
 | Invoke, Prophet and the Prophet piles; the Calls to Chaos at 75 | 4 |
-| Cards picked at random from the whole game | 4 |
+| Cards picked at random from the whole game; the engine's rare rolls, which make a Rush Token GIGA or a Drone Core a Drone Core XXX | 4 |
 | Equip, Flexible, Two-Man, Crater, Fuse, Toxic, Overload, Unlucky, Dash, Alt-Attack, GIGA, Embiggened, Immune | 4 |
 
 - **A card's level** is the lowest at which everything it needs is there: what its base face prints, its type, every keyword its text can give (a random one, or what a Buff or Nerf may add), and the same of every card it can make. From level 3, where a Radiant copy can be had, its Radiant face counts too. `docs/jlore-jlards.md` JJ18 lists each with its reason.

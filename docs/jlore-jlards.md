@@ -471,6 +471,9 @@ Four levels, each holding the one below (#10807, spec §19.9, R10807000). The me
 mode with the lowest level that plays with it, and why: for level 1, what the card does; for the others, what it needs that the level below
 leaves out. "(on …)" is a card it makes, and "(Radiant)" its Radiant face, which counts from level 3.
 
+What no card says is level 4's too: only there may a Rush Token land GIGA (1 in 1000, R8190003) or a Drone Core that reaches a hand turn
+into Drone Core XXX (1 in 10000, R8566018).
+
 The lists are `crates/engine/src/jlards/levels.rs`. A test reads every card's faces, and those of each card it can make, against them
 (`crates/cards/tests/cross/jlards_levels.rs`), and a scan holds these tables to them.
 

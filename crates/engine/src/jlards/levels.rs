@@ -29,6 +29,9 @@ pub struct LevelRules {
     pub prophet: bool,
     /// The Calls to Chaos among the last Glory prizes.
     pub chaos: bool,
+    /// The engine's rare rolls (R8190000), which make a Rush Token GIGA (R8190003) or a Drone Core the XXX
+    /// (R8566018): cards no list of a level names.
+    pub rare_rolls: bool,
 }
 
 pub const LEVELS: &[LevelRules] = &[
@@ -40,6 +43,7 @@ pub const LEVELS: &[LevelRules] = &[
         radiant: false,
         prophet: false,
         chaos: false,
+        rare_rolls: false,
     },
     LevelRules {
         complexity: 2,
@@ -49,6 +53,7 @@ pub const LEVELS: &[LevelRules] = &[
         radiant: false,
         prophet: false,
         chaos: false,
+        rare_rolls: false,
     },
     LevelRules {
         complexity: 3,
@@ -58,6 +63,7 @@ pub const LEVELS: &[LevelRules] = &[
         radiant: true,
         prophet: false,
         chaos: false,
+        rare_rolls: false,
     },
     EVERYTHING,
 ];
@@ -71,6 +77,7 @@ const EVERYTHING: LevelRules = LevelRules {
     radiant: true,
     prophet: true,
     chaos: true,
+    rare_rolls: true,
 };
 
 /// `None` for a level there is not.

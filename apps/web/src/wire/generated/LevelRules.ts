@@ -19,4 +19,9 @@ radiant: boolean, prophet: boolean,
 /**
  * The Calls to Chaos among the last Glory prizes.
  */
-chaos: boolean, };
+chaos: boolean, 
+/**
+ * The engine's rare rolls (R8190000), which make a Rush Token GIGA (R8190003) or a Drone Core the XXX
+ * (R8566018): cards no list of a level names.
+ */
+rareRolls: boolean, };
