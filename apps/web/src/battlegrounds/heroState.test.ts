@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { BgResult } from "@jackioh/run";
 
-import { seatState, vitalsWords } from "./heroState.ts";
+import { armorWords, seatState, vitalsWords } from "./heroState.ts";
 
 const fight = (outcome: BgResult["outcome"], damage: number): BgResult => ({ round: 3, foe: { seat: 1, ghost: false }, outcome, damage });
 
@@ -27,5 +27,12 @@ describe("R10354005 a hero's vitals", () => {
   it("R10354005 a hero's Health and Armor in words, Health below 0 read as 0", () => {
     expect(vitalsWords(21, 4)).toBe("21 Health, 4 Armor");
     expect(vitalsWords(-14, 0)).toBe("0 Health, 0 Armor");
+  });
+});
+
+describe("a hero's Armor", () => {
+  it("a hero's Armor in words, 0 included", () => {
+    expect(armorWords(4)).toBe("4 Armor");
+    expect(armorWords(0)).toBe("0 Armor");
   });
 });

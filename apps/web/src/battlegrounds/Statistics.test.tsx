@@ -257,6 +257,13 @@ describe("the statistics", () => {
     expect(page).toMatch(/^import "\.\/picks\.css";$/mu);
   });
 
+  it("a hero's About says its Armor", async () => {
+    open();
+    await found(bgTestid.statsTable);
+    fireEvent.click(screen.getByRole("button", { name: heroes[HERO]?.name }));
+    expect(screen.getByTestId(bgTestid.statsAbout)).toHaveTextContent(`${formatNumber(heroes[HERO]?.armor ?? -1)} Armor`);
+  });
+
   it("a tribe has no pick rate, and no tab names a gather lane", async () => {
     open("?tab=tribes");
     await found(bgTestid.statsTable);

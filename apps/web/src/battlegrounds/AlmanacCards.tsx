@@ -7,7 +7,7 @@ import { CardFace, TermTips, type FaceModel } from "../cards/index.ts";
 import { useInspectTrigger } from "../cards/inspect/index.ts";
 import { NearFace } from "../cards/NearFace.tsx";
 import { EmptyState } from "../empty/EmptyState.tsx";
-import { formatNumber, t, useLocale, type Locale } from "../i18n/i18n.ts";
+import { t, useLocale, type Locale } from "../i18n/i18n.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
 import { GAME_PARAM, navigate, paths, useSearch } from "../net/navigate.ts";
 import { Segmented } from "../tabs/index.ts";
@@ -18,6 +18,7 @@ import { bgContent } from "./content.ts";
 import { bgFace, tribeWord } from "./face.ts";
 import { powerPrice } from "./HeroPick.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
+import { armorWords } from "./heroState.ts";
 import { NO_FILTER, TABLES, filtered, said, tableName, tiersIn, type SaidLine, type StatFilter, type TableTab } from "./statsRows.ts";
 import { Filters, tierWord } from "./TierTribeFilters.tsx";
 import { bgTestid } from "./testids.ts";
@@ -98,7 +99,7 @@ function Hero({ id, name }: { id: string; name: string }): ReactElement | null {
       <HeroPortrait hero={id} />
       <div>
         <h2>{name}</h2>
-        <p className="bg-almanac__more">{t("{armor} Armor", { armor: formatNumber(hero.armor) })}</p>
+        <p className="bg-almanac__more">{armorWords(hero.armor)}</p>
         <p className="bg-almanac__power">
           <HeroPowerIcon hero={id} size="sm" />
           <strong>{t(hero.power.name)}</strong>
