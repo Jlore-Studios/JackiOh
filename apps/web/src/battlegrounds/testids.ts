@@ -28,6 +28,7 @@ export const bgTestid = {
   note: "bg-note",
   heroInfo: "bg-hero-info",
   heroDialog: "bg-hero-dialog",
+  heroNoAugments: "bg-hero-no-augments",
   buy: "bg-buy",
   sell: "bg-sell",
   cast: "bg-cast",
@@ -69,6 +70,7 @@ export const bgTestid = {
   place: "bg-place",
   places: "bg-places",
   placed: (seat: number): string => `bg-placed-${String(seat)}`,
+  placedNone: (seat: number): string => `bg-placed-${String(seat)}-none`,
   again: "bg-again",
   leave: "bg-leave",
   /** Watching the others once out (R9939000): the pop-up, whom it names, and the way round them. */
@@ -147,6 +149,7 @@ export const bgTestid = {
   yoursHeroes: "bg-yours-heroes",
   yoursGames: "bg-yours-games",
   yoursGame: (id: string): string => `bg-yours-game-${id}`,
+  yoursGameNone: (id: string): string => `bg-yours-game-${id}-none`,
   yoursMore: "bg-yours-more",
   /** A custom lobby. Its code, invites and Join by code are `lobbyTestid`'s. */
   lobby: "bg-lobby",

@@ -76,7 +76,6 @@
 }
 
 .bg-placed__who p,
-.bg-placed__none,
 .bg-placed__augments {
   color: var(--text-dim);
 }

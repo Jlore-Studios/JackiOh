@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 
 import type { BgHero } from "@jackioh/run";
 
+import { EmptyState } from "../empty/EmptyState.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { AugmentIcon, augmentTierWord, HeroPowerIcon } from "./bgIcons.tsx";
@@ -39,7 +40,7 @@ export function OwnHero({ hero, name, onClose }: { hero: BgHero; name: string; o
       </section>
       <section className="bg-owned">
         <h3>{t("Augments")}</h3>
-        {augments.length === 0 && <p>{t("You have no augments yet.")}</p>}
+        {augments.length === 0 && <EmptyState text={t("You have no augments yet.")} testId={bgTestid.heroNoAugments} />}
         <ul>
           {augments.flatMap((id, index) => {
             const augment = content.augments[id];

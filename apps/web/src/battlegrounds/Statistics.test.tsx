@@ -14,6 +14,7 @@ import { noteBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { paths } from "../net/navigate.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import { parseSheet } from "../test/cssSheet.ts";
+import { expectEmptyState } from "../test/empty.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { BEST_HEROES_SHOWN } from "./config.ts";
 import { bgContent } from "./content.ts";
@@ -361,6 +362,15 @@ describe("the Yours tab", () => {
     expect(second).toHaveTextContent("No hero");
     expect(second).toHaveTextContent("No warband");
     expect(second).not.toHaveTextContent("Rating");
+  });
+
+  it("R2108000 a last game with no warband draws the shared empty state", async () => {
+    const history = [game(1), game(2, { finish: { units: [], backrow: [], augments: [] } })];
+    open("?tab=yours", { answer: ({ path }) => (path === MINE ? { status: 200, body: mine({ history }) } : undefined) });
+    const words = await found(bgTestid.yoursGameNone("g-2"));
+    expect(words.textContent).toBe("No warband");
+    expect(expectEmptyState(words).querySelector("a, button")).toBeNull();
+    expect(screen.queryByTestId(bgTestid.yoursGameNone("g-1"))).toBeNull();
   });
 
   it("no games yet reads so, with the way to a match", async () => {

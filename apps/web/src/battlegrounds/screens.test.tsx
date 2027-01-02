@@ -9,6 +9,7 @@ import type { BgCardView, BgView } from "@jackioh/run";
 import { formatClock } from "../game/Clock.tsx";
 import { DRAG_THRESHOLD_PX } from "../game/drag/model.ts";
 import { resetLocaleForTests, setLocaleForTests } from "../i18n/i18n.ts";
+import { expectEmptyState } from "../test/empty.ts";
 import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
 import { FUSED_SHOWN_MS } from "./config.ts";
 import { bgConstants, bgContent } from "./content.ts";
@@ -956,6 +957,20 @@ describe("what the shop says", () => {
     expect(at(bgTestid.heroDialog).textContent).toContain("Flip 4 coins for one of your Units");
     expect(at(bgTestid.heroDialog).textContent).toContain("has Cleave and +4/+4.");
     expect(at(bgTestid.heroDialog).textContent).toContain("Your shops show 1 more Unit.");
+  });
+
+  it("R2108000 your hero's window with no augments draws the shared empty state", () => {
+    const seated = (view: BgView): BgView => ({ ...view, seats: view.seats.map((seat) => (seat.seat === 0 ? { ...seat, hero: "bg-hero-gary" } : seat)) });
+    const store = show(seated(shopView()));
+    tap(bgTestid.heroInfo);
+    const words = at(bgTestid.heroNoAugments);
+    expect(words.textContent).toBe("You have no augments yet.");
+    expect(expectEmptyState(words).querySelector("a, button")).toBeNull();
+    act(() => {
+      store.set({ view: seated(shopView({ augments: ["bg-aug-extra-shelf"] })) });
+    });
+    expect(at(bgTestid.heroDialog).textContent).toContain("Your shops show 1 more Unit.");
+    expect(screen.queryByTestId(bgTestid.heroNoAugments)).toBeNull();
   });
 });
 

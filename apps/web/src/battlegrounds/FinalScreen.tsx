@@ -6,6 +6,7 @@ import { useContext, useEffect, useLayoutEffect, useRef, type ReactElement, type
 import type { BgRivalView, BgView } from "@jackioh/run";
 
 import { TheirCopy } from "../cards/loadouts.ts";
+import { EmptyState } from "../empty/EmptyState.tsx";
 import { rowGroup } from "../game/placeWords.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
@@ -79,7 +80,7 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
             <WarbandRow name={rowGroup(side, "units")} cards={rows.units} of={`${key}-units`} />
             <WarbandRow name={rowGroup(side, "backrow")} cards={rows.backrow} of={`${key}-backrow`} />
           </TheirCopy>
-        {(finish?.units.length ?? 0) + (finish?.backrow.length ?? 0) === 0 && <p className="bg-placed__none">{t("No warband")}</p>}
+        {(finish?.units.length ?? 0) + (finish?.backrow.length ?? 0) === 0 && <EmptyState text={t("No warband")} testId={bgTestid.placedNone(seat.seat)} />}
       </div>
       {picked.length > 0 && (
         <ul className="bg-placed__augments" aria-label={t("Augments")}>

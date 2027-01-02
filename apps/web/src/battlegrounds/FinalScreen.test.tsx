@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BgView } from "@jackioh/run";
 
 import { resetLocaleForTests } from "../i18n/i18n.ts";
+import { expectEmptyState } from "../test/empty.ts";
 import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
 import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
@@ -126,6 +127,24 @@ describe("R9261002 the last screen", () => {
     expect(view.seats.some((seat) => (seat.finish?.augments ?? []).length > 0)).toBe(true);
     // The list scrolls inside the screen, so the arrow keys start there.
     expect(at(bgTestid.places)).toHaveFocus();
+  });
+
+  it("R2108000 a seat that left no warband draws the shared empty state", () => {
+    const view = seenBy(over, 0);
+    const seats = view.seats.map((seat) => {
+      if (seat.seat === 1) return { ...seat, finish: { units: [], backrow: [], augments: [] } };
+      if (seat.seat !== 2) return seat;
+      const { finish: _finish, ...unfinished } = seat;
+      return unfinished;
+    });
+    show({ ...view, seats });
+    for (const seat of [1, 2]) {
+      const words = at(bgTestid.placedNone(seat));
+      expect(words.textContent).toBe("No warband");
+      expect(expectEmptyState(words).querySelector("a, button")).toBeNull();
+    }
+    expect((view.seats[0]?.finish?.units.length ?? 0) + (view.seats[0]?.finish?.backrow.length ?? 0)).toBeGreaterThan(0);
+    expect(screen.queryByTestId(bgTestid.placedNone(0))).toBeNull();
   });
 
   it("R9951000 the winner's portrait has won and the others are out", () => {

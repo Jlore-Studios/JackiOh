@@ -95,7 +95,7 @@ function Game({ game }: { game: BgHistoryGame }): ReactElement {
       <div className="bg-placed__band">
         <WarbandRow name={rowGroup("you", "units")} cards={rows.units} of={`${key}-units`} />
         <WarbandRow name={rowGroup("you", "backrow")} cards={rows.backrow} of={`${key}-backrow`} />
-        {finish.units.length + finish.backrow.length === 0 && <p className="bg-placed__none">{t("No warband")}</p>}
+        {finish.units.length + finish.backrow.length === 0 && <EmptyState text={t("No warband")} testId={bgTestid.yoursGameNone(gameId)} />}
       </div>
       {augments.length > 0 && (
         <ul className="bg-placed__augments" aria-label={t("Augments")}>
