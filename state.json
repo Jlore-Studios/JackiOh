@@ -30572,9 +30572,11 @@
         "by": "`claude` (strong)",
         "sha": "63b24268844f1da3badfcb3bc5680fd23d48a16a"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T12:17:25Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T12:57:46Z",
         "family": "claude",
@@ -30584,6 +30586,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10984; cat .bot-notes.md; cat apps/web/src/game/countWords.ts apps/web/src/game/countWords.test.ts; grep -n \\\"Credits\\\\|^import\\\\|formatNumber\\\" apps\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10984; python3 - <<'E'\\ndef sub(p,a,b):\\n s=open(p).read(); assert s.count(a)==1,(p,a); open(p,'w').write(s.replace(a,b))\\np='apps/web/src/game/count\u2026\n- said: The typecheck died with exit 134, so I'm rerunning it to find out why.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10984; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo $?; grep -v \\\"^ *[0-9]*: 0x\\\" /tmp/tc.log | tail\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared credits-words behind the Marketplace's bare counts\"} --> The Marketplace's lot price and player balance now both read through one helper, `creditsWord`, in `apps/web/src/game/countWords.ts`. The English text is unchanged. `countWords.test.ts`\u2026"
       },
+      "interruptions": 0,
       "issue": 10984,
       "kind": "review",
       "live": "reviewing",
