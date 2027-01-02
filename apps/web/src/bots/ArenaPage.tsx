@@ -6,6 +6,7 @@
 import { useEffect, useState, type ReactElement } from "react";
 
 import Username from "../auth/Username.tsx";
+import { EmptyState } from "../empty/EmptyState.tsx";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { BadgeBubble } from "../game/badgeBubble.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
@@ -72,7 +73,7 @@ export default function ArenaPage({ live = botApiLive }: ArenaPageProps): ReactE
             />
           ) : null}
           {board === null && error === null ? <Skeleton variant="rows" label={t("Loading the Bot Arena…")} testId={arenaTestid.loading} /> : null}
-          {board !== null && board.entries.length === 0 ? <p data-testid={arenaTestid.empty}>{t("No bot has played in the arena yet.")}</p> : null}
+          {board !== null && board.entries.length === 0 ? <EmptyState text={t("No bot has played in the arena yet.")} testId={arenaTestid.empty} /> : null}
           {board !== null && board.entries.length > 0 ? (
             <ol className="ladder ladder--arena" data-testid={arenaTestid.list}>
               {board.entries.map((entry, place) => (

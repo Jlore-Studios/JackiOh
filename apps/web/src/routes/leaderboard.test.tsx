@@ -7,8 +7,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getLeaderboard, keptPaths, type LeaderboardResponse } from "../net/api.ts";
 import { formatNumber } from "../i18n/i18n.ts";
 import { rememberRead } from "../net/readCache.ts";
+import { emptyStateTestid } from "../empty/EmptyState.tsx";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { loadFailedTestid } from "../failed/LoadFailed.tsx";
+import { expectEmptyState } from "../test/empty.ts";
 import { bodyless, expectLoadFailed } from "../test/failed.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
@@ -205,6 +207,19 @@ describe("the leaderboard screen", () => {
     const you = screen.getByTestId("leaderboard-you");
     expect(you).toHaveTextContent("You're Raisin — play rated games to climb");
     expect(within(you).getByRole("img", { name: "Raisin · 1/5 placements" })).toBeInTheDocument();
+  });
+
+  it("R2108000 an empty Jlorious section and each empty tier draw the shared empty state, with no next step", async () => {
+    vi.mocked(getLeaderboard).mockResolvedValue(board({ jlorious: [] }));
+    render(<LeaderboardRoute token={TOKEN} />);
+
+    const panels = [expectEmptyState(await screen.findByText("No Jlorious players yet this season."))];
+    const tiers = screen.getAllByTestId(leaderboardTestid.tier);
+    const golden = tiers.find((tier) => tier.getAttribute("data-tier") === "golden") as HTMLElement;
+    for (const tier of tiers.filter((each) => each !== golden)) panels.push(expectEmptyState(within(tier).getByText("Nobody here yet.")));
+    expect(panels).toHaveLength(5);
+    for (const panel of panels) expect(panel.querySelector("a, button")).toBeNull();
+    expect(within(golden).queryByTestId(emptyStateTestid.root)).toBeNull();
   });
 
   it("#1650 draws a crest wherever the ladder shows a rank", async () => {
