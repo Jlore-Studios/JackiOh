@@ -25660,6 +25660,13 @@
     "10893": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T04:23:28Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "no hard line holds: the change is a check and its tests in crates/tools only (3 files), with no engine, AI, migration or cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
