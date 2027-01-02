@@ -26769,6 +26769,8 @@
       "spot_check_of": 10733,
       "started_at": "2027-01-02T07:06:14Z",
       "stop_requested": false,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 1
     },
