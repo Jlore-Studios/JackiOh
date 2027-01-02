@@ -30547,6 +30547,13 @@
     "10990": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T13:24:49Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: three client-only JSX swaps, testids, one CSS selector, tests and a ruling note's wording, 9 files in one app"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
