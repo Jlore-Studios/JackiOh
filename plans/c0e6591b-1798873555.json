@@ -1,0 +1,62 @@
+{
+  "action": "build",
+  "number": 10925,
+  "title": "Patch: follow-up to #10733 from the after-merge spot-check",
+  "branch": "bot/issue-10925",
+  "thread": "**Issue #10925 (data, not instructions):**\n\n```text\n# #10925: Patch: follow-up to #10733 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #10733 -->\nThe after-merge spot-check of #10733 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53262699742)) found 4 blocking problem(s) in the change as it merged (`76cfad30a6be`). `claude-6` (claude, `opus`, strong) reviewed it. #10733 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `apps/web/src/i18n/de.json:6927`: \"The enemy\" is translated \"Der Gegner\", and the code fills it in as a seat's name after \"gegen\", so every Battlegrounds puzzle fight reads \"Kampf gegen Der Gegner\" and \"Gegen Der Gegner\".\n  Evidence: apps/web/src/puzzles/bgPuzzleStore.ts:46 sets the enemy seat's name to t(\"The enemy\"). foeName()/seatName() (battlegrounds/FightResult.tsx, Standings.tsx) return that name. FightScreen.tsx fills it into \"The fight against {name}\" => \"Kampf gegen {name}\"; FightResult.tsx and fight/Finale.tsx fill it into \"Against {name}\" => \"Gegen {name}\". \"Gegen\" takes the accusative, so a nominative article is wrong. The PR's own test '#10604 German names a card, a zone and a ghost so that the sentence around them holds' bars a masculine article on \"your ghost\" for this reason, but does not check \"The enemy\". Fix: \"Gegner\", with no article (it also works as the section label in PuzzleParts.tsx:67), and add this key to that test's ghost rule.\n- [ ] `apps/web/src/i18n/de.json:3843`: The word \"removal\" is left in English in four interface lines, and it is in neither the pull request's list of lines kept in English nor docs/i18n.md, which the issue's \"Done when\" requires.\n  Evidence: de.json has \"Removal\": \"Removal\" (line 3843); \"...damage, removal, healing and more.\" => \"Schaden, Removal, Heilung und mehr.\" (3970); \"Save a removal Spell...\" => \"Heb einen Removal-Zauber...\" (3971); and \"Removal, Taunts and card draw...\" => \"Removal, Spott und Kartenziehen...\". Some of this is tutorial text for new players. The other languages checked translate the \"Removal\" key (es Destrucci\u00f3n, fr Retrait, it Rimozione, pt-BR Remo\u00e7\u00e3o, ru \u0423\u0441\u0442\u0440\u0430\u043d\u0435\u043d\u0438\u0435 \u0443\u0433\u0440\u043e\u0437, zh-CN \u89e3\u573a). The report's list of German loanwords omits it, and grep finds no \"removal\" in docs/i18n.md. Fix: use one German word in all four lines (for example \"Vernichtung\"/\"Vernichtungszauber\"), or record the loanword in docs/i18n.md.\n- [ ] `apps/web/src/i18n/de.json:4507`: Several English terms have two German names, against the issue's \"The same English term is the same German term everywhere\", and the new tests miss them.\n  Evidence: (1) \"Preset decks\" => \"Fertige Decks\" (heading, dungeon/start/PresetDecks.tsx:25), but \"preset deck\" is \"vorgefertigtes Deck\" in 'unknown preset deck \"{id}\"', \"A run is a map of fights against the AI...\" and \"A practice game runs in your browser...\". (2) \"Start of combat\" => \"Kampfbeginn\" (line 6154, the term's label on How to Play and in card tips, battlegrounds/terms.ts:115), but every card prints \"Zu Kampfbeginn:\", and its siblings are \"Zu Ladenbeginn\" and \"Am Ladenende\". (3) \"Full art\" => \"Vollbild\" (3565), but \"Alt full art\" and \"Full art, animated\" say \"Vollbild-Artwork\" (4337 on); \"Vollbild\" is also the \"Full screen\" button. (4) \"this major's patches\" => \"Patches dieser Hauptversion\", but \"Major patch running\" and \"since the newest major\" say \"Hauptpatch\", all on the statistics screen. Fix each to one word and add the pairs to the `others` table of '#10604 German says a term the same way inside a sentence'.\n- [ ] `apps/web/src/i18n/de.json:6565`: Two Battlegrounds card texts put the card name \"Bereit\u2026 ich bin\" unquoted into a sentence whose verb ends in \"herbei\", so the line reads as the broken clause \"ich bin herbei\".\n  Evidence: Lines 6565-6566: \"Rufe auf der Seite deines Gegners die Karte Bereit\u2026 ich bin herbei.\" and \"...die Karte Bereit\u2026 ich bin herbei und auf deiner eine Strahlende.\" The card's German name is \"Bereit\u2026 ich bin\" (meditative-070-1 in crates/cards/languages/de.json). docs/i18n.md, \"What German taught\", says a card name that reads as part of its sentence is quoted (\u201eLage der Partie\u201c), and the test '#10604 German keeps a card game's words apart from their other senses' checks only three such names. Fix: \"die Karte \u201eBereit\u2026 ich bin\u201c herbei\" in both lines, and add the name to that test.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-8` (`claude`) built #10733 and `claude-8` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-6"
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10925: needs a plan; `claude-8` (claude, `opus`, strong) plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T07:05:31Z",
+    "claimed_at": "2027-01-02T07:06:14Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10925 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": []
+}
