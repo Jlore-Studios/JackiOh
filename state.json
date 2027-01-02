@@ -27252,11 +27252,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2027-01-02T07:43:38Z",
+        "at": "2027-01-02T09:12:49Z",
         "difficulty": "hard",
-        "provider": "muse-4",
-        "tier": "medium",
-        "why": "Rule 2 - The AI: its decisions or its search (crates/ai/src/): tunes radiant_face_share in crates/ai/src/config.rs used by evaluate.rs pricing"
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "Rule 2, the AI: it tunes AI_EVAL.radiant_face_share in crates/ai/src/config.rs, which changes how the AI values its hand and what it plays"
       },
       "failures": 0,
       "forced": false,
