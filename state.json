@@ -30198,6 +30198,8 @@
       "taken_asks": []
     },
     "10985": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T11:04:58Z",
@@ -30211,8 +30213,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; cat crates/server/src/battlegrounds/queue.rs\"}\n- Bash: {\"command\": \"grep -rn \\\"idle_bots\\\\|usernames_of\\\" crates/server/src; grep -n \\\"^fn\\\\|^async fn\\\\|^#\\\\[tokio::test\\\\]\\\\|^use\\\\|take_counts\\\\|r9257000\\\\|^mod\\\\|^const\\\\|^struct\\\" crates/server/tests/a\u2026\n- Bash: {\"command\": \"sed -n 40,345p crates/server/tests/api/battlegrounds_ranked.rs; sed -n 770,900p crates/server/tests/api/battlegrounds_ranked.rs; sed -n 100,200p crates/server/src/battlegrounds/careers.r\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/server/src/battlegrounds/queue.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1, a\\n s=s.replace(a,b)\\n\\nrep('''/// The ladder bots \u2026\n- Bash: {\"command\": \"T=$(mktemp -d); cp crates/server/src/battlegrounds/{queue,careers}.rs $T/\\ngit show HEAD:crates/server/src/battlegrounds/queue.rs > crates/server/src/battlegrounds/queue.rs\\ngit show HEA\u2026\n- Bash: {\"command\": \"sleep 570; tail -c 1500 /tmp/claude-1001/-home-runner-work--temp-work-item-10967/92692324-84c4-4cf0-a4a3-dc56f409b45d/tasks/b7yv4fmha.output\", \"timeout\": 600000}\n- said: The fill sweep now takes 4 transactions, down from 5; the new test fails on the old code. Format, clippy, spec check and comment check pass. The Postgres round-trip suite is still running.\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-10967/92692324-84c4-4cf0-a4a3-dc56f409b45d/tasks/b7yv4fmha.output; timeout 590 bash -c \\\"until [ \\\\$(wc -l < $f) -gt 17 ]; do sleep 1\u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-10967/92692324-84c4-4cf0-a4a3-dc56f409b45d/tasks/b7yv4fmha.output; sleep 420; tail -n +17 $f | tail -30; ps aux | grep -E \\\"db/run|ca\u2026\n- Bash: {\"command\": \"cat crates/server/tests/db/run.sh; docker ps\"}\n- said: The database run hit the background time limit partway through its second pass. The build is cached now, so I'll rerun it writing to a log file, and remove the leftover container first.\n- Bash: {\"command\": \"docker rm -f jackioh-pg-store-test >/dev/null; timeout 590 env DB_KIND=supabase sh crates/server/tests/db/run.sh >/tmp/db-$$.log 2>&1; echo exit $?; echo /tmp/db-$$.log; grep -E \\\"battle\u2026\n- Bash: {\"command\": \"printf '\\\\n## State (sonnet)\\\\nDone: plan implemented and verified (113 battlegrounds tests, supabase db suite, clippy -p server, fmt, spec and comments check). Nothing left.\\\\n' >> .bot\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds fill reads its bot names in its idle-bots transaction\"} --> The Battlegrounds sweep now reads the idle bots' display names inside the transaction that reads the bot list and ratings. A sweep that fills a lobby with bots no longer opens\u2026"
       },
       "issue": 10967,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T12:23:42Z",
         "from_run": "53288490166",
         "gates": [
           {
@@ -30331,7 +30336,14 @@
         "source": "build",
         "until": "2027-01-02T12:52:12Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2027-01-02T12:22:12Z",
+      "run_id": "pending:3bfc5020-1798892579",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T12:23:42Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -49474,9 +49486,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T12:17:25Z",
+    "at": "2027-01-02T12:23:42Z",
     "url": "",
-    "what": "build #10984 on claude-3"
+    "what": "review #10985 on claude-7"
   },
   "last_sweep": {
     "at": "2027-01-02T12:06:59Z",
