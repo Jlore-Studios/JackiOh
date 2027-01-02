@@ -27239,9 +27239,7 @@
       "source": "request",
       "started_at": "2027-01-02T09:27:02Z",
       "stop_requested": false,
-      "taken_asks": [
-        "c:8301909837"
-      ],
+      "taken_asks": [],
       "verdict_rounds": 0
     },
     "10930": {
