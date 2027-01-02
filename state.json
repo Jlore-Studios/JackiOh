@@ -25390,9 +25390,11 @@
         "by": "`claude` (strong)",
         "sha": "53ea374b0336020bbbb2f73c558123ac03fd6dad"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T02:15:13Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T02:47:52Z",
         "family": "claude",
@@ -25402,6 +25404,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; cat apps/web/src/battlegrounds/Statistics.tsx; cat apps/web/src/battlegrounds/Statistics.test.tsx\"}\n- Bash: {\"command\": \"cat apps/web/src/battlegrounds/picks.css; cat apps/web/src/game/Dialog.tsx; grep -n \\\"leaveDialog\\\\|R9262004\\\" -B3 -A30 apps/web/src/battlegrounds/BattlegroundsRoute.test.tsx | head -80;\u2026\n- Bash: {\"command\": \"cd apps/web/src/battlegrounds && cat Statistics.tsx; cat Statistics.test.tsx; sed -n 1,122p BattlegroundsRoute.test.tsx; cat ../routes/statsRoute.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10879 && sed -n 25,130p apps/web/src/battlegrounds/Statistics.tsx\"}\n- Bash: {\"command\": \"cat apps/web/src/battlegrounds/Statistics.test.tsx\"}\n- Bash: {\"command\": \"grep -n \\\"HERE\\\\b.*=\\\\|^import.*node:\\\" apps/web/src/game/badgeBubble.test.tsx apps/web/src/battlegrounds/layout.test.ts; cat apps/web/src/lazy-parts.test.ts | sed -n 1,90p\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\ndef sub(p, a, b):\\n s = open(p).read()\\n assert s.count(a) == 1, (p, a, s.count(a))\\n open(p, \\\"w\\\").write(s.replace(a, b))\\n\\nd = \\\"apps/web/src/battlegrounds/\\\"\\n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10879\\ncat >> .bot-notes.md <<'EOF'\\n\\n## State\\nChange made per plan (class + picks.css import + tests); 59 tests pass. Next: mutation check of new \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10879\\npnpm --dir apps/web typecheck 2>&1 | tail -5; echo \\\"typecheck=${PIPESTATUS[0]}\\\"\\npnpm exec eslint apps/web/src/battlegrounds/Statistics.tsx \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10879; while pgrep -f \\\"vite build\\\" >/dev/null || pgrep -f \\\"build-wasm\\\" >/dev/null; do sleep 10; done; cat /tmp/claude-1001/-home-runner-work--tem\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10879\\nNODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -8; echo \\\"typecheck=${PIPESTATUS[0]}\\\"\\ncd apps/web/dist\\nf=\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10879\\nsed -i 's/^Change made per plan.*$/DONE. Class + picks.css import + tests. Web tests, mutation checks, build (statsRoute loads picks css), typ\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the statistics About sheet takes the Battlegrounds dialog width\"} --> The hero and augment About sheet in Battlegrounds statistics now has the `bg-dialog` width class, the same one the pick sheets and hero sheet use. The class alone would not have been \u2026"
       },
+      "interruptions": 0,
       "issue": 10879,
       "kind": "review",
       "live": "reviewing",
