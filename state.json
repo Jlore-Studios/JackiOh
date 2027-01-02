@@ -74604,6 +74604,10 @@
       "10959": {
         "at": "2027-01-02T09:57:45Z",
         "why": "Confirmed identical is_strength checks in lobby.rs:69 and bot.rs:22, both required 1-to-5 by R9250001/R9258000; no open work shares them."
+      },
+      "10960": {
+        "at": "2027-01-02T09:57:51Z",
+        "why": "Confirmed all six verbatim Tier copies (Standings.tsx:55 through TierTribeFilters.tsx:12) beside augmentTierWord in bgIcons.tsx:28; TierStar covered icons, not this sentence."
       }
     },
     "auto_approved": [
