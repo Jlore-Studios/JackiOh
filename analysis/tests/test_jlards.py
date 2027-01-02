@@ -1,12 +1,24 @@
 """R4319000: a Jlards screen side's games and shop cards into the `games` and `cards` tables."""
 
 import json
+import math
 import re
 from pathlib import Path
 
 import pytest
 
-from jackioh_records import JLARDS_KINDS_SOURCE_PATH, jlards_purchase_kinds, jlards_screen_min_decided, load_jlards
+from jackioh_records import (
+    JLARDS_KINDS_SOURCE_PATH,
+    SHARED_CONFIG_SOURCE_PATH,
+    _binomial_tail,
+    jlards_purchase_kinds,
+    jlards_screen_min_decided,
+    load_jlards,
+    paired_interval,
+    server_min_sample,
+    share_text,
+    signed,
+)
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 JLARDS_SMALL = FIXTURES / "jlards-small.json"
@@ -290,6 +302,66 @@ def test_load_jlards_names_the_decision_it_cannot_read(tmp_path, field):
     assert field in str(raised.value)
 
 
+def test_share_text_matches_jlards_sim_format():
+    """`Share::text` (`jlards_sim.rs`): `100*rate:.1f%` with `±100*margin:.1f`."""
+    assert share_text(0.0, 4.0) == "0.0% ±0.0"
+    assert share_text(9.0, 18.0) == "50.0% ±23.1"
+    assert share_text(3.0, 4.0) == "75.0% ±42.4"
+    assert share_text(1.0, 3.0) == "33.3% ±53.3"
+    assert share_text(0.0, 0.0) == "0.0% ±0.0"
+
+
+def test_paired_interval_matches_arena_edge_cases():
+    """`arena::paired_interval`: the empty and single-edge intervals span [-1, 1], and a wide
+    spread clamps there."""
+    assert paired_interval([]) == (0.0, -1.0, 1.0)
+    assert paired_interval([0.5]) == (0.5, -1.0, 1.0)
+    assert paired_interval([1.0, -1.0]) == (0.0, -1.0, 1.0)
+    mean, low, high = paired_interval([0.5, -0.5, 0.5, -0.5])
+    assert mean == pytest.approx(0.0)
+    assert (low, high) == pytest.approx((-0.5658032638058332, 0.5658032638058332))
+
+
+def test_signed_matches_screen_verdict():
+    """`screen_verdict::signed`: the share with its sign, to three places."""
+    assert signed(0.125) == "+0.125"
+    assert signed(-1.0) == "-1.000"
+    assert signed(0.0) == "+0.000"
+
+
+def test_server_min_sample_reads_shared_config(tmp_path):
+    """The server's `CARD_STATS_MIN_SAMPLE`, read off `shared`'s config."""
+    assert server_min_sample() == 20
+    text = SHARED_CONFIG_SOURCE_PATH.read_text(encoding="utf-8")
+    assert f"CARD_STATS_MIN_SAMPLE: i64 = {server_min_sample()};" in text
+    bare = tmp_path / "config.rs"
+    bare.write_text("pub const SOMETHING_ELSE: i64 = 3;\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="no CARD_STATS_MIN_SAMPLE"):
+        server_min_sample(bare)
+
+
+def test_binomial_tail_answers_at_screen_sizes():
+    """The `gate.rs` distribution loop sums the same tail as the old `math.comb` form where both
+    run, and answers at screen sizes where the old form overflows."""
+    def old_tail(games, rate, wins):
+        if wins <= 0:
+            return 1.0
+        if wins > games:
+            return 0.0
+        return math.fsum(
+            math.comb(games, made) * rate**made * (1.0 - rate) ** (games - made)
+            for made in range(wins, games + 1)
+        )
+
+    assert _binomial_tail(20, 0.5, 0) == 1.0
+    assert _binomial_tail(20, 0.5, 21) == 0.0
+    for games, rate, wins in ((20, 0.5, 14), (50, 0.75, 37), (200, 0.6, 130), (400, 0.9, 370)):
+        assert _binomial_tail(games, rate, wins) == pytest.approx(old_tail(games, rate, wins), abs=3.3e-16)
+    assert isinstance(_binomial_tail(2000, 0.5, 1000), float)
+    with pytest.raises(OverflowError):
+        old_tail(2000, 0.5, 1000)
+
+
 def test_load_jlards_maps_the_slowest_fields_onto_the_games_columns(tmp_path):
     rows = [
         {**jlards_row(0, "jlards:0"), "decisions": [jlards_buy("jlorejlards-003")] * 8},
@@ -380,3 +452,4 @@ def test_load_jlards_refuses_a_mistyped_slowest_field(tmp_path, field, value):
         load_jlards(path)
     assert f"{path}: row 1" in str(raised.value)
     assert field in str(raised.value)
+

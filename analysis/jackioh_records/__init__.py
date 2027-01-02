@@ -68,6 +68,10 @@ __all__ = [
     "load_sweep",
     "load_sweep_pass2",
     "load_sweep_suspects",
+    "paired_interval",
+    "server_min_sample",
+    "share_text",
+    "signed",
     "source_filters",
     "sweep_faces",
 ]
@@ -1539,15 +1543,23 @@ def _wilson_low(wins: int, games: int) -> float:
 
 
 def _binomial_tail(games: int, rate: float, wins: int) -> float:
-    """P(X >= `wins`) for X ~ Binomial(`games`, `rate`), summed exactly over the distribution."""
+    """P(X >= `wins`) for X ~ Binomial(`games`, `rate`), summed exactly over the distribution.
+
+    The `gate.rs` `binomial_tail` distribution loop, in Python floats: one trial at a time, so no
+    `math.comb` overflows at screen sizes (a 2000-game tail answers instead of raising).
+    """
     if wins <= 0:
         return 1.0
     if wins > games:
         return 0.0
-    return math.fsum(
-        math.comb(games, made) * rate**made * (1.0 - rate) ** (games - made)
-        for made in range(wins, games + 1)
-    )
+    dist = [1.0]
+    for _ in range(games):
+        following = [0.0] * (len(dist) + 1)
+        for made, chance in enumerate(dist):
+            following[made] += chance * (1.0 - rate)
+            following[made + 1] += chance * rate
+        dist = following
+    return math.fsum(dist[wins:])
 
 
 def gate_needed(matchup: str, games: int, path: str | Path = GATE_SOURCE_PATH) -> int | None:
@@ -2007,6 +2019,56 @@ def jlards_screen_min_decided(path: str | Path = JLARDS_SCREEN_SOURCE_PATH) -> i
     if found is None:
         raise ValueError(f"{path}: no SCREEN_MIN_DECIDED")
     return int(found[1])
+
+
+# The server's card-statistics floor (`CARD_STATS_MIN_SAMPLE` in `crates/shared/src/config.rs`,
+# where the server takes it from since #3171), read off the Rust so none is restated.
+SHARED_CONFIG_SOURCE_PATH = (
+    Path(__file__).resolve().parents[2] / "crates" / "shared" / "src" / "config.rs"
+)
+
+
+@functools.cache
+def server_min_sample(path: str | Path = SHARED_CONFIG_SOURCE_PATH) -> int:
+    """The games a card needs to be ranked (`CARD_STATS_MIN_SAMPLE`), read off `shared`'s config."""
+    text = Path(path).read_text(encoding="utf-8")
+    found = re.search(r"CARD_STATS_MIN_SAMPLE: i64 = (\d+);", text)
+    if found is None:
+        raise ValueError(f"{path}: no CARD_STATS_MIN_SAMPLE")
+    return int(found[1])
+
+
+def share_text(won: float, of: float) -> str:
+    """Policy a's share with its 95% interval, as `jlards-sim`'s `Share::text` writes it.
+
+    `WILSON_Z` stays a math constant rather than a reader (the engine's `STATS_INTERVAL_Z`), like
+    `PILOT_FILTERS`, `BREAKDOWNS` and `WILSON_Z` per #10794/#10805.
+    """
+    rate = won / of if of else 0.0
+    margin = WILSON_Z * math.sqrt(rate * (1.0 - rate) / of) if of else 0.0
+    return f"{100.0 * rate:.1f}% ±{100.0 * margin:.1f}"
+
+
+def paired_interval(edges: Iterable[float]) -> tuple[float, float, float]:
+    """The paired games' mean edge with its 95% interval, as `arena::paired_interval` computes it.
+
+    `WILSON_Z` stands in for the screen's `STATS_INTERVAL_Z`, a math constant rather than a game
+    list. Fewer than two edges have no spread, so their interval is all of [-1, 1].
+    """
+    edges = list(edges)
+    if not edges:
+        return (0.0, -1.0, 1.0)
+    mean = sum(edges) / len(edges)
+    if len(edges) < 2:
+        return (mean, -1.0, 1.0)
+    variance = sum((edge - mean) ** 2 for edge in edges) / (len(edges) - 1.0)
+    half = WILSON_Z * math.sqrt(variance / len(edges))
+    return (mean, max(-1.0, mean - half), min(1.0, mean + half))
+
+
+def signed(share: float) -> str:
+    """An edge share with its sign, as `jlards-compare`'s `signed` writes it."""
+    return f"{share:+.3f}"
 
 
 def _one_of(name: str, value: str | None, allowed: tuple[str, ...]) -> None:

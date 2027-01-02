@@ -19,7 +19,7 @@ from pathlib import Path
 import nbformat
 import pytest
 from helpers import record, seat, write_records
-from jackioh_records import ai_sweep, gate_needed, load_1v1_gate
+from jackioh_records import ai_sweep, gate_needed, jlards_purchase_kinds, load_1v1_gate, share_text
 from nbconvert.preprocessors import ExecutePreprocessor
 from test_1v1_gate import game as gate_game
 from test_1v1_gate import row as gate_row
@@ -1270,19 +1270,14 @@ def test_the_sweep_notebook_renders_the_jlards_section_off_the_fixture(monkeypat
     assert "No game in these Jlards files" not in text
     fixture = json.loads((ANALYSIS / "fixtures" / "jlards-small.json").read_text(encoding="utf-8"))
     won, games = fixture["a"]["won"], fixture["gameRows"]
-    rate = won / len(games)
-    margin = 1.96 * math.sqrt(rate * (1.0 - rate) / len(games))
-    assert f"jlards-small.json: policy a wins {100.0 * rate:.1f}% ±{100.0 * margin:.1f} over {len(games)} games" in text
+    assert f"jlards-small.json: policy a wins {share_text(won, len(games))} over {len(games)} games" in text
     decided = [row for row in games if row["winner"] not in ("draw", "unfinished")]
     a_wins = sum(row["winner"] == row["aSeat"] for row in decided)
     drawn = sum(row["winner"] == "draw" for row in games)
     assert f"{len(decided)} decided ({a_wins} policy-a wins, {len(decided) - a_wins} other-side wins), {drawn} drawn" in text
     purchases = fixture["purchases"]
-    assert (
-        f"a side buys: draft {purchases['draft']:.1f}, prophet {purchases['prophet']:.1f}, "
-        f"resource {purchases['resource']:.1f}, valor {purchases['valor']:.1f}; "
-        f"it ends on {fixture['finalValor']:.1f} Valor"
-    ) in text
+    buys = ", ".join(f"{kind} {purchases[kind]:.1f}" for kind in jlards_purchase_kinds())
+    assert f"a side buys: {buys}; it ends on {fixture['finalValor']:.1f} Valor" in text
     assert f"{fixture['faults']} fault(s)" in text
     assert "bought_by" in text and "in_winners" in text and "alone" in text
     # One file: policy a's buys against policy b's, a game.
