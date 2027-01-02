@@ -27336,9 +27336,7 @@
     },
     "10929": {
       "action": "build",
-      "asks": [
-        "c:8301909837"
-      ],
+      "asks": [],
       "died": 0,
       "failures": 0,
       "forced": false,
@@ -27371,12 +27369,14 @@
       "queued_at": "2027-01-02T09:24:41Z",
       "requested_by": "jgoetzmann",
       "round_tier": "strong",
-      "run_id": "53267018126",
+      "run_id": "pending:bf5baaf2-1798881985",
       "runs_on": "ubuntu-latest",
       "source": "request",
-      "started_at": "2027-01-02T07:35:49Z",
+      "started_at": "2027-01-02T09:27:02Z",
       "stop_requested": false,
-      "taken_asks": [],
+      "taken_asks": [
+        "c:8301909837"
+      ],
       "verdict_rounds": 0
     },
     "10930": {
@@ -48056,9 +48056,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T09:26:09Z",
+    "at": "2027-01-02T09:27:02Z",
     "url": "",
-    "what": "review #10935 on claude-8"
+    "what": "build #10929 on claude-4"
   },
   "last_sweep": {
     "at": "2027-01-02T09:04:45Z",
