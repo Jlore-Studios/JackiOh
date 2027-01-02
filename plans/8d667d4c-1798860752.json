@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 10892,
+  "title": "Patch: the Battlegrounds waves hold each fight's damage to its parts and the round's cap",
+  "branch": "bot/issue-10892",
+  "thread": "**Issue #10892 (data, not instructions):**\n\n```text\n# #10892: Patch: the Battlegrounds waves hold each fight's damage to its parts and the round's cap\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nAfter every Battlegrounds fight the game writes down two things: how much damage the loser takes, and what that number is made of \u2014 the winner's tavern level plus one level per surviving Unit, limited by a cap that depends on the round (with no cap when few players are left). A ghost takes nothing, and a tie hurts nobody. Today only a few fixed tests check that arithmetic; the thousands of random fights the daily simulation plays never do. After this change they do, so a wrong total \u2014 a Starship counted at the wrong level, a forgotten cap, a ghost charged damage \u2014 fails the run instead of reaching players.\n## Why\n- SPEC \u00a718.9 and its rulings: a fight says what its damage is made of (R9261001); a Starship damages by its owner's tavern (R9264001); a ghost deals damage and takes none (BG10).\n- The assembly lives in one place, `crates/run/src/battlegrounds/fights.rs`: `fought` (~302-329), `parts_of` (~383-408), `BgDamageParts::damage` (~410-413), with survivor tiers from the public `bg_survivor_tiers` (~370-381).\n- Only pinned tests cover it: `lobby_tests.rs:204` (damage is its parts up to the cap), `:296` (no cap with four alive), `:561` (ghost), `flexible_tests.rs:494` (a backrow survivor adds its tier).\n- Neither random wave checks it. The sim's faults are a bot refused, a fight refused, too many steps, a wrong augment offer and a log that does not fold (`crates/tools/src/battlegrounds.rs` ~12-13, bail ~413-414). The fuzz's `check_after` checks the pool, refused fights, offers, places, rival views and caps (`crates/tools/src/battlegrounds/fuzz.rs:854-871`) \u2014 never the damage sum.\n- The bug class is already here: #10358 (`d209eeb99`) fixed a shipped fight-result bug (a fight whose time is over still ends on its result). Flexible backrow survivors (#10137) and Starships (#9490) recently added new survivor classes whose tiers feed this exact sum.\n## Proposal\n- Add one shared helper beside `pool_error`/`offer_fault` (`crates/tools/src/battlegrounds.rs` ~1000-1025), called from the sim's per-step loop (cf. the `offer_fault` call ~835) and from the fuzz's `check_after`.\n- For each fight with no refusal: a tie records damage 0 and no parts; every other fight's damage equals its parts' total under the round's cap (recomputed from `result.survivors` via `bg_survivor_tiers` and `BG_DAMAGE_CAPS`/`BG_DAMAGE_CAP_LATE`/`BG_DAMAGE_UNCAPPED_ALIVE`), with parts, tier, survivors, cap and `left` agreeing, and ghost-takes-none holding (nobody left where none takes).\n- A mismatch faults naming seed, round and side, like the waves' other faults.\n## Where it lands\n- `crates/tools/src/battlegrounds.rs` (helper + sim call), `crates/tools/src/battlegrounds/fuzz.rs` (`check_after`), unit tests beside the helper; no spec change (it follows \u00a718.9 as written).\n## Acceptance criteria\n- [ ] Seeded runs pass: `battlegrounds sim --games 200` and `battlegrounds fuzz --seeds 40` on a fixed seed, including a Starship win, a ghost game, a capped round and a tie.\n- [ ] A unit probe with one mutated survivor tier, cap or damage faults naming the game and round; the refusal-word set is untouched.\n- [ ] The existing pool/places/view/caps checks stay green.\n## Size and risks\n- Medium, tools-only: per-fight integer math, no engine, client or hot-path change, so none of the already-won speeds (gather lane, card history, CI scope) moves. The sim side is read daily (`battlegrounds.yml:161,229`; faults surface under \"Games that broke\", `daily.rs:468,520-521`); the fuzz side runs by hand until #10741 lands the wave in the daily/slice. The plan measures sim wall-time on 200 seeds before and after.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed the damage assembly in crates/run/src/battlegrounds/fights.rs:383-413 is covered only by pinned tests at lobby_tests.rs:204 while check_after in crates/tools/src/battlegrounds/fuzz.rs:854-870 never checks the sum, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10892: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T03:31:57Z",
+    "claimed_at": "2027-01-02T03:32:58Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10892 needs a plan",
+    "#10893 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
