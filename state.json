@@ -45443,12 +45443,13 @@
     "what": "build #10607 on claude-7"
   },
   "last_sweep": {
-    "at": "2027-01-02T04:02:53Z",
+    "at": "2027-01-02T04:12:10Z",
     "notes": [
-      "#10735: approved and green, so its strikes are cleared",
-      "delivered build #10884 on claude-4 (run 53238335397): built",
-      "started review #10898 on claude-4 (run 53245877690)",
-      "nothing more to start: nothing is queued"
+      "delivered revise #10867 on claude-1 (run 53241197353): built",
+      "started review #10867 on claude-1 (run 53247370776)",
+      "started build #10607 on claude-7 (run 53247442264)",
+      "nothing more to start: nothing is queued",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -46170,7 +46171,7 @@
     "53247370776": "2027-01-02T04:20:04Z",
     "53247442264": "2027-01-02T04:20:42Z"
   },
-  "loop_tick": "2027-01-02T04:02:53Z",
+  "loop_tick": "2027-01-02T04:12:10Z",
   "machine_disk": {
     "issue": null,
     "reading": {
