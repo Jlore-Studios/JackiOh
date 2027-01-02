@@ -29643,9 +29643,11 @@
     "10974": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T10:50:05Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T11:25:24Z",
         "family": "muse",
@@ -29655,6 +29657,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared refusal behind the duel and Battlegrounds lobbies' matching answers\"} -->\n- Both lobbies now build the six matching refusals through one shared helper in [lobby/mod.rs](/home/runner/work/_temp/work/item-10966/crates/server/src/lobby/mod.rs:1216), and the Battlegrounds `not_ready` answer reads the 1v1 sentence with its reason code unchanged.\n- What changed:\n- - Added five `pub(crate) refuse_*()` constructors plus the `INVITE_ALLOWANCE_REFUSAL` sentence constant next to `refuse_shut_out` in [lobby/mod.rs](/home/runner/work/_temp/work/item-10966/crates/server/src/lobby/mod.rs:1216); all private-lobby call sites (`changed`, `full` x2, `already_in`, `not_re\u2026\n- - [battlegrounds/lobby.rs](/home/runner/work/_temp/work/item-10966/crates/server/src/battlegrounds/lobby.rs:28) imports and calls the shared helpers; its private `lost_race()`, `full()`, and inline `not_host`/`already_in`/`not_ready` copies are deleted, and the invite allowance uses the shared cons\u2026\n- - New `shared_lobby_refusals_match_both_lobbies` unit test pins all six reason codes and byte-exact sentences through the helpers.\n- How I tested it (all commands run, all output seen):\n- - `cargo test -p jackioh-server --lib shared_lobby_refusals_match_both_lobbies` \u2014 1 passed.\n- - `cargo test -p jackioh-server --test server api::lobbies::` \u2014 50 passed.\n- - `cargo test -p jackioh-server --test server api::battlegrounds_lobbies::` \u2014 36 passed.\n- - `cargo fmt --check` \u2014 clean (after one auto-flagged assert rewrap I applied).\n- - `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 clean.\n- - `cargo jackioh spec check` \u2014 ok (4939 rulings, 11037 proofs).\n- Decisions the issue left open: aligned the drifted `not_ready` sentence on the 1v1 wording (`Every seat must be filled and ready.`), since it's the shorter form already shared across duel, co-op and 2v2 starts; kept the shared-helper shape as five constructors plus one string constant because `coun\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10966 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10966/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10966,
       "kind": "review",
       "live": "reviewing",
