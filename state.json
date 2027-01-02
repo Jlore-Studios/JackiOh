@@ -29784,6 +29784,8 @@
       }
     },
     "10979": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T11:14:37Z",
@@ -29797,8 +29799,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a stalled lazy chunk fails its panel instead of hanging it\"} -->\n- A stalled chunk `import()` now rejects after `ROUTE_CHUNK_LOAD_TIMEOUT_MS` (10 s), so the panel shows its usual failure with Try again instead of hanging on \"Trying again\u2026\" forever. The retry re-downloads because the timed-out attempt is forgotten exactly like a rejected one.\n- What changed, in [routeChunk.tsx](/home/runner/work/_temp/work/item-10972/apps/web/src/routes/routeChunk.tsx):\n- - `load()` races `importScreen()` against a stall timer in the shape of `loadWithin`. The timer clears on settle, so healthy loads download exactly as today, and concurrent callers still share one import.\n- - The timeout rejects with `Loading chunk screen failed: stalled for \u2026 ms`, which matches the existing chunk-failure regex, so the boundary re-checks the build for outdatedness and skips the error report, with no boundary or regex change.\n- - A chunk landing after the timeout is dropped (never populates the drawn component) and a late rejection is swallowed, so nothing throws unhandled. No SPEC or ruling change: it's a presentation-only deadline.\n- How I tested it:\n- - `pnpm --dir apps/web test src/routes/routeChunk.test.ts` \u2014 8 passed, including 3 new fake-timer tests: a never-settling loader rejects at the deadline as a chunk-load failure, a loader answering just before the deadline resolves on exactly one import (prefetch and draw share it, timer cleared), a\u2026\n- - `pnpm --dir apps/web test src/routes/chunks.test.tsx src/together/friendsPanelLoadFailed.test.tsx` \u2014 22 passed, so the shared-import contract and the boundary retry path are untouched.\n- - `typecheck` clean (needs `NODE_OPTIONS=--max-old-space-size=8192` because stock node OOMs on this repo \u2014 environmental, not from this change), `eslint` on both files clean, `cargo fmt --check` clean, `cargo jackioh spec check` ok, `comments check` ok.\n- Decisions the issue left open: the deadline lives only in `routeChunk.load` (every route screen, the Friends drawer and all six Jlards chunks are covered, no per-caller retry hook); 10 s to match the other code-download deadlines rather than the 8 s dictionary value; and the timeout message carries\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10972 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10972/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10972,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T11:56:56Z",
         "from_run": "53289519291",
         "gates": [
           {
@@ -29917,7 +29922,14 @@
         "source": "build",
         "until": "2027-01-02T12:25:24Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2027-01-02T11:55:24Z",
+      "run_id": "pending:4095fd56-1798890972",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T11:56:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -49060,9 +49072,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T11:52:14Z",
+    "at": "2027-01-02T11:56:56Z",
     "url": "",
-    "what": "suggestions (ui) on muse-1"
+    "what": "review #10979 on muse-4"
   },
   "last_sweep": {
     "at": "2027-01-02T11:35:04Z",
