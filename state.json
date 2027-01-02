@@ -26335,6 +26335,13 @@
     "10907": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T05:48:02Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "UI-only refactor in apps/web/src/game (one new piece, two call sites, two test files): none of the hard lines (engine rules, AI, cross-crate design, migration, ~40 files) holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
