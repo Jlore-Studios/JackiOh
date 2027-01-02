@@ -183,6 +183,7 @@ const BUILD_DURATIONS: Record<GameEventType, number> = {
   outcomeRolled: 0,
   unitMoved: 400,
   bought: 400,
+  pileTaken: 250,
   valorChanged: 200,
   prophetChanged: 200,
   buysChanged: 0,
@@ -340,6 +341,7 @@ const SAMPLES: { [K in GameEventType]: Extract<GameEvent, { type: K }> } = {
   outcomeRolled: { type: "outcomeRolled", player: "p1", instanceId: "c4", defId: "core-004", landed: "hit", outcomes: [] },
   unitMoved: { type: "unitMoved", instanceId: "u3", player: "p1", row: "units", fromLane: 1, toLane: 2 },
   bought: { type: "bought", player: "p1", pile: "jlorejlards-001", instanceId: "m1", defId: "jlorejlards-001", radiant: false, price: 0 },
+  pileTaken: { type: "pileTaken", player: "p1", pile: "jlorejlards-002", defId: "jlorejlards-002", copies: 2 },
   valorChanged: { type: "valorChanged", player: "p1", amount: 2, total: 5 },
   prophetChanged: { type: "prophetChanged", player: "p1", amount: 1, total: 3 },
   buysChanged: { type: "buysChanged", player: "p1", buys: 2 },
@@ -465,6 +467,7 @@ const SAMPLE_TARGETS: Record<GameEventType, string> = {
   outcomeRolled: testid.hero("you"),
   unitMoved: testid.card("u3"),
   bought: animTestid.graveyard("you"),
+  pileTaken: animTestid.hand("you"),
   valorChanged: "jlards-valor-you",
   prophetChanged: "jlards-prophet-you",
   buysChanged: "jlards-buys-you",
@@ -550,8 +553,8 @@ describe("ANIMATIONS covers every event type", () => {
     // pair of eyes on it, so it moves only when a type is deliberately added there (#5865's
     // `heroicOption` and `unlucky`, R5865403 and R5865402, `unitMoved`, R5865990, #7760's
     // `disenchanted`, R7760020, `resourceGained`, R7769005, `critRolled`, R7781009, `optionTaken`,
-    // R8389003, and `outcomeRolled`, R8856000, and Jlore Jlards' eight, §19, the latest).
-    expect(rows).toHaveLength(115);
+    // R8389003, and `outcomeRolled`, R8856000, and Jlore Jlards' nine, §19, the latest, R10743000).
+    expect(rows).toHaveLength(116);
   });
 
   it("gives every row an animation name and a testid template", () => {

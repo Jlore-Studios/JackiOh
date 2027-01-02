@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { createElement } from "react";
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ts from "typescript";
 
 import { CATALOG } from "@jackioh/cards";
@@ -2129,13 +2129,8 @@ describe("R9596000 a language that is not finished", () => {
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
     expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ja", "ko", "th", "vi", "tr", "fr"]);
-    expect(HIDDEN).toEqual([]);
-    // Every language is on, so the last two stand in for the next unfinished one: each is taken off the list, then put back.
-    const shown = SHOWN_LOCALES as Locale[];
-    const all = [...shown];
-    onTestFinished(() => void shown.splice(0, shown.length, ...all));
-    for (const tag of ["ja", "vi"] as const) {
-      shown.splice(0, shown.length, ...all.filter((other) => other !== tag));
+    expect(HIDDEN).toEqual(["ru"]);
+    for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
       expect(bestLocale([tag]), tag).toBe("en");
@@ -2341,6 +2336,7 @@ describe("R9596000 a language that is not finished", () => {
     expect(["ko-KR", "th-TH", "vi-VN", "tr-TR", "en-GB"].map(best)).toEqual(["ko", "th", "vi", "tr", "en"]);
     expect(["ja", "ja-JP"].map(best)).toEqual(["ja", "ja"]);
     expect(["fr", "fr-FR", "fr-CA"].map(best)).toEqual(["fr", "fr", "fr"]);
+    expect(["ru", "ru-RU", "ru-KZ"].map(best)).toEqual(["ru", "ru", "ru"]);
     expect(best("est"), "a tag is matched by its parts").toBe("en");
     expect(bestLocale(["de", "vi", "en"], all), "the browser's order holds").toBe("vi");
   });
@@ -2362,8 +2358,9 @@ describe("R9596000 a language that is not finished", () => {
     // The interface's "Burn" is the counter, its "Exile" the zone and its "Duo" a mark, so a language may name the
     // card of the same English word apart (language-data.test.ts says why Traditional Chinese does). Its "Copper" is a border
     // and its "Silver" and "Gold" are ranks, where the cards of those names are coins.
+    // The Russian "Undo" is the button's infinitive, where the card of that name is the act, a noun.
     // Turkish writes the Undo button, the "Clockwork" card back and the "Second Wind" statistic in a sentence's small letters.
-    const homonyms = new Set(["es Burn", "th Burn", "fr Burn", "zh-TW Exile", "id Exile", "ko Exile", "th Exile", "zh-TW Duo", "zh-TW Copper", "zh-TW Silver", "zh-TW Gold", "ja Copper", "ja Silver", "ja Gold", "ko Copper", "ko Silver", "ko Gold", "tr Burn", "tr Undo", "tr Clockwork", "tr Second Wind"]);
+    const homonyms = new Set(["es Burn", "th Burn", "fr Burn", "ru Undo", "zh-TW Exile", "id Exile", "ko Exile", "th Exile", "zh-TW Duo", "zh-TW Copper", "zh-TW Silver", "zh-TW Gold", "ja Copper", "ja Silver", "ja Gold", "ko Copper", "ko Silver", "ko Gold", "tr Burn", "tr Undo", "tr Clockwork", "tr Second Wind"]);
     const folder = join(SRC, "../../../crates/cards/languages");
     const wrong: string[] = [];
     let compared = 0;

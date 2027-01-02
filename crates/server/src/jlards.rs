@@ -3,8 +3,9 @@
 //! (R10375003), which every door into a game of it asks, and the edition a match freezes (R10375001).
 
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json as answer};
 use crate::app::App;
@@ -12,9 +13,13 @@ use crate::config::{JLARDS_ACTIONS_PER_SECOND, MATCH_ACTIONS_PER_SECOND};
 use crate::db::store::QueueMode;
 use crate::ranked::ladder::Ladder;
 
-/// R10375003: `JLARDS=on`, and always in end-to-end mode.
+/// R10375003: `JLARDS=on`; in end-to-end mode, unless a spec closed it (R10380000).
 pub fn is_open(app: &App) -> bool {
-    app.env.jlards || app.env.e2e
+    if app.env.e2e {
+        !app.jlards_closed.load(Ordering::SeqCst)
+    } else {
+        app.env.jlards
+    }
 }
 
 /// R10375003: whether a game of `mode` may start here.
@@ -68,4 +73,21 @@ pub async fn get_constants(app: &Arc<App>, _req: Req) -> ApiResult {
         return Err(ApiError::new(ApiErrorCode::NotFound, "no such endpoint"));
     }
     Ok(answer(200, json!({ "open": true })))
+}
+
+pub const E2E_JLARDS_PATH: &str = "/api/e2e/jlards";
+
+/// R10380000: `{open}` closes or opens the mode, in end-to-end mode only, and answers as a path nobody serves
+/// outside it.
+pub async fn post_open(app: &Arc<App>, req: Req) -> ApiResult {
+    if !app.env.e2e {
+        return Err(ApiError::new(ApiErrorCode::NotFound, "no such endpoint"));
+    }
+    let open = req
+        .body
+        .get("open")
+        .and_then(Value::as_bool)
+        .ok_or_else(|| bad_request("\"open\" must be true or false"))?;
+    app.jlards_closed.store(!open, Ordering::SeqCst);
+    Ok(answer(200, json!({ "open": open })))
 }

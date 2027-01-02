@@ -43,7 +43,7 @@
 //!   I13 a card a seat may play with no listed play carries `playReason`, and only then (§10.8, R979000,
 //!      R1571000, R2975000); not for a tutorial seat (R2533000).
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
-//!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17, I24, I35) and to I19,
+//!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17, I24, I35, I36) and to I19,
 //!      I21, I22, I23 and the I29 step, plus, on every `I14_LISTING_STRIDE`-th sampled branch, the result's
 //!      own listing (I13, I15, I25, I27 and the I29 and I32 listing halves) and I34. At setup and every
 //!      `I14_GATE_STRIDE`-th state; in Duos on every seat's `duos_legal_actions` through `duos_reduce`, each
@@ -115,6 +115,9 @@
 //!   I35 a Two-Man pair keeps its shape (R10343020, R10343021, R10343023, `pair_shape_findings`): no rear
 //!      without a front, atop its pile or of several zones, and its hits go to its front, or to no one behind a
 //!      Field Spell. A covered pair is lawful.
+//!   I36 every shop pile still holds its dealt copies minus its bought and taken ones (§19.3, R10743000,
+//!      `jlards_pile_findings`): no pile below none, none with no dealt count. The played path and I14's
+//!      branches run it.
 
 use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -970,6 +973,92 @@ pub fn pair_shape_findings(state: &GameState) -> Vec<String> {
                     }
                 }
             }
+        }
+    }
+    found
+}
+
+/// I36 (§19.3, R10743000): every bought copy per pile id, from the mode's whole purchase record
+/// (`JlardsSide.bought`, never truncated like `applied` is).
+fn jlards_bought(jlards: &crate::jlards::Jlards) -> IndexMap<&str, i32> {
+    let mut bought: IndexMap<&str, i32> = IndexMap::new();
+    for player in PLAYER_IDS {
+        for card in &jlards.sides[player].bought {
+            *bought.entry(card.def_id.as_str()).or_insert(0) += 1;
+        }
+    }
+    bought
+}
+
+/// I36 (§19.3, R10743000): the taken copies `state` already implies per pile: dealt minus left minus
+/// bought, floored at none, so a shadow opened past the game's start still holds the shop whole. Piles
+/// with no dealt count stay out; the check names them instead.
+fn jlards_taken_anchor(state: &GameState) -> IndexMap<String, i32> {
+    let mut anchor: IndexMap<String, i32> = IndexMap::new();
+    let Some(jlards) = state.jlards.as_ref() else {
+        return anchor;
+    };
+    let bought = jlards_bought(jlards);
+    for pile in &jlards.piles {
+        let Some(dealt) = crate::jlards::pool::dealt_copies_of(state, pile) else {
+            continue;
+        };
+        let implied = dealt - pile.left - bought.get(pile.def_id.as_str()).copied().unwrap_or(0);
+        if implied > 0 {
+            anchor.insert(pile.id.clone(), implied);
+        }
+    }
+    anchor
+}
+
+/// I36 (§19.3, R10743000): adds a step's takes to the shadow. A Glitch's reset (R676) deals the shop again once
+/// the step has settled, so it empties the shadow instead, the step's own takes included.
+fn join_pile_takes(taken: &mut IndexMap<String, i32>, events: &[GameEvent], reset: bool) {
+    if reset {
+        taken.clear();
+        return;
+    }
+    for event in events {
+        if let GameEvent::PileTaken { pile, copies, .. } = event {
+            *taken.entry(pile.clone()).or_insert(0) += *copies;
+        }
+    }
+}
+
+/// I36 (§19.3, R10743000): each pile whose `left` disagrees with its dealt copies minus its bought and
+/// taken copies, or which holds fewer than none, naming the pile. Bought copies come from the mode's
+/// whole purchase record; taken copies are `taken`, the shadow of `pileTaken` since the monitor's start
+/// (the played path) or the branch's start (I14). A pile with no dealt count is a finding, since
+/// `deal_shop` builds every pile from its tables. `None` when the game holds no shop.
+pub fn jlards_pile_findings(state: &GameState, taken: &IndexMap<String, i32>) -> Vec<String> {
+    let Some(jlards) = state.jlards.as_ref() else {
+        return Vec::new();
+    };
+    let bought = jlards_bought(jlards);
+    let mut found = Vec::new();
+    for pile in &jlards.piles {
+        if pile.left < 0 {
+            found.push(format!(
+                "I36 pile below none: the {} pile holds {} on turn {} (§19.3, R10743000)",
+                pile.id, pile.left, state.turn
+            ));
+            continue;
+        }
+        let Some(dealt) = crate::jlards::pool::dealt_copies_of(state, pile) else {
+            found.push(format!(
+                "I36 pile with no dealt count: the {} pile holds {} on turn {} (§19.3, R10743000)",
+                pile.id, pile.left, state.turn
+            ));
+            continue;
+        };
+        let taken = taken.get(&pile.id).copied().unwrap_or(0);
+        let want = dealt - bought.get(pile.def_id.as_str()).copied().unwrap_or(0) - taken;
+        if pile.left != want {
+            found.push(format!(
+                "I36 pile astray: the {} pile holds {}, but its {dealt} dealt minus its bought and {taken} \
+                 taken leave {want} on turn {} (§19.3, R10743000)",
+                pile.id, pile.left, state.turn
+            ));
         }
     }
     found
@@ -3804,9 +3893,11 @@ fn information_violations_against(
         if let Some(GameEvent::StarshipFused { def_id, .. }) = source {
             drop_fused_piece(&mut shown, def_id);
         }
-        // §19.6: the pile a purchase was from, and so its card.
-        if let (Some(GameEvent::Bought { .. } | GameEvent::PileLocked { .. }), Some(object)) =
-            (source, shown.as_object_mut())
+        // §19.6: the pile a purchase or a take (R10743000) was from, and so its card.
+        if let (
+            Some(GameEvent::Bought { .. } | GameEvent::PileLocked { .. } | GameEvent::PileTaken { .. }),
+            Some(object),
+        ) = (source, shown.as_object_mut())
         {
             object.remove("pile");
             object.remove("defId");
@@ -5236,8 +5327,12 @@ pub fn listed_findings(
                         .as_ref()
                         .map(|record| record.log_for(&probed.seed, &result.events))
                         .unwrap_or_default();
+                    // I36 (§19.3, R10743000): the branch's takes join what the branch point implies.
+                    let mut taken = jlards_taken_anchor(&probed);
+                    join_pile_takes(&mut taken, &result.events, result.state.resets != probed.resets);
                     let branch = branch_state_findings(&result.events, &result.state)
                         .into_iter()
+                        .chain(jlards_pile_findings(&result.state, &taken))
                         .chain(slumber_reach_findings(
                             &slumber,
                             &result.events,
@@ -6257,6 +6352,8 @@ pub struct InvariantMonitor {
     discard_cast_owed: IndexMap<String, OwedCast>,
     /// I31: the casts begun since the last settled state, which a R452 chain's cap needs (20) to refuse one.
     discard_casts_begun: i32,
+    /// I36 (§19.3, R10743000): the taken copies per pile since the monitor's start, fed from `pileTaken`.
+    jlards_taken: IndexMap<String, i32>,
 }
 
 /// I32: a hand card's Mighty-progress stay (R5865401, R1140).
@@ -6535,6 +6632,7 @@ impl InvariantMonitor {
             heroic_words: Vec::new(),
             discard_cast_owed: IndexMap::new(),
             discard_casts_begun: 0,
+            jlards_taken: jlards_taken_anchor(start),
         }
     }
 
@@ -7835,7 +7933,7 @@ impl InvariantMonitor {
         found
     }
 
-    /// Feeds an action's events to the shadow; runs I2, I4, I5, I7, I9–I12, I16–I21, I23, I24, I29, I31, I35 and I22 per random
+    /// Feeds an action's events to the shadow; runs I2, I4, I5, I7, I9–I12, I16–I21, I23, I24, I29, I31, I35, I36 and I22 per random
     /// `target` draw (I19, I21: `before`'s run record, R5432000, R5500000).
     pub fn after(&mut self, events: &[GameEvent], state: &GameState) -> Vec<String> {
         let record = crate::testkit::seams::take_run_record();
@@ -8406,6 +8504,9 @@ impl InvariantMonitor {
             }
         }
 
+        // I36 (§19.3, R10743000): the step's takes join the shadow before the piles are held whole.
+        join_pile_takes(&mut self.jlards_taken, events, reset);
+        found.extend(jlards_pile_findings(state, &self.jlards_taken));
         found.extend(branch_state_findings(events, state));
         found.extend(self.discard_cast_step(events, state));
         // I19: nothing reached a card Dormant as the step began (§6.1 Dormant, R1839000).

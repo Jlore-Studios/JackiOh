@@ -410,6 +410,7 @@
   "{whose} Credits are {value}": "{whose}信用点为{value}",
   "{seat} bought {card} for {credits} Credits": "{seat}以{credits}点信用点购买了{card}",
   "{seat} bought {card}": "{seat}购买了{card}",
+  "{seat} took {value} {card}": "{seat}拿走了{value}张{card}",
   "The {card} pile is locked through turn {turn}": "{card}牌堆被锁定至第{turn}回合",
   "{whose} Valor is {value}": "{whose}勇武为{value}",
   "{whose} Prophet is {value}": "{whose}先知点为{value}",

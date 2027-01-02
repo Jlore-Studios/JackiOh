@@ -11,7 +11,6 @@ import type { CatalogSnapshot, Collection } from "@jackioh/validator";
 
 import { CardArt } from "../../cards/index.ts";
 import { readerName } from "../../cards/chinese.ts";
-import { ArrowIcon } from "../../routes/ArrowIcon.tsx";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { DECK_SIZE } from "./deckSize.ts";
 import { deckListOrder, tileCost } from "./filters.ts";
@@ -26,12 +25,12 @@ import {
   TRIO_L4_HINT,
   TRIO_NAME_INPUT,
   TRIO_VERDICT,
-  WORKSHOP_BACK,
   trioCardId,
   trioOpenDeckId,
   trioSlotId,
 } from "./testids.ts";
 import { encodeTrioCode } from "./trioCode.ts";
+import { WorkshopBack } from "./WorkshopBack.tsx";
 import { clampName, deckLabel, joinNames, trioLabel, trioSharedCards, trioSlots, trioVerdict } from "./workshop.ts";
 import { conquestText } from "../../routes/conquestCopy.ts";
 import type { TrioSlots } from "../../net/api.ts";
@@ -118,10 +117,7 @@ export default function TrioEditor(props: TrioEditorProps): ReactElement {
     <section className="ws-editor ws-editor--trio" data-testid={TRIO_EDITOR} data-trio={trio.id} aria-label={t("Trio: {trio}", { trio: label })}>
       <div className="ws-trio">
         <div className="ws-editor-head">
-          <button type="button" className="ws-back" data-testid={WORKSHOP_BACK} onClick={onBack}>
-            <ArrowIcon direction="back" />
-            {t("Back to decks")}
-          </button>
+          <WorkshopBack onBack={onBack} />
           <label className="ws-name" htmlFor={nameId}>
             <span className="ws-field-label">{t("Trio name")}</span>
             <input

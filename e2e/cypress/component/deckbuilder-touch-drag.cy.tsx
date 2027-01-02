@@ -9,6 +9,7 @@ import type { DeckSyncInput, DecksResponse } from "../../../apps/web/src/net/api
 import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
 import { poolFrom } from "../../../apps/web/src/game/deckbuilder/loadout.ts";
 import { deckCardId, ts } from "../../support/testids.ts";
+import { emulateTouch, tapFinger } from "../../support/touch.ts";
 import {
   CARD_POOL,
   DECK_COUNT,
@@ -83,31 +84,6 @@ function drag(cardTestid: string, pointer: Pointer, first: "across" | "down"): v
 
 function release(pointer: Pointer): void {
   cy.get(ts(DECK_DROP)).trigger("pointerup", { eventConstructor: "PointerEvent", pointerType: pointer, pointerId: 7, isPrimary: true, button: 0, force: true });
-}
-
-/** A finger for a pointer, with no hover, until turned off. */
-function emulateTouch(enabled: boolean): void {
-  cy.then(() => Cypress.automation("remote:debugger:protocol", { command: "Emulation.setTouchEmulationEnabled", params: { enabled, maxTouchPoints: 1 } }));
-}
-
-/** One finger event over DevTools, whose coordinates are the top window's: Cypress's own events never set `:hover`. */
-function finger(type: "touchStart" | "touchEnd", touchPoints: { x: number; y: number }[]): void {
-  cy.then(() => Cypress.automation("remote:debugger:protocol", { command: "Input.dispatchTouchEvent", params: { type, touchPoints } }));
-}
-
-/** A finger's tap on the middle of `testid`, as the browser takes one. */
-function tapFinger(testid: string): void {
-  cy.get(testid).then(($el) => {
-    const el = $el[0];
-    const frame = window.top?.document.querySelector<HTMLIFrameElement>("iframe.aut-iframe");
-    if (el === undefined || frame === null || frame === undefined) throw new Error("no element in the app's frame to tap");
-    // Cypress draws the app's frame scaled, somewhere in the top window.
-    const outer = frame.getBoundingClientRect();
-    const scale = outer.width / frame.offsetWidth;
-    const box = el.getBoundingClientRect();
-    finger("touchStart", [{ x: outer.left + (box.left + box.width / 2) * scale, y: outer.top + (box.top + box.height / 2) * scale }]);
-    finger("touchEnd", []);
-  });
 }
 
 /** The first card of the pool the deck would take. */
