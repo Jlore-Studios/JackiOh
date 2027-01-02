@@ -30621,6 +30621,8 @@
     "10993": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -30628,15 +30630,30 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10986,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The issue's first acceptance item (a planted log with a fault, a fallback, a panic and a stall files four failures, each with its own replay and key) ships with no test, although an allowed home for that test exists outside bot/. Fix: in crates/tools/tests/triage.rs, beside each_failed_lobby_files_its_own_replay, add a test that plants four `jlards AI game of seed N ...` lines (`faulted: ...`, `fell back 2 time(s)`, `panicked: ...`, `stalled`), each with its indented `reproduce: cargo jackioh jlards-sim --seed jackioh-fuzz --from N --games 1 --join -` line, in fuzz-plain.log after a 1v1 signature bucket. Assert that replays() gives every command whole and in order, that keys_of() holds `fuzz jlards ai seed N` for each, and that the 1v1 bucket keeps its own replay. Add a files_nothing case for a line with no reproduce line and for one whose command names another seed (seed 12 with --from 123).",
+          "evidence": "git diff --stat against the base shows only scripts/failures.py. The PR body says the tests 'still need a person with bot/ access', but crates/tools/tests/triage.rs already runs scripts/failures.py on canned logs and asserts replays and keys for the Duos, fused-pair, carried-era (lines 469-504) and Battlegrounds (lines 847-901) rotations. crates/tools is not in .harness/config.json forbidden_paths. No test in the tree mentions JLARDS_AI or `fuzz jlards ai seed`, so deleting the new branch fails nothing. CLAUDE.md rule 2: a task is done when its acceptance items are green tests.",
+          "severity": "blocking",
+          "where": "crates/tools/tests/triage.rs:564"
+        },
+        {
+          "claim": "Nothing holds the line fuzz.rs prints to the new JLARDS_AI pattern, so rewording the print would silently bring back the dropped-failure bug this PR fixes. Fix: in the existing test's loop over rotation.ai_faults, match the first line of `lines` with failures_py_pattern(\"JLARDS_AI\") and assert that capture 1 is the seed and capture 2 contains `said`.",
+          "evidence": "The patterns for the sibling rotations are pinned to the real printed output through failures_py_pattern: FUSED_PAIR (fused_pairs.rs:1103), CARRIED (carried.rs:1012), DUOS_SEED (duos_fuzz.rs:1772) and BG_LOBBY (fuzz.rs:11152 and 11235). JLARDS_AI has no such pin. The loop at fuzz.rs:11586-11590 already holds the real printed lines for faults, fallbacks and panics, but checks only the fault text and the replay suffix. JLARDS_AI is written as one raw single-line pattern, so the helper can read it as it stands.",
+          "severity": "blocking",
+          "where": "crates/tools/src/fuzz.rs:11586"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-3",
-      "queued_at": "2027-01-02T13:23:46Z",
+      "queued_at": "2027-01-02T13:36:15Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "53303939290",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2027-01-02T13:28:47Z",
       "stop_requested": false,
       "taken_asks": [],
