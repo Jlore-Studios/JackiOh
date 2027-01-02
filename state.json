@@ -20175,6 +20175,8 @@
       "run_id": "53088780153",
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-01T04:30:57Z",
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": []
     },
