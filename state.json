@@ -69015,41 +69015,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-8"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-25T17:05:58Z",
-        "every": 5,
-        "findings": 0,
-        "head": "0e81c39de59e175c16babdae226d3350deb2d05b",
-        "issue": 9213,
-        "merged_at": "2026-12-25T16:46:52Z",
-        "n": 1550,
-        "pr": 9276,
-        "queued_at": "2026-12-25T16:46:52Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51818661405",
-        "sha": "adb4ab04a467e4e086ccf5b66b2dd1949bbaa2fe",
-        "started_at": "2026-12-25T17:01:40Z",
-        "status": "done",
-        "title": "Patch: the inbox bell counts a daily game as soon as the move passes, not up to a minute later",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-7",
           "tier": "strong"
         },
@@ -72535,7 +72500,10 @@
           "provider": "muse-2"
         },
         "difficulty": "medium",
+        "done_at": "2027-01-02T06:08:25Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 10920,
         "head": "17c91529d6540e7be05af7bb497f1837024d859f",
         "issue": 10902,
         "merged_at": "2027-01-02T05:58:45Z",
@@ -72548,12 +72516,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:8231150a-1798869608",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53257372874",
         "sha": "3778acf37eb4bddaac2c5dc887ead93e43cfa65f",
         "started_at": "2027-01-02T06:00:31Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the queue sweep passes over ladder bots playing a career game",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 2051
