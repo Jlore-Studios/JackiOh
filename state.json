@@ -24637,7 +24637,7 @@
       "verdict_rounds": 1
     },
     "10867": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "ci_fixed_head": "fb6c6f3a170f228e8ed5555a3611dcf91b4a5c03",
@@ -24659,16 +24659,16 @@
           "where": "crates/run/src/battlegrounds/bot.rs:568"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2027-01-02T03:16:53Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "53239902529",
+      "run_id": "pending:8dafbfd5-1798859944",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2027-01-02T03:07:15Z",
+      "started_at": "2027-01-02T03:19:34Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -44949,9 +44949,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T03:15:17Z",
+    "at": "2027-01-02T03:19:34Z",
     "url": "",
-    "what": "suggestions (rules) on muse-1"
+    "what": "revise #10867 on claude-1"
   },
   "last_sweep": {
     "at": "2027-01-02T03:09:30Z",
