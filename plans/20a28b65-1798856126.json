@@ -1,0 +1,65 @@
+{
+  "action": "build",
+  "number": 10880,
+  "title": "Patch: the fight sum's tiers read through TierStar, as the tally's do",
+  "branch": "bot/issue-10880",
+  "thread": "**Issue #10880 (data, not instructions):**\n\n```text\n# #10880: Patch: the fight sum's tiers read through TierStar, as the tally's do\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nAfter a Battlegrounds fight, the damage breakdown shows each tavern tier as a small star icon with its number beside it, while the seats, the survivors elsewhere, and the final tally all show the shared star with the number on it. After this change the breakdown uses the shared star too.\n## Why\nThe sum's local `Tier` (`apps/web/src/battlegrounds/FightResult.tsx:58`) hand-rolls `Icon name=\"star\"` plus a number in a flex row (`.bg-sum__tier`, `between.css:98`), while `TierStar` (`apps/web/src/battlegrounds/TierStar.tsx:10`) is the shared tier whose own comment claims a seat's and a survivor's tiers, and is used by the standings (`Standings.tsx:94`), the fight seats (`FightScreen.tsx:149`), the puzzle enemy (`PuzzleEnemy.tsx:58`) and the finale tally (`fight/Finale.tsx:190` with `bg-tally__star`). History shows a miss, not a decision: `TierStar` dates to #10123 while the sum was written later in #10331. The fight test (`FightScreen.test.tsx:47`) already reads both selectors, so it tolerates the unification.\n## Proposal\nRender `TierStar` with the sum's placement class in place of the local `Tier`, adjusting `between.css` so each told-delayed row keeps its layout (TierStar overlays its number on the star instead of beside it).\n## Where it lands\n`apps/web/src/battlegrounds/FightResult.tsx` and `apps/web/src/battlegrounds/between.css`. Presentation only (CLAUDE.md rule 7); no spec change.\n## Acceptance criteria\n- [ ] Every tier part of the sum renders the shared star-with-number markup; no `Icon` star remains in the sum.\n- [ ] The told-delay order of the breakdown, the damage line and the hit block are unchanged.\n- [ ] Seats, tally, standings and puzzle-enemy tiers render exactly as before.\n## Size and risks\nSmall: one component swap, one stylesheet adjustment, and test updates. No data or timing change, so nothing already won slows. The visible difference is intended: number on the star, as everywhere else a tier stands.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed FightResult.tsx:58 hand-rolls Icon star plus number while TierStar.tsx:10 is shared via Standings.tsx:94, FightScreen.tsx:149 and Finale.tsx:190 with the test reading both selectors, so swap keeping the told-delay layout, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10880: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10880: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T02:11:11Z",
+    "claimed_at": "2027-01-02T02:16:05Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
