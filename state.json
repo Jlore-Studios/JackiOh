@@ -26705,6 +26705,13 @@
     "10922": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T08:15:46Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: two struct fields plus one paragraph and one test, a single call-site wiring of run constants into the web page, not engine/AI/migration/multi-crate design or 40 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
