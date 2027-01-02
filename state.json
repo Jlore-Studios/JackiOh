@@ -27634,6 +27634,13 @@
     "10940": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T08:47:59Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: in-memory lookups in one server file (crates/server/src/battlegrounds/queue.rs), with no engine rules, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
