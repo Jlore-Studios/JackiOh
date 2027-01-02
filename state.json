@@ -44936,10 +44936,7 @@
     "open": true
   },
   "older_questions_labelled": "2026-11-04T06:29:37Z",
-  "planning": {
-    "at": "2027-01-02T01:16:32Z",
-    "owner": "loop 53203190715"
-  },
+  "planning": null,
   "providers": {
     "agy": {
       "infra": {
