@@ -21385,21 +21385,24 @@
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "apps/web/src/battlegrounds/Door.tsx"
+            "apps/web/src/battlegrounds/PuzzlePlay.test.tsx",
+            "apps/web/src/battlegrounds/PuzzlePlay.tsx",
+            "apps/web/src/i18n/ru.json",
+            "apps/web/src/i18n/zh-CN.json"
           ],
-          "from": "7d4acd4012e280e1fe8ba3e68b729493480da671",
-          "main": "da0852cc39632459e355e4da902781042f3818b1"
+          "from": "3b65f263e30d08bc840602a39b8072fb06cc3d6e",
+          "main": "4e5e4c22fcd7296e528319c9bc4596f8bac27533"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "53215027359",
+            "run": "53224272779",
             "tier": "strong"
           }
         ],
-        "sha": "3b65f263e30d08bc840602a39b8072fb06cc3d6e",
+        "sha": "f9bd1e423453abfc172d71136472cfab7886589b",
         "tiers": {
           "claude": "strong"
         }
