@@ -6875,7 +6875,7 @@
   "Premoves": "Coups préparés",
   "You can plan your turn while your opponent plays. Plays, attacks, buys and End turn line up with a number on each.": "Tu peux préparer ton tour pendant que l'adversaire joue. Cartes jouées, attaques, achats et Fin du tour se mettent en file, chacun avec son numéro.",
   "Press one to take back that move and all after it, or clear them all. Your opponent sees none of it.": "Appuie sur un coup pour le reprendre avec tous ceux qui suivent, ou efface-les tous. Ton adversaire n'en voit rien.",
-  "They happen in order as your turn starts. If one can't happen, or a card asks you something, the rest are dropped and you're told why.": "Ils se font dans l'ordre au début de ton tour. Si l'un d'eux est impossible, ou si une carte te demande quelque chose, les autres sont abandonnés et tu apprends pourquoi.",
+  "They happen in order as your turn starts. If one can't happen, or a card asks you something, the rest are dropped and you're told why.": "Tout se fait dans l'ordre au début de ton tour. Si un coup est impossible, ou si une carte te demande quelque chose, les autres sont abandonnés et tu apprends pourquoi.",
   "Choose {first} or {second}. It costs (0) this turn.": "Choisis {first} ou {second}. Son coût est de (0) ce tour.",
   "Discover a card that costs ({cost}). It costs (0) this turn.": "Découvre une carte qui coûte ({cost}). Elle coûte (0) ce tour.",
   "Choose Radiant {first}, Radiant {second}, or {casts} random Calls to Chaos cast for you at once.": "Choisis {first} Radieux, {second} Radieux, ou {casts} Appels du Chaos au hasard lancés pour toi aussitôt."

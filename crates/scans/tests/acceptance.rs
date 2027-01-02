@@ -834,7 +834,12 @@ fn jlards_levels(source: &str) -> BTreeMap<String, u8> {
             .split_once(&format!("const LEVEL_{level}: &[&str] = &["))
             .unwrap_or_else(|| panic!("levels.rs lists no LEVEL_{level}"));
         let (list, _) = list.split_once("];").expect("the list's end");
-        levels.extend(list.split('"').skip(1).step_by(2).map(|id| (id.to_string(), level)));
+        levels.extend(
+            list.split('"')
+                .skip(1)
+                .step_by(2)
+                .map(|id| (id.to_string(), level)),
+        );
     }
     levels
 }
@@ -842,8 +847,12 @@ fn jlards_levels(source: &str) -> BTreeMap<String, u8> {
 /// The draft pool's rows of `docs/jlore-jlards.md` JJ18: id, card name, level.
 fn jlards_level_rows(doc: &str) -> Vec<(String, String, String)> {
     let (_, tables) = doc.split_once("\n## JJ18.").expect("JJ18");
-    let (_, pool) = tables.split_once("\n**Draft pool**\n").expect("JJ18's draft pool");
-    let (pool, _) = pool.split_once("\n**Prophet pool**\n").expect("JJ18's Prophet pool");
+    let (_, pool) = tables
+        .split_once("\n**Draft pool**\n")
+        .expect("JJ18's draft pool");
+    let (pool, _) = pool
+        .split_once("\n**Prophet pool**\n")
+        .expect("JJ18's Prophet pool");
     pool.lines()
         .filter_map(|line| line.strip_prefix("| `"))
         .map(|row| {
@@ -861,7 +870,9 @@ fn jlards_levels_are_listed_in_the_docs() {
     let catalog: Value = serde_json::from_str(&read("crates/cards/catalog.json")).expect("catalog.json");
     let levels = jlards_levels(&read("crates/engine/src/jlards/levels.rs"));
     let pool = read("crates/engine/src/jlards/pool.rs");
-    let (_, pool) = pool.split_once("DRAFT_POOL: &[&str] = &[").expect("the draft pool");
+    let (_, pool) = pool
+        .split_once("DRAFT_POOL: &[&str] = &[")
+        .expect("the draft pool");
     let (pool, _) = pool.split_once("\n];").expect("the pool's end");
     let mut wanted: Vec<(String, String, String)> = pool
         .lines()
@@ -13295,6 +13306,11 @@ const RAW_LIVE_ASKS: &[(&str, &str, &str)] = &[
         "crates/engine/src/effects/last_board.rs",
         ".find(|candidate| picked.as_deref() == Some(candidate.def_id.as_str()));",
         "the option picked, against the candidate it was made from",
+    ),
+    (
+        "crates/engine/src/jlards/levels.rs",
+        ".find(|(_, ids)| ids.contains(&def_id))",
+        "a printed card of the draft pool looked up in the levels' lists by its exact id",
     ),
     (
         "crates/engine/src/effects/played_copies.rs",

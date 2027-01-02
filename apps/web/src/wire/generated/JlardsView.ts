@@ -8,9 +8,10 @@ import type { PileView } from "./PileView";
  */
 export type JlardsView = { 
 /**
- * §19.9: the game's level. What a level leaves out is absent below, so nothing else need read it.
+ * §19.9: the game's level, absent for the whole mode, whose view is as it was before there were levels. What a
+ * level leaves out is absent below, so nothing else need read it.
  */
-complexity: number, piles: Array<PileView>, you: JlardsSideView, opponent: JlardsSideView, 
+complexity?: number, piles: Array<PileView>, you: JlardsSideView, opponent: JlardsSideView, 
 /**
  * The Valor that wins.
  */

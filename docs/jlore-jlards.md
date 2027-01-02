@@ -284,7 +284,7 @@ ProphetChanged { player, amount, total }   BuysChanged { player, buys }   GloryR
 PileLocked { pile, through }   LibraryRecycled { player, count }   HandCleared { player, instance_ids }
 
 // PlayerView.jlards: Option<JlardsView>
-pub struct JlardsView { pub complexity: u8, pub piles: Vec<PileView>, pub you: JlardsSideView, pub opponent: JlardsSideView,
+pub struct JlardsView { pub complexity: Option<u8>, pub piles: Vec<PileView>, pub you: JlardsSideView, pub opponent: JlardsSideView,
                         pub goal: i32, pub thresholds: Vec<i32>, pub premoves: Option<Vec<ActionBody>> }
 // PileView: the pile, with `price` and `radiant_price` as the viewer pays them now (a discount taken off),
 // and why it cannot be bought now (`reason`, `radiant_reason`), absent when it can;
@@ -406,6 +406,40 @@ it should be this one.
 - Virtual Bank Robbery went to (4) by arithmetic: it gives a Robux and a Tix, which cost 3 together before and 6 now.
 - No Currency loop was seen. A deck's shuffle inside a turn brought back 4 cards at most.
 - One of the 1,600 `quick` games (seed `jlards`, game 764) had a decision that nothing could score, so it fell back. No `hard` game did.
+
+### By complexity level (#10807)
+
+The same lines at each level (JJ18), from `jlards-sim --complexity 1` to `3`, seed `jlards`; the two plans are 60 games a level. Level 4 is
+the table above, which its games still play. A line in bold is missed.
+
+|  | Target | Level 1 | Level 2 | Level 3 | Level 4 |
+| --- | --- | --- | --- | --- | --- |
+| Games, Hard on both sides |  | 200 | 120 | 120 | 200 |
+| Won on Valor | 30% to 70% | 43.0% ±6.9 | 58.3% ±8.8 | 37.5% ±8.7 | 45.5% ±6.9 |
+| Player 1 wins | 45% to 55% | **67.5% ±6.5** | over, not settled: 60.0% ±8.8 | over, not settled: 58.3% ±8.8 | 47.0% ±6.9 |
+| Within 9 to 15 turns each | at least 50% | 78.5% ±5.7 | 83.3% ±6.7 | 75.8% ±7.7 | 81.0% ±5.4 |
+| At the turn limit | under 3% | none | none | none | none |
+| Hard beats Resources and Valor alone | at least 60% | 90.0% ±7.6 | **48.3% ±12.6** | 65.0% ±12.1 | 61.5% ±6.7 |
+| Hard beats a plan that never buys Valor | at least 60% | **28.3% ±11.4** | 65.0% ±12.1 | **50.0% ±12.7** | 66.5% ±6.5 |
+| No draft card in over 75% of the winners' decks | none | **9 of 80** | **11 of 187** | **15 of 193** | **18 of 241** |
+
+**What is missed.**
+
+- **Level 1, Player 1's share.** About two games in three, and 72.0% ±4.4 of 400 `quick` games. With no Trap to set and few cards that
+  remove a Unit, the side that fills its board first probably keeps it; no game was played to show that is why.
+- **Level 1, a plan that never buys Valor** beats Hard in 72% of its games. The board decides more at this level than Hard allows for: the
+  worth it gives Valor was set on level 4's shops (R10379001).
+- **Levels 2 and 3, Player 1's share** is over in the Hard games, by less than they can tell. 400 `quick` games say 58.5% ±4.8 at level 2 and
+  55.2% ±4.9 at level 3, which does not settle either.
+- **Level 2, Resources and Valor alone** holds Hard to about half.
+- **Level 3, a plan that never buys Valor** holds Hard to half too.
+- **The cards most winners hold** are the good bodies for their price, as at level 4. Levels 2 and 3 offered each of theirs in nine games at
+  most, and 400 `quick` games in 23 and 27 at most (10 of 188 cards over, and 17 of 195), which names no card. In the 400 at level 1 they are Boulder Fist Ogre, Mr. Vanilla, Midrange Menace, Big Game Hunter, MC Tech, Tempo Timmy, Personal Trainer, Chosen by the Sun,
+  Twisted Sorcerer and Prem Panther, and their buyers win 51% to 67%.
+
+Nothing was changed for these: each would be a rule or a weight of one level's own, and the mode's prices, Health and AI weights are shared
+with level 4, which does not move here. Prophesized Jlore at 10 mana was bought 5 times in the 114 `quick` games that offered it at level 1,
+so its price is at least not one that every game turns on; whether it is too high these games cannot say.
 
 ## JJ16. The parts
 

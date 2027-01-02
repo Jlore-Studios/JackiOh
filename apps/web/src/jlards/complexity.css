@@ -51,7 +51,7 @@
 
 .jl-level input {
   flex: none;
-  margin-block-start: 3px;
+  margin-block-start: var(--space-1);
   accent-color: var(--selected);
 }
 

@@ -2015,7 +2015,7 @@ version it was last checked under; `battlegrounds_puzzle_attempts`, a row a stor
 `battlegrounds_puzzle_profiles`, a player's rating, counts and streak at them. Server-only, as 0124's.
 `tests/sql/93_battlegrounds_puzzles.sql` checks what each row may hold and what a deletion takes.
 
-Migration 0155 adds a Jlore Jlards game's complexity level (R10807001): `matches.jlards_complexity` and `rooms.host_complexity`,
+Migration 0155 adds a Jlore Jlards game's complexity level (R10807001): `matches.jlards_complexity` and `matches.room_jlards_complexity`,
 1 to 4, null for the whole mode and for every other game. `tests/sql/94_jlards_complexity.sql` applies it over rows that predate it.
 
 Migration 0152 gives a kept ban the `profile_id` of its player while they have an account, and a trigger that forgets it

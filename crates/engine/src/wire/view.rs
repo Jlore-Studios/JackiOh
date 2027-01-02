@@ -1710,8 +1710,11 @@ pub struct TradesView {
 )]
 #[serde(rename_all = "camelCase")]
 pub struct JlardsView {
-    /// §19.9: the game's level. What a level leaves out is absent below, so nothing else need read it.
-    pub complexity: u8,
+    /// §19.9: the game's level, absent for the whole mode, whose view is as it was before there were levels. What a
+    /// level leaves out is absent below, so nothing else need read it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub complexity: Option<u8>,
     pub piles: Vec<PileView>,
     pub you: JlardsSideView,
     pub opponent: JlardsSideView,

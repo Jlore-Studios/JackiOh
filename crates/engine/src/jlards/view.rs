@@ -2,6 +2,7 @@
 
 use indexmap::IndexMap;
 
+use crate::config::JLARDS_COMPLEXITY_DEFAULT;
 use crate::jlards::shop::{price_for, why_buy_refused};
 use crate::jlards::{Jlards, Pile, glory, is_jlards, owned_cards_of, rules_in};
 use crate::script::EngineSink;
@@ -16,7 +17,7 @@ use crate::wire::{
 pub fn jlards_view(state: &GameState, viewer: PlayerId, offers: bool) -> Option<JlardsView> {
     let jlards = state.jlards.as_ref()?;
     Some(JlardsView {
-        complexity: jlards.complexity,
+        complexity: (jlards.complexity != JLARDS_COMPLEXITY_DEFAULT).then_some(jlards.complexity),
         piles: jlards
             .piles
             .iter()

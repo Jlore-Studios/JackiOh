@@ -2080,7 +2080,8 @@ fn r10807001_a_practice_game_keeps_its_level() {
     let whole = serde_json::to_value(at(None).deck).expect("a deck");
     assert_eq!(whole, serde_json::json!({ "kind": "jlards" }), "the whole mode is asked for as before");
 
-    let level_of = |view: &jackioh_engine::PlayerView| view.jlards.as_ref().map(|jlards| jlards.complexity);
+    let level_of =
+        |view: &jackioh_engine::PlayerView| view.jlards.as_ref().and_then(|jlards| jlards.complexity);
     for complexity in [1, 2, 3] {
         let asked = at(Some(complexity));
         let mut session = Session::start(&asked).expect("starts");

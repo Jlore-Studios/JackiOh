@@ -604,7 +604,12 @@ fn r10807000_a_left_out_mechanic_is_absent_from_the_view() {
         for seat in PLAYER_IDS {
             let view = serde_json::to_value(view_for(s.state(), seat)).expect("a view");
             let mode = &view["jlards"];
-            assert_eq!(mode["complexity"], rules.complexity);
+            let named = (rules.complexity != LEVEL_MOST).then_some(u64::from(rules.complexity));
+            assert_eq!(
+                mode["complexity"].as_u64(),
+                named,
+                "level 4's view is the one from before the levels"
+            );
             let text = mode.to_string();
             for (has, words) in [
                 (rules.radiant, "\"radiantPrice\""),
@@ -641,10 +646,10 @@ fn rewarded(complexity: u8, place: usize) -> Scenario {
 
 #[test]
 fn r10807000_glory_pays_what_the_level_has() {
-    for place in 0..JLARDS_GLORY_THRESHOLDS.len() {
+    for (place, threshold) in JLARDS_GLORY_THRESHOLDS.iter().enumerate() {
         let s = rewarded(1, place);
         let side = &s.state().jlards.as_ref().expect("the mode").sides[P1];
-        assert!(side.valor >= JLARDS_GLORY_THRESHOLDS[place] && s.state().pending.is_none());
+        assert!(side.valor >= *threshold && s.state().pending.is_none());
         assert_eq!((side.glory as usize, side.glory_paid as usize), (place, place), "none is reached");
     }
     for complexity in [2, 3, LEVEL_MOST] {

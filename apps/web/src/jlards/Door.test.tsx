@@ -342,31 +342,28 @@ describe("#10378 how to play", () => {
     for (const prize of JLARDS_GLORY_PRIZES) expect(rewards[1]).toContain(cardNameOf(prize));
   });
 
-  it("R10807001 explains the level picked, with nothing of what it leaves out, in every language", async () => {
-    const headings = (page: HTMLElement): (string | null)[] => [...page.querySelectorAll("h2")].map((heading) => heading.textContent);
-    for (const locale of SHOWN_LOCALES) {
-      setLocaleForTests(locale, locale === "en" ? {} : ((await import(`../i18n/${locale}.json`)) as { default: Dictionary }).default);
+  it.each(SHOWN_LOCALES)("R10807001 explains the level picked, with nothing of what it leaves out, in %s", async (locale) => {
+    setLocaleForTests(locale, locale === "en" ? {} : ((await import(`../i18n/${locale}.json`)) as { default: Dictionary }).default);
+    try {
       render(<HowToPlay />);
       const page = screen.getByTestId(jlardsTestid.rules);
-      const level = (complexity: number): string => {
-        fireEvent.click(within(page).getByTestId(jlardsTestid.complexityLevel(complexity)));
-        return [...page.querySelectorAll("section section, section > div > section")].map((part) => part.textContent).join("\n");
-      };
       const sections = [1, 2, 3, 4].map((complexity) => {
-        const words = level(complexity);
-        return { headings: headings(page).length, rewards: within(page).queryAllByRole("definition").length, radiant: words.includes(t("Radiant")) };
+        fireEvent.click(within(page).getByTestId(jlardsTestid.complexityLevel(complexity)));
+        const words = [...page.querySelectorAll("section section, section > div > section")].map((part) => part.textContent).join("\n");
+        return { headings: page.querySelectorAll("h2").length, rewards: page.querySelectorAll("dd").length, radiant: words.includes(t("Radiant")) };
       });
-      expect(sections, locale).toEqual([
+      expect(sections).toEqual([
         { headings: 6, rewards: 0, radiant: false },
         { headings: 6, rewards: 3, radiant: false },
         { headings: 6, rewards: 3, radiant: true },
         { headings: 7, rewards: 3, radiant: true },
       ]);
       // No sentence of the page is left in English.
-      if (locale !== "en") for (const sentence of ["Each hero starts with", "New here?", "A pile that is empty is gone", "Reach"]) expect(page, locale).not.toHaveTextContent(sentence);
+      if (locale !== "en") for (const sentence of ["Each hero starts with", "New here?", "A pile that is empty is gone", "Reach"]) expect(page).not.toHaveTextContent(sentence);
+    } finally {
       cleanup();
+      resetLocaleForTests();
     }
-    resetLocaleForTests();
   });
 });
 
