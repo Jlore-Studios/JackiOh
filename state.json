@@ -72687,12 +72687,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10919": {
-        "at": "2027-01-02T05:58:07Z",
-        "why": "Confirmed assault_reduce/run_reduce are live WASM bindings (crates/wasm/README.md:43,56) with no perf timing or corpus kind (crates/tools/src/perf.rs:165-170; crates/tools/tests/perf.rs:124-141), completing #10562's set with smoke still clock-free."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2027-01-01T06:12:44Z",
       "2027-01-01T06:12:44Z",
@@ -72753,7 +72748,8 @@
       "2027-01-02T05:07:18Z",
       "2027-01-02T05:07:05Z",
       "2027-01-02T05:07:05Z",
-      "2027-01-02T05:07:05Z"
+      "2027-01-02T05:07:05Z",
+      "2027-01-02T05:58:09Z"
     ],
     "decided": [
       {
