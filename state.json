@@ -25806,7 +25806,8 @@
     "10893": {
       "owner": "muse-4",
       "owner_since": "2027-01-02T03:31:49Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8519": {
       "action": "build",
@@ -71386,13 +71387,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:49:55Z",
-        "number": 7148,
-        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:36:13Z",
         "number": 7145,
         "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
@@ -72782,6 +72776,13 @@
         "at": "2027-01-02T03:31:54Z",
         "number": 10892,
         "title": "Patch: the Battlegrounds waves hold each fight's damage to its parts and the round's cap",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-02T03:32:03Z",
+        "number": 10893,
+        "title": "Patch: the Battlegrounds waves hold each seat's recorded results to the fight they came from",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
