@@ -27820,6 +27820,7 @@
     "10938": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2027-01-02T09:59:04Z",
         "difficulty": "medium",
