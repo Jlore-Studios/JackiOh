@@ -27370,7 +27370,8 @@
     "10933": {
       "owner": "muse-4",
       "owner_since": "2027-01-02T07:32:50Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8519": {
       "action": "build",
@@ -72977,13 +72978,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:49:55Z",
-        "number": 7148,
-        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:36:13Z",
         "number": 7145,
         "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
@@ -74373,6 +74367,13 @@
         "at": "2027-01-02T07:32:58Z",
         "number": 10932,
         "title": "Patch: screen the AI's Radiant face share",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-02T07:33:12Z",
+        "number": 10933,
+        "title": "Patch: SPEC \u00a79.9 names Vainglorious+ in the gate history and the shadow-ban scope",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
