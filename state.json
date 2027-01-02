@@ -23988,7 +23988,7 @@
           }
         ],
         "head": "bccc353f4f989fe351348196486e6c69e87fe078",
-        "interruptions": 0,
+        "interruptions": 1,
         "kind": "build",
         "model": "opus",
         "provider": "claude-3",
