@@ -72,10 +72,6 @@ fn started() -> ApiError {
     conflict("started", "This lobby's game has started.")
 }
 
-fn not_host() -> ApiError {
-    conflict("not_host", "Only the host can do that.")
-}
-
 /// R3730004: how long a lobby stays open after its last change: a room's TTL by format (R3731000 too).
 fn ttl_of(settings: &LobbySettings) -> i64 {
     match settings {
@@ -490,7 +486,7 @@ async fn write(app: &App, read: &Lobby, next: Lobby, also: &[&str]) -> Result<Lo
         .lobbies_update(&next, read.rev)
         .await?)?;
     if !written {
-        return Err(conflict("changed", "The lobby changed; try again."));
+        return Err(refuse_changed());
     }
     tell(app, &[read, &next], also);
     Ok(next)
@@ -821,7 +817,7 @@ pub async fn enter(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(not_open());
     }
     let Some(place) = empty_place(&lobby) else {
-        return Err(conflict("full", "This lobby is full."));
+        return Err(refuse_full());
     };
     assert_open_to(&profile, &lobby.settings)?;
     assert_visitor_agreed(app, &profile).await?;
@@ -875,7 +871,7 @@ pub async fn remove(app: &Arc<App>, req: Req) -> ApiResult {
     let removed = str(&req.body, "profileId")?.to_ascii_lowercase();
     let lobby = load_open(app, &req, &profile.id).await?;
     if lobby.host != profile.id {
-        return Err(not_host());
+        return Err(refuse_not_host());
     }
     let Some(place) = place_of(&lobby, &removed).filter(|place| *place != Place::Host) else {
         return Err(not_found("that player isn't in this lobby"));
@@ -894,7 +890,7 @@ pub async fn settings(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let lobby = load_open(app, &req, &profile.id).await?;
     if lobby.host != profile.id {
-        return Err(not_host());
+        return Err(refuse_not_host());
     }
     let next = match lobby.settings {
         LobbySettings::Duel { mode, .. } => {
@@ -1045,7 +1041,7 @@ pub async fn move_member(app: &Arc<App>, req: Req) -> ApiResult {
     let seat = str(&req.body, "seat")?;
     let lobby = load_open(app, &req, &profile.id).await?;
     if lobby.host != profile.id {
-        return Err(not_host());
+        return Err(refuse_not_host());
     }
     if !two_v_two(&lobby) {
         return Err(bad_request("only a 2v2 lobby has teams"));
@@ -1079,7 +1075,7 @@ pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
     let friend_id = str(&req.body, "profileId")?.to_ascii_lowercase();
     let now = now_ms();
     app.social
-        .count_challenge(&profile.id, now, "too many invites; try again later")?;
+        .count_challenge(&profile.id, now, INVITE_ALLOWANCE_REFUSAL)?;
     let lobby = load_open(app, &req, &profile.id).await?;
     // A block with the friend refuses the invite for the host, or in a 2v2 any member; the inviter's own
     // friendship already says theirs.
@@ -1116,10 +1112,10 @@ pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(not_found("that player isn't your friend"));
     }
     if is_member(&lobby, &friend_id) {
-        return Err(conflict("already_in", "They're already in this lobby."));
+        return Err(refuse_already_in());
     }
     if empty_place(&lobby).is_none() {
-        return Err(conflict("full", "This lobby is full."));
+        return Err(refuse_full());
     }
     let from = serde_json::to_value(PlayerRef::of(&profile))
         .map_err(|error| ApiError::internal(error.to_string()))?;
@@ -1166,7 +1162,7 @@ pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let lobby = load_open(app, &req, &profile.id).await?;
     if lobby.host != profile.id {
-        return Err(not_host());
+        return Err(refuse_not_host());
     }
     let seated: Option<Vec<(String, LobbyPick)>> = places(&lobby)
         .iter()
@@ -1177,7 +1173,7 @@ pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
         })
         .collect();
     let Some(seated) = seated else {
-        return Err(conflict("not_ready", "Every seat must be filled and ready."));
+        return Err(refuse_not_ready());
     };
     let seed = if two_v_two(&lobby) {
         Some(seed_override_of(app, &req.body)?.unwrap_or_else(new_seed))
@@ -1228,6 +1224,31 @@ pub(crate) fn refuse_shut_out(app: &App, seated: &[Profile]) -> Result<(), ApiEr
         return Err(conflict("guest_play_off", "That guest can't play right now."));
     }
     Ok(())
+}
+
+/// The refusals both the private and the Battlegrounds lobbies answer (SPEC §9.5, §18.12): one
+/// copy of each sentence, so a wording fix lands once. Battlegrounds-local refusals (`in_lobby`,
+/// `busy`, `offline`, `not_open`, `started`) stay where they are.
+pub(crate) const INVITE_ALLOWANCE_REFUSAL: &str = "too many invites; try again later";
+
+pub(crate) fn refuse_changed() -> ApiError {
+    conflict("changed", "The lobby changed; try again.")
+}
+
+pub(crate) fn refuse_full() -> ApiError {
+    conflict("full", "This lobby is full.")
+}
+
+pub(crate) fn refuse_already_in() -> ApiError {
+    conflict("already_in", "They're already in this lobby.")
+}
+
+pub(crate) fn refuse_not_ready() -> ApiError {
+    conflict("not_ready", "Every seat must be filled and ready.")
+}
+
+pub(crate) fn refuse_not_host() -> ApiError {
+    conflict("not_host", "Only the host can do that.")
 }
 
 /// R6370000, R10807001: the host's pick with the lobby's card format, or its Jlore Jlards level, in place of its
@@ -1372,4 +1393,44 @@ async fn begin_game(
         seriesId = ?series_id,
     );
     Ok((match_id, series_id))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn reason_of(error: &ApiError) -> &str {
+        error
+            .details
+            .as_ref()
+            .and_then(|details| details.get("reason"))
+            .and_then(|reason| reason.as_str())
+            .expect("a shared lobby refusal carries a reason")
+    }
+
+    /// The drift guard for the six sentences both lobbies share (SPEC §9.5, §18.12): there is one
+    /// copy of each, so a one-lobby edit fails here rather than shipping two versions of one rule.
+    #[test]
+    fn shared_lobby_refusals_match_both_lobbies() {
+        let cases = [
+            (refuse_changed(), "changed", "The lobby changed; try again."),
+            (refuse_full(), "full", "This lobby is full."),
+            (
+                refuse_already_in(),
+                "already_in",
+                "They're already in this lobby.",
+            ),
+            (
+                refuse_not_ready(),
+                "not_ready",
+                "Every seat must be filled and ready.",
+            ),
+            (refuse_not_host(), "not_host", "Only the host can do that."),
+        ];
+        for (error, reason, message) in cases {
+            assert_eq!(reason_of(&error), reason);
+            assert_eq!(error.message, message);
+        }
+        assert_eq!(INVITE_ALLOWANCE_REFUSAL, "too many invites; try again later");
+    }
 }
