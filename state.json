@@ -72063,23 +72063,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10902": {
-        "at": "2027-01-02T04:30:48Z",
-        "why": "Confirmed on main: careers.rs:96-120 never marks career bots while queue.rs:135-163 cannot see them, so a sweep can draft a bot mid-career-game; the in-memory filter fixes that wrong list."
-      },
-      "10903": {
-        "at": "2027-01-02T04:30:53Z",
-        "why": "Verified queue.rs:218-231 and :135-143 each hold one checkout across several reads on a 3s beat against a small pool, so the per-read checkout keeps behaviour identical while the plan must report pool-wait lines and sweep milliseconds."
-      },
-      "10904": {
-        "at": "2027-01-02T04:30:58Z",
-        "why": "Confirmed stats_files.rs:323-343 awaits send and bytes with no timeout on Client::new clients (:590, api/stats.rs:2419) while a still-loading snapshot is joined indefinitely, so a named timeout is a small player-visible hang fix."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2027-01-01T04:28:06Z",
-      "2027-01-01T04:28:06Z",
       "2027-01-01T06:12:44Z",
       "2027-01-01T06:12:44Z",
       "2027-01-01T06:12:44Z",
@@ -72132,7 +72117,10 @@
       "2027-01-02T03:31:52Z",
       "2027-01-02T03:35:52Z",
       "2027-01-02T03:45:54Z",
-      "2027-01-02T03:45:54Z"
+      "2027-01-02T03:45:54Z",
+      "2027-01-02T04:31:00Z",
+      "2027-01-02T04:31:00Z",
+      "2027-01-02T04:31:00Z"
     ],
     "decided": [
       {
