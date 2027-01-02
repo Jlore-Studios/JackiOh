@@ -26681,6 +26681,8 @@
     "10918": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -26688,15 +26690,30 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10892,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "With four or fewer alive the helper accepts a fight that was wrongly capped, or whose damage is above its parts' total, so the no-cap rule the issue asks for is never checked and neither wave can catch a break in it.",
+          "evidence": "For alive <= BG_DAMAGE_UNCAPPED_ALIVE only `parts.cap.is_some_and(|cap| cap != round_cap)` is tested. Take a 4-seat lobby in round 1 with tier 2, survivors [6, 6], cap Some(5), damage 5 and a matching `left`: SPEC \u00a718.9 says 14 uncapped, yet line 1057 passes (damage == cap) and so does this branch. Changing `alive > BG_DAMAGE_UNCAPPED_ALIVE` to `>=` in `parts_of` (fights.rs) would pass every sim and fuzz game. So would cap Some(5) on parts that sum to 3, which charges more than the total. Every lobby's endgame is played in this branch. The plan's reason for the one-way check, that the fight may predate a knockout, does not hold in the sim: `damage_fault` runs right after the shop's EndPhase, and knockouts land only in `end_combat`, which takes `fights` first. Only a concede during combat (fuzz) lowers the count. The fight-time count is exact from the state: `fight()` makes one fight for each pair with a living seat, each living seat is a non-ghost side exactly once (`round_robin`, `matchings`), and a seat that left in the shop turns its fight's `ghost` on. Fix: `let alive: usize = state.fights.iter().map(|f| 1 + usize::from(!f.pair.ghost)).sum();`, then require `parts.cap == (alive > BG_DAMAGE_UNCAPPED_ALIVE && sum > round_cap).then_some(round_cap)` in all cases and drop the else branch. The `damage_lobby` fixture holds one fight, so it needs the lobby's other pairs added (ties will do). Add a probe that a capped fight with four alive faults, and one that a concede during combat from five alive still passes.",
+          "severity": "blocking",
+          "where": "crates/tools/src/battlegrounds.rs:1078"
+        },
+        {
+          "claim": "The cap probe never reaches the cap check, so no test fails if the whole round-cap comparison, the tier comparison or the `left` comparison is deleted.",
+          "evidence": "`a_mutated_cap_faults_naming_seed_and_round` sets only `cap = None` and leaves damage at 5. `parts.cap.unwrap_or(sum)` is then the uncapped sum, so line 1057 returns the 'damage \u2026 is not its parts'' fault before the cap code runs, and the test asserts only that the message contains the seed and 'round 1'. The damage probe stops at the same line and the survivor probe at line 1072. The other test only asserts None. Fix: in the cap probe also set damage to the uncapped sum and `left` to match, so the parts are self-consistent and only the forgotten cap is wrong, then assert the message says 'its cap is'. Add probes that mutate `parts.left` (a real loser's numbers, and Some on a beaten ghost) and the winner's seat tier, each asserting its own message.",
+          "severity": "blocking",
+          "where": "crates/tools/src/battlegrounds.rs:1815"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-8",
-      "queued_at": "2027-01-02T07:13:02Z",
+      "queued_at": "2027-01-02T07:18:49Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "53264832556",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2027-01-02T07:14:02Z",
       "stop_requested": false,
       "taken_asks": [],
