@@ -20233,18 +20233,19 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2027-01-02T01:52:26Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "53232243683",
+      "run_id": "pending:0147ec77-1798872748",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 2055,
-      "started_at": "2027-01-02T01:53:44Z",
+      "started_at": "2027-01-02T06:52:45Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 4,
@@ -45984,9 +45985,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T06:52:16Z",
+    "at": "2027-01-02T06:52:45Z",
     "url": "",
-    "what": "build #10605 on claude-6"
+    "what": "spot-check #10733 on claude-6"
   },
   "last_sweep": {
     "at": "2027-01-02T06:45:17Z",
@@ -72397,7 +72398,15 @@
         "n": 2055,
         "pr": 10733,
         "queued_at": "2027-01-02T06:52:12Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:0147ec77-1798872748",
         "sha": "76cfad30a6be94c9d27ce993e130552cf4f0d49b",
+        "started_at": "2027-01-02T06:52:45Z",
         "status": "queued",
         "title": "Patch: German, the game's words and every screen",
         "tries": 0
