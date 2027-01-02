@@ -23774,48 +23774,32 @@
     "10859": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2027-01-01T22:56:08Z",
+      "feedback_since": "2027-01-02T00:07:36Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10850,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "On a short landscape phone wider than 600 px the in-shell rule now lifts the toast stack above a tab bar that is not there, leaving a 72 px gap in a window at most 500 px tall. Keep the `body:has(.menu-shell:not([data-board]))` rule in its own `@media (max-width: 600px)` block and point MenuShell.test.tsx's in-shell lookup back at `upTo(\"phone\")`.",
-          "evidence": "The rule sets bottom to calc(var(--shell-tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--space-4)). `--shell-tabbar-h` is 64px on :root at every width (shell/menu-shell.css:28) and --space-4 is 8px. The tab bar is drawn only inside `@media (max-width: 600px)` (menu-shell.css:218); from 601 px the nav is a left rail (menu-shell.css:138). At 844x390 the base placed the stack at max(16px, inset) from the foot; this diff places it at 72px plus the inset. That pushes cards up the screen, against the issue's purpose of keeping the small screen clear and its 'Nothing else changes'.",
-          "severity": "blocking",
-          "where": "apps/web/src/toast/toast.css:193"
-        },
-        {
-          "claim": "On a short landscape phone the cards now stretch across the whole window and lie over the left navigation rail, taking its taps. Keep the full-width placement at `upTo(\"phone\")`, or start it after the rail.",
-          "evidence": "The block sets left: max(8px, inset), right: max(8px, inset), width: auto. At 601 px and wider the nav is a rail in grid column 1, 80px wide up to 1024 px (menu-shell.css:138-177). `.toast` has pointer-events: auto (toast.css) and sits on --z-toast. At 844x390 the base gave a card at most 22.5rem wide at the right, clear of the rail; now it is about 828px wide and covers the rail's items at its height. R7325000 records that no card was found over the tab bar or a screen's answers.",
-          "severity": "blocking",
-          "where": "apps/web/src/toast/toast.css:185"
-        },
-        {
-          "claim": "The change contradicts ruling R7325000, which governs toast count and placement, and the ruling was not updated. The report's statement that no spec section governs toast counts is wrong. Amend the ruling's Decision in this PR so the two-card cap covers a phone either way up, and state the placement chosen for a phone on its side.",
-          "evidence": "R7325000's Decision says: 'at 600 px and under the window's width between the side insets, and in the menus' shell a gap above the tab bar' and '`TOAST_STACK_MAX` (3) show, `TOAST_STACK_MAX_PHONE` (2) at 600 px and under'. stack.ts:1 and the edited tests cite R7325000. CLAUDE.md requires the spec to change in the same PR as the code. `git diff HEAD~1 HEAD` touches no spec file.",
-          "severity": "blocking",
-          "where": "spec/rulings/R7325000.md:11"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
+      "question": "",
       "queued_at": "2027-01-02T00:06:25Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "53220714949",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2027-01-02T00:07:36Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
