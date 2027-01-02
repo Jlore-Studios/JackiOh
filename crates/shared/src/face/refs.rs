@@ -23,9 +23,13 @@ const PLURAL: char = 's';
 const PLURALS: [&str; 2] = ["es", "s"];
 pub const RADIANT_WORD: &str = "Radiant ";
 
-/// R903: "Coin" names The Coin (M #27's texts use the short name).
+/// R903: "Coin" names The Coin (M #27's texts use the short name), and so does Italian's "Moneta" (R10607000).
 fn aliases_of(name: &str) -> &'static [&'static str] {
-    if name == "The Coin" { &["Coin"] } else { &[] }
+    match name {
+        "The Coin" => &["Coin"],
+        "La Moneta" => &["Moneta"],
+        _ => &[],
+    }
 }
 
 /// Rules phrases that hold a card's name without naming it (R961): "Jade Counter" holds "Jade" (Meditative
@@ -41,6 +45,8 @@ pub struct RefStyle<'a> {
     /// R9596000: whether a name may take an ending ("Kedi'yi", "카드를"), so only its start needs an edge. Its
     /// words may stand in the plural too (R9602000).
     pub suffixed: bool,
+    /// R10607000: whether a plural changes the word's last letters ("Pedina", "Pedine"), as Italian's does.
+    pub italian: bool,
 }
 
 impl<'a> RefStyle<'a> {
@@ -49,6 +55,7 @@ impl<'a> RefStyle<'a> {
             before,
             after: "",
             suffixed: false,
+            italian: false,
         }
     }
 }
@@ -123,9 +130,37 @@ fn unstressed(c: char) -> char {
     }
 }
 
+/// R10607000: the ends an Italian word may have in the singular and the one each takes in the plural, the longer
+/// first ("Roccia", "Rocce"; "Maledizione", "Maledizioni"; "Antica", "Antiche").
+const ITALIAN_PLURALS: [(&str, &str); 12] = [
+    ("cia", "ce"),
+    ("gia", "ge"),
+    ("io", "i"),
+    ("ca", "che"),
+    ("ga", "ghe"),
+    ("co", "chi"),
+    ("go", "ghi"),
+    ("co", "ci"),
+    ("a", "e"),
+    ("a", "i"),
+    ("o", "i"),
+    ("e", "i"),
+];
+
+/// Where `word` ends if it stands at `at` in an Italian plural.
+fn italian_plural_end(text: &[char], word: &[char], at: usize) -> Option<usize> {
+    ITALIAN_PLURALS.iter().find_map(|(one, many)| {
+        let one: Vec<char> = one.chars().collect();
+        let mut written = word.strip_suffix(one.as_slice())?.to_vec();
+        written.extend(many.chars());
+        let end = at + written.len();
+        (text.get(at..end) == Some(written.as_slice()) && !is_latin(text.get(end))).then_some(end)
+    })
+}
+
 /// R9602000: where `name` ends if it stands at `at` with any of its words in the plural. A word in it that
 /// takes no plural ending is written as the name writes it.
-fn plural_end(text: &[char], name: &[char], at: usize) -> Option<usize> {
+fn plural_end(text: &[char], name: &[char], at: usize, italian: bool) -> Option<usize> {
     let mut end = at;
     for (index, word) in name.split(|c| *c == ' ').enumerate() {
         if index > 0 {
@@ -133,6 +168,10 @@ fn plural_end(text: &[char], name: &[char], at: usize) -> Option<usize> {
                 return None;
             }
             end += 1;
+        }
+        if italian && let Some(stop) = italian_plural_end(text, word, end) {
+            end = stop;
+            continue;
         }
         let after = end + word.len();
         let written = text.get(end..after)?;
@@ -156,12 +195,15 @@ fn plural_end(text: &[char], name: &[char], at: usize) -> Option<usize> {
     (!name.is_empty() && !is_latin(text.get(end))).then_some(end)
 }
 
-fn occurrences(text: &[char], name: &[char], suffixed: bool) -> Vec<(usize, usize)> {
+fn occurrences(text: &[char], name: &[char], style: RefStyle<'_>) -> Vec<(usize, usize)> {
+    let RefStyle {
+        suffixed, italian, ..
+    } = style;
     let mut found = Vec::new();
     if suffixed {
         for at in 0..text.len() {
             if !(at > 0 && is_latin(text.get(at - 1)))
-                && let Some(end) = plural_end(text, name, at)
+                && let Some(end) = plural_end(text, name, at, italian)
                 && !inside_rules_phrase(text, at, end)
             {
                 found.push((at, end));
@@ -235,14 +277,15 @@ pub fn find_named(
         let always_radiant = shortened.radiant.contains(&def.id);
         for name in names_of(def).into_iter().chain(short) {
             let name: Vec<char> = name.chars().collect();
-            for (start, end) in occurrences(text, &name, style.suffixed) {
+            for (start, end) in occurrences(text, &name, style) {
                 let from = start.saturating_sub(before.len());
+                let marked = text[end..].starts_with(&after)
+                    || (style.italian && plural_end(text, &after, end, true).is_some());
                 candidates.push(RefMatch {
                     start,
                     end,
                     id: def.id.clone(),
-                    radiant: always_radiant
-                        || (text[from..start] == before[..] && text[end..].starts_with(&after)),
+                    radiant: always_radiant || (text[from..start] == before[..] && marked),
                 });
             }
         }
@@ -391,6 +434,7 @@ mod tests {
                 before: "",
                 after: " brila",
                 suffixed: true,
+                italian: false,
             };
             let text: Vec<char> = text.chars().collect();
             let found = find_refs(&text, &[def], style);
@@ -402,6 +446,47 @@ mod tests {
         assert_eq!(named("Kedi", "Al Kedi brila"), Some((3, true)));
     }
 
+    /// R10607000: an Italian plural changes the end of a name's words, and of the Radiant word after it.
+    #[test]
+    fn r10607000_an_italian_name_is_found_in_the_plural() {
+        let named = |name: &str, text: &str, italian: bool| {
+            let style = RefStyle {
+                before: "",
+                after: " Radiante",
+                suffixed: true,
+                italian,
+            };
+            let text: Vec<char> = text.chars().collect();
+            let found = find_refs(&text, &[def("t-1", name)], style);
+            found
+                .first()
+                .map(|m| (text[m.start..m.end].iter().collect::<String>(), m.radiant))
+        };
+        let says = |name: &str, radiant: bool| Some((name.to_string(), radiant));
+        for (one, many) in [
+            ("Pedina Assalto", "Pedine Assalto"),
+            ("Roccia Propizia", "Rocce Propizie"),
+            ("Maledizione Antica", "Maledizioni Antiche"),
+            ("Libro di Nerf", "Libri di Nerf"),
+            ("Torcia", "Torce"),
+            ("Drago", "Draghi"),
+            ("Arco", "Archi"),
+            ("Portale Onirico", "Portali Onirici"),
+            ("Virus di Yile", "Virus di Yile"),
+            ("Fantasma", "Fantasmi"),
+            ("La Moneta", "Monete"),
+        ] {
+            let text = format!("Aggiungi 2 {many} alla tua mano.");
+            assert_eq!(named(one, &text, true), says(many, false));
+            let text = format!("Aggiungi 2 {many} Radianti alla tua mano.");
+            assert_eq!(named(one, &text, true), says(many, true));
+            let text = format!("Aggiungi 1 {one} Radiante alla tua mano.");
+            assert_eq!(named(one, &text, true), says(one, true));
+        }
+        assert_eq!(named("Pedina", "le Pedinette", true), None);
+        assert_eq!(named("Pedina", "2 Pedine", false), None, "Italian alone");
+    }
+
     /// R9602000: each word of a name may take its plural in another language, and the Radiant word after it too.
     #[test]
     fn r9602000_a_name_is_found_with_its_words_in_the_plural() {
@@ -410,6 +495,7 @@ mod tests {
                 before: "",
                 after: " Radiante",
                 suffixed: true,
+                italian: false,
             };
             let text: Vec<char> = text.chars().collect();
             let found = find_refs(&text, &[def("t-1", name)], style);

@@ -167,6 +167,17 @@ describe("R9600000 the country's offer", () => {
     expect(getLocale()).toBe("en");
   });
 
+  it("R9600000 an English browser in Italy is offered Italian", async () => {
+    from("IT");
+    const tag = offered();
+    await act(() => initLocale());
+    await ask();
+    await waitFor(() => {
+      expect(tag()).toBe("it");
+    });
+    expect(getLocale(), "an offer changes nothing by itself").toBe("en");
+  });
+
   it("R9600000 an English browser in Taiwan, Hong Kong or Macao is offered Traditional Chinese", async () => {
     await act(() => initLocale());
     for (const country of ["TW", "HK", "MO"]) {

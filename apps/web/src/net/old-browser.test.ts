@@ -31,6 +31,7 @@ const THAI = "เบราว์เซอร์ของคุณเก่าเ
 const VIETNAMESE = "Trình duyệt của bạn quá cũ để chạy JackiOh. Hãy cập nhật hoặc thử trình duyệt khác.";
 const TURKISH = "Tarayıcın JackiOh için çok eski. Onu güncelle veya başka bir tarayıcı dene.";
 const FRENCH = "Ton navigateur est trop ancien pour JackiOh. Mets-le à jour ou essaies-en un autre.";
+const ITALIAN = "Il tuo browser è troppo vecchio per JackiOh. Aggiornalo o provane un altro.";
 
 /** What the browser under the script has: all of it, or one thing missing. */
 type Browser = { lookbehind?: boolean; findLast?: boolean; modules?: boolean; language?: string; languages?: string[] };
@@ -212,7 +213,7 @@ describe("public/old-browser.js (#9591)", () => {
     }
   });
 
-  it("R9591000 says it in Spanish, Indonesian, Japanese, Korean or French for a browser, a saved choice and a page in it", async () => {
+  it("R9591000 says it in Spanish, Indonesian, Japanese, Korean, French or Italian for a browser, a saved choice and a page in it", async () => {
     const cases: [name: string, page: string, saved: string | null, language: string, languages: string[] | undefined, expected: string, lang: string][] = [
       ["a Spanish page", "es", null, "en-US", undefined, SPANISH, "es"],
       ["a saved choice of Spanish", "en", "es", "en-US", undefined, SPANISH, "es"],
@@ -236,6 +237,9 @@ describe("public/old-browser.js (#9591)", () => {
       ["a saved choice of French", "en", "fr", "en-US", undefined, FRENCH, "fr"],
       ["a French browser in Canada with nothing saved", "en", null, "fr-CA", undefined, FRENCH, "fr"],
       ["fry is not French", "en", null, "fry", undefined, ENGLISH, "en"],
+      ["an Italian page", "it", null, "en-US", undefined, ITALIAN, "it"],
+      ["a saved choice of Italian", "en", "it", "en-US", undefined, ITALIAN, "it"],
+      ["an Italian browser with nothing saved", "en", null, "it-IT", undefined, ITALIAN, "it"],
     ];
     for (const [name, page, saved, language, languages, expected, lang] of cases) {
       document.documentElement.setAttribute("lang", page);

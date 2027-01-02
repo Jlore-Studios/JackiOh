@@ -118,7 +118,7 @@ fn linked(
     card: &CardDef,
     template: &str,
     face: FaceKind,
-    source: Option<&Source>,
+    source: Option<(&str, &Source)>,
 ) -> BTreeSet<(String, bool)> {
     let named = card
         .refs
@@ -127,16 +127,16 @@ fn linked(
         .filter_map(|id| CATALOG.get(id.as_str()));
     let defs: Vec<CardDef> = named
         .map(|def| {
-            let own = source.and_then(|source| source.cards.get(&def.id)?.name.clone());
+            let own = source.and_then(|(_, source)| source.cards.get(&def.id)?.name.clone());
             let mut def = def.clone();
             def.name = own.unwrap_or(def.name);
             def
         })
         .collect();
-    let radiant = source.map(|source| source.terms.get("radiantName").and_then(Value::as_str));
+    let radiant = source.map(|(tag, source)| (tag, source.terms.get("radiantName").and_then(Value::as_str)));
     let style = match radiant {
         None => RefStyle::exact(RADIANT_WORD),
-        Some(template) => {
+        Some((tag, template)) => {
             let (before, after) = template
                 .and_then(|template| template.split_once("{name}"))
                 .unwrap_or((RADIANT_WORD, ""));
@@ -144,6 +144,7 @@ fn linked(
                 before,
                 after,
                 suffixed: true,
+                italian: tag == "it",
             }
         }
     };
@@ -240,6 +241,8 @@ const SHORTENED: &[(&str, &str)] = &[
     ("id", "stinkyscape-121"),
     ("id", "vainglorious-081"),
     ("id", "vainglorious-116"),
+    ("it", "stinkyscape-121"),
+    ("it", "vainglorious-081"),
     ("ko", "stinkyscapeplusplus-042"),
     ("pt-BR", "meditativeplus-024"),
     ("pt-BR", "stinkyscape-121"),
@@ -265,7 +268,7 @@ fn short_name_problems(tag: &str, source: &Source) -> Vec<String> {
             let ids = |links: BTreeSet<(String, bool)>| -> BTreeSet<String> {
                 links.into_iter().map(|(named, _)| named).collect()
             };
-            let told = ids(linked(card, own, face, Some(source)));
+            let told = ids(linked(card, own, face, Some((tag, source))));
             for named in ids(linked(card, en, face, None)).difference(&told) {
                 if let Some(name) = source.cards.get(named).and_then(|entry| entry.name.as_deref()) {
                     problems.push(format!(
@@ -330,7 +333,7 @@ fn problems(tag: &str, source: &Source) -> Vec<String> {
             }
         }
         if entry.age(card) == Age::Current {
-            card_problems(id, card, entry, source, &mut problems);
+            card_problems(tag, id, card, entry, source, &mut problems);
             for face in FACES {
                 let own = entry.face(face).map_or("", String::as_str);
                 for wording in misread(tag, &card.face(face).text, own) {
@@ -405,7 +408,14 @@ fn term_problems(source: &Source, problems: &mut Vec<String>) {
     }
 }
 
-fn card_problems(id: &str, card: &CardDef, entry: &Entry, source: &Source, problems: &mut Vec<String>) {
+fn card_problems(
+    tag: &str,
+    id: &str,
+    card: &CardDef,
+    entry: &Entry,
+    source: &Source,
+    problems: &mut Vec<String>,
+) {
     if entry.radiant.is_some() && entry.base.is_none() && !card.base.text.is_empty() {
         problems.push(format!(
             "{id}: a Radiant face without its base face is never read"
@@ -434,7 +444,7 @@ fn card_problems(id: &str, card: &CardDef, entry: &Entry, source: &Source, probl
         }
         let (said, told) = (
             linked(card, english, face, None),
-            linked(card, own, face, Some(source)),
+            linked(card, own, face, Some((tag, source))),
         );
         for (named, radiant) in said.difference(&told) {
             // The English link is to the plain face where a word stands between ("Radiant Cloaked Ayy").
