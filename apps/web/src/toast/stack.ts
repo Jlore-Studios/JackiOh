@@ -2,7 +2,7 @@
 // is portalled into a slot, the newest first, so a shown card never moves; past the cap the rest wait, counted. The
 // window's stack waits whole while a board is shown (R4039001), and keeps clear of a screen's answers.
 
-import { upTo } from "../breakpoints.ts";
+import { PHONE_SHEET_QUERY } from "../breakpoints.ts";
 import { boardShownNow, onBoardShown } from "../game/boardShown.ts";
 import { queryList, subscribeTo } from "../game/mediaQuery.ts";
 import { formatNumber, subscribeLocale, t } from "../i18n/i18n.ts";
@@ -14,11 +14,9 @@ export const TOAST_STACK_MAX = 3;
 /** On a phone two keep the screen's lower half clear. */
 export const TOAST_STACK_MAX_PHONE = 2;
 
-const PHONE_QUERY = upTo("phone");
-
 /** How many cards a stack shows now. */
 export function toastStackMax(): number {
-  return queryList(PHONE_QUERY)?.matches === true ? TOAST_STACK_MAX_PHONE : TOAST_STACK_MAX;
+  return queryList(PHONE_SHEET_QUERY)?.matches === true ? TOAST_STACK_MAX_PHONE : TOAST_STACK_MAX;
 }
 
 /** How long news (the feed's row) shows before it goes by itself; the inbox's Recent keeps it. */
@@ -94,7 +92,7 @@ export function windowToastStack(): ToastStack {
     onBoardShown(() => {
       relayout(stack);
     });
-    subscribeTo(PHONE_QUERY, () => {
+    subscribeTo(PHONE_SHEET_QUERY, () => {
       relayout(stack);
     });
     subscribeLocale(() => {

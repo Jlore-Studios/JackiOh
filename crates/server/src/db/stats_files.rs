@@ -8,6 +8,7 @@ use std::io::{Read, Write};
 use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
 
 use flate2::Compression;
 use flate2::read::GzDecoder;
@@ -23,7 +24,7 @@ use jackioh_engine::wire::{
     SourceFilter, Sparse, StatsTotals, TotalsKey, sources_of,
 };
 
-use crate::config::{STATS_FILE_PART_BYTES, STATS_FILES_FORMAT};
+use crate::config::{STATS_FILE_PART_BYTES, STATS_FILE_TIMEOUT_SECONDS, STATS_FILES_FORMAT};
 use crate::db::store::{
     BatchFolded, CardRows, CardRowsByKey, Db, StatsTotalsQuery, StoreError, add_card_total,
     drop_cards_tab_parts, totals_read,
@@ -330,6 +331,8 @@ impl StatsFilesAt {
                 let address = format!("{base}{name}");
                 let answer = client
                     .get(&address)
+                    // Runs until the body is read, so a peer gone quiet mid-file fails the read too.
+                    .timeout(Duration::from_secs(STATS_FILE_TIMEOUT_SECONDS))
                     .send()
                     .await
                     .and_then(reqwest::Response::error_for_status)

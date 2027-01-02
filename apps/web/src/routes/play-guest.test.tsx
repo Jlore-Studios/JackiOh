@@ -123,7 +123,9 @@ describe("R10420004 a client learns whether guest play is on", () => {
     await waitFor(() => {
       expect(server.to("GET", "/api/device-accounts")).toHaveLength(1);
     });
-    expect(online).toHaveTextContent("Sign in or create an account to play online.");
+    await waitFor(() => {
+      expect(online).toHaveTextContent("Sign in or create an account to play online.");
+    });
     expect(screen.queryByTestId(playTestid.playNow)).toBeNull();
     expect(screen.queryByTestId(playGroupTestid("online"))).toBeNull();
     expect(screen.queryByTestId(playTestid.casual)).toBeNull();
@@ -134,11 +136,25 @@ describe("R10420004 a client learns whether guest play is on", () => {
 
   it("R10420004 a read that fails says nothing, and the page stands as it is", async () => {
     const server = serve({ special: ({ path }) => (path === "/api/device-accounts" ? refusal(503, "unavailable", "later") : undefined) });
-    await openAt("/play", playTestid.online);
+    const online = await openAt("/play", playTestid.online);
     await waitFor(() => {
-      expect(server.to("GET", "/api/device-accounts")).toHaveLength(1);
+      expect(online).toHaveTextContent("Sign in or create an account to play online.");
     });
+    expect(server.to("GET", "/api/device-accounts")).toHaveLength(1);
     expect(screen.queryByTestId(playTestid.playNow)).toBeNull();
+  });
+
+  it("R10420004 before the answer, the Play page doesn't say that playing online needs an account", async () => {
+    let answer: (reply: Reply) => void = () => undefined;
+    const held = new Promise<Reply>((resolve) => {
+      answer = resolve;
+    });
+    serve({ special: ({ path }) => (path === "/api/device-accounts" ? held : undefined) });
+    const online = await openAt("/play", playTestid.online);
+    expect(online).not.toHaveTextContent("to play online");
+    expect(screen.getByTestId(playTestid.signIn)).toBeVisible();
+    answer({ status: 200, body: { open: true, siteKey: SITE_KEY } });
+    await screen.findByTestId(playTestid.playNow);
   });
 
   it.each([true, false])("R10420004 a person's own account read says it: %s", async (isOn) => {

@@ -65,6 +65,8 @@ const AGREED_TEXT: Readonly<Record<string, string>> = {
   "2026-12-31/2026-12-31b": "d416bc236374fa5d847a69dcd2a89dcf0b2aa2fd1ada72073493432015b6e408",
   // R10222000: players sign in with a Jlore Studios account, whose own terms and policy both pages name.
   "2027-01-01/2027-01-01": "ae7103ae2444424492206b6a45d4df5fe15b2f2cdd460546a4cdb4baf284e522",
+  // R10638001: the hash of the IP address an account was last on, remembered for the card statistics.
+  "2027-01-01/2027-01-01b": "3447676c69dd92e3a34be54e1251d9f70578b3bbf60a526ed64e119193a93357",
 };
 
 /**
@@ -210,6 +212,13 @@ describe("the privacy policy", () => {
       `A device’s account is deleted ${String(DEVICE_ACCOUNT_UNUSED_DAYS)} days after it was last used. The matches it played stay, without its name.`,
     );
     expect(region("Children")).toHaveTextContent("The same goes for playing online without one.");
+  });
+
+  it("R10638001 the policy says why a hash of the last IP address is remembered, and for how long", () => {
+    render(<PrivacyRoute />);
+    expect(region("What we collect")).toHaveTextContent(
+      "While you use JackiOh we also remember a hash of the IP address you were last on, to keep games between two players on one network out of the card statistics. It is never saved, and is forgotten about ten minutes after you stop playing.",
+    );
   });
 
   it("R3110000 the policy does not sell, show ads or track, and says what Do Not Track does", () => {

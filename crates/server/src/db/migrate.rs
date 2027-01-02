@@ -630,8 +630,12 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../migrations/0154_battlegrounds_puzzles.sql"),
     ),
     (
-        "0155_jlards_complexity.sql",
-        include_str!("../../migrations/0155_jlards_complexity.sql"),
+        "0155_uncounted_games.sql",
+        include_str!("../../migrations/0155_uncounted_games.sql"),
+    ),
+    (
+        "0156_jlards_complexity.sql",
+        include_str!("../../migrations/0156_jlards_complexity.sql"),
     ),
 ];
 

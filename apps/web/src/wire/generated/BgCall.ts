@@ -17,4 +17,4 @@ export type BgCall = "content" | "constants" | { "create": { setup: BgSetup, } }
 /**
  * The entries' salts are this one numbered, so it is new for each call.
  */
-salt: string, } } | { "view": { state: BgState, seat: number, } } | { "allReady": { state: BgState, } } | { "fight": { state: BgState, seat: number, } } | { "replayCombat": { input: CombatInput, seat: PlayerId, } } | "puzzleVersion" | { "puzzleTurn": { puzzle: BgPuzzle, log: Array<BgAction>, } } | { "puzzleVerdict": { puzzle: BgPuzzle, log: Array<BgAction>, } };
+salt: string, } } | { "view": { state: BgState, seat: number, } } | { "allReady": { state: BgState, } } | { "fight": { state: BgState, seat: number, } } | { "replayCombat": { input: CombatInput, seat: PlayerId, } } | "puzzleVersion" | { "puzzleTurn": { puzzle: BgPuzzle, log: Array<BgAction>, } } | { "puzzleTable": { puzzle: BgPuzzle, log: Array<BgAction>, } } | { "puzzleVerdict": { puzzle: BgPuzzle, log: Array<BgAction>, } } | { "puzzleFight": { puzzle: BgPuzzle, log: Array<BgAction>, seed: string, } };

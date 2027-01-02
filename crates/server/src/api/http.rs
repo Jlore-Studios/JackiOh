@@ -1489,7 +1489,8 @@ async fn run_route(
         context.peer_address.as_deref(),
         trusted_proxy_hops,
     );
-    let address = hashes.ip(&rate_limit_address(&client));
+    let network = rate_limit_address(&client);
+    let address = hashes.ip(&network);
 
     // An address whose own budget is spent is refused BEFORE its token is resolved: resolving a bad
     // token can cost a round trip to the auth provider, and a flood of bad tokens fills this bucket.
@@ -1611,6 +1612,12 @@ async fn run_route(
             }
         }
         crate::social::presence::touch_on_request(app, &resolved.profile).await;
+    }
+
+    // R10638001: a bot token's too, whose games count as any player's.
+    if let Some(resolved) = &caller {
+        app.networks
+            .hear(&resolved.profile.id, &network, &address, now_ms());
     }
 
     let (body, raw) = read_body(&parts.method, &parts.headers, body).await?;

@@ -29,8 +29,10 @@ const RAW_X_MULTIPLIER = new RegExp(
   "gi",
 );
 
-/** The card scripts' declared Choose ones, by card and face; `"//"` says where the file comes from. */
-const DECLARED = CARD_MODES as unknown as Readonly<Record<string, string | Partial<Record<Face, readonly (readonly string[])[]>>>>;
+type Declared = Partial<Record<Face, readonly (readonly string[])[]>>;
+
+/** The card scripts' declared Choose ones, by card and face, `kept` those of its past versions alone; `"//"` says where the file comes from. */
+const DECLARED = CARD_MODES as unknown as Readonly<Record<string, string | (Declared & { kept?: Declared })>>;
 
 /** A Choose one the picker draws as another picker: a number pad (R247) or the direction arrows (R14). */
 function drawnOtherwise(options: readonly string[]): boolean {
@@ -139,6 +141,26 @@ describe("#2646 every short choice card has its words", () => {
           ),
     );
     expect(untranslated).toEqual([]);
+  });
+
+  it("R10803000 every option a kept version declares has words", () => {
+    const kept = Object.entries(DECLARED).flatMap(([id, faces]) =>
+      typeof faces === "string" ? [] : (["base", "radiant"] as const).map((face) => ({ id, face, lists: faces.kept?.[face] ?? [] })),
+    );
+    expect(kept.flatMap(({ id, face, lists }) => wordless(id, face, lists))).toEqual([]);
+    const untranslated = kept.flatMap(({ id, face, lists }) =>
+      lists
+        .filter((options) => !drawnOtherwise(options))
+        .flatMap((options) => options.flatMap((option) => Object.values(modeText(id, option, face === "radiant"))))
+        .filter((word) => !Object.hasOwn(zhCN, word))
+        .map((word) => `${id} ${face}: ${word}`),
+    );
+    expect(untranslated).toEqual([]);
+    // The export lists them: Profe Yates's three, which today's script does not declare.
+    expect(DECLARED["stinkyscapeplus-004"]).toMatchObject({ kept: { base: [["overwhelm", "wolfsMaw", "ironMandate"]] } });
+    // A past version's id takes its card's name for the option, on either face, and no detail, whose numbers are today's.
+    expect(modeText("stinkyscapeplus-004@v0.6.6h", "wolfsMaw")).toEqual({ label: "Wolf's Maw" });
+    expect(modeText("vainglorious-191@v0.9.5r", "None", true)).toEqual({ label: "None" });
   });
 
   it("#8460 a Heroic card's options each say what they do, as its text prints them", () => {

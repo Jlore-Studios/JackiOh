@@ -1,15 +1,15 @@
--- The complexity level of a Jlore Jlards room and match (migration 0155, SPEC §9.5, §19.9, R10807001; issue
--- #10807). Runs after 93_battlegrounds_puzzles.sql.
+-- The complexity level of a Jlore Jlards room and match (migration 0156, SPEC §9.5, §19.9, R10807001; issue
+-- #10807). Runs after 94_uncounted_games.sql.
 \set ON_ERROR_STOP on
 
--- Same rules as 01-93: every check raises on failure, every expected refusal is matched on its sqlstate and on
+-- Same rules as 01-94: every check raises on failure, every expected refusal is matched on its sqlstate and on
 -- the constraint it names, and every block runs inside a transaction that is rolled back.
 
 \echo '### R10807001: a level is 1 to 4, and a row that names none reads null, the whole mode ###'
 begin;
 insert into auth.users (id, email, email_confirmed_at)
 values ('b1080700-0000-4000-8000-000000000001', 'levels1@example.test', now());
-\i /tmp/0155_jlards_complexity.sql
+\i /tmp/0156_jlards_complexity.sql
 do $$
 declare
   host constant uuid := 'b1080700-0000-4000-8000-000000000001';
@@ -18,7 +18,7 @@ declare
   c text;
   level int;
 begin
-  -- As a server from before 0155 writes one.
+  -- As a server from before 0156 writes one.
   insert into public.matches (room_code, room_mode, status, seed, p1_profile_id, p1_deck, catalog_version, ceiling_at)
   values ('LVLAAA', 'jlards', 'open', '', host, '[]'::jsonb, 'test', now() + interval '1 hour')
   returning room_jlards_complexity, jlards_complexity into held;

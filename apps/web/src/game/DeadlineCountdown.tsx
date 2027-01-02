@@ -3,9 +3,8 @@
 
 import type { ReactElement } from "react";
 
-import { t, useLocale } from "../i18n/i18n.ts";
 import { secondsLeft } from "./clockUrgency.ts";
-import { minuteSecondText } from "./countWords.ts";
+import { TimeLeft } from "./TimeLeft.tsx";
 import { useVisibleNow } from "./visibleNow.ts";
 
 export function DeadlineCountdown({
@@ -25,16 +24,8 @@ export function DeadlineCountdown({
   /** `data-urgent` while not urgent; left out, the attribute is absent. */
   calm?: "false";
 }): ReactElement | null {
-  useLocale();
   const now = useVisibleNow(tickMs, deadline !== null);
   if (deadline === null) return null;
   const left = deadline - now;
-  return (
-    <span className={className} role="timer" aria-label={t("Time left")} data-testid={testid} data-urgent={left <= urgentMs ? "true" : calm}>
-      <span className={`${className}__label`} aria-hidden="true">
-        {t("Time left")}
-      </span>{" "}
-      <span className={`${className}__value`}>{minuteSecondText(secondsLeft(left))}</span>
-    </span>
-  );
+  return <TimeLeft as="span" className={className} testid={testid} seconds={secondsLeft(left)} urgent={left <= urgentMs ? "true" : calm} />;
 }

@@ -102,6 +102,9 @@ const KEEP: Record<string, string[]> = {
   "cards/inspect/inspect.css": ["(max-height: 900px)", "(max-width: 480px)"],
   // The bubble's words, measured: smaller where the tavern's sign is narrowest, larger where it is tall.
   "battlegrounds/bartender/bartender.css": ["(min-height: 700px)", "(max-width: 380px)", "(min-height: 1000px)", "(min-width: 1400px)"],
+  // 680: an upright phone this short (320x568, 375x667) gives a puzzle's goal the whole width, or its shop's cards
+  // are too small to read (R9974000).
+  "battlegrounds/puzzle.css": ["(max-height: 680px)"],
   // 780: a phone 390x844 and taller has room for the standings beside a watched fight, over the pop-up; a shorter one's
   // lanes would lie under its heroes (R9939000).
   "battlegrounds/spectator.css": ["(max-height: 780px)"],

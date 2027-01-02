@@ -62,6 +62,31 @@
   align-items: start;
 }
 
+/* R9974001: whose puzzles, side by side at every width. */
+.puzzles-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.app-shell .puzzles-side {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-height: var(--hit-min);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--type-md);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+/* Smaller where the window is, so "Battlegrounds" is whole on a phone 320 px wide. */
+.puzzles-side > strong {
+  font-family: var(--font-display);
+  font-size: clamp(var(--type-md), 4.6vw, var(--type-xl));
+}
+
 .puzzles-tier-item {
   display: flex;
   flex-direction: column;

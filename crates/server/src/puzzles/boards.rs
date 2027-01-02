@@ -8,7 +8,7 @@ use indexmap::IndexMap;
 use serde::Serialize;
 
 use super::{PuzzleProfile, ensure_open, whole};
-use crate::api::cursor::{join_parts, split_parts, uuid_part};
+use crate::api::cursor::{join_parts, read_after, split_parts, uuid_part};
 use crate::api::http::{ApiError, ApiResult, Req, bad_request, lock, ok_of};
 use crate::app::{App, now_ms};
 use crate::config::{
@@ -412,13 +412,7 @@ async fn read_page(
 pub async fn get_boards(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let key = read_key(&req)?;
-    let after = match req.query.get("after") {
-        None => None,
-        Some(text) => Some(
-            parse_cursor(key, text)
-                .ok_or_else(|| bad_request("\"after\" must be the nextAfter a page answered"))?,
-        ),
-    };
+    let after = read_after(&req, |text| parse_cursor(key, text))?;
     // Dev accounts are never listed.
     let hidden = &app.env.dev_profile_ids;
     let now = now_ms();

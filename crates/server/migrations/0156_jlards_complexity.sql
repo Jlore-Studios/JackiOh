@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 0155: the complexity level of a Jlore Jlards game
+-- Migration 0156: the complexity level of a Jlore Jlards game
 -- (SPEC §9.5, §19.9; R10807000, R10807001; issue #10807)
 -- ============================================================================
 -- Whoever makes a Jlore Jlards game picks one of four levels (R10807000), and
@@ -24,7 +24,7 @@
 -- TRUST BOUNDARY: unchanged. `matches` stays unreachable to client roles
 -- (0004); no grant and no policy moves.
 --
--- Apply order: ... -> 0153 -> 0154 -> 0155 (this file). Safe to re-apply: the
+-- Apply order: ... -> 0154 -> 0155 -> 0156 (this file). Safe to re-apply: the
 -- columns are added if missing, and the checks and comments are idempotent.
 -- ============================================================================
 
@@ -48,5 +48,5 @@ comment on column public.matches.room_jlards_complexity is
 
 comment on column public.matches.jlards_complexity is
   $$R10807001: the complexity level a Jlore Jlards match was dealt at, 1 to 4.
-  Null is the whole mode (4, every match before 0155), and a match of any
+  Null is the whole mode (4, every match before 0156), and a match of any
   other mode. A rematch plays it again.$$;

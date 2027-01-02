@@ -381,6 +381,12 @@ def test_the_gate_floors_are_read_off_the_rust(tmp_path):
         gate_needed("ai-vs-greedy", 20, bare)
 
 
+def test_gate_needed_counts_hold_after_tail_rewrite():
+    """The distribution-loop tail answers like the old `math.comb` sum where both run, so the
+    screen's counts hold from gate sizes out to screen sizes."""
+    assert [gate_needed("ai-vs-greedy", games) for games in (20, 50, 200, 400)] == [14, 37, 157, 320]
+
+
 def test_the_gate_matchups_are_read_off_the_rust(tmp_path):
     assert gate_matchups() == ("ai-vs-random", "ai-vs-greedy", "hard-vs-easy")
     assert gate_counted_matchup() == "ai-vs-greedy"

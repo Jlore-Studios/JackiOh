@@ -4,20 +4,22 @@
 // Battlegrounds' door (`battlegrounds/Door.tsx`): its banner counts and cancels it, and `useQueueFollow` takes the player
 // to the game from any screen, this one too.
 
-import { useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 
 import { JLARDS_GOAL } from "@jackioh/engine/config";
 
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { LobbyPanel } from "../lobby/LobbyPanel.tsx";
+import { DoorPanel } from "../modes/DoorPanel.tsx";
+import { useWaitExpired } from "../modes/useWaitExpired.ts";
 import { WaitingLine } from "../modes/WaitingLine.tsx";
 import { enqueue, getOwnRank, ladderPath } from "../net/api.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { announceAccountChange, isUnauthorized } from "../net/gate.ts";
 import { agreedToCurrentTerms, isDeviceKey, readGuest } from "../net/guest.ts";
 import { useGuestPlay } from "../net/guestPlay.ts";
-import { queueEnded, rememberQueued, useWaiting } from "../net/liveGame.ts";
+import { rememberQueued } from "../net/liveGame.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { LadderLine } from "../rank/LadderLine.tsx";
 import { ArrowIcon } from "../routes/ArrowIcon.tsx";
@@ -35,17 +37,6 @@ import "./door.css";
 /** R10807001: the setup with the first level picked. */
 const FIRST_LEVEL = `${paths.jlardsPractice}?complexity=${String(FIRST_COMPLEXITY)}`;
 const LEADERBOARD = ladderPath(paths.leaderboard, "jlards");
-
-function Panel({ title, testid, children }: { title: string; testid: string; children: ReactNode }): ReactElement {
-  return (
-    <section className="lobby-card play-panel bg-door__panel" aria-labelledby={`${testid}-heading`} data-testid={testid}>
-      <h2 id={`${testid}-heading`} className="play-panel__heading">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
 
 /** The mode's other pages. The leaderboard needs an account, so a visitor is not sent there. */
 function Pages({ signedIn }: { signedIn: boolean }): ReactElement {
@@ -81,16 +72,9 @@ function OwnRank({ token }: { token: string }): ReactElement {
 /** One queue's panel: the wait, and what the last press came to. `onAsk`: a visitor with no account yet, whose press
  * asks for one. `atOnce`: searches as the screen opens, unless a search is under way. */
 function Queue({ token, ranked, onAsk, atOnce = false }: { token: string | null; ranked: boolean; onAsk?: (() => void) | undefined; atOnce?: boolean }): ReactElement {
-  const waiting = useWaiting();
+  const { waiting, expired, clear } = useWaitExpired("jlards");
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
-  /** The wait this screen saw ran out. One left or answered by a game is the shell's to say. */
-  const [expired, setExpired] = useState(false);
-  const saw = useRef(waiting);
-  useEffect(() => {
-    if (saw.current === "jlards" && waiting === null) setExpired(queueEnded());
-    saw.current = waiting;
-  }, [waiting]);
   const queued = waiting === "jlards";
   const status = queued
     ? t("We'll take you to your game from any screen.")
@@ -102,7 +86,7 @@ function Queue({ token, ranked, onAsk, atOnce = false }: { token: string | null;
     if (token === null) return;
     setBusy(true);
     setRefused(null);
-    setExpired(false);
+    clear();
     attempt(() => enqueue(token, { mode: "jlards", ...(ranked ? {} : { ranked: false }) }))
       .then(
         () => {
@@ -122,7 +106,7 @@ function Queue({ token, ranked, onAsk, atOnce = false }: { token: string | null;
   useOnce(atOnce && waiting === null, find);
 
   return (
-    <Panel title={ranked ? t("Ranked") : t("Unranked")} testid={ranked ? jlardsTestid.ranked : jlardsTestid.unranked}>
+    <DoorPanel title={ranked ? t("Ranked") : t("Unranked")} testid={ranked ? jlardsTestid.ranked : jlardsTestid.unranked}>
       <p>
         {t("You both start with the same small deck and buy the rest from a shared shop as you play. First to {goal} Valor wins, or bring the enemy hero down.", {
           goal: formatNumber(JLARDS_GOAL),
@@ -148,13 +132,13 @@ function Queue({ token, ranked, onAsk, atOnce = false }: { token: string | null;
           {t(refused)}
         </p>
       )}
-    </Panel>
+    </DoorPanel>
   );
 }
 
 function AgainstTheAi(): ReactElement {
   return (
-    <Panel title={t("Against the AI")} testid="jlards-ai">
+    <DoorPanel title={t("Against the AI")} testid="jlards-ai">
       <p>{t("Pick easy, medium or hard. It doesn't change your rank.")}</p>
       <a className="button-secondary" href={paths.jlardsPractice} data-testid={jlardsTestid.toPractice} onClick={followInApp(paths.jlardsPractice)}>
         {t("Play the AI")}
@@ -162,7 +146,7 @@ function AgainstTheAi(): ReactElement {
       <a href={FIRST_LEVEL} data-testid={jlardsTestid.toFirstLevel} onClick={followInApp(FIRST_LEVEL)}>
         {t("New here? Start at level {level}.", { level: formatNumber(FIRST_COMPLEXITY) })}
       </a>
-    </Panel>
+    </DoorPanel>
   );
 }
 

@@ -40,7 +40,7 @@ export function ShopBar({ onAugment, onFind }: { onAugment: (() => void) | null;
             send({ type: "buy", uid: carried.card.uid });
           }}
         >
-          {t("Buy ({price})", { price: formatNumber(carried.card.gold) })}
+          {t("Buy ({price} gold)", { price: formatNumber(carried.card.gold) })}
         </button>
       )}
       {carried?.on === "hand" && bgEntry(carried.card.id ?? "")?.kind === "spell" && (
@@ -64,7 +64,7 @@ export function ShopBar({ onAugment, onFind }: { onAugment: (() => void) | null;
             send({ type: "sell", uid: carried.card.uid });
           }}
         >
-          {t("Sell ({price})", { price: formatNumber(carried.card.gold) })}
+          {t("Sell ({price} gold)", { price: formatNumber(carried.card.gold) })}
         </button>
       )}
       {carried !== null && <InspectCardButton key={carried.card.uid} card={carried.card} own={carried.on !== "shop"} />}

@@ -4,6 +4,7 @@
 import { useRef, useState, type ReactElement } from "react";
 
 import Username from "../auth/Username.tsx";
+import { EmptyState } from "../empty/EmptyState.tsx";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { patchGamesWord } from "../game/countWords.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
@@ -60,7 +61,7 @@ function Page({ after, onPage }: { after: string | null; onPage: (after: string 
     <>
       <Own you={you} />
       {rows.length === 0 ? (
-        <p>{t("Nobody here yet.")}</p>
+        <EmptyState text={t("Nobody here yet.")} testId={bgTestid.boardEmpty} />
       ) : (
         <ol className="ladder ladder--battlegrounds" data-testid={bgTestid.boardRows} start={rows[0]?.rank}>
           {rows.map((row) => (

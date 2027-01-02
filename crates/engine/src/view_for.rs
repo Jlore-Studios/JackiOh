@@ -2236,8 +2236,14 @@ fn pending_view(state: &GameState, viewer: PlayerId) -> Option<PendingView> {
 }
 
 /// R2646000: the asker's definition and face, if the chooser may read it now (R1088); none if no card asked
-/// or it is gone or changed, so the view says nothing the board does not.
+/// or it is gone or changed, so the view says nothing the board does not. R10803000: a Cry run's prompt, whose
+/// resume names no card, reads the one it runs.
 fn prompt_source(state: &GameState, viewer: PlayerId, pending: &PendingChoice) -> Option<(String, bool)> {
+    if let Some(id) = crate::cry_trigger::running_card(&pending.resume) {
+        let card = find_instance(state, id)?;
+        return may_read(state, viewer, id, &Replacements::default())
+            .then(|| (card.def_id.clone(), card.radiant));
+    }
     let id = pending.resume.instance_id.as_deref()?;
     let card = find_instance(state, id)?;
     // The state holds the card, so no replacement is needed.

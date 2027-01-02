@@ -45,7 +45,7 @@ impl BgRatingRow {
 
 /// Who the leaderboard lists (R9257003): an account with `min_games` this season, no banned one, and no hand-set
 /// rating when `strict`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
 pub struct BgBoardRule {
     pub min_games: i32,
     pub strict: bool,
@@ -58,11 +58,18 @@ pub struct BgBoardCursor {
     pub profile_id: String,
 }
 
-/// One listed row, best first, ties by profile id.
+/// What the leaderboard shows of one rating, listed or not: an unlisted one's owner is shown it too.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BgBoardRow {
+    pub profile_id: String,
     pub username: String,
-    pub row: BgRatingRow,
+    pub rating: f64,
+    /// This season's.
+    pub games: i32,
+    /// This season's games placed in `BG_TOP_PLACES`.
+    pub top_places: i32,
+    /// Whether the board lists it under the rule asked.
+    pub listed: bool,
 }
 
 macro_rules! ranked_dispatch {
@@ -146,23 +153,10 @@ impl Tx<'_> {
         ranked_dispatch!(self, seats_rated(game_id, seats))
     }
 
-    /// R9257003: a page of the board past `after`.
-    pub async fn battlegrounds_board(
-        &mut self,
-        rule: BgBoardRule,
-        after: Option<&BgBoardCursor>,
-        limit: usize,
-    ) -> StoreResult<Vec<BgBoardRow>> {
-        ranked_dispatch!(self, board(rule, after, limit))
-    }
-
-    /// R9257003: how many the board lists before `at`.
-    pub async fn battlegrounds_board_ahead(
-        &mut self,
-        rule: BgBoardRule,
-        at: &BgBoardCursor,
-    ) -> StoreResult<i64> {
-        ranked_dispatch!(self, board_ahead(rule, at))
+    /// R9257003, R10801000: every rating, best first, ties by profile id, in one statement, so a page, the
+    /// count ahead of it and the caller's own row are of one instant.
+    pub async fn battlegrounds_board_read(&mut self, rule: BgBoardRule) -> StoreResult<Vec<BgBoardRow>> {
+        ranked_dispatch!(self, board_read(rule))
     }
 }
 
@@ -172,7 +166,7 @@ mod pg {
     use sqlx::postgres::PgRow;
     use time::OffsetDateTime;
 
-    use super::{BgBoardCursor, BgBoardRow, BgBoardRule, BgRatingRow, BgTicketRow};
+    use super::{BgBoardRow, BgBoardRule, BgRatingRow, BgTicketRow};
     use crate::auth::is_uuid;
     use crate::db::pg::{PgTx, ms_of, run_as, uuid_text};
     use crate::db::store::StoreError;
@@ -387,72 +381,40 @@ mod pg {
         Ok(())
     }
 
-    /// `$1` the fewest games and `$2` whether the server is strict.
-    const LISTED: &str = "from public.battlegrounds_ratings r join public.profiles u on u.id = r.profile_id
-          where r.games >= $1::integer and not (r.hand_set and $2::boolean) and u.status <> 'banned' and not u.away";
-
-    pub async fn board(
-        t: &mut PgTx<'_>,
-        rule: BgBoardRule,
-        after: Option<&BgBoardCursor>,
-        limit: usize,
-    ) -> Result<Vec<BgBoardRow>, StoreError> {
+    pub async fn board_read(t: &mut PgTx<'_>, rule: BgBoardRule) -> Result<Vec<BgBoardRow>, StoreError> {
         run_as(t, None).await?;
-        let edge = if after.is_some() {
-            "and r.rating <= $4::double precision
-             and (r.rating < $4::double precision or r.profile_id > $5::uuid)"
-        } else {
-            ""
-        };
-        let statement = format!(
-            "select r.*, u.username_base, u.username_tag {LISTED} {edge}
-              order by r.rating desc, r.profile_id limit $3::bigint"
-        );
-        let mut query = sqlx::query(sqlx::AssertSqlSafe(statement))
-            .bind(rule.min_games)
-            .bind(rule.strict)
-            .bind(i64::try_from(limit).unwrap_or(i64::MAX));
-        if let Some(after) = after {
-            query = query.bind(after.rating).bind(after.profile_id.as_str());
-        }
-        let rows = query.fetch_all(&mut **t).await?;
+        let rows = sqlx::query(
+            "select r.profile_id, r.rating, r.games, r.top_places, u.username_base, u.username_tag,
+                    (r.games >= $1::integer and not (r.hand_set and $2::boolean)
+                       and u.status <> 'banned' and not u.away) as listed
+               from public.battlegrounds_ratings r join public.profiles u on u.id = r.profile_id
+              order by r.rating desc, r.profile_id",
+        )
+        .bind(rule.min_games)
+        .bind(rule.strict)
+        .fetch_all(&mut **t)
+        .await?;
         rows.iter()
             .map(|row| {
                 let base: String = row.try_get("username_base")?;
                 let tag = row.try_get::<Option<i32>, _>("username_tag")?.map(i64::from);
                 Ok(BgBoardRow {
+                    profile_id: uuid_text(row, "profile_id")?,
                     username: render_username(&base, tag),
-                    row: to_rating(row)?,
+                    rating: row.try_get("rating")?,
+                    games: row.try_get("games")?,
+                    top_places: row.try_get("top_places")?,
+                    listed: row.try_get("listed")?,
                 })
             })
             .collect()
     }
-
-    pub async fn board_ahead(
-        t: &mut PgTx<'_>,
-        rule: BgBoardRule,
-        at: &BgBoardCursor,
-    ) -> Result<i64, StoreError> {
-        run_as(t, None).await?;
-        let statement = format!(
-            "select count(*) as ahead {LISTED} and r.rating >= $3::double precision
-                and (r.rating > $3::double precision or r.profile_id < $4::uuid)"
-        );
-        let row = sqlx::query(sqlx::AssertSqlSafe(statement))
-            .bind(rule.min_games)
-            .bind(rule.strict)
-            .bind(at.rating)
-            .bind(at.profile_id.as_str())
-            .fetch_one(&mut **t)
-            .await?;
-        Ok(row.try_get("ahead")?)
-    }
 }
 
 mod fake {
-    use super::{BgBoardCursor, BgBoardRow, BgBoardRule, BgRatingRow, BgTicketRow};
+    use super::{BgBoardRow, BgBoardRule, BgRatingRow, BgTicketRow};
     use crate::battlegrounds::store::BgTables;
-    use crate::db::fake::{FakeTables, FakeTx};
+    use crate::db::fake::FakeTx;
     use crate::db::store::{ProfileStatus, StoreError};
 
     fn call<'t>(f: &'t mut FakeTx<'_>, method: &str) -> Result<&'t mut BgTables, StoreError> {
@@ -571,59 +533,31 @@ mod fake {
         Ok(())
     }
 
-    /// Every row the board lists, in its order.
-    fn listed(tables: &FakeTables, rule: BgBoardRule) -> Vec<BgBoardRow> {
+    pub fn board_read(f: &mut FakeTx<'_>, rule: BgBoardRule) -> Result<Vec<BgBoardRow>, StoreError> {
+        call(f, "battlegrounds.boardRead")?;
+        let tables = f.tables();
         let mut rows: Vec<BgBoardRow> = tables
             .battlegrounds
             .ratings
             .iter()
-            .filter(|row| row.games >= rule.min_games && !(rule.strict && row.hand_set))
             .filter_map(|row| {
                 let profile = tables
                     .profiles
                     .iter()
                     .find(|profile| profile.id == row.profile_id)?;
-                (profile.status != ProfileStatus::Banned).then(|| BgBoardRow {
+                Some(BgBoardRow {
+                    profile_id: row.profile_id.clone(),
                     username: profile.username(),
-                    row: row.clone(),
+                    rating: row.glicko.rating,
+                    games: row.games,
+                    top_places: row.top_places,
+                    listed: row.games >= rule.min_games
+                        && !(rule.strict && row.hand_set)
+                        && profile.status != ProfileStatus::Banned,
                 })
             })
             .collect();
-        rows.sort_by(|a, b| {
-            (b.row.glicko.rating.total_cmp(&a.row.glicko.rating))
-                .then_with(|| a.row.profile_id.cmp(&b.row.profile_id))
-        });
-        rows
-    }
-
-    /// Whether the board has `row` before `at`.
-    fn ahead(row: &BgBoardRow, at: &BgBoardCursor) -> bool {
-        let rating = row.row.glicko.rating;
-        rating > at.rating || (rating == at.rating && row.row.profile_id < at.profile_id)
-    }
-
-    pub fn board(
-        f: &mut FakeTx<'_>,
-        rule: BgBoardRule,
-        after: Option<&BgBoardCursor>,
-        limit: usize,
-    ) -> Result<Vec<BgBoardRow>, StoreError> {
-        call(f, "battlegrounds.board")?;
-        let past =
-            |row: &BgBoardRow| after.is_none_or(|at| !ahead(row, at) && row.row.profile_id != at.profile_id);
-        Ok(listed(f.tables(), rule)
-            .into_iter()
-            .filter(past)
-            .take(limit)
-            .collect())
-    }
-
-    pub fn board_ahead(f: &mut FakeTx<'_>, rule: BgBoardRule, at: &BgBoardCursor) -> Result<i64, StoreError> {
-        call(f, "battlegrounds.boardAhead")?;
-        let count = listed(f.tables(), rule)
-            .iter()
-            .filter(|row| ahead(row, at))
-            .count();
-        Ok(i64::try_from(count).unwrap_or(i64::MAX))
+        rows.sort_by(|a, b| (b.rating.total_cmp(&a.rating)).then_with(|| a.profile_id.cmp(&b.profile_id)));
+        Ok(rows)
     }
 }

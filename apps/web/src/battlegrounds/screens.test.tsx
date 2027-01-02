@@ -15,6 +15,7 @@ import { bgConstants, bgContent } from "./content.ts";
 import { BattlegroundsContext } from "./store.ts";
 import { card, fightFrom, fightWhere, shopView, testStore, type TestStore } from "./test/fixtures.ts";
 import { bgTestid } from "./testids.ts";
+import { WatchedShop } from "./WatchedShop.tsx";
 
 const STEVEN = "bg-spikey-steven";
 const TRAINER = "bg-personal-trainer";
@@ -775,6 +776,27 @@ describe("a card dragged onto the field", () => {
 });
 
 describe("what the shop says", () => {
+  it("#10908 a card for sale shows the same price in the played shop and in a watched one", () => {
+    const wanted = card(STEVEN, { gold: 7 });
+    const held = card(STEVEN);
+    const view = shopView({ shop: { ...shopView().own.shop, units: [wanted] }, hand: [held] });
+    const drawn = [BattlegroundsScreen, WatchedShop].map((Screen) => {
+      render(
+        <BattlegroundsContext.Provider value={testStore(view)}>
+          <Screen />
+        </BattlegroundsContext.Provider>,
+      );
+      const sold = at(bgTestid.card(wanted.uid));
+      const price = sold.querySelector(".bg-price");
+      expect(price?.textContent).toBe("7");
+      expect(price?.parentElement).toBe(sold);
+      expect(at(bgTestid.card(held.uid)).querySelector(".bg-price")).toBeNull();
+      cleanup();
+      return price?.outerHTML;
+    });
+    expect(drawn[0]).toBe(drawn[1]);
+  });
+
   it("a refusal is read out, and again when it comes twice", () => {
     const wanted = card(STEVEN, { gold: 3 });
     const store = show(shopView({ shop: { ...shopView().own.shop, units: [wanted] } }));
@@ -887,6 +909,20 @@ describe("what the shop says", () => {
       expect(at(id).title).toBe("");
     }
     expect(at(bgTestid.gold).textContent).toContain("gold");
+  });
+
+  it("the buy button names its gold", () => {
+    const wanted = card(STEVEN, { gold: 3 });
+    show(shopView({ shop: { ...shopView().own.shop, units: [wanted] } }));
+    tap(bgTestid.card(wanted.uid));
+    expect(at(bgTestid.buy).textContent).toBe("Buy (3 gold)");
+  });
+
+  it("the sell button names its gold", () => {
+    const own = card(STEVEN, { sells: true, gold: 2 });
+    show(shopView({ board: lanes(own) }));
+    tap(bgTestid.card(own.uid));
+    expect(at(bgTestid.sell).textContent).toBe("Sell (2 gold)");
   });
 
   it("the clock shows what is left, urgent at the end", () => {
@@ -1049,7 +1085,7 @@ describe("the picks over the shop", () => {
       const store = show(view);
       const panel = at(dialog);
       expect(panel.classList.contains("bg-dialog")).toBe(true);
-      expect(within(panel).getByTestId(close).getAttribute("aria-label")).toBe("See the board");
+      expect(within(panel).getByTestId(close).getAttribute("aria-label")).toBe("View the board");
       // A live region: there and empty before it has anything to say, just ahead of the options.
       const line = within(panel).getByRole("status");
       expect(line.textContent).toBe("");

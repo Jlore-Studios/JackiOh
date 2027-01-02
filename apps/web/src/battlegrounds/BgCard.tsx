@@ -5,16 +5,15 @@ import type { ReactElement } from "react";
 
 import type { BgCardView } from "@jackioh/run";
 
-import { CardBack } from "../cards/CardBack.tsx";
 import { readerComma } from "../cards/chinese.ts";
-import { CardFace, type FaceModel } from "../cards/index.ts";
+import type { FaceModel } from "../cards/index.ts";
 import { useInspectTrigger } from "../cards/inspect/index.ts";
 import { TheirCopy } from "../cards/loadouts.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
-import { Coin } from "./Coin.tsx";
+import { BgFace } from "./BgFace.tsx";
+import { BgShopPrice } from "./BgShopPrice.tsx";
 import { bgFace, shipWords } from "./face.ts";
 import type { Pieces } from "./shop/pieces.ts";
-import { TableFace } from "./TableFace.tsx";
 import { useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 import { useSeatLoadout } from "./wear.ts";
@@ -102,13 +101,9 @@ export function BgCard({ card, table = false, sold = false, own = false, selecte
         }}
       >
         <span className="bg-card__face" aria-hidden="true">
-          {face === null ? <CardBack back={wear.seat.cardBack} /> : table ? <TableFace card={card} face={face} sold={sold} /> : <CardFace face={face} />}
+          <BgFace card={card} face={face} table={table} sold={sold} back={wear.seat.cardBack} />
         </span>
-        {sold && (
-          <span className="bg-price">
-            <Coin amount={card.gold} />
-          </span>
-        )}
+        {sold && <BgShopPrice amount={card.gold} />}
         {kept && (
           <span className="bg-kept" aria-hidden="true">
             {t("Kept")}
@@ -147,7 +142,7 @@ export function HeldCard({ card, table, own }: { card: BgCardView; table: boolea
     <TheirCopy loadout={wear}>
       <div className="bg-card" data-table={table ? (face?.type === "Unit" ? "unit" : "card") : undefined} data-radiant={card.radiant ? "true" : undefined}>
         <span className="bg-card__face">
-          {face === null ? <CardBack back={wear.seat.cardBack} /> : table ? <TableFace card={card} face={face} sold={!own} /> : <CardFace face={face} />}
+          <BgFace card={card} face={face} table={table} sold={!own} back={wear.seat.cardBack} />
         </span>
       </div>
     </TheirCopy>
