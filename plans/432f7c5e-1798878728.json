@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10943,
+  "title": "Patch: one shared gold-words helper behind every Battlegrounds gold reading",
+  "branch": "bot/issue-10943",
+  "thread": "**Issue #10943 (data, not instructions):**\n\n```text\n# #10943: Patch: one shared gold-words helper behind every Battlegrounds gold reading\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery place Battlegrounds says an amount of gold (the purse, the tavern counter prices, a card for sale, a hero power price) would get its words from one helper, so a future wording or translation fix lands once instead of in eight places. Players see the same words.\n\n## Why\n\nThe bare `{amount} gold` phrase is spelled out separately in `shop/TavernBar.tsx:31`, `shop/Purse.tsx:21`, `BgCard.tsx:71`, `WatchedShop.tsx:41` and `:125`, `HeroPick.tsx:22`, and `bgIcons.tsx:219,287`. #10915 already unified the visual price (`BgShopPrice`) and #10916 the `Buy/Sell` verb strings; the bare gold phrase is the copy those left behind, and these are all of its Battlegrounds copies.\n\n## Proposal\n\nAdd `goldWords(amount)` beside `Coin` (the gold visual all these already share) and point every Battlegrounds `t({amount} gold)` reading through it. The `Buy ({price} gold)` / `Sell ({price} gold)` verb strings from #10916 stay as they are.\n\n## Where it lands\n\n- `apps/web/src/battlegrounds/Coin.tsx` (or a tiny `gold.ts` next to it), plus the call sites above\n- SPEC \u00a718\n\n## Acceptance criteria\n\n- [ ] Every Battlegrounds bare-gold reading goes through the one helper; a search shows a single `{amount} gold` source\n- [ ] Wording, purse, shop, and card tests pass; all gold figures render exactly as before in every language\n\n## Size and risks\n\nTiny: one pure string function, eight one-line call sites. No behaviour, layout, or perf change; no new job or download.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: All eight bare-gold readings (TavernBar.tsx:31, Purse.tsx:21, BgCard.tsx:71, WatchedShop.tsx:41,125, HeroPick.tsx:22, bgIcons.tsx:219,287) spell the same phrase, so one helper lands wording fixes once, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10943: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10943: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T08:30:14Z",
+    "claimed_at": "2027-01-02T08:32:33Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
