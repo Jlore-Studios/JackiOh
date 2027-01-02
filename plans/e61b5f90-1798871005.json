@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10922,
+  "title": "Patch: How to Play names the fight's damage caps",
+  "branch": "bot/issue-10922",
+  "thread": "**Issue #10922 (data, not instructions):**\n\n```text\n# #10922: Patch: How to Play names the fight's damage caps\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player reading the Battlegrounds rules page learns there is a limit on how much damage one fight deals, but not what the limit is. After this change the damage part of How to Play names the caps: at most 5 through round 3, at most 10 through round 7, 15 after that, and no cap once 4 or fewer players are left. Anyone deciding whether they survive the next fight can plan from the rules instead of learning the numbers mid-fight.\n\n## Why\n\nSPEC \u00a718.9 fixes the caps (`BG_DAMAGE_CAPS`, `BG_DAMAGE_CAP_LATE`) and the page already teaches the one damage number the client can reach: `spec/18-battlegrounds.md:48-50` tabulate the caps and `:205` states the damage rule, while `apps/web/src/battlegrounds/HowToPlay.tsx:107-116` names only the uncapped-alive count (`damageUncappedAlive`) and says merely that \"there is a limit\". The page cannot name the caps today because the engine does not expose them: `crates/run/src/battlegrounds/view.rs:699-739` defines `BgConstants` with `damage_uncapped_alive` (`:731`, wired at `:769`) but no `damage_caps` or `damage_cap_late`, and `bg_constants()` (`:741-774`) wires every neighbouring number the page uses. The page's own contract is that every number is the pure crate's (`HowToPlay.tsx:1-2`, CLAUDE.md rule 9), so the caps have to be exposed first and then rendered. The fight board already teaches the current round's cap in situ (`FightResult.tsx:53,87`, `fight/finale.ts`), which is why this is page clarity, not new rules.\n\n## Proposal\n\n- Expose `BG_DAMAGE_CAPS` and `BG_DAMAGE_CAP_LATE` in `BgConstants`/`bg_constants()` (`crates/run/src/battlegrounds/view.rs`), as the engine holds them, regenerating `apps/web/src/wire/generated/BgConstants.ts`.\n- Name all three numbers in the damage part of `apps/web/src/battlegrounds/HowToPlay.tsx`, read off `bgConstants()`, keeping the existing sentence about the uncapped-alive count.\n- Add a small web test pinning that the damage part renders the three caps from the constants.\n- No spec change: \u00a718.9 already states the numbers.\n\n## Where it lands\n\n- `crates/run/src/battlegrounds/view.rs` (`BgConstants`, `bg_constants()`)\n- `apps/web/src/battlegrounds/HowToPlay.tsx` (damage part)\n- `apps/web/src/wire/generated/BgConstants.ts` (regenerated)\n- SPEC \u00a718.9 (cited, unchanged)\n\n## Acceptance criteria\n\n- [ ] How to Play's damage part shows at most 5 through round 3, at most 10 through round 7, and 15 after, plus the existing uncapped-at-4 line.\n- [ ] Every number on the page still comes from `bgConstants()` (CLAUDE.md rule 9); no literal restates an engine constant.\n- [ ] `cargo test -p jackioh-scans` passes (no new game-crate scan needed; the change adds no text-scan shape), the web test file passes, and the regenerated wire diff is committed.\n\n## Size and risks\n\nTiny: two struct fields, one paragraph, one small test. It touches no hot path (constants are read once per page) and none of the speed-already-won machinery (CI scope, gather lane, card history). The only mechanical risk is the wire regen, which the acceptance criteria cover by requiring its diff.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed SPEC caps at spec/18-battlegrounds.md:48-50 while HowToPlay.tsx:110-112 names only the uncapped count and BgConstants in crates/run/src/battlegrounds/view.rs:731 lacks the caps, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10922: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T06:22:58Z",
+    "claimed_at": "2027-01-02T06:23:46Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10922 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10605 skipped: it waits for #10604 to close first"
+  ]
+}
