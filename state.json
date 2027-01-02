@@ -27550,7 +27550,8 @@
     "10944": {
       "owner": "muse-2",
       "owner_since": "2027-01-02T08:29:58Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8519": {
       "action": "build",
@@ -73166,13 +73167,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -74562,6 +74556,13 @@
         "at": "2027-01-02T08:30:12Z",
         "number": 10943,
         "title": "Patch: one shared gold-words helper behind every Battlegrounds gold reading",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-02T08:30:19Z",
+        "number": 10944,
+        "title": "Patch: one shared vitals-words helper behind the hero Health/Armor readings",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
