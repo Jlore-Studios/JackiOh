@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10983,
+  "title": "Patch: one shared hero-power price words behind the hero pick and the power icon",
+  "branch": "bot/issue-10983",
+  "thread": "**Issue #10983 (data, not instructions):**\n\n```text\n# #10983: Patch: one shared hero-power price words behind the hero pick and the power icon\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA hero power that needs no gold says Passive everywhere, and one that costs gold says its price in words everywhere, built once instead of three times. The joined label also uses the reader's own list separator instead of a hard-coded English comma, so nothing visible changes for English readers and other languages read it correctly.\n\n## Why\n\nThe same ternary is written three times: `apps/web/src/battlegrounds/HeroPick.tsx:23-24` (`powerPrice`), `apps/web/src/battlegrounds/bgIcons.tsx:225` (`powerWords`) and `:293` (`powerOverlay`). The rounds-left wording is written twice more (`bgIcons.tsx:233-235` and `:298-300`). The joined label hard-codes English: `bgIcons.tsx:238` returns `parts.join(\", \")` (and `:199` joins an augment label the same way), while the mana tray joins its phrase list with `listSeparator()` (`apps/web/src/game/Board.tsx:219`) and card faces join words with `readerComma()` (`apps/web/src/battlegrounds/BgCard.tsx:38`; both helpers in `apps/web/src/cards/chinese.ts:205-213`). One wording in one place (consistency), following the approved gold-words/tier-words/armor-words/vitals-words pattern. No open issue covers power-price words, and no rejection names it.\n\n## Proposal\n\nAdd one small helper for a power's price words (`Passive` vs the gold amount in words, reusing `goldWords`) and use it in `powerPrice`, `powerWords` and `powerOverlay`; share the rounds-left lines the same way, reusing the existing `powerUsesLeftWord` precedent from `apps/web/src/game/countWords.ts`. Join the assembled parts with `readerComma()` instead of `\", \"`. Cover every case left: the three price ternaries, both rounds-left copies and both hard-coded joins in `bgIcons.tsx`.\n\n## Where it lands\n\n`apps/web/src/battlegrounds/HeroPick.tsx`, `apps/web/src/battlegrounds/bgIcons.tsx` and their tests (`bgIcons.test.tsx`, hero-pick/screens tests). SPEC needs no change: same English words, presentation only (rule 7).\n\n## Acceptance criteria\n\n- [ ] No `t(\"Passive\")`-vs-`goldWords` ternary remains in `HeroPick.tsx` or `bgIcons.tsx` outside the new helper.\n- [ ] The rounds-left lines exist once and are shared by `powerWords` and `powerOverlay`.\n- [ ] English output is byte-identical (`, ` separators); a Chinese reader gets the reader's comma.\n- [ ] Unit tests pin `Passive`, a priced power, and the rounds-left lines through the helper, and the touched web tests pass.\n\n## Size and risks\n\nSmall refactor, behaviour-neutral in English. No hot-path cost (words built per render as today; no new queries or caching) and nothing on the won speeds changes. Risk: a snapshot that pins the exact `\", \"` join in another language needs its expectation updated to the reader's separator, which the new tests cover.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed the same Passive-vs-goldWords ternary at HeroPick.tsx:24 and bgIcons.tsx:225,293 with hard-coded joins at :199,:238; sharing it via readerComma follows the approved gold/tier/armor-words pattern, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10983: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10983: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T12:10:22Z",
+    "claimed_at": "2027-01-02T12:16:27Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
