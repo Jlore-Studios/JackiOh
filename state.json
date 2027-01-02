@@ -23893,15 +23893,6 @@
       "failures": 0,
       "feedback_since": "2027-01-01T21:59:33Z",
       "forced": false,
-      "handoff": {
-        "at": "2027-01-02T06:49:26Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nDone (run 5, pass 3): both findings held and are fixed (pile label; five card-name lines), with two new #10603 tests in language-data.test.ts (multi-word card names; rotate verb). Everything green. Only the PR text was left. 092 and 084 keep \"\u043f\u043e\u043b\u0443\u0447\u0438\u0442\u0435 \u041d\u0435\u0444\u0440\u0438\u0442: {jade}\": a check wants the Jade link. Dead end: \\p{L} in 1,500 patterns costs seconds, use plain ranges.\n\n## Log\n(earlier lines of the log were cut here)\n- names written by hand; twelve subagents translate the batches in parallel\n- [run 2] all lines translated and in ru.yaml; reading every conditional line beside its English (second comparison), then spellings/tests\n- [run 2] d00-d07 of the line-by-line read done; systemic fixes live in /tmp/ru/gram.py and are in ru.yaml after each build\n- [run 2] export_card_text: 27 pass incl. r10101000 and r9596000 with terms.spellings generated; next: web #10602/#10603 tests, scans, shared, clippy, screenshots\n- [run 2] web #10602/#10603 Russian tests pass after refining formula/animate/number rules; 21 leftover sentences and \"See the board\" removed; 3 outdated cards restamped. Running full checks next, then screenshots, then docs/PR text\n- [run 2] screenshots looked at, Gameplay tab is \"\u0418\u0433\u0440\u0430\" so the tabs fit; final pass: full web suite, scans, shared; then the PR text\n- [run 3, review pass 2] fixing four blocking findings in ru.yaml (201 gain, \"\u041f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u0435\" for Trigger, wrong cases, plural pronouns); sweeping all cards for the same slips; yaml+web ru.json fixed, checks added in language-data.test.ts; next: export twice, web i18n tests, scans\n- [run 3] all checks green; writing the PR text\n- [run 4, review pass] 4 findings hold: 25 short forms, KY's Constant, Jade (also 2 faces + 3 web lines), Smoke either side. Editing ru.yaml, web ru.json, tests, R9599000 note; then export twice, web i18n, scans, shared\n- [run 4] edits done, export wrote ru.json; now second export + web i18n + scans + shared + typecheck in parallel\n- [run 4] all green; 25 short forms print whole at 270 px in Chrome, 18 end in \"\u2026\" at 170 px (allowed)\n- [run 5, pass 3] both findings hold; ru.yaml label, five ru.json lines, two new #10603 tests (card names, rotate); next: export twice, web i18n, scans, typecheck\n- [run 5] new name check sped up to 0.1 s; export (27), scans (217), spec/comments/catalog/patches/fmt green; rerunning web i18n alone (earlier timeouts were my own overload), then scans, shared, tsc\n- [run 5] all green (web 437, scans 217, shared 393+904, export 27, tsc, eslint)\n",
-        "provider": "claude-3",
-        "reason": "`claude-3` reached its usage limit",
-        "trail": ""
-      },
       "interruptions": 0,
       "issue": 10603,
       "kind": "revise",
