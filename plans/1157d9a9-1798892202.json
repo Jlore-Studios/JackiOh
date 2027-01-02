@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10984,
+  "title": "Patch: one shared credits-words behind the Marketplace's bare counts",
+  "branch": "bot/issue-10984",
+  "thread": "**Issue #10984 (data, not instructions):**\n\n```text\n# #10984: Patch: one shared credits-words behind the Marketplace's bare counts\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe duel shop writes a bare Credits amount in words in two places: a lot's price and the player's own balance. Both read identically today; after this change both read through one helper, so a future wording fix lands once.\n\n## Why\n\n`apps/web/src/game/Marketplace.tsx:172` draws `<span className=\"market-price\">{t(\"{n} Credits\", { n: formatNumber(price) })}</span>` and `:268` draws the same `{t(\"{n} Credits\", { n: formatNumber(view.you.marketCredits ?? 0) })}` for the balance. Same currency, same phrase, same file, no helper, unlike the Battlegrounds side where every bare-gold reading goes through `goldWords` (`apps/web/src/battlegrounds/gold.ts`, approved in #10949). A grep for `{n} Credits` finds only these two bare-count readings (the `Buy {name} for {n} Credits` label at `:183` is a longer sentence and stays as is; mode-text labels are option names, not counts). No open issue or rejection names Credits wording.\n\n## Proposal\n\nAdd a `creditsWords`-style helper next to the other count-words helpers (e.g. beside `powerUsesLeftWord` in `apps/web/src/game/countWords.ts`) and use it at both Marketplace lines. Pin it with a unit test and keep the existing Marketplace tests green.\n\n## Where it lands\n\n`apps/web/src/game/Marketplace.tsx` (two lines), the count-words helper module and their tests. SPEC needs no change: same English words, presentation only (rule 7).\n\n## Acceptance criteria\n\n- [ ] No inline `t(\"{n} Credits\", ...)` remains in `Marketplace.tsx` outside the helper.\n- [ ] The lot price, the balance and the `Buy {name} for {n} Credits` label still read exactly as today.\n- [ ] A unit test pins the helper (including 0 Credits) and the touched web tests pass.\n\n## Size and risks\n\nTiny: one helper, two call sites, one test. No runtime or bundle cost and no touch on the won speeds. Risk is negligible: English strings are unchanged.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed identical bare counts at game/Marketplace.tsx:172,268 with the Buy label separate at :183; one creditsWords helper beside countWords keeps English identical, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10984: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10984: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T12:10:35Z",
+    "claimed_at": "2027-01-02T12:17:25Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
