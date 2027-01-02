@@ -26964,10 +26964,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-3",
+        "built_by": "claude-6",
         "rejections": [],
         "reviews": [],
-        "sha": "bb5f19e36a30ccf13c33ebbd88b8ab7c550c4f2b",
+        "sha": "7ff7dfae9f2b58945f497af4adf112cc6d294b4a",
         "tiers": {}
       }
     },
