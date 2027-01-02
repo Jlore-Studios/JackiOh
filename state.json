@@ -28243,6 +28243,7 @@
       "queued_at": "2027-01-02T08:54:08Z",
       "run_id": "53275041413",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 2060,
       "started_at": "2027-01-02T08:55:32Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -74269,9 +74270,33 @@
         "title": "Patch: German, the game's words and every screen",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "0c0110a6db50422d617b153614dadd9e437cc95b",
+        "issue": 10944,
+        "merged_at": "2027-01-02T09:18:50Z",
+        "n": 2060,
+        "pr": 10948,
+        "queued_at": "2027-01-02T09:18:50Z",
+        "sha": "3f63572189c2c843d9f638efc6a23fc52977e53d",
+        "status": "queued",
+        "title": "Patch: one shared vitals-words helper behind the hero Health/Armor readings",
+        "tries": 0
       }
     ],
-    "count": 2059
+    "count": 2060
   },
   "statistics": {
     "at": "2027-01-02T09:12:00Z"
