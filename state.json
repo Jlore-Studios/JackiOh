@@ -30528,6 +30528,8 @@
       "taken_asks": []
     },
     "10992": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T12:17:25Z",
@@ -30541,8 +30543,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10984; cat .bot-notes.md; cat apps/web/src/game/countWords.ts apps/web/src/game/countWords.test.ts; grep -n \\\"Credits\\\\|^import\\\\|formatNumber\\\" apps\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10984; python3 - <<'E'\\ndef sub(p,a,b):\\n s=open(p).read(); assert s.count(a)==1,(p,a); open(p,'w').write(s.replace(a,b))\\np='apps/web/src/game/count\u2026\n- said: The typecheck died with exit 134, so I'm rerunning it to find out why.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10984; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo $?; grep -v \\\"^ *[0-9]*: 0x\\\" /tmp/tc.log | tail\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared credits-words behind the Marketplace's bare counts\"} --> The Marketplace's lot price and player balance now both read through one helper, `creditsWord`, in `apps/web/src/game/countWords.ts`. The English text is unchanged. `countWords.test.ts`\u2026"
       },
       "issue": 10984,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T13:01:21Z",
         "from_run": "53296209740",
         "gates": [
           {
@@ -30661,7 +30666,14 @@
         "source": "build",
         "until": "2027-01-02T13:29:50Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2027-01-02T12:59:50Z",
+      "run_id": "pending:c453b843-1798894838",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T13:01:21Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -49804,9 +49816,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T12:55:59Z",
+    "at": "2027-01-02T13:01:21Z",
     "url": "",
-    "what": "build #10991 on claude-8"
+    "what": "review #10992 on claude-3"
   },
   "last_sweep": {
     "at": "2027-01-02T12:46:56Z",
