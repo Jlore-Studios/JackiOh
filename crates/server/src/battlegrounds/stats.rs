@@ -12,7 +12,7 @@ use serde_json::Value;
 use tokio::sync::Mutex;
 
 use crate::api::collection::caller_profile;
-use crate::api::cursor::{join_parts, split_parts, time_part, uuid_part};
+use crate::api::cursor::{join_parts, read_after, split_parts, time_part, uuid_part};
 use crate::api::http::{ApiError, ApiResult, Req, bad_request, ok_of};
 use crate::api::stats::{cached_ok, public_count};
 use crate::app::{App, now_ms};
@@ -153,13 +153,7 @@ fn shown(row: BgHistoryRow) -> BgHistoryGame {
 pub async fn get_my_stats(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let caller = caller_profile(&req)?;
-    let after = match req.query.get("after") {
-        None => None,
-        Some(text) => Some(
-            parse_cursor(text)
-                .ok_or_else(|| bad_request("\"after\" must be the nextAfter a page answered"))?,
-        ),
-    };
+    let after = read_after(&req, parse_cursor)?;
     let mut tx = app.db.begin(Some(&caller.id)).await?;
     let heroes = tx.battlegrounds_player_heroes(&caller.id).await?;
     let mut page = tx
