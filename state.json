@@ -28435,6 +28435,7 @@
       "review_notes": "",
       "run_id": "53279243469",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 2065,
       "started_at": "2027-01-02T09:35:41Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -74502,9 +74503,33 @@
         "title": "Patch: one shared vitals-words helper behind the hero Health/Armor readings",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "506648bfb7d6a65121e5bc7372e45bd4bd8362c4",
+        "issue": 10943,
+        "merged_at": "2027-01-02T09:53:34Z",
+        "n": 2065,
+        "pr": 10949,
+        "queued_at": "2027-01-02T09:53:34Z",
+        "sha": "68f3a4f76d62219c91167534b54a87055e3b016a",
+        "status": "queued",
+        "title": "Patch: one shared gold-words helper behind every Battlegrounds gold reading",
+        "tries": 0
       }
     ],
-    "count": 2064
+    "count": 2065
   },
   "statistics": {
     "at": "2027-01-02T09:49:22Z"
