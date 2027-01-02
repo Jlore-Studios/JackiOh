@@ -238,49 +238,49 @@ describe("R9600000 the country's offer", () => {
   });
 
   it("R9600000 a failed, slow or unreadable answer offers nothing", async () => {
-  await act(() => initLocale());
-  const answers: Reply[] = [
-    { status: 500, body: { country: "CN" } },
-    { status: 404 },
-    // No JSON, as a host with no Worker may answer.
-    { status: 200 },
-    { status: 200, body: { country: 7 } },
-  ];
-  for (const reply of answers) {
+    await act(() => initLocale());
+    const answers: Reply[] = [
+      { status: 500, body: { country: "CN" } },
+      { status: 404 },
+      // No JSON, as a host with no Worker may answer.
+      { status: 200 },
+      { status: 200, body: { country: 7 } },
+    ];
+    for (const reply of answers) {
+      resetLanguageOfferForTests();
+      const server = worker(reply);
+      const tag = offered();
+      await ask();
+      await ask();
+      expect(server.calls, "one request, no retry").toHaveLength(1);
+      expect(tag()).toBeNull();
+    }
+
     resetLanguageOfferForTests();
-    const server = worker(reply);
-    const tag = offered();
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("offline"))));
+    const offline = offered();
     await ask();
-    await ask();
-    expect(server.calls, "one request, no retry").toHaveLength(1);
-    expect(tag()).toBeNull();
-  }
+    expect(offline()).toBeNull();
 
-  resetLanguageOfferForTests();
-  vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("offline"))));
-  const offline = offered();
-  await ask();
-  expect(offline()).toBeNull();
-
-  resetLanguageOfferForTests();
-  vi.useFakeTimers();
-  let answer: (reply: Reply) => void = () => undefined;
-  worker(
-    () =>
-      new Promise<Reply>((resolve) => {
-        answer = resolve;
-      }),
-  );
-  const slow = offered();
-  const asked = askForLanguageOffer();
-  await act(() => vi.advanceTimersByTimeAsync(COUNTRY_TIMEOUT_MS));
-  await asked;
-  await act(async () => {
-    answer({ status: 200, body: { country: "CN" } });
-    await vi.advanceTimersByTimeAsync(0);
+    resetLanguageOfferForTests();
+    vi.useFakeTimers();
+    let answer: (reply: Reply) => void = () => undefined;
+    worker(
+      () =>
+        new Promise<Reply>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const slow = offered();
+    const asked = askForLanguageOffer();
+    await act(() => vi.advanceTimersByTimeAsync(COUNTRY_TIMEOUT_MS));
+    await asked;
+    await act(async () => {
+      answer({ status: 200, body: { country: "CN" } });
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(slow()).toBeNull();
   });
-  expect(slow()).toBeNull();
-});
 
   it("R9600000 a language chosen while the answer is out has the last word", async () => {
     await act(() => initLocale());
