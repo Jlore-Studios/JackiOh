@@ -8,6 +8,7 @@ import type { BgBoard } from "../net/battlegrounds.ts";
 import { noteBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { paths } from "../net/navigate.ts";
 import { clearReadCache } from "../net/readCache.ts";
+import { expectEmptyState } from "../test/empty.ts";
 import { at, meBody, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { bgTestid } from "./testids.ts";
 
@@ -117,6 +118,14 @@ describe("the Battlegrounds leaderboard", () => {
     expect(texts(screen.getByTestId(bgTestid.boardOwn))).toEqual(["–Me#2(you)3 gamesRating 1,298"]);
     expect(screen.getByText("Nobody here yet.")).toBeTruthy();
     expect(screen.queryByTestId(bgTestid.boardRows)).toBeNull();
+  });
+
+  it("R2108000 an empty board draws the shared empty state, with no next step", async () => {
+    open(() => ({ status: 200, body: board({ rows: [] }) }));
+    const words = await found(bgTestid.boardEmpty);
+    expect(words.textContent).toBe("Nobody here yet.");
+    expect(expectEmptyState(words).querySelector("a, button")).toBeNull();
+    expect(screen.getByTestId(bgTestid.boardOwn)).toBeTruthy();
   });
 
   it("a read that fails says so and tries again", async () => {

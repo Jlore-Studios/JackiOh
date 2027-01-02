@@ -112,6 +112,7 @@ export const bgTestid = {
   boardOwn: "bg-board-own",
   boardRows: "bg-board-rows",
   boardRow: "bg-board-row",
+  boardEmpty: "bg-board-empty",
   boardFirst: "bg-board-first",
   boardNext: "bg-board-next",
   /** The Battlegrounds statistics (#9263): its tabs, a table's filters, heads and rows, and the player's own. */
