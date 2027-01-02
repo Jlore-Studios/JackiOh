@@ -29815,18 +29815,35 @@
     },
     "10976": {
       "action": "build",
+      "alert_verdict": {
+        "alert": 1379,
+        "at": "2027-01-02T11:44:11Z",
+        "reads": [
+          {
+            "tier": "strong",
+            "who": "`opus` (strong) on `claude-4`"
+          },
+          {
+            "tier": "strong",
+            "who": "`opus` (strong) on `claude-4`"
+          }
+        ],
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53291875699"
+      },
+      "archived": {
+        "at": "2027-01-02T11:44:13Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "its alert is a false positive"
+      },
       "asks": [],
-      "kind": "build",
       "live": "building",
-      "owner": "claude-4",
-      "owner_since": "2027-01-02T11:36:50Z",
-      "owner_why": "it took it up",
-      "pending_request": false,
+      "owner": "",
       "provider": "claude-4",
       "run_id": "53291875699",
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-02T11:36:50Z",
-      "stop_requested": false,
       "taken_asks": []
     },
     "10977": {
