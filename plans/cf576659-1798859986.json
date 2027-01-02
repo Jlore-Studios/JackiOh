@@ -1,0 +1,63 @@
+{
+  "action": "build",
+  "number": 10891,
+  "title": "Patch: the tools README's quick list names every fixture golden check folds",
+  "branch": "bot/issue-10891",
+  "thread": "**Issue #10891 (data, not instructions):**\n\n```text\n# #10891: Patch: the tools README's quick list names every fixture golden check folds\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe repository keeps one small pinned replay for every game shape it cares about, seventeen in all: the opening duel, handicapped seats, dungeon-fight starts, every format, co-op games, games that end on a concede or a disconnect, Jlards, Battlegrounds and Assault. A single command replays all of them on every pull request and fails it when any folds differently. The short example list at the top of the tools guide still describes that command as checking four of them. A reader who meets the short list first walks away believing most modes have no per-request pin, while the full table further down lists all seventeen. After the fix the short list stops enumerating a subset, so the two descriptions agree and the next new fixture cannot stale it again.\n## Why\n`crates/tools/README.md:154`, in the quick-start block, comments `cargo jackioh golden check` as the fold of the hotseat, co-op, handicapped and dungeon-fight records. But `run_check` with no `--file` (`crates/tools/src/golden.rs:1168-1188`) folds those four (lines 1170-1175) plus the eight start and format fixtures (`check_start_fixtures`, lines 875-888: dealt, last-boards, glitch-boards, core, classic, meditative, stinkyscape, vainglorious) plus the five shape fixtures (`check_shape_fixtures`, lines 901-909: duos-played, endings, jlards, battlegrounds, assault): seventeen in total, exactly the set the same file's full `golden check` table row documents. The repository's scans hold that table row's e2e citations, fuzz invariant ids and duos checks (acceptance tests around lines 6688, 10425 and 10632), and none of them parses the quick-start block, so the stale line is unheld and every past fixture addition left it behind.\n## Proposal\nReword the line-154 comment so it describes the command without enumerating a subset (for example, pointing at every pinned fixture the table below lists). One comment line in one file: no code change, no table change since the full row stays the reference, and no new scan, since a comment that names no subset cannot go stale when the eighteenth fixture lands.\n## Where it lands\n`crates/tools/README.md`, quick-start block (line 154). It describes behavior implemented in `crates/tools/src/golden.rs` (`run_check`, `check_start_fixtures`, `check_shape_fixtures`), which is read to verify and not changed.\n## Acceptance criteria\n- [ ] The quick-start block no longer enumerates a subset of the fixtures.\n- [ ] The full `golden check` table row in the same file still names all seventeen fixtures.\n- [ ] `cargo test -p jackioh-scans --test acceptance readme` passes, so the README scans still parse the file.\n## Size and risks\nOne comment line. No CI time change: no job reads that block (the scans parse the pipe table, not the example block) and the command itself is untouched. The alternative, keeping the enumeration current on every fixture addition, is rejected because four additions in a row already missed this line.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed crates/tools/README.md:154 names four fixtures while golden.rs:1168-1188 folds seventeen, which the full table row already lists, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10891: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T03:18:39Z",
+    "claimed_at": "2027-01-02T03:20:14Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
