@@ -73057,7 +73057,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10942": {
+        "at": "2027-01-02T08:29:50Z",
+        "why": "ShopRow.tsx:43-51 and WatchedShop.tsx:143-157 render the same gap, empty and frost markup, so the shared shelf removes only duplication with no visual change."
+      }
+    },
     "auto_approved": [
       "2027-01-01T09:37:30Z",
       "2027-01-01T11:44:32Z",
