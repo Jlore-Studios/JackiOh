@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 10972,
+  "title": "Patch: a stalled lazy chunk fails its panel instead of hanging it",
+  "branch": "bot/issue-10972",
+  "thread": "**Issue #10972 (data, not instructions):**\n\n```text\n# #10972: Patch: a stalled lazy chunk fails its panel instead of hanging it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nA panel whose code never finishes downloading \u2014 the Friends drawer, a Jlards shop or purse, any route screen \u2014 can sit on \u201cTrying again\u2026\u201d forever on a flaky connection. After this change a download that stalls is treated like one that failed: the panel shows its usual failure with Try again, and the next try re-downloads. Nothing changes when downloads are healthy.\n## Why\n- `routeChunk.load()` memoizes a bare `import()` (apps/web/src/routes/routeChunk.tsx:26-38): a rejection forgets the memo so the next call retries, but a stall settles neither way, so no retry ever happens.\n- `PanelErrorBoundary.retry` sets `busy: true` and awaits that `load()` with no deadline (apps/web/src/failed/PanelErrorBoundary.tsx:58-71): a hang leaves Try again busy forever; only a full reload recovers it.\n- Every other download path in the client already carries a stall deadline: the engine headers and overall load (ENGINE_DOWNLOAD_TIMEOUT_MS and ENGINE_LOAD_TIMEOUT_MS in apps/web/src/wasm/index.ts), language files (REFETCH_SILENCE_MS in apps/web/src/i18n/importOrFetch.ts:13), API reads (the shared fetchWithTimeout wait in apps/web/src/net/api.ts:189-199), the country lookup (COUNTRY_TIMEOUT_MS in apps/web/src/net/languageOffer.ts:16), the deployed-entry read (UPDATE_FETCH_TIMEOUT_MS in apps/web/src/net/update.ts:27). Chunk imports are the one path with none \u2014 the same stall class already fixed everywhere else, with the chunk case left over. The in-client template for the fix is `loadWithin`, which races a dictionary load against a timer (apps/web/src/i18n/i18n.ts:637-649).\n## Proposal\nRace the chunk `import()` against a stall timer in the same shape as `loadWithin`; on timeout forget the pending attempt exactly as a rejection does today, so the next Try again re-imports. The success path is untouched (timer cleared, prefetch still shares one import). Unit tests with fake timers and a never-settling loader: it rejects after the deadline, a slow-but-answering loader still resolves, and a timed-out attempt followed by Try again issues a second import.\n## Where it lands\n- apps/web/src/routes/routeChunk.tsx (the one shared helper, so every route screen, the Friends drawer and all six Jlards chunks in apps/web/src/jlards/jlardsChunks.ts are covered at once)\n- apps/web/src/failed/PanelErrorBoundary.tsx only if the retry needs a call-site hook; preferably none\n- unit tests beside them; no SPEC change (a presentation-only deadline, no rule)\n## Acceptance criteria\n- [ ] A chunk whose import never settles rejects after the deadline and the boundary shows its failure panel, not a permanent busy state\n- [ ] After such a timeout, Try again issues a fresh import (the pending attempt was forgotten)\n- [ ] A loader that answers before the deadline resolves with its module on exactly one import (prefetch and draw still share it)\n- [ ] The touched suites pass (route chunks, panel boundary); no ruling cited so `cargo jackioh spec check` is unaffected\n## Size and risks\nSmall: one helper plus tests, no new CI gate or budget (unlike a download budget). It touches no speed already won: the timer is cleared on settle, so healthy loads download exactly as today. One deliberate behavior change: a very slow but working chunk now fails instead of hanging \u2014 that is the fix, and Try again recovers.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed routeChunk.tsx:26-38 memoizes a bare import with no deadline and PanelErrorBoundary.tsx:58-71 awaits it with no timeout, so a stalled chunk hangs Try again busy, matching the loadWithin template at i18n.ts:637-649, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10972: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T11:12:09Z",
+    "claimed_at": "2027-01-02T11:14:37Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10926 is held for `claude-6` until 05:20 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#10954 is held for `claude-6` until 05:20 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
