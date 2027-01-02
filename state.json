@@ -75793,22 +75793,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10982": {
-        "at": "2027-01-02T12:09:43Z",
-        "why": "Confirmed bare <p> empties at routes/leaderboard.tsx:165,186 and bots/ArenaPage.tsx:75 while battlegrounds/Leaderboard.tsx:64 uses EmptyState per #10889; covers all three remaining ranked empties with same words."
-      },
-      "10983": {
-        "at": "2027-01-02T12:09:52Z",
-        "why": "Confirmed the same Passive-vs-goldWords ternary at HeroPick.tsx:24 and bgIcons.tsx:225,293 with hard-coded joins at :199,:238; sharing it via readerComma follows the approved gold/tier/armor-words pattern."
-      },
-      "10984": {
-        "at": "2027-01-02T12:09:58Z",
-        "why": "Confirmed identical bare counts at game/Marketplace.tsx:172,268 with the Buy label separate at :183; one creditsWords helper beside countWords keeps English identical."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2027-01-01T11:44:32Z",
       "2027-01-01T13:39:54Z",
       "2027-01-01T14:00:07Z",
       "2027-01-01T14:00:07Z",
@@ -75884,7 +75870,10 @@
       "2027-01-02T10:46:39Z",
       "2027-01-02T10:59:32Z",
       "2027-01-02T11:12:03Z",
-      "2027-01-02T11:12:03Z"
+      "2027-01-02T11:12:03Z",
+      "2027-01-02T12:10:01Z",
+      "2027-01-02T12:10:01Z",
+      "2027-01-02T12:10:01Z"
     ],
     "decided": [
       {
