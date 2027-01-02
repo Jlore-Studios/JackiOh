@@ -70371,6 +70371,10 @@
       "10879": {
         "at": "2027-01-02T02:10:31Z",
         "why": "Confirmed Statistics.tsx:111 passes no className while PickDialog.tsx:38 and OwnHero.tsx:31 pass bg-dialog (picks.css:126) and BattlegroundsRoute.tsx:270 stays a narrow alertdialog, so pass bg-dialog to the About sheet only."
+      },
+      "10880": {
+        "at": "2027-01-02T02:10:36Z",
+        "why": "Confirmed FightResult.tsx:58 hand-rolls Icon star plus number while TierStar.tsx:10 is shared via Standings.tsx:94, FightScreen.tsx:149 and Finale.tsx:190 with the test reading both selectors, so swap keeping the told-delay layout."
       }
     },
     "auto_approved": [
