@@ -19,6 +19,7 @@ use jackioh_engine::wire::{
 };
 use jackioh_engine::{Action, DECK_SIZE, FormatPick, GameRecord, LastBoardEntry, PlayerId};
 use jackioh_server::api::stats::snapshot_filing;
+use jackioh_server::bot_api::arena_store::{ArenaMatchRow, ArenaSeat};
 use jackioh_server::config::PersonaName;
 use jackioh_server::config::{
     DECK_VERSION_DEBOUNCE_MS, DECK_VERSIONS_KEPT, JLORIOUS_SIZE, PRACTICE_SEEDS_OPEN_MAX, STARTER_CARDS,
@@ -46,6 +47,7 @@ use jackioh_server::ranked::ladder::{
 };
 use jackioh_server::ranked::season::ResetChange;
 use jackioh_server::username::{normalize_username, username_key};
+use jackioh_shared::bot_arena::ArenaKind;
 use jackioh_shared::series::forfeit_series;
 
 /// `call!(h, method(args))` is `call!(h, method(args))`.
@@ -4756,6 +4758,67 @@ mod game_records {
         assert_eq!(q!(harness, game_records_unfiled(0, before)), vec![too_old, first, second]);
     }
 
+    /// R10638000: the unranked games with a record, of a day, by pair and by player; and a match marked as left out,
+    /// which the refile never lists.
+    async fn r10638000_both_stores_count_mark_and_skip_alike(harness: &StoreHarness) {
+        let [a, b] = active_profiles(harness).await;
+        let [c, _] = active_profiles(harness).await;
+        let (from_at, until) = (harness.now() - 10_000, harness.now() - 1_000);
+        let counted = async |match_id: &str, players: (&str, &str)| {
+            let found = q!(harness, game_records_counted(match_id, players, from_at, until));
+            (found.pair, found.first, found.second)
+        };
+        let mut ids = Vec::new();
+        for (players, ended_at) in [
+            ((&a.id, &b.id), from_at),
+            ((&b.id, &a.id), until - 1),
+            ((&a.id, &c.id), from_at + 1),
+            ((&a.id, &b.id), from_at - 1),
+            ((&a.id, &b.id), until),
+        ] {
+            let match_id = ended_match(harness, (players.0, players.1), ended_at, true, true, true).await;
+            q!(harness, game_records_insert(&game_record(&match_id, json!({}))));
+            ids.push(match_id);
+        }
+        let ranked = id();
+        let mut row = match_row(&ranked, &a.id, &b.id, harness, harness.now());
+        row.ranked = Some(true);
+        q!(harness, matches_create(&row));
+        q!(harness, matches_finish(&ranked, from_at + 2));
+        q!(harness, game_records_insert(&game_record(&ranked, json!({}))));
+        let arena = id();
+        let arena_row = ArenaMatchRow {
+            match_id: arena.clone(),
+            kind: ArenaKind::Arena,
+            seats: (
+                Some(ArenaSeat { token_id: id(), owner_id: a.id.clone() }),
+                Some(ArenaSeat { token_id: id(), owner_id: b.id.clone() }),
+            ),
+            house_bot_id: None,
+            created_at: from_at,
+            finished_at: None,
+        };
+        let players = (a.id.clone(), b.id.clone());
+        q!(harness, bot_arena_matches_insert(&arena_row, &players, "test"));
+        q!(harness, matches_create(&match_row(&arena, &a.id, &b.id, harness, harness.now())));
+        q!(harness, matches_finish(&arena, from_at + 2));
+        q!(harness, game_records_insert(&game_record(&arena, json!({}))));
+        let left_out = ended_match(harness, (&a.id, &b.id), from_at + 3, true, true, true).await;
+
+        assert_eq!(counted(&left_out, (&a.id, &b.id)).await, (2, 3, 2));
+        assert_eq!(counted(&left_out, (&b.id, &a.id)).await, (2, 2, 3));
+        assert_eq!(counted(&ids[0], (&a.id, &b.id)).await, (1, 2, 1), "not the match itself");
+        assert_eq!(counted(&left_out, ("", &c.id)).await, (0, 0, 1), "a deleted account");
+
+        assert_eq!(q!(harness, game_records_unfiled(from_at, until)), vec![left_out.clone()]);
+        assert!(!q!(harness, game_records_left_out(&left_out)));
+        for reason in ["pair", "network"] {
+            q!(harness, game_records_leave_out(&left_out, reason));
+        }
+        assert!(q!(harness, game_records_left_out(&left_out)));
+        assert_eq!(q!(harness, game_records_unfiled(from_at, until)), Vec::<String>::new());
+    }
+
     /// R10375001: the edition a match of the mode froze reads back, and with it R10375002: the match is no
     /// one's to file for the card statistics, nor a sample of what people wear.
     async fn r10375001_r10375002_a_jlore_jlards_match_keeps_its_edition_and_no_statistic_lists_it(
@@ -5963,6 +6026,7 @@ mod game_records {
         r1044000_folds_the_records_written_before_the_totals_once_a_batch_at_a_time,
         r1044001_the_purge_empties_a_folded_records_detail_past_its_cutoff_and_keeps_its_id,
         r1596000_lists_the_finished_matches_whose_record_was_never_filed,
+        r10638000_both_stores_count_mark_and_skip_alike,
         r10375001_r10375002_a_jlore_jlards_match_keeps_its_edition_and_no_statistic_lists_it,
         r1715000_sets_an_unreadable_record_aside_and_folds_every_record_behind_it,
         r1976000_folds_a_batch_once_with_no_record_and_leaves_out_the_ids_the_table_holds,

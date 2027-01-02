@@ -31,6 +31,7 @@ use crate::actor::contracts::SocketHandlers;
 use crate::actor::protocol::{MAX_FRAME_BYTES, SocketErrorCode, encode, error_message};
 use crate::actor::registry::AttachError;
 use crate::api::cors::same_origin;
+use crate::api::crypto::hashes_for_pepper;
 use crate::api::http::{
     ApiError, ApiErrorCode, SOCKET_METHOD, assert_active, client_address, lock, rate_limit_address,
     upgrade_profile,
@@ -240,6 +241,14 @@ impl Socket {
             };
             UpgradeFailure::refused(code, reason)
         })
+    }
+
+    /// R10638001: `account` was heard from this socket's address.
+    fn hear_network(&self, app: &App, account: &str) {
+        if let Some(slot) = self.inner.slot.get().and_then(Weak::upgrade) {
+            let network = hashes_for_pepper(&app.env.code_pepper).ip(&slot.address);
+            app.networks.hear(account, &slot.address, &network, now_ms());
+        }
     }
 
     fn notify_gone(&self) {
@@ -590,6 +599,7 @@ async fn upgrade_socket(
             bot
         }
     };
+    socket.hear_network(app, &profile.id);
 
     let asked = query_param(query, "matchId").map(|id| id.to_ascii_lowercase());
     let Some(match_id) = asked.or_else(|| profile.in_match_id.clone()) else {

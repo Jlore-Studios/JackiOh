@@ -10,7 +10,8 @@
 //! swallowed. It is keyed by match id, so a result written twice files the game once; the reaper's ceiling
 //! draws (R112) leave none. R1596000: the retention loop files a failed filing again while the log is held.
 //! R1044000: the store folds each record into the totals in the same transaction. R9985000: a log that misses
-//! its result files a bug report only when the match started on the build's own catalog version.
+//! its result files a bug report only when the match started on the build's own catalog version. R10638000: an
+//! unranked game past a limit is left out, and marked so that the refile leaves it too.
 
 use jackioh_engine::{
     FoldError, GameMode, GameRecord, GameSource, GameSummary, PerPlayer, Pilot, PlayerId, RecordBuild,
@@ -23,10 +24,15 @@ use crate::actor::registry::{pinned_for, stored_fold_args};
 use crate::api::http::log_alert;
 use crate::app::App;
 use crate::bug_reports::{Finding, FoundIn, refused_rows};
-use crate::config::STATS_FOLD_BATCH_RECORDS;
-use crate::db::store::{
-    Db, FoldedRecords, MatchActionRow, MatchRow, MatchSeat, Profile, ProfileKind, QueueMode, StoreError,
+use crate::config::{
+    STATS_COUNT_FROM_TURN, STATS_FOLD_BATCH_RECORDS, STATS_GAMES_PER_PAIR_PER_DAY,
+    STATS_GAMES_PER_VISITOR_PER_DAY,
 };
+use crate::db::store::{
+    Db, FoldedRecords, MatchActionRow, MatchRow, MatchSeat, Profile, ProfileKind, QueueMode, StoreError, Tx,
+};
+use crate::device_accounts::is_visitor;
+use crate::economy::rewards::utc_day_bounds;
 
 /// R1044000: folds every record not yet in the totals, `STATS_FOLD_BATCH_RECORDS` to a transaction. The
 /// retention loop runs it before each purge, so a purge never meets a record it may not empty. R1715000: a record whose detail does not read is
@@ -137,10 +143,85 @@ async fn fold_log(
 
 /// Who played a match, by the seat each account began in.
 struct Seated {
-    /// Whether a ladder bot of JackiOh's own holds a seat (R1367000).
-    ladder_bot: bool,
+    /// Whether a ladder bot of JackiOh's own holds each seat (R1367000).
+    ladder_bots: PerPlayer<bool>,
     /// R8803000: each seat's pilot.
     began: PerPlayer<Pilot>,
+    /// R10418000: whether a visitor holds each seat.
+    visitors: PerPlayer<bool>,
+}
+
+/// What a game's filing reads beside its row, log and fold.
+struct Filing {
+    mode: QueueMode,
+    seated: Seated,
+    /// Whether a Glitch swapped the seats (R677).
+    swapped: bool,
+    build: Option<RecordBuild>,
+    ended_at: i64,
+    /// R10638001: whether its two players were on one network.
+    one_network: bool,
+}
+
+/// R10638000: why a game stays out of the card statistics.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum LeftOut {
+    Network,
+    Early,
+    Visitor,
+    Pair,
+}
+
+impl LeftOut {
+    /// As `uncounted_games.reason` holds it (migration 0155).
+    fn as_str(self) -> &'static str {
+        match self {
+            LeftOut::Network => "network",
+            LeftOut::Early => "early",
+            LeftOut::Visitor => "visitor",
+            LeftOut::Pair => "pair",
+        }
+    }
+}
+
+/// R10638000: whether the limits keep this game out of the card statistics. They never hold a ranked game, nor one
+/// the server picked both sides of: two ladder bots', the Bot Arena's or a qualifier. A bot token's other games are
+/// its owner's. The day is the one it ended on, and both accounts stay locked until `tx` ends, so two of
+/// their games never take one place.
+async fn left_out(
+    tx: &mut Tx<'_>,
+    row: &MatchRow,
+    filing: &Filing,
+    turns: i64,
+) -> Result<Option<LeftOut>, StoreError> {
+    let seated = &filing.seated;
+    if row.ranked == Some(true) || (seated.ladder_bots.p1 && seated.ladder_bots.p2) {
+        return Ok(None);
+    }
+    let no_person = seated.began.p1 != Pilot::Human && seated.began.p2 != Pilot::Human;
+    if no_person && tx.bot_arena_matches_get(&row.id).await?.is_some() {
+        return Ok(None);
+    }
+    if filing.one_network {
+        return Ok(Some(LeftOut::Network));
+    }
+    if turns < STATS_COUNT_FROM_TURN {
+        return Ok(Some(LeftOut::Early));
+    }
+    let players = (row.players.0.as_str(), row.players.1.as_str());
+    tx.economy_lock_accounts(&[players.0, players.1]).await?;
+    let (from, until) = utc_day_bounds(filing.ended_at);
+    let counted = tx.game_records_counted(&row.id, players, from, until).await?;
+    let full = |visits: bool, games: i64| visits && games >= STATS_GAMES_PER_VISITOR_PER_DAY;
+    Ok(
+        if full(seated.visitors.p1, counted.first) || full(seated.visitors.p2, counted.second) {
+            Some(LeftOut::Visitor)
+        } else if counted.pair >= STATS_GAMES_PER_PAIR_PER_DAY {
+            Some(LeftOut::Pair)
+        } else {
+            None
+        },
+    )
 }
 
 impl Seated {
@@ -151,9 +232,15 @@ impl Seated {
                 .any(|profile| profile.id == profile_id && profile.kind == ProfileKind::Bot)
         };
         let bots = PerPlayer::new(is_bot(&row.players.0), is_bot(&row.players.1));
+        let visits = |profile_id: &str| {
+            profiles
+                .iter()
+                .any(|profile| profile.id == profile_id && is_visitor(profile))
+        };
         Seated {
-            ladder_bot: bots.p1 || bots.p2,
-            began: pilots_of(bots, row.loadouts.as_ref()),
+            visitors: PerPlayer::new(visits(&row.players.0), visits(&row.players.1)),
+            began: pilots_of(bots.clone(), row.loadouts.as_ref()),
+            ladder_bots: bots,
         }
     }
 
@@ -218,20 +305,31 @@ async fn refile_live_game_inner(app: &App, match_id: &str) -> Result<Option<Game
     // seat swap a bot's `ai` goes on the seat it ended in. Only a game of a bot against a person can tell,
     // so only it folds the log again to read the swap (#1035).
     let (folded, swapped) = fold_log(app, &row, &log, Some(mode), seated.began.p1 != seated.began.p2).await?;
-    let build = build_of(None, &seated);
-    file_game(app, &row, &log, folded, mode, seated.ended(swapped), build).await
+    let filing = Filing {
+        mode,
+        swapped,
+        build: build_of(None, &seated),
+        seated,
+        ended_at: row.finished_at.unwrap_or(row.created_at),
+        // R10638001: the networks of a game that ended a while ago are forgotten, and today's are not its.
+        one_network: false,
+    };
+    file_game(app, &row, &log, folded, filing).await
 }
 
 /// #2213: `record_result`'s filing of a finished match once its result has committed, with
 /// `read_finished`'s fold. `finished` is `None` when that read found no match row. Each seat is filed under
-/// the account the result credits it to (`seats`, R677, R1451).
+/// the account the result credits it to (`seats`, R677, R1451). It ended at `ended_at`, between players on
+/// `one_network` or not (R10638001).
 pub(crate) async fn record_finished_game(
     app: &App,
     match_id: &str,
     finished: Option<Finished>,
     seats: &(MatchSeat, MatchSeat),
+    ended_at: i64,
+    one_network: bool,
 ) -> Option<GameRecord> {
-    match record_finished_game_inner(app, match_id, finished, seats).await {
+    match record_finished_game_inner(app, match_id, finished, seats, ended_at, one_network).await {
         Ok(record) => record,
         Err(message) => {
             tracing::error!(event = "game.record.failed", matchId = %match_id, message = %message);
@@ -245,6 +343,8 @@ async fn record_finished_game_inner(
     match_id: &str,
     finished: Option<Finished>,
     seats: &(MatchSeat, MatchSeat),
+    ended_at: i64,
+    one_network: bool,
 ) -> Result<Option<GameRecord>, String> {
     let Some(finished) = finished else {
         skipped(match_id, false);
@@ -265,8 +365,15 @@ async fn record_finished_game_inner(
     // R677, R1451: each seat under the account the result credits it to, as above.
     let swapped = credited_across(&row.players, seats);
     let seated = Seated::of(&row, &profiles);
-    let build = build_of(app.env.deployed_commit.as_deref(), &seated);
-    file_game(app, &row, &log, folded, mode, seated.ended(swapped), build).await
+    let filing = Filing {
+        mode,
+        swapped,
+        build: build_of(app.env.deployed_commit.as_deref(), &seated),
+        seated,
+        ended_at,
+        one_network,
+    };
+    file_game(app, &row, &log, folded, filing).await
 }
 
 /// R677: whether the result credits a seat to the account that began in the other one, as it does after a
@@ -283,7 +390,7 @@ fn credited_across(players: &(String, String), seats: &(MatchSeat, MatchSeat)) -
 /// R1367000: the build of a game `played_on` a deploy's commit (none when refiled, R1596000), with its AI
 /// generation when one of JackiOh's own ladder bots played a seat, never for a stranger's bot (R8803000).
 fn build_of(played_on: Option<&str>, seated: &Seated) -> Option<RecordBuild> {
-    let generation = if seated.ladder_bot {
+    let generation = if seated.ladder_bots.p1 || seated.ladder_bots.p2 {
         jackioh_ai::ai_generation()
     } else {
         None
@@ -299,9 +406,7 @@ async fn file_game(
     row: &MatchRow,
     log: &[MatchActionRow],
     folded: Folded,
-    mode: QueueMode,
-    pilots: PerPlayer<Pilot>,
-    build: Option<RecordBuild>,
+    filing: Filing,
 ) -> Result<Option<GameRecord>, String> {
     let Some(game) = folded.game else {
         let actions = log.len();
@@ -332,22 +437,36 @@ async fn file_game(
         return Ok(None);
     };
     // R10375002: after the check above, so a log of the mode that does not reach its result is still filed.
-    let Some(filed_under) = game_mode_of(mode) else {
+    let Some(filed_under) = game_mode_of(filing.mode) else {
         return Ok(None);
     };
+
+    let mut tx = app.db.begin(None).await.map_err(message_of)?;
+    // A result written twice files the game once, and leaves it out once.
+    if tx.game_records_left_out(&row.id).await.map_err(message_of)? {
+        return Ok(None);
+    }
+    let turns = i64::from(game.turns);
+    if let Some(reason) = left_out(&mut tx, row, &filing, turns).await.map_err(message_of)? {
+        tx.game_records_leave_out(&row.id, reason.as_str())
+            .await
+            .map_err(message_of)?;
+        tx.commit().await.map_err(message_of)?;
+        tracing::info!(event = "game.left_out", matchId = %row.id, reason = reason.as_str());
+        return Ok(None);
+    }
 
     let record = GameRecord {
         id: row.id.clone(),
         source: GameSource::Live,
         mode: filed_under,
         patch: row.catalog_version.clone(),
-        build,
-        pilots,
+        pilots: filing.seated.ended(filing.swapped),
+        build: filing.build,
         game,
         // R6370000: the format it was dealt in.
         format: row.format,
     };
-    let mut tx = app.db.begin(None).await.map_err(message_of)?;
     let inserted = tx.game_records_insert(&record).await.map_err(message_of)?;
     tx.commit().await.map_err(message_of)?;
     if !inserted {
@@ -356,7 +475,7 @@ async fn file_game(
     tracing::info!(
         event = "game.recorded",
         matchId = %row.id,
-        mode = %mode.as_str(),
+        mode = %filing.mode.as_str(),
         patch = %record.patch,
     );
     Ok(Some(record))

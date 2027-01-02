@@ -5726,6 +5726,8 @@
   "You're out": "脱落しました",
   "Previous player": "前のプレイヤー",
   "Next player": "次のプレイヤー",
+  "Previous": "前へ",
+  "Next": "次へ",
   "Tab: next player. Enter: these buttons.": "Tab：次のプレイヤー。Enter：これらのボタン。",
   "{name} is picking a hero": "{name}はヒーロー選択中",
   "The board, seen from {name}'s side": "{name}側から見た盤面",

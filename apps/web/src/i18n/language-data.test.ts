@@ -2046,3 +2046,16 @@ describe("#9671 Japanese cards", () => {
     expect(names.filter(([english, japanese]) => misread[english] !== undefined && japanese.includes(misread[english]))).toEqual([]);
   });
 });
+
+describe("#10851 a step back is not the word for leaving", () => {
+  it("#10851 a step back is not the word for leaving, in every language", () => {
+    const files = readdirSync(HERE).filter((name) => name.endsWith(".json"));
+    expect(files.length).toBeGreaterThan(9);
+    for (const name of files) {
+      const words = JSON.parse(readFileSync(join(HERE, name), "utf8")) as Readonly<Record<string, string>>;
+      expect(words["Previous"], name).toBeTruthy();
+      expect(words["Next"], name).toBeTruthy();
+      expect(words["Previous"], name).not.toBe(words["Back"]);
+    }
+  });
+});

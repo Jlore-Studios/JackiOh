@@ -4,20 +4,13 @@
 
 use jackioh_engine::prelude::*;
 
-pub const ID: &str = "puzzlebox-007";
+use crate::battlegrounds_traps::{enemy_attacker, enemy_attacks};
 
-fn attacker(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
-    let GameEvent::AttackDeclared { attacker_id, forced: false, .. } = event else {
-        return None;
-    };
-    find_instance(&*ctx.state, attacker_id)
-        .filter(|unit| unit.controller != ctx.controller)
-        .map(|unit| unit.id.clone())
-}
+pub const ID: &str = "puzzlebox-007";
 
 fn tripwire(adjacent: bool) -> Script {
     let reveal = TriggerDef::new("tripwire-tile", &[GameEventType::AttackDeclared], move |ctx, event| {
-        let Some(id) = attacker(ctx, event) else {
+        let Some(id) = enemy_attacker(ctx, event) else {
             return vec![];
         };
         let target = json!({ "of": "instance", "instanceId": id });
@@ -29,7 +22,7 @@ fn tripwire(adjacent: bool) -> Script {
         effects.push(destroy(json_as(json!({ "target": target }))));
         effects
     })
-    .with_when(|ctx, event| attacker(ctx, event).is_some());
+    .with_when(enemy_attacks);
     Script { triggers: vec![reveal], ..Script::default() }
 }
 

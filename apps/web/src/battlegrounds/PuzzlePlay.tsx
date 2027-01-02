@@ -67,7 +67,7 @@ function PuzzleWatch({ fight, heading }: { fight: BgFightView | null; heading: s
   const steps = (
     <div className="bg-puzzle__steps">
       <button type="button" className="button-secondary" data-testid={bgTestid.puzzleWatchPrev} disabled={at === 0} onClick={step(-1)}>
-        {t("Back")}
+        {t("Previous")}
       </button>
       <button type="button" className="button-secondary" data-testid={bgTestid.puzzleWatchNext} disabled={at === views.length - 1} onClick={step(1)}>
         {t("Next")}
