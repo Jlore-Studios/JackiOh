@@ -71366,12 +71366,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10894": {
-        "at": "2027-01-02T03:35:50Z",
-        "why": "Both refusals are byte-identical at crates/run/src/battlegrounds/lobby.rs:31 and :95 beside the shared NO_SEAT pattern, so the helper keeps wording identical."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2027-01-01T04:28:06Z",
       "2027-01-01T04:28:06Z",
@@ -71424,7 +71419,8 @@
       "2027-01-02T02:10:39Z",
       "2027-01-02T03:18:34Z",
       "2027-01-02T03:31:52Z",
-      "2027-01-02T03:31:52Z"
+      "2027-01-02T03:31:52Z",
+      "2027-01-02T03:35:52Z"
     ],
     "decided": [
       {
