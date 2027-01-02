@@ -24660,6 +24660,8 @@
       }
     },
     "10871": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T01:09:09Z",
@@ -24673,8 +24675,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10866; cat .bot-notes.md; git status --short; grep -n \\\"slowestDecision\\\\|^def load_duos_gate\\\\|^def load_1v1_gate\\\\|^def _\\\\|R7219000\\\" analysis/jac\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10866/analysis/jackioh_records/__init__.py\", \"offset\": 1070, \"limit\": 420}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10866; cat spec/rulings/R7219000.md; grep -rl \\\"slowestDecision\\\" spec/rulings | head; python3 bot/nothing 2>/dev/null; cat comment-density.json | he\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10866; cat > /tmp/edit.py <<'EOF'\\nimport sys\\nfrom pathlib import Path\\n\\np = Path(sys.argv[1])\\ns = p.read_text(encoding=\\\"utf-8\\\")\\n\\n\\ndef sub(ol\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10866; d=/tmp/tmp.NsdPN62a1m; UV_PROJECT_ENVIRONMENT=$d/env PYTHONDONTWRITEBYTECODE=1 timeout 590 $d/venv/bin/uv run --frozen --project analysis pyte\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10866; printf -- '- gate tests 27 passed, full analysis/tests 178 passed; only __init__.py changed. Done; report sent.\\\\n' >> .bot-notes.md; sed -i '\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: share one slowest-decision helper behind the Duos and 1v1 gate loaders\"} --> `load_duos_gate` and `load_1v1_gate` now share one helper, `_with_slowest`, for adding a gate line's `slowestDecision` row when no kept row has its `at`. The helper is in `anal\u2026"
       },
       "issue": 10866,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T01:27:37Z",
         "from_run": "53227474581",
         "gates": [
           {
@@ -24793,7 +24798,14 @@
         "source": "build",
         "until": "2027-01-02T01:56:42Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2027-01-02T01:26:42Z",
+      "run_id": "pending:01f95af8-1798853234",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T01:27:37Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43904,9 +43916,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T01:24:43Z",
+    "at": "2027-01-02T01:27:37Z",
     "url": "",
-    "what": "review #10869 on muse-1"
+    "what": "review #10871 on claude-8"
   },
   "last_sweep": {
     "at": "2027-01-02T01:11:55Z",
