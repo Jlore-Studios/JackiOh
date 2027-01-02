@@ -26958,6 +26958,8 @@
       "taken_asks": []
     },
     "10926": {
+      "action": "revise",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2027-01-02T02:51:06Z",
@@ -26972,9 +26974,16 @@
       },
       "issue": 9975,
       "kind": "revise",
+      "live": "resolving",
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2027-01-02T07:25:36Z",
+      "run_id": "pending:309fcc0f-1798874765",
+      "runs_on": "ubuntu-latest",
       "source": "conflict",
+      "started_at": "2027-01-02T07:26:27Z",
       "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45689,9 +45698,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
-      "owner_since": "2027-01-02T07:23:47Z",
-      "owner_why": "its own review was handed off to its final audit: `claude-3` it refused a call; its limit resets at 2027-01-02T07:50:00Z; it can start again only in 26m, more than the 20 minutes an item waits for its owner",
+      "owner": "claude-6",
+      "owner_since": "2027-01-02T07:26:27Z",
+      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-3` it refused a call; its limit resets at 2027-01-02T07:50:00Z; it can start again only in 26m, more than the 20 minutes an item waits for its owner",
       "pending_request": false,
       "planned_at": "2027-01-02T07:22:32Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -46279,9 +46288,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T07:25:52Z",
+    "at": "2027-01-02T07:26:27Z",
     "url": "",
-    "what": "review #10927 on muse-1"
+    "what": "revise #10926 on claude-6"
   },
   "last_sweep": {
     "at": "2027-01-02T07:21:24Z",
