@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10940,
+  "title": "Patch: the Battlegrounds sweep looks its profiles up once per pass",
+  "branch": "bot/issue-10940",
+  "thread": "**Issue #10940 (data, not instructions):**\n\n```text\n# #10940: Patch: the Battlegrounds sweep looks its profiles up once per pass\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a player sees changes. Each Battlegrounds queue sweep currently scans the whole queued-profiles list once per ticket to decide who may play, and re-seeds a random-number generator from a string every time it asks whether one ticket has waited long enough for bots. After this change the sweep builds each lookup once per pass and reuses it, so a sweep with a full queue does the same pairings with less repeated work.\n\n## Why\n\nTwo spots in the sweep redo per-ticket work on every pass:\n\n- `read_queue` reads all queued owners in one query, then `may_play` finds each ticket's owner with a linear scan of that list, once per ticket (quadratic in the queue length). The shared `profiles_by_id` helper already returns the same profiles as an id-keyed map with duplicates removed, and the rest of the function (names, visitors) reads fine off a map.\n- `Fill::due` recomputes `fallback_seconds(&ticket.id)` on every check, and that helper seeds an `Rng` from a formatted string on every call. `due` runs once per ticket per loop turn in both the ranked and the unranked passes, so one sweep seeds the same generator dozens of times for the same tickets. The `Fill` struct already caches per-sweep state (`idle`, `names`) the same way; a fallback cache beside them fits that pattern.\n\nNeither spot changes a query or a round trip: the reads stay exactly as they are, only the in-memory lookups get built once.\n\n## Proposal\n\n- In `read_queue`, fetch the owners through the existing shared `profiles_by_id` helper instead of `profiles_get_many`, and answer `may_play`, the visitor set and the name table off that map.\n- In `Fill`, memoize each ticket id's fallback seconds for the sweep (same once-per-sweep caching the struct already uses for `idle` and `names`), computing it on first `due` and reusing it after.\n- Keep the transactions, the expel rules, the bot-fill sharing and the seat checks exactly as they are.\n\n## Where it lands\n\n- [queue.rs](/home/runner/work/_temp/work/suggest/crates/server/src/battlegrounds/queue.rs): `read_queue` and its `may_play` closure, and `Fill::due` with its `idle`/`names` caches\n- [mod.rs](/home/runner/work/_temp/work/suggest/crates/server/src/social/mod.rs): the existing `profiles_by_id` helper it reuses\n- [fallback.rs](/home/runner/work/_temp/work/suggest/crates/shared/src/bots/fallback.rs): `fallback_seconds_keyed`, whose per-call reseeding is what gets memoized\n\n## Acceptance criteria\n\n- [ ] The server suite's Battlegrounds queue tests pass, including the sweep tests that seat bot-filled lobbies (bot names still shown) and that pass over career-busy bots and barred tickets\n- [ ] A sweep seats the same lobbies as before the change on those tests (behavior-neutral: pairings, names and expulsions unchanged)\n- [ ] The sweep issues no additional store round trips (the change is in-memory only; the one-transaction reads stay one transaction)\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-server --all-targets -- -D warnings` pass\n\n## Size and risks\n\nSmall: about fifteen lines in one file, reusing an existing helper, no migration and no spec change (behavior is identical, so no ruling). It slows nothing: same queries, fewer in-memory scans and generator seeds. It touches none of the measured speeds (the gather lane, the card history, CI scope).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed linear scan per ticket in queue.rs:242 and per-call Rng reseed in fallback.rs:69; the plan reuses profiles_by_id and memoizes fallback seconds with no extra round trips, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10940: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10940: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T08:05:40Z",
+    "claimed_at": "2027-01-02T08:08:20Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
