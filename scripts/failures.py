@@ -9,8 +9,9 @@ log's kind is its file name's first word:
 
   fuzz-*.log     `jackioh fuzz`'s report: each failure signature, its seeds and its message, the
                  wave from the report's header; beside them the changed cards' Duos rotation
-                 (`seed N: …`), fused pairs, carried eras and the changed Battlegrounds rotation's
-                 lobbies (`changed-bg-N: …`), each only with its own `reproduce:` line, as are the
+                 (`seed N: …`), fused pairs, carried eras, the changed Battlegrounds rotation's
+                 lobbies (`changed-bg-N: …`) and the changed Jlards rotation's quick-AI games
+                 (`jlards AI game of seed N …`), each only with its own `reproduce:` line, as are the
                  daily Battlegrounds wave's (`fuzz-N: …`)
                  (`fuzz-duos*.log`: the Duos wave's `seed N: …` lines, with that line or without)
   cargo-*.log    `cargo test`: each failed test's full name and its panic, or the first compile error
@@ -19,8 +20,8 @@ log's kind is its file name's first word:
   gate-*.log     `jackioh gate merge`: each matchup whose wins fell short of the wins it needs
 
 Each failure carries the command that replays it alone; a forced rotation's, a fused pair's, a
-carried era's and a Battlegrounds lobby's failure carry the report's own `reproduce:` line
-(#4369). The file is text only and at most FILE_BYTES; what does not fit is counted, not shown.
+carried era's, a Battlegrounds lobby's and a quick-AI Jlards game's failure carry the report's
+own `reproduce:` line (#4369). The file is text only and at most FILE_BYTES; what does not fit is counted, not shown.
 With no failure found it writes nothing, and whoever reads it falls back to the job's log
 (super.yml's `report`, the harness's CI fix).
 
@@ -47,7 +48,7 @@ Beside it goes `findings.json`, {"job": <name>, "keys": [<key>, …], "more": <k
 key a finding, the name that lasts from one run to the next (#6077), which scripts/findings.py
 keeps the report-only issue's table by. A fuzz finding's key is its wave, seed and invariant (a
 fused pair's its two card ids, a carried era's its version and card, a Battlegrounds lobby's its
-number); a
+number, a quick-AI Jlards game's its seed); a
 test's its full name and binary; the pool probe's the suite's package and the test that leans on a
 roll, at the probe's one rotation; a gate's its matchup and the wins it needs. At most KEYS_BYTES,
 in its own file so the block above keeps its 4 KB. `more` counts the keys that did not fit and a fuzz
@@ -136,6 +137,9 @@ DUOS_INVARIANT = re.compile(r"^at step \d+: (?:duel \d+(?: \(seat \S+\))?: )?(I\
 #: The first lines of a fused pair's failure (fused_pairs.rs `report`) and a carried era's (carried.rs).
 FUSED_PAIR = re.compile(r"^fused pair (\S+) \+ (\S+) \(seed \S+\): (.*)$")
 CARRIED = re.compile(r"^carried (\S+) (\S+?)(?: \(its era through \S+\))?: (.*)$")
+#: The first line of a changed Jlards rotation's quick-AI game's failure (fuzz.rs
+#: `play_jlards_ai_seeds`): the fault text follows the seed, on that same line.
+JLARDS_AI = re.compile(r"^jlards AI game of seed (\d+) (.*)$")
 #: The first line of a Battlegrounds lobby's failure, the changed rotation's or the daily wave's
 #: (battlegrounds/fuzz.rs names each fault by the lobby's seed), and the line naming the ids no lobby
 #: held (fuzz.rs `bg_passed_over_line`).
@@ -157,8 +161,10 @@ FUZZ_SEEDS_TOTAL = re.compile(r"^… \((\d+) total\)$")
 #: counts, and only when it names the seed, pair or era the failure files.
 REPRODUCE_1V1 = "cargo jackioh fuzz --from "
 REPRODUCE_DUOS = "cargo jackioh fuzz --duos "
+#: The changed Jlards rotation's quick-AI replay (fuzz.rs `jlards_ai_replay`).
+REPRODUCE_JLARDS = "cargo jackioh jlards-sim "
 #: The lines that open a failure or a report, each ending the block before it.
-BLOCK_STARTS = (DUOS_SEED, FUSED_PAIR, CARRIED, BG_LOBBY, FUZZ_HEADER, FUZZ_SIGNATURE)
+BLOCK_STARTS = (DUOS_SEED, FUSED_PAIR, CARRIED, BG_LOBBY, JLARDS_AI, FUZZ_HEADER, FUZZ_SIGNATURE)
 
 
 def block_after(lines: list[str], i: int) -> list[str]:
@@ -205,13 +211,20 @@ def bg_failure(lines: list[str], i: int, prefix: str, lobby: str, fault: str) ->
 
 def changed_failure(lines: list[str], i: int) -> dict | None:
     """The changed cards' failure opened at lines[i] that the bare gate prints beside its 1v1 reports
-    (#8815): the Duos rotation's, a fused pair's, a carried era's or a Battlegrounds lobby's. Only
-    with its own `reproduce:` line, so a line of a message cannot pass for one."""
+    (#8815): the Duos rotation's, a fused pair's, a carried era's, a Battlegrounds lobby's or a
+    quick-AI Jlards game's. Only with its own `reproduce:` line, so a line of a message cannot
+    pass for one."""
     if m := DUOS_SEED.match(lines[i]):
         replay = duos_replay(lines, i, m.group(1))
         return duos_failure(m.group(1), m.group(2), replay) if replay else None
     if m := BG_LOBBY.match(lines[i]):
         return bg_failure(lines, i, m.group(1), m.group(2), m.group(3))
+    if m := JLARDS_AI.match(lines[i]):
+        seed, fault = m.group(1), m.group(2)
+        replay = reproduce_line(lines, i, lambda c: c.startswith(REPRODUCE_JLARDS) and f"--from {seed} " in c)
+        if not replay:
+            return None
+        return failure(f"jlards AI, seed {seed}", [fault], replay, [f"fuzz jlards ai seed {seed}"])
     if m := FUSED_PAIR.match(lines[i]):
         body, text = m.group(1), m.group(2)
         test, name = f"fused pair {body} + {text}", f"fuzz fused pair {body}+{text}"

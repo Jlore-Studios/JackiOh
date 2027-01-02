@@ -81,6 +81,35 @@ fuzz-512: panic after 9 steps, the last None: index out of bounds
 battlegrounds fuzz: 500 lobbies, 300000 steps applied, 20000 refused, 2 faults
 """
 
+#: The changed Jlards rotation's quick-AI games (fuzz.rs `play_jlards_ai_seeds`): a fault, a
+#: fallback, a panic and a stall, each with its own `jlards-sim` reproduce line (#10986).
+JLARDS_AI = """\
+jlards AI game of seed 101 faulted: pile holds -1 cards
+  reproduce: cargo jackioh jlards-sim --seed jackioh-fuzz --from 101 --games 1 --join -
+jlards AI game of seed 102 fell back 2 time(s)
+  reproduce: cargo jackioh jlards-sim --seed jackioh-fuzz --from 102 --games 1 --join -
+jlards AI game of seed 103 panicked: planted
+  reproduce: cargo jackioh jlards-sim --seed jackioh-fuzz --from 103 --games 1 --join -
+jlards AI game of seed 104 stalled
+  reproduce: cargo jackioh jlards-sim --seed jackioh-fuzz --from 104 --games 1 --join -
+"""
+
+#: Every other changed rotation after a 1v1 wave (#10986's control: the quick-AI pattern fires on
+#: none of these lines, so they parse exactly as before it).
+CHANGED_OTHER = """\
+seed 77: the pool went negative at step 12
+  reproduce: cargo jackioh fuzz --duos --from 77 --seeds 1
+fused pair c001 + c002 (seed 42): the pair refused to deal
+  reproduce: cargo jackioh fused-pairs --pair c001+c002
+carried v0.2 c003: the era refused to deal
+  reproduce: cargo jackioh carried --catalog v0.2 --card c003
+changed-bg-7: step 3: the pool is not whole: R9249001
+  reproduce: cargo jackioh battlegrounds fuzz --seed changed-bg --from 7 --seeds 1
+changed battlegrounds passed over: bg-no-such-piece (unknown to Battlegrounds content)
+fuzz-9: step 5: the pool is not whole: R9249001
+  reproduce: cargo jackioh battlegrounds fuzz --seed fuzz --from 9 --seeds 1
+"""
+
 #: cargo test's output with one failed unit test, one failed integration test and the summaries.
 CARGO = """\
 \x1b[1m\x1b[92m     Running\x1b[0m unittests src/lib.rs (target/debug/deps/jackioh_engine-0123abcd)
@@ -235,6 +264,63 @@ class Parse(unittest.TestCase):
                       "  replay: cargo jackioh battlegrounds fuzz --seed fuzz --from 507 --seeds 1", doc["text"])
         self.assertEqual([found["keys"] for found in failures.fuzz(BATTLEGROUNDS.splitlines(), False)],
                          [["fuzz battlegrounds seed 507"], ["fuzz battlegrounds seed 512"]])
+
+    def test_changed_jlards_ai_lines_file_each_seed_with_replay_and_key(self):
+        """#10986: the changed Jlards rotation's quick-AI faults file like every other rotation's."""
+        doc, _ = write({"fuzz-plain.log": JLARDS_AI})
+        self.assertEqual(doc["count"], 4)
+        for seed, fault in (("101", "faulted: pile holds -1 cards"), ("102", "fell back 2 time(s)"),
+                            ("103", "panicked: planted"), ("104", "stalled")):
+            self.assertIn(f"jlards AI, seed {seed}\n  {fault}\n"
+                          "  replay: cargo jackioh jlards-sim --seed jackioh-fuzz --from "
+                          f"{seed} --games 1 --join -", doc["text"])
+        self.assertEqual([found["keys"] for found in failures.fuzz(JLARDS_AI.splitlines(), False)],
+                         [[f"fuzz jlards ai seed {seed}"] for seed in ("101", "102", "103", "104")])
+
+    def test_logs_without_jlards_ai_lines_parse_unchanged(self):
+        """#10986's control: 1v1, Duos, fused-pair, carried-era and Battlegrounds lines parse byte-
+        identically to before the quick-AI pattern (checked against the prior parser)."""
+        doc, _ = write({"fuzz-plain.log": FUZZ + CHANGED_OTHER})
+        self.assertEqual(doc["count"], 8)
+        self.assertEqual(doc["text"], "\n\n".join([
+            "plain wave, seed(s) 1207, 3311\n"
+            "  invariant: I7 a unit's health is above its max\n"
+            "  I7: unit u42 has health 9 > max 8\n"
+            "  replay: cargo jackioh fuzz --from 1207 --seeds 1",
+            "plain wave, seed(s) 4100\n"
+            "  replay: the hash differs\n"
+            "  replay hash mismatch at step 50\n"
+            "  replay: cargo jackioh fuzz --from 4100 --seeds 1",
+            "handicap wave, seed(s) 2222\n"
+            "  invariant: I11 a token in the graveyard\n"
+            "  I11: token t9 in p1's graveyard\n"
+            "  replay: cargo jackioh fuzz --from 2222 --seeds 1 --handicap",
+            "duos wave, seed 77\n"
+            "  the pool went negative at step 12\n"
+            "  replay: cargo jackioh fuzz --duos --from 77 --seeds 1",
+            "fused pair c001 + c002\n"
+            "  the pair refused to deal\n"
+            "  replay: cargo jackioh fused-pairs --pair c001+c002",
+            "carried era v0.2 c003\n"
+            "  the era refused to deal\n"
+            "  replay: cargo jackioh carried --catalog v0.2 --card c003",
+            "battlegrounds rotation, lobby 7\n"
+            "  step 3: the pool is not whole: R9249001\n"
+            "  changed battlegrounds passed over: bg-no-such-piece (unknown to Battlegrounds content)\n"
+            "  replay: cargo jackioh battlegrounds fuzz --seed changed-bg --from 7 --seeds 1",
+            "battlegrounds wave, seed 9\n"
+            "  step 5: the pool is not whole: R9249001\n"
+            "  replay: cargo jackioh battlegrounds fuzz --seed fuzz --from 9 --seeds 1",
+        ]))
+        self.assertEqual([found["keys"] for found in failures.fuzz((FUZZ + CHANGED_OTHER).splitlines(), False)],
+                         [["fuzz plain seed 1207 (I7)", "fuzz plain seed 3311 (I7)"],
+                          ["fuzz plain seed 4100 (replay: the hash differs)"],
+                          ["fuzz handicap seed 2222 (I11)"],
+                          ["fuzz duos seed 77"],
+                          ["fuzz fused pair c001+c002"],
+                          ["fuzz carried v0.2 c003"],
+                          ["fuzz battlegrounds lobby 7"],
+                          ["fuzz battlegrounds seed 9"]])
 
     def test_cargo_names_each_failed_test_its_panic_and_its_binary(self):
         doc, _ = write({"cargo-test.log": CARGO}, "--ignored")
