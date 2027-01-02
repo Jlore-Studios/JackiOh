@@ -259,6 +259,11 @@ async fn r9258000_a_bot_takes_and_leaves_an_empty_seat() {
     ] {
         assert_eq!(set(body.clone()).await.0, 400, "{body}");
     }
+    for strength in [0, 6] {
+        let (status, body) = set(json!({ "seat": 2, "strength": strength })).await;
+        assert_eq!(status, 400);
+        assert_eq!(body["error"]["message"], r#""strength" must be 1 to 5"#);
+    }
     assert_eq!(set(json!({ "seat": 2, "strength": null })).await.0, 204);
     assert_eq!(seats(&view(&app, &host, &code).await)[2], Value::Null);
 }
