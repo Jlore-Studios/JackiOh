@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { useState, type ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PHONE_SHEET_QUERY, over } from "../breakpoints.ts";
+import { BREAKPOINT_PX, over, upTo } from "../breakpoints.ts";
 import { useMarkBoardShown } from "../game/boardShown.ts";
 import { setLocaleForTests } from "../i18n/i18n.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
@@ -37,6 +37,16 @@ function cards(): HTMLElement[] {
 
 function titles(): string[] {
   return cards().map((card) => card.querySelector(".toast__title")?.textContent ?? "");
+}
+
+/** Whether a window of this size answers `query`, for the phone query's own features; any other feature answers no. */
+function matchesAt(query: string, width: number, height: number): boolean {
+  const features: Readonly<Record<string, boolean>> = {
+    [upTo("phone")]: width <= BREAKPOINT_PX.phone,
+    [upTo("short")]: height <= BREAKPOINT_PX.short,
+    "(orientation: landscape)": width > height,
+  };
+  return query.split(", ").some((part) => part.split(" and ").every((feature) => features[feature] === true));
 }
 
 /** A screen that raises one toast while it is mounted, gone when its ✕ is pressed. */
@@ -152,12 +162,16 @@ describe("R7325000 the one toast stack", () => {
     }
   });
 
-  it("R7325000 a phone shows TOAST_STACK_MAX_PHONE cards, so the stack keeps the screen's lower half", () => {
+  it.each([
+    { window: "a phone held upright", width: 390, height: 844, max: TOAST_STACK_MAX_PHONE, more: "2 more" },
+    { window: "a phone on its side", width: 844, height: 390, max: TOAST_STACK_MAX_PHONE, more: "2 more" },
+    { window: "a computer", width: 1280, height: 800, max: TOAST_STACK_MAX, more: "1 more" },
+  ])("R7325000 $window shows $max cards and counts the rest", ({ width, height, max, more }) => {
     const real = window.matchMedia;
     window.matchMedia = (query: string): MediaQueryList =>
       ({
         media: query,
-        matches: query === PHONE_SHEET_QUERY,
+        matches: matchesAt(query, width, height),
         onchange: null,
         addListener: () => undefined,
         removeListener: () => undefined,
@@ -173,43 +187,9 @@ describe("R7325000 the one toast stack", () => {
           ))}
         </>,
       );
-      const shown = cards().filter((card) => card.dataset.shown === "true");
-      expect(shown).toHaveLength(TOAST_STACK_MAX_PHONE);
+      expect(cards().filter((card) => card.dataset.shown === "true")).toHaveLength(max);
       expect(TOAST_STACK_MAX_PHONE).toBeLessThan(TOAST_STACK_MAX);
-      expect(screen.getByTestId(toastTestid.more)).toHaveTextContent("2 more");
-    } finally {
-      cleanup();
-      window.matchMedia = real;
-    }
-  });
-
-  it("R7325000 a short landscape phone shows TOAST_STACK_MAX_PHONE cards and counts the rest", () => {
-    // The landscape-short half of the shared phone query (`PHONE_SHEET_QUERY`): a phone on its
-    // side matches the whole query, so the stack keeps the two-card cap where height is scarcest.
-    const real = window.matchMedia;
-    window.matchMedia = (query: string): MediaQueryList =>
-      ({
-        media: query,
-        matches: query === PHONE_SHEET_QUERY,
-        onchange: null,
-        addListener: () => undefined,
-        removeListener: () => undefined,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-        dispatchEvent: () => false,
-      }) as unknown as MediaQueryList;
-    try {
-      render(
-        <>
-          {["one", "two", "three", "four"].map((name) => (
-            <Raise key={name} kind="invite" title={name} />
-          ))}
-        </>,
-      );
-      const shown = cards().filter((card) => card.dataset.shown === "true");
-      expect(shown).toHaveLength(TOAST_STACK_MAX_PHONE);
-      expect(TOAST_STACK_MAX_PHONE).toBeLessThan(TOAST_STACK_MAX);
-      expect(screen.getByTestId(toastTestid.more)).toHaveTextContent("2 more");
+      expect(screen.getByTestId(toastTestid.more)).toHaveTextContent(more);
     } finally {
       cleanup();
       window.matchMedia = real;
