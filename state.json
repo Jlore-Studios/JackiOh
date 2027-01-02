@@ -72026,7 +72026,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10902": {
+        "at": "2027-01-02T04:30:48Z",
+        "why": "Confirmed on main: careers.rs:96-120 never marks career bots while queue.rs:135-163 cannot see them, so a sweep can draft a bot mid-career-game; the in-memory filter fixes that wrong list."
+      }
+    },
     "auto_approved": [
       "2027-01-01T04:28:06Z",
       "2027-01-01T04:28:06Z",
