@@ -21110,16 +21110,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-6",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/battlegrounds/Door.tsx"
+          ],
+          "from": "7d4acd4012e280e1fe8ba3e68b729493480da671",
+          "main": "da0852cc39632459e355e4da902781042f3818b1"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "53201532283",
+            "run": "53215027359",
             "tier": "strong"
           }
         ],
-        "sha": "7d4acd4012e280e1fe8ba3e68b729493480da671",
+        "sha": "3b65f263e30d08bc840602a39b8072fb06cc3d6e",
         "tiers": {
           "claude": "strong"
         }
