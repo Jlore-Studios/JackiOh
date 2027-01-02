@@ -26503,6 +26503,7 @@
       "review_notes": "",
       "run_id": "53255259056",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 2050,
       "started_at": "2027-01-02T05:38:37Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -72686,9 +72687,33 @@
         "title": "Patch: the analysis README documents the Jlards loader and the Rust-reading helpers",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-2"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "17c91529d6540e7be05af7bb497f1837024d859f",
+        "issue": 10902,
+        "merged_at": "2027-01-02T05:58:45Z",
+        "n": 2050,
+        "pr": 10911,
+        "queued_at": "2027-01-02T05:58:45Z",
+        "sha": "3778acf37eb4bddaac2c5dc887ead93e43cfa65f",
+        "status": "queued",
+        "title": "Patch: the queue sweep passes over ladder bots playing a career game",
+        "tries": 0
       }
     ],
-    "count": 2049
+    "count": 2050
   },
   "statistics": {
     "at": "2027-01-02T05:49:50Z"
