@@ -27774,6 +27774,7 @@
     "10943": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2027-01-02T09:09:38Z",
         "difficulty": "medium",
