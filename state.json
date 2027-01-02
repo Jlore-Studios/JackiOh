@@ -28988,6 +28988,13 @@
     "10957": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T10:54:04Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "single test-only change in crates/run: none of the hard lines (engine rules, AI, cross-crate, migration, 40+ files) holds"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
