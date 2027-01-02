@@ -44871,9 +44871,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T03:25:29Z",
+    "at": "2027-01-02T03:26:08Z",
     "url": "",
-    "what": "spot-check #10885 on claude-1"
+    "what": "suggestions (ai) on muse-3"
   },
   "last_sweep": {
     "at": "2027-01-02T03:09:30Z",
@@ -71373,6 +71373,13 @@
     ],
     "decided": [
       {
+        "at": "2026-12-14T06:41:51Z",
+        "number": 7179,
+        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
         "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
@@ -72764,13 +72771,6 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2027-01-02T03:18:36Z",
-        "number": 10891,
-        "title": "Patch: the tools README's quick list names every fixture golden check folds",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
@@ -73975,13 +73975,22 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2027-01-02T03:15:17Z",
-    "last_area": "rules",
-    "last_run": "2027-01-02T03:15:17Z",
+    "idle_since": "2027-01-02T03:26:08Z",
+    "last_area": "ai",
+    "last_run": "2027-01-02T03:26:08Z",
     "provider": null,
     "requested": false,
     "run_id": null,
     "running": {
+      "1": {
+        "area": "ai",
+        "count": 4,
+        "last_run": "2027-01-02T03:26:08Z",
+        "provider": "muse-3",
+        "rejudge": [],
+        "run_id": "pending:41afc201-1798860341",
+        "taken_asks": []
+      },
       "2": {
         "area": "battlegrounds",
         "count": 4,
@@ -74001,7 +74010,7 @@
         "taken_asks": []
       }
     },
-    "survey_on_at": "2027-01-02T03:15:17Z",
+    "survey_on_at": "2027-01-02T03:26:08Z",
     "taken_asks": []
   },
   "usage": null,
