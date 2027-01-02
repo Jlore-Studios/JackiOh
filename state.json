@@ -71901,13 +71901,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:30:59Z",
-        "number": 7143,
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T00:17:00Z",
         "number": 7129,
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
@@ -73299,15 +73292,17 @@
         "title": "Patch: one shared shop price behind the Battlegrounds card copies",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-02T05:08:18Z",
+        "number": 10909,
+        "reason": "The bug isn't there: a late abort after resolve causes no unhandled rejection on main (fetchWithTimeout.ts:84-87,120) since Promise.race already observes it, confirmed by a run with zero unhandled",
+        "title": "Patch: a late abort of the engine download rejects nothing unobserved",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-14T06:41:51Z",
-        "number": 7179,
-        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
@@ -74501,6 +74496,13 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2027-01-02T05:08:18Z",
+        "number": 10909,
+        "reason": "The bug isn't there: a late abort after resolve causes no unhandled rejection on main (fetchWithTimeout.ts:84-87,120) since Promise.race already observes it, confirmed by a run with zero unhandled",
+        "title": "Patch: a late abort of the engine download rejects nothing unobserved",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2027-01-02T04:55:13Z",
