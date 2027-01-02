@@ -25683,6 +25683,8 @@
       }
     },
     "10889": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T02:14:34Z",
@@ -25696,8 +25698,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10878; cat .bot-notes.md; cat apps/web/src/battlegrounds/Leaderboard.tsx apps/web/src/empty/EmptyState.tsx apps/web/src/battlegrounds/testids.ts apps\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10878; python3 - <<'E'\\nimport re\\ndef sub(p,a,b):\\n s=open(p).read(); assert s.count(a)==1,(p,a); open(p,'w').write(s.replace(a,b))\\nd='apps/web/src\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10878; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -10; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10878; printf '\\\\n## State\\\\nDone as planned. Tests, typecheck (needs NODE_OPTIONS=--max-old-space-size=8192 here), spec and comments checks pass.\\\\n\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the empty leaderboard reads through EmptyState, as every other empty list does\"} --> An empty Battlegrounds leaderboard now shows the shared `EmptyState` panel (tankard and words) instead of a bare paragraph. The words are unchanged, and it offers no ne\u2026"
       },
       "issue": 10878,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T03:05:17Z",
         "from_run": "53234436031",
         "gates": [
           {
@@ -25816,7 +25821,14 @@
         "source": "build",
         "until": "2027-01-02T03:29:37Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2027-01-02T02:59:37Z",
+      "run_id": "pending:c5fb11a7-1798859074",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T03:05:17Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -45085,9 +45097,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T03:04:14Z",
+    "at": "2027-01-02T03:05:17Z",
     "url": "",
-    "what": "review #10887 on claude-4"
+    "what": "review #10889 on claude-7"
   },
   "last_sweep": {
     "at": "2027-01-02T02:27:40Z",
