@@ -27536,42 +27536,32 @@
     "10935": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2027-01-02T06:01:09Z",
+      "feedback_since": "2027-01-02T08:19:29Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10919,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The pinned dungeon run is replayed on the live card pool, so the next change that adds, removes or un-ships any deckable card will break `cargo jackioh perf` and the per-PR smoke test. Fix: pin the run's content in the record (at least the ordered pool rows, or a whole `RunContent`, which is already Serialize/Deserialize), use it in `corpus()`, `timed_run`, `deal_run_file` and the lint, and re-pin `run-0`. Add a test that grows the live pool by one card and shows the pinned run still folds to the same end, like `a_new_battlegrounds_unit_moves_no_pinned_lobby`.",
-          "evidence": "`corpus()` builds `run_catalog_content(registered_catalog())` and bails if `run_fold(&run_file, &run_content)` errors, under `--smoke` too. The log holds literal picks (`keep` [\"vainglorious-132\", ...], `go` col 0, `choose` index). `run_catalog_content` (crates/run/src/fight.rs:54) takes every `deckable` card. `deal_deck` (crates/run/src/lib.rs:985) shuffles the whole pool for each enemy deck during `run_create`, and its comment says those draws move the cursor every later roll reads. `Rng::shuffle` draws once per element, so one extra card shifts the map, enemy decks, packs and events. `open_pack` then shows other cards and `apply` refuses the recorded Keep with \"is not a card of the pack to keep\" (lib.rs:2020), or an earlier step is refused. `perf_smoke_times_the_corpus_once` is not ignored, so an unrelated card PR goes red. Retag, rarity or set edits can also change `roll_packs`' lists and the filtered packs.",
-          "severity": "blocking",
-          "where": "crates/tools/src/perf.rs:1872"
-        },
-        {
-          "claim": "The corpus's documented contract is false for the new `run` record, and its failure has no permitted repair. Fixing the finding above by pinning content should resolve this; the README's record and Scope paragraphs, the perf.rs header and the retirement lint must then match.",
-          "evidence": "The README still says \"Content that only grows needs no new pin\" and never to delete a record. docs/ADDING_CARDS.md:392-396 says a new card joins none of the pinned games. The perf.rs header (lines 11-13) now says a new card re-deals neither the Assault attempt nor the dungeon run. When pool growth breaks the run, all starter ids still resolve, so `lint_record` rejects a `retired` marker with \"retired but every id still resolves: drop the marker\", and `--pin` skips a game that has a live record. Only the forbidden deletion is left. The lint's gone-id check also covers only starter, artifacts and curses, not the card ids in the log's `keep` actions, so a removed kept card gives a bare fold error with no marker advice. The PR's new Scope sentence admits the run rolls from live pools but not that this makes the recorded log unreplayable.",
-          "severity": "blocking",
-          "where": "crates/tools/perf-corpus/README.md:81"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
+      "question": "",
       "queued_at": "2027-01-02T08:18:37Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "53271381214",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2027-01-02T08:19:29Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
