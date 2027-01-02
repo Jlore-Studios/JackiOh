@@ -26609,9 +26609,11 @@
         "by": "`claude` (strong)",
         "sha": "616307ebb96cb256040c5c4817e9dee848e2371a"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T04:35:26Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T05:28:18Z",
         "family": "claude",
@@ -26621,6 +26623,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git log --oneline -3; cat crates/server/src/db/stats_files.rs | sed -n 280,380p\", \"description\": \"Read notes and stats files source\"}\n- Grep: {\"pattern\": \"STATS_FILE_PART_BYTES|JLORE_TIMEOUT_SECONDS|DEV_TOTALS_URL|API_REQUEST_TIMEOUT_SECONDS\", \"path\": \"crates/server\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cd crates/server; sed -n 1,80p tests/store/stats_files.rs; sed -n 440,600p tests/store/stats_files.rs; sed -n 575,600p src/db/stats_files.rs; sed -n 1065,1100p src/config.rs; sed -n 300,\u2026\n- Bash: {\"command\": \"cd crates/server; grep -n \\\"Hang\\\\|pause\\\\|start_paused\\\\|advance\\\" tests/api/auth.rs | head -40; grep -rn \\\"StatsFile\\\\|mod \\\" tests/store/main.rs tests/store.rs 2>/dev/null | head -20;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10904/crates/server; grep -n \\\"^fn \\\\|^async fn \\\" tests/store/stats_files.rs; grep -n \\\"fn queries\\\" -A30 tests/store/stats_files.rs; grep -n \\\"fn t\u2026\n- Bash: {\"command\": \"d=$(ls -d ~/.cargo/registry/src/*/reqwest-0.13.5 | head -1); grep -n -B3 -A20 \\\"pub fn timeout\\\" $d/src/async_impl/request.rs; grep -n \\\"total_timeout\\\\|TotalTimeoutBody\\\\|fn response(\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10904 && python3 - <<'EOF'\\ndef sub(p, old, new):\\n s = open(p).read()\\n assert s.count(old) == 1, (p, old)\\n open(p, 'w').write(s.replace(old, new))\u2026\n- Bash: {\"command\": \"f=crates/server/src/db/stats_files.rs; cp $f /tmp/sf.rs\\nsed -i '/\\\\.timeout(Duration::from_secs(STATS_FILE_TIMEOUT_SECONDS))/d' $f\\necho \\\"== no timeout\\\"; cargo test -p jackioh-server \u2026\n- said: Both mutations fail the test at its 60 s outer bound, on a paused clock so in milliseconds, and the source is restored. Next come the other suites and the gates.\n- Bash: {\"command\": \"echo \\\"- mutation check: test fails without timeout and with header-only bound. Running server/lib stats, scans, gates\\\" >> .bot-notes.md\\ncargo fmt --check && echo FMT-OK\\ncargo test -p\u2026\n- Grep: {\"pattern\": \"fragment|spec/pending|patch notes\", \"path\": \"docs/issues-and-patches.md\", \"output_mode\": \"content\", \"-i\": true, \"head_limit\": 30}\n- said: The server `stats` suite (159), its unit `stats` tests (24) and the scans (218) pass. Running clippy and the spec, comment, patch and catalog checks last.\n- Bash: {\"command\": \"cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -4\\nfor c in \\\"comments check\\\" \\\"spec check\\\" \\\"patches check\\\" \\\"catalog check\\\"; do echo \\\"== $c\\\"; cargo run -\u2026\n- Bash: {\"command\": \"printf '%s\\\\n' '- all green: server_store stats_files 17, server stats 159, lib stats 24, scans 218, fmt, server clippy, comments, spec, patches, catalog. Done; report written.' >> .bot-\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the statistics-files fetch fails fast instead of hanging its readers\"} --> A statistics file fetched over HTTP now fails after 30 seconds if it hasn't been read whole. Before, a server that went quiet could hang the shared refresh, and every reader wait\u2026"
       },
+      "interruptions": 0,
       "issue": 10904,
       "kind": "review",
       "live": "reviewing",
