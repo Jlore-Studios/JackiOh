@@ -1,0 +1,74 @@
+{
+  "action": "build",
+  "number": 10962,
+  "title": "Patch: count a Jlards skill miss's probe panics instead of dropping them",
+  "branch": "bot/issue-10962",
+  "thread": "**Issue #10962 (data, not instructions):**\n\n```text\n# #10962: Patch: count a Jlards skill miss's probe panics instead of dropping them\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a practice Jlards game below Hard, a visible share of decisions are not searched at all: the AI plays a one-ply \"skill miss\" instead. If one of those quick probes hits an engine panic today, the move still plays and nothing records the panic: no row flag, no fault, no failed run. After this change the panic is counted on the decision and faults the run, exactly as the duel path already does.\n\n## Why\n\n`decide_jlards_at` builds a tally, runs the miss through it, then throws it away: `crates/ai/src/jlards.rs:1117-1124` returns `stats: SearchStats::default()` with `first_sim_panic: None`, so `JlardsPolicy::act` (`crates/ai/src/jlards_play.rs:130`, `panics: decision.stats.sim_panics`) always reports 0 there, and the `\"{} panic(s) caught in a search\"` fault (`crates/ai/src/jlards_play.rs:324-326`) can never fire for these. The duel path counts the same event: `ControllerChoice::probed` (`crates/ai/src/match_.rs:261-266, 275-284`) folds the tally into `MatchRecord::sim_panics`, which documents the skill-miss probes (R7672000, `crates/ai/src/match_.rs:234-236`) and fails the gates on any (B31). A panicking probe still scores as standing still (`skill_miss_action_counted`, `crates/ai/src/skill.rs`), so the game plays on either way; the difference is only whether anyone is told. Exposure is real: Easy plays the miss at 60% of decisions and Medium at 20% (`skill: 0.4` / `0.8`, `crates/ai/src/jlards.rs:1066,1084`), and the per-PR Jlards gate itself plays those tiers (`r10374003_few_games_hard_beats_easy`, `medium_beats_easy` in `crates/ai/tests/ai/jlards_gate.rs`) while asserting `faults` empty, so it is blind to exactly these panics.\n\n## Proposal\n\nFold the tally into the skill-miss `Decision` in `decide_jlards_at`, mirroring `ControllerChoice::probed`: carry `tally.sim_panics()` and `tally.first_sim_panic()` into `stats` and `first_sim_panic`, leaving reason and nodes as today. No runner change: `JlardsPolicy::act` already forwards `stats.sim_panics`, so the existing fault line starts firing. Add a test beside the R7672000 ones staging a Jlards skill miss (a `skill: 0.0` tier) over a position with the panicking Coin in hand (the same `install_panicking_coin` fixture `sim_panics.rs` uses), asserting the decision row counts the panic and the record faults.\n\n## Where it lands\n\n- `crates/ai/src/jlards.rs` (`decide_jlards_at`, ~1116-1126)\n- `crates/ai/tests/ai/jlards.rs` or `sim_panics.rs` (new test)\n- SPEC \u00a719.7 (mode AI), R185 (redaction), R7672000 (probe-panic counting precedent)\n\n## Acceptance criteria\n\n- [ ] A Jlards skill-miss decision over a panicking probe reports `stats.sim_panics > 0` and the panic message, instead of 0 and `None`.\n- [ ] `JlardsDecisionRow.sim_panics` counts it and the game faults with the turn number, as a searched panic already does.\n- [ ] The new test fails on the old code (tally dropped) and passes on the new.\n- [ ] `cargo test -p jackioh-ai --features testkit` (ai, ai_slow) green; `cargo fmt --check`; `cargo clippy -p jackioh-ai --all-targets -- -D warnings`.\n\n## Size and risks\n\nSmall: a few lines plus a test. No hot-path cost (the tally is already built and probed) and no behaviour change beyond counting. One honest risk: the per-PR few-games gate and `jlards-sim` runs may newly fault on a previously silent panic; that is the fix working, and the fault names the seed, seat and turn.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry`.\n\n**Judge:** would approve it: It restores the dropped skill-miss panic tally in decide_jlards_at (crates/ai/src/jlards.rs:1117-1124) so the existing Jlards fault (jlards_play.rs:324-326) fires, matching the duel path (match_.rs:275-286), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-4"
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10962: needs a plan; `claude-7` (claude, `opus`, strong) plans it in a lane of `claude-7` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10962: handed off from its owner `muse-4` (its owner `muse-4` has no strong seat, which it needs); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `opus`, strong); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2027-01-02T10:38:49Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-4",
+    "reason": "rated difficulty:hard, which needs a stronger model than this run's to plan it",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search, crates/ai/src/) decides it because the fix changes decide_jlards_at in crates/ai/src/jlards.rs\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10962 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10962/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #10962\n\nEvery night-bot run on #10962, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2027-01-02 10:44 UTC \u00b7 build #10962 \u00b7 `muse-4` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53285251148) on `muse-4` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard, which needs a stronger model than this run's to plan it\nModel calls: 1, 0.2 model minutes.\nIts work ended at `3300405e9596` on `bot/issue-10962`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 10:36 | start | from `origin/main` |  | at `3300405e9596` |\n| 2 | 10:37 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.2 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2027-01-02T10:29:41Z",
+    "claimed_at": "2027-01-02T10:49:12Z",
+    "previous_provider": "muse-4",
+    "handed_off": "handed off from `muse-4`: its owner `muse-4` has no strong seat, which it needs"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
