@@ -25762,15 +25762,6 @@
       "failures": 0,
       "feedback_since": "2027-01-02T04:17:35Z",
       "forced": false,
-      "handoff": {
-        "at": "2027-01-02T04:52:47Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n\n- Done: `crates/tools/README.md:154` now says \"the table above lists\" (the only pipe table is lines 13-76, above the quick-start block). That was the audit's one finding.\n- Left: nothing once `cargo test -p jackioh-scans --test acceptance readme` passes.\n- Decision: no count and no fixture names in the comment, so it cannot go stale.\n\n## Log\n\n- Changed \"below\" to \"above\"; running the README scans next.\n",
-        "provider": "claude-1",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md; grep -n '^|' crates/tools/README.md | cut -c1-60 | sed -n '1,3p;$p'; grep -n 'golden check' crates/tools/README.md | cut -c1-160\", \"description\": \"Show notes and locat\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10897/crates/tools/README.md\", \"offset\": 140, \"limit\": 28}\n- said: The finding holds: the only table is lines 13\u201376, above this block.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-10897/crates/tools/README.md\", \"old_string\": \"# every pinned fixture the table below lists\", \"new_string\": \"# every pinned fixtu\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-10897/.bot-notes.md\", \"content\": \"## State\\n\\n- Done: `crates/tools/README.md:154` now says \\\"the table above lists\\\" (the only pipe table is lines 13\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-scans --test acceptance readme 2>&1 | tail -20; git diff 02535975700aed8a76484b042a779e923d13dae4; git status --short; sed -n 64p crates/tools/README.md\", \"descript\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the tools README's quick list names every fixture golden check folds\"} --> ### Revision: the comment points the right way **`crates/tools/README.md:154`, \"the table below lists\" points the wrong way:** the finding is correct, and it is fixed. The file's\u2026"
-      },
       "interruptions": 0,
       "issue": 10891,
       "kind": "review",
