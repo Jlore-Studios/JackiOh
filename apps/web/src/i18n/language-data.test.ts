@@ -611,6 +611,28 @@ describe("R9596000 every language's sentences meet the checks", () => {
       ["lost on its Death", "persa alla sua Morte", "persa al suo Rantolo di Morte"],
       ["Loading card statistics…", "Caricamento delle statistiche della carta…", "Caricamento delle statistiche delle carte…"],
       ["Doom a Unit", "Condenna un'Unità", "Condanna un'Unità"],
+      ["Your Cry and Death effects trigger twice.", "I tuoi effetti si attivano due volte.", "I tuoi effetti si innescano due volte."],
+      [
+        "Activate: Fuse this into a Unit. This does not trigger its Cry again.",
+        "Attiva: fondi questa in un'Unità. Non attiva di nuovo il suo Grido di Battaglia.",
+        "Attiva: fondi questa in un'Unità. Non innesca di nuovo il suo Grido di Battaglia.",
+      ],
+      ["every Cry fused into it fires", "ogni Grido di Battaglia fuso si attiva", "ogni Grido di Battaglia fuso si innesca"],
+      ["Have 2 of your Traps fire", "Fai attivare 2 delle tue Trappole", "Fai scattare 2 delle tue Trappole"],
+      ["{strikes} strikes and it ends", "{strikes} errori e finisce", "{strikes} strike e finisce"],
+      ["Play 1 more rated battle", "Gioca ancora 1 battaglia valutata", "Gioca ancora 1 battaglia classificata"],
+      ["best streak: {n} wins", "serie migliore: {n} vittorie", "striscia migliore: {n} vittorie"],
+      ["double-or-nothing needs a ranked match", "il raddoppio richiede una partita", "il raddoppio o niente richiede una partita"],
+      ["your side", "la tua parte", "il tuo lato"],
+      ["{card} left the fight", "{card} ha lasciato il combattimento", "{card} ha lasciato lo scontro"],
+      ["in the deck builder", "nel creatore di mazzi", "nel costruttore di mazzi"],
+      ["Highest win rate", "Percentuale vittorie più alta", "Percentuale di vittorie più alta"],
+      ["Play rate", "Uso", "Frequenza di gioco"],
+      ["Game drawn by agreement.", "Partita patta di comune accordo.", "Partita pareggiata di comune accordo."],
+      ["Unit zones", "Zone unità", "Zone Unità"],
+      ["Stayed hidden", "Rimasta coperta", "Rimasta nascosta"],
+      ["Tripwire: a card played here", "Filo teso: una carta giocata qui", "Filo a scatto: una carta giocata qui"],
+      ["Duos hotseat", "Duo in locale", "Duo passa e gioca"],
     ] as const) {
       expect(strays([[key, wrong]]), wrong).toHaveLength(1);
       expect(strays([[key, right]]), right).toEqual([]);
@@ -1189,6 +1211,26 @@ const ITALIAN_TERMS: readonly { readonly english: RegExp; readonly says?: RegExp
   { english: /\bDeath\b/, never: /(?<!Rantolo di )\bMorte\b/ },
   { english: /\bcard statistics\b/i, never: /\bdella carta\b/ },
   { english: /\bDoom(?:s|ed)? (?:a|enemy)\b/, says: /\bCondann/ },
+  // "Attiva" is the keyword Activate alone: an effect or a Cry "si innesca", and a Trap "scatta".
+  { english: /\btrigger(?:s|ed)?\b|\bCry\b.*\bfires\b/i, says: /\binnes(?:c|ch)/i, never: /\battiv(?!a:)/i, but: /^Hair trigger$/ },
+  { english: /\bTraps?\b.*\b(?:fire[sd]?|springs?|sprung|sets it off)\b|\bnothing sets it off\b/i, says: /\bscatt/i },
+  { english: /\bstrikes?\b/i, never: /\berror[ei]\b/i },
+  { english: /\brated\b/i, says: /\bclassificat[aeio]\b/i, never: /\bvalutat/i },
+  // A "serie" is the Conquest series.
+  { english: /\bstreak\b/i, says: /\bstrisci[ae]\b/i, never: /\bserie\b/i },
+  { english: /\bdouble[- ]or[- ]nothing\b/i, says: /\braddoppio o niente\b/i },
+  // A side of the board, but the player who is left in "leaving the other side a draw".
+  { english: /\bsides?\b/i, never: /\bpart[ei]\b/i, but: /\bleaving the other side\b/ },
+  // Battlegrounds has both: its "combat" is a "combattimento".
+  { english: /\bfights?\b/i, never: /\bcombattiment/i, but: /\bcombat\b/i },
+  { english: /\bdeck builder\b/i, says: /\bcostruttore di mazzi\b/i },
+  { english: /\bwin rates?\b/i, says: /\bpercentual[ei] di vittorie\b/i },
+  { english: /\bplay rate\b/i, says: /\bfrequenza di gioco\b/i },
+  { english: /\bdrawn\b/i, never: /\bpatt[ae]\b/i },
+  { english: /\bunits? zones?\b/i, says: /\b[Zz]on[ae] Unità/ },
+  { english: /^Stayed hidden$/, says: /\bnascosta\b/ },
+  { english: /\btripwire\b/i, says: /\bfilo a scatto\b/i },
+  { english: /\bhotseat\b/i, says: /\bpassa e gioca\b/i },
 ];
 
 /** Card names that are plain words in the sentences that hold them: a title ("The Long Context") and "Last Words", no `Last Word`. */
