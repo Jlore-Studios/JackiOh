@@ -72980,17 +72980,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2027-01-02T01:16:22Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "53228270108",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2027-01-02T01:16:22Z",
     "taken_asks": []
   },
