@@ -28313,6 +28313,8 @@
       }
     },
     "10948": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T08:33:12Z",
@@ -28326,8 +28328,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10944/apps/web/src/battlegrounds; cat .. 2>/dev/null; cat ../../../../.bot-notes.md; cat heroState.ts heroState.test.ts shop/HeroSeat.tsx; grep -n \\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10944/apps/web/src/battlegrounds; sed -n 40,60p Standings.tsx; sed -n 85,100p FightResult.tsx; sed -n 870,955p screens.test.tsx; sed -n 19,75p screen\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10944 && cat > /tmp/edit_10944.py <<'EOF'\\nimport re\\nB=\\\"apps/web/src/battlegrounds/\\\"\\ndef sub(f, old, new):\\n p=B+f; s=open(p).read(); assert s.co\u2026\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -15; echo \\\"exit ${PIPESTATUS[0]}\\\"; NODE_OPTIONS=--max-old-space-size=8192 pnpm exec eslint apps/web/src\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared vitals-words helper behind the hero Health/Armor readings\"} --> The standings, your hero's seat and a fight result now all build the Health/Armor sentence with one function, `vitalsWords(health, armor)`, in `apps/web/src/battlegrounds/heroSta\u2026"
       },
       "issue": 10944,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T08:55:32Z",
         "from_run": "53272808124",
         "gates": [
           {
@@ -28446,7 +28451,14 @@
         "source": "build",
         "until": "2027-01-02T09:24:08Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2027-01-02T08:54:08Z",
+      "run_id": "pending:f403f2c9-1798880094",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T08:55:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -47589,9 +47601,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T08:49:55Z",
+    "at": "2027-01-02T08:55:32Z",
     "url": "",
-    "what": "review #10947 on claude-3"
+    "what": "review #10948 on claude-7"
   },
   "last_sweep": {
     "at": "2027-01-02T08:43:14Z",
