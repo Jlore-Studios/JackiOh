@@ -25657,7 +25657,8 @@
     "10896": {
       "owner": "muse-3",
       "owner_since": "2027-01-02T03:45:49Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8519": {
       "action": "build",
@@ -71241,13 +71242,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T00:17:00Z",
-        "number": 7129,
-        "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T23:26:59Z",
         "number": 7120,
         "title": "Patch: player statistics the device refused to keep say so, with Try again",
@@ -72637,6 +72631,13 @@
         "at": "2027-01-02T03:45:56Z",
         "number": 10895,
         "title": "Patch: the sweep notebook's Jlards triage reads its interval math and pile kinds off the loader",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-02T03:46:05Z",
+        "number": 10896,
+        "title": "Patch: the analysis README documents the Jlards loader and the Rust-reading helpers",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
