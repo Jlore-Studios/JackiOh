@@ -1,0 +1,63 @@
+{
+  "action": "build",
+  "number": 10986,
+  "title": "Patch: failures.py files the changed-Jlards rotation's quick-AI faults",
+  "branch": "bot/issue-10986",
+  "thread": "**Issue #10986 (data, not instructions):**\n\n```text\n# #10986: Patch: failures.py files the changed-Jlards rotation's quick-AI faults\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a pull request that touches Jlards cards runs the fuzz gate, the gate plays each affected seed twice: once with the random policy and once with the quick AI on both seats. If that second play faults, falls back, panics or stalls, the log ends with a `jlards AI game of seed N ...` line and the command that replays it. Today the script that turns red CI logs into tracked findings does not recognize those lines, so the failure vanishes: no replay is recorded, no finding is keyed, and the next red run looks brand new instead of a repeat. After this patch those lines are filed like every other rotation's, with their replay command and a stable key.\n\n## Why\n\n- The gate prints `jlards AI game of seed {seed} {fault}` plus `reproduce: cargo jackioh jlards-sim --seed jackioh-fuzz --from {seed} --games 1 --join -` for every AI fault, fallback, panic and stall (`crates/tools/src/fuzz.rs:680-712`, replay builder at `:674`).\n- `scripts/failures.py` matches no such line: `BLOCK_STARTS` (`:161`) holds only `DUOS_SEED`, `FUSED_PAIR`, `CARRIED`, `BG_LOBBY`, `FUZZ_HEADER` and `FUZZ_SIGNATURE`, so `changed_failure` (`:206`) returns `None` and `fuzz` (`:230`) walks past the lines, including their `reproduce:`.\n- The module docstring (`:11-15`) enumerates the changed-rotation kinds it parses (changed Duos, fused pairs, carried eras, changed Battlegrounds lobbies); the quick-AI lines are absent.\n- The rotation that prints them (#10635, commit `b8267c3a6`) touched only `fuzz.rs`, `jlards_sim.rs` and the tools README: the parser was never taught, while every earlier rotation was (`#4369` note in the code, `#8815`, `#10695`, `#10702`, `#10741`).\n- This is the bug class behind #6077: six runs in a row re-planned the same red fuzz seed as new work because no finding keyed it. A dropped failure class reintroduces exactly that.\n\n## Proposal\n\n- Add a `JLARDS_AI` pattern (`^jlards AI game of seed (\\d+) (.*)$`) and handle it in `changed_failure`, where the other changed-cards failures live: the replay is the printed `jlards-sim` command whole (the ids a rotation forces cannot be rebuilt from the fault, the same rationale `bg_failure` states), the test reads `jlards AI, seed N`, and the key reads `fuzz jlards ai seed N`.\n- One pattern covers all four variants (fault, fallback, panic, `stalled`), since they share the print shape.\n- Extend `bot/tests/test_failures.py` with a planted fuzz log holding all four variants (asserting each entry's replay and key) and a log without them (asserting byte-identical output).\n\n## Where it lands\n\n- `scripts/failures.py` (one pattern, one branch in `changed_failure`).\n- `bot/tests/test_failures.py` (new cases beside the existing fuzz-log fixtures).\n- No SPEC change: this is CI triage tooling, and the finding-key scheme it extends is #6077's.\n\n## Acceptance criteria\n\n- [ ] A planted fuzz log with a fault, a fallback, a panic and a stalled quick-AI line files four failures, each with its own `jlards-sim ... --join -` replay and key `fuzz jlards ai seed N`.\n- [ ] Existing parser fixtures still parse byte-identically (no behavior change for 1v1, Duos, fused-pair, carried-era or Battlegrounds lines).\n- [ ] `cd bot && python3 -m unittest discover -s tests -t .` passes.\n\n## Size and risks\n\nSmall (about 30 lines plus tests); the parser runs over saved logs, so it adds zero CI minutes. It touches no speed already won (gather lane, card history, CI scoping) and slows no job. Decision recorded: the key names only the seed, with the fault text in the entry's detail, mirroring `fuzz battlegrounds lobby N`.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed on main: fuzz.rs prints jlards AI faults with a jlards-sim replay (fuzz.rs:710-712) but failures.py BLOCK_STARTS/changed_failure match no such line (failures.py:161,206), so the failure is dropped, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10986: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T12:31:07Z",
+    "claimed_at": "2027-01-02T12:38:35Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
