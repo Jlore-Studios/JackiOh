@@ -179,9 +179,6 @@ export function isStarshipPiece(card: BgCardView): boolean {
   return bgFace(card)?.keywords.some(({ kind }) => kind === PIECE) === true;
 }
 
-/** The five tribes, as `BG_TRIBES` in `crates/run`: covering them is being All (R9946000). */
-const FIVE_TRIBES: readonly BgTribe[] = ["Human", "Felinor", "Plagiarized", "Fleet", "Beast"];
-
 /** The face of a card, or null for a Trap its own player may not see. */
 export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceModel | null {
   if (card.id === undefined) return null;
@@ -233,7 +230,7 @@ function inMode(drawn: FaceModel, found: BgCardEntry, defId: string, told: Told)
   const face = explained(drawn, found, told);
   const tribes = found.kind === "unit" ? (told.tribes ?? found.entry.tribes ?? []) : [];
   // R9946000: an All Unit covers all five tribes and shows one All chip in place of five.
-  const chips: readonly BgTribe[] = FIVE_TRIBES.every((tribe) => tribes.includes(tribe)) ? ["All"] : tribes;
+  const chips: readonly BgTribe[] = bgConstants().tribes.every((tribe) => tribes.includes(tribe)) ? ["All"] : tribes;
   const shown: FaceModel = {
     ...face,
     defId,

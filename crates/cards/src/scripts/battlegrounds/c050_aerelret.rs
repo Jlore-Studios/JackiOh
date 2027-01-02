@@ -3,21 +3,11 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::battlegrounds_traps::enemy_attacks;
+use crate::battlegrounds_traps::{declared_chance, enemy_attacks};
 
 pub const ID: &str = "battlegrounds-050";
 
 const PARAGON_MK1: &str = "stinkyscape-072";
-
-/// The catalog's declared chance; the engine reads the card's own `chance` over it as it rolls (R386).
-fn declared_chance(radiant: bool) -> i32 {
-    let def = crate::card_def(ID);
-    match def.params.iter().flatten().find(|entry| entry.key == "chance") {
-        Some(param) if radiant => param.radiant,
-        Some(param) => param.base,
-        None => panic!("{ID} declares chance (catalog params)"),
-    }
-}
 
 fn aerelret(radiant: bool) -> Script {
     let ambush = TriggerDef::new("aerelret", &[GameEventType::AttackDeclared], |ctx, _event| {
@@ -28,7 +18,7 @@ fn aerelret(radiant: bool) -> Script {
     .with_when(enemy_attacks);
     Script {
         static_flags: Some(StaticFlags {
-            reveal_chance: Some(declared_chance(radiant)),
+            reveal_chance: Some(declared_chance(ID, radiant)),
             ..StaticFlags::default()
         }),
         triggers: vec![ambush],

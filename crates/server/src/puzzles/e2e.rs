@@ -14,6 +14,7 @@ use crate::actor::engine;
 use crate::admin::daily::day_of;
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, ok_of};
 use crate::app::{App, now_ms};
+use crate::battlegrounds::puzzles::e2e as bg_e2e;
 use crate::config::{PUZZLE_BOARD_MIN_RATED, RUSH_BOARD_MIN_BATTLES, RUSH_DURATION_MS};
 
 pub const E2E_PUZZLES_PATH: &str = "/api/e2e/puzzles";
@@ -105,6 +106,9 @@ pub async fn post_puzzles(app: &Arc<App>, req: Req) -> ApiResult {
         .await?
         .ok_or_else(|| bad_request("\"profileId\" must be a profile's id"))?
         .id;
+    if req.body.get("battlegrounds") == Some(&serde_json::Value::Bool(true)) {
+        return bg_e2e::post_stock(app).await;
+    }
     let rush_ms = match req.body.get("rushMs") {
         None => RUSH_DURATION_MS,
         Some(ms) => ms

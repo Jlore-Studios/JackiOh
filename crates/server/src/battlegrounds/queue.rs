@@ -25,6 +25,7 @@ use crate::api::queue::{
 };
 use crate::api::ranked::usernames_of;
 use crate::app::{App, now_ms};
+use crate::battlegrounds::careers::career_bots_in_game;
 use crate::battlegrounds::ranked_store::BgTicketRow;
 use crate::battlegrounds::registry::registry;
 use crate::battlegrounds::{Player, Start, Started, ensure_open, is_open, run_start};
@@ -142,10 +143,13 @@ pub(super) async fn idle_bots(app: &App, now: i64) -> Result<Vec<Idle>, StoreErr
     let ratings = tx.battlegrounds_ratings_of(&ids).await?;
     tx.commit().await?;
     let ratings: IndexMap<&str, _> = ratings.iter().map(|row| (row.profile_id.as_str(), row)).collect();
+    let in_career = career_bots_in_game(app);
     Ok(bots
         .iter()
         .filter(|bot| bot.retired_at.is_none() && bot.in_match_id.is_none())
         .filter(|bot| !busy.contains(&bot.profile_id) && app.seats.of(&bot.profile_id).is_none())
+        // R9257002: a bot mid career game sits in no other lobby.
+        .filter(|bot| !in_career.contains(bot.profile_id.as_str()))
         .map(|bot| {
             let row = ratings.get(bot.profile_id.as_str());
             Idle {
@@ -311,7 +315,7 @@ async fn empty(app: &App) -> Result<(), StoreError> {
     expel(app, &held, "closed", |_| true).await
 }
 
-/// The ladder bots a pass may still seat, read when it first needs one, and when a ticket is due them.
+/// The ladder bots a pass may still seat, read when it first needs one, their names, and when a ticket is due them.
 struct Fill {
     /// Whether bots fill lobbies at all.
     on: bool,
@@ -319,6 +323,8 @@ struct Fill {
     after_ms: Option<i64>,
     now: i64,
     idle: Option<Vec<Idle>>,
+    /// By profile id, of every bot that was idle at the pass's first fill: one read for all its lobbies.
+    names: Option<IndexMap<String, String>>,
 }
 
 impl Fill {
@@ -329,6 +335,7 @@ impl Fill {
             after_ms,
             now,
             idle: None,
+            names: None,
         }
     }
 
@@ -357,7 +364,13 @@ impl Fill {
             return Ok(None);
         };
         let ids: Vec<&str> = chosen.iter().map(|at| bots[*at].profile_id.as_str()).collect();
-        let names = one_tx!(app.db, |t| usernames_of(&mut t, ids.iter().copied()).await?)?;
+        let names = match &mut self.names {
+            Some(names) => names,
+            unread => {
+                let all = bots.iter().map(|bot| bot.profile_id.as_str());
+                unread.insert(one_tx!(app.db, |t| usernames_of(&mut t, all).await?)?)
+            }
+        };
         let players = chosen
             .iter()
             .map(|at| Player::Bot {

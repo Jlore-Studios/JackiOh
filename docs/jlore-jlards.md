@@ -303,7 +303,8 @@ mode with `scenario(…).jlards()` (`crates/engine/README.md`, Jlore Jlards).
 `JLARDS` is an environment variable of the server, `on` in staging and in the browser tests, `off` in production (`wrangler.jsonc`),
 as `BATTLEGROUNDS` is. Off, the door, the hub card and the queue are not there: the server answers `jlards` as a mode it does not know, and
 what was opened before the switch closed starts nothing. `GET /api/auth/me` tells the client with `jlardsOpen`, and `GET /api/jlards/constants` is
-there only while the mode is open. Production opens when the owner says so: one line and the
+there only while the mode is open. An end-to-end server has the mode open, and `POST /api/e2e/jlards` closes it for the
+browser test of a closed one (R10380000). Production opens when the owner says so: one line and the
 Terms' "AI opponents" words, a pull request of its own.
 
 ## JJ15. Balance targets

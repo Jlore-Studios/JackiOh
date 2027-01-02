@@ -648,6 +648,7 @@
       "e2e/support/shell.ts",
       "e2e/support/stats.ts",
       "e2e/support/testids.ts",
+      "e2e/support/touch.ts",
       "e2e/support/turnstile.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
@@ -904,6 +905,7 @@
       "e2e/support/evidence.ts",
       "e2e/support/hitAreas.ts",
       "e2e/support/testids.ts",
+      "e2e/support/touch.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
     ],
@@ -1008,6 +1010,74 @@
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
+    "73-jlards-practice.cy.ts": [
+      "apps/web/src/game/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/jlards/",
+      "apps/web/src/practice/",
+      "apps/web/src/routes/dev/",
+      "apps/web/src/wire/",
+      "e2e/support/config.ts",
+      "e2e/support/jlards.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/touch.ts",
+      "e2e/support/types.ts"
+    ],
+    "74-jlards-online.cy.ts": [
+      "apps/web/src/game/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/jlards/",
+      "apps/web/src/net/",
+      "apps/web/src/wire/",
+      "crates/server/src/jlards.rs",
+      "e2e/support/cards.ts",
+      "e2e/support/commands.ts",
+      "e2e/support/config.ts",
+      "e2e/support/deckable.ts",
+      "e2e/support/jlards.ts",
+      "e2e/support/online.ts",
+      "e2e/support/play.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
+    ],
+    "75-jlards-closed.cy.ts": [
+      "apps/web/src/auth/",
+      "apps/web/src/daily/",
+      "apps/web/src/game/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/jlards/",
+      "apps/web/src/lobby/",
+      "apps/web/src/net/",
+      "apps/web/src/routes/",
+      "apps/web/src/together/",
+      "apps/web/src/wire/",
+      "crates/server/src/jlards.rs",
+      "e2e/support/config.ts",
+      "e2e/support/daily.ts",
+      "e2e/support/jlards.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
+    ],
+    "73-battlegrounds-puzzles.cy.ts": [
+      "apps/web/src/battlegrounds/",
+      "apps/web/src/daily/",
+      "apps/web/src/game/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/puzzles/",
+      "apps/web/src/tutorial/",
+      "apps/web/src/wire/",
+      "crates/server/src/battlegrounds/puzzles/",
+      "e2e/support/battlegroundsPuzzles.ts",
+      "e2e/support/config.ts",
+      "e2e/support/daily.ts",
+      "e2e/support/noFixedWait.ts",
+      "e2e/support/puzzles.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/tutorial.ts",
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
+    ],
     "73-jlards-game.cy.ts": [
       "apps/web/src/jlards/",
       "apps/web/src/routes/dev/jlards.tsx"
@@ -1100,6 +1170,19 @@
       "e2e/support/evidence.ts",
       "e2e/support/pixels.ts"
     ],
+    "battlegrounds-puzzle.cy.tsx": [
+      "apps/web/src/battlegrounds/",
+      "apps/web/src/cards/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/puzzles/",
+      "apps/web/src/settings/",
+      "apps/web/src/wasm/",
+      "apps/web/src/wire/",
+      "e2e/support/evidence.ts",
+      "e2e/support/layout.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
+    ],
     "battlegrounds-table-badges.cy.tsx": [
       "apps/web/src/battlegrounds/",
       "apps/web/src/battlegrounds/test/",
@@ -1133,6 +1216,7 @@
       "e2e/support/hitAreas.ts",
       "e2e/support/layout.ts",
       "e2e/support/testids.ts",
+      "e2e/support/touch.ts",
       "e2e/support/types.ts"
     ],
     "board-layout.cy.tsx": [
@@ -1362,6 +1446,7 @@
       "apps/web/src/net/",
       "apps/web/src/wasm/",
       "e2e/support/testids.ts",
+      "e2e/support/touch.ts",
       "e2e/support/types.ts"
     ],
     "default-looks.cy.tsx": [
@@ -1384,6 +1469,7 @@
       "e2e/support/config.ts",
       "e2e/support/hitAreas.ts",
       "e2e/support/testids.ts",
+      "e2e/support/touch.ts",
       "e2e/support/types.ts"
     ],
     "dungeon-tiles.cy.tsx": [
@@ -1402,6 +1488,7 @@
       "e2e/support/hitAreas.ts",
       "e2e/support/layout.ts",
       "e2e/support/testids.ts",
+      "e2e/support/touch.ts",
       "e2e/support/types.ts"
     ],
     "duos-rail-phone.cy.tsx": [
@@ -1469,6 +1556,7 @@
       "e2e/support/hitAreas.ts",
       "e2e/support/layout.ts",
       "e2e/support/testids.ts",
+      "e2e/support/touch.ts",
       "e2e/support/types.ts"
     ],
     "friends-screen.cy.tsx": [
@@ -1481,6 +1569,7 @@
       "e2e/support/evidence.ts",
       "e2e/support/hitAreas.ts",
       "e2e/support/testids.ts",
+      "e2e/support/touch.ts",
       "e2e/support/types.ts"
     ],
     "full-art-board.cy.tsx": [
@@ -1666,7 +1755,8 @@
       "apps/web/src/puzzles/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
-      "e2e/support/hitAreas.ts"
+      "e2e/support/hitAreas.ts",
+      "e2e/support/touch.ts"
     ],
     "inspect-phone-preview.cy.tsx": [
       "apps/web/src/cards/",
@@ -1842,6 +1932,19 @@
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
+    "mode-scene.cy.tsx": [
+      "apps/web/src/battlegrounds/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/lobby/",
+      "apps/web/src/modes/",
+      "apps/web/src/net/",
+      "apps/web/src/shell/",
+      "apps/web/src/wire/",
+      "e2e/support/config.ts",
+      "e2e/support/evidence.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
+    ],
     "no-fixed-wait.cy.tsx": [
       "e2e/support/noFixedWait.ts"
     ],
@@ -1956,6 +2059,7 @@
       "e2e/support/hitAreas.ts",
       "e2e/support/layout.ts",
       "e2e/support/testids.ts",
+      "e2e/support/touch.ts",
       "e2e/support/types.ts"
     ],
     "scene-proofs.cy.tsx": [

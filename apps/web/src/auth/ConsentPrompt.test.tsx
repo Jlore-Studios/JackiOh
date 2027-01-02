@@ -192,6 +192,18 @@ describe("R757000 the age screen at the gate", () => {
 });
 
 describe("R757001 the terms at the gate", () => {
+  it("R757001 a player new from the login, who owes the terms alone, is not told that they changed", async () => {
+    signIn();
+    serveAs({ status: "pending", owed: TERMS_ONLY });
+    at("/activate");
+    render(<App />);
+
+    const prompt = await screen.findByTestId(consentTestid.prompt, undefined, SLOW);
+    expect(within(prompt).getByTestId(consentTestid.agree)).not.toBeChecked();
+    expect(within(prompt).queryByTestId(consentTestid.birthYear), "the login asked their age").toBeNull();
+    expect(screen.queryByTestId(consentTestid.changed), "they agreed to none before").toBeNull();
+  });
+
   it("R757001 asked on /decks, not /account or mid-match", async () => {
     signIn();
     const server = serveAs({ status: "active", owed: TERMS_ONLY });

@@ -18,9 +18,9 @@
      so a hand costs nothing until a Mythic of its set shows.
 
    The first three are variable fonts over the weight axis, so the many weights the CSS asks for (400 to 900)
-   are one file each, plus an italic for the first two. The first two ship the Latin, `latin-ext` and `vietnamese` subsets
-   (R9598000), every other face the Latin one alone; anything outside them falls to the stacks' system faces glyph by glyph,
-   Thai, Korean, Japanese and Chinese among it. The files are Fontsource's builds (Alegreya and Inter v6.0.0, the
+   are one file each, plus an italic for the first two. The first two ship the Latin, `latin-ext`, `vietnamese` and
+   `cyrillic` (Russian's) subsets (R9598000), every other face the Latin one alone; anything outside them falls to the stacks'
+   system faces glyph by glyph, Thai, Korean, Japanese and Chinese among it. The files are Fontsource's builds (Alegreya and Inter v6.0.0, the
    signature faces v5.3.0); the version is in the file name, because public/_headers lets browsers keep /fonts/* for a year
    without asking: a new file needs a new name.
 
@@ -32,11 +32,47 @@
    refit when the font arrives. The numbers come from scripts/font-fallbacks.py; rerun it when a
    file changes. */
 
-/* R9598000: the other letters of the Latin languages (`latin-ext`: Turkish's ğ, ş and İ) and Vietnamese's, each its own
-   file, which a browser downloads only when it draws a character of its range. For a character in two ranges the later
+/* R9598000: Russian's letters (`cyrillic`), the other letters of the Latin languages (`latin-ext`: Turkish's ğ, ş and İ) and
+   Vietnamese's, each its own file, which a browser downloads only when it draws a character of its range. For a character in two ranges the later
    rule wins, so Vietnamese comes after `latin-ext` (its text needs the small file alone) and Latin comes last. Two things
    Fontsource's ranges hold are left out, so that no English or Chinese reader downloads a file: the combining marks, which
-   Glitch prints (cards/glitch.ts), so Vietnamese is written composed (NFC); and ō, which a patch note prints. */
+   Glitch prints (cards/glitch.ts), so Vietnamese and Russian are written composed (NFC); and ō, which a patch note prints. Fontsource's `cyrillic` range also holds the space and the no-break space, left out for the same reason. */
+
+@font-face {
+  font-family: "Alegreya";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("/fonts/alegreya-6.0.0-cyrillic-wght-normal.woff2") format("woff2");
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Alegreya";
+  font-style: italic;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("/fonts/alegreya-6.0.0-cyrillic-wght-italic.woff2") format("woff2");
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-6.0.0-cyrillic-wght-normal.woff2") format("woff2");
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-6.0.0-cyrillic-wght-italic.woff2") format("woff2");
+  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
 
 @font-face {
   font-family: "Alegreya";

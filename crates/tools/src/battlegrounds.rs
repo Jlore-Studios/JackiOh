@@ -10,7 +10,8 @@
 //! Game `n` folds from the seed `X-n`, its salts a count of its steps, its seats at strengths 1 to 5 in turn, all at
 //! `--strength`, or at `--strengths`, one a seat, moved on by a seat each game so that no strength keeps one. A step
 //! a bot was refused, a fight the engine refused, a game that runs past `STEPS_MAX`, an offer of the wrong augments
-//! (`offer_fault`) and a log that does not fold back to its state are faults: each names its game, and any exits 1. A Unit or an
+//! (`offer_fault`), a recorded result that is not its fight's (`result_fault`) and a log that does not fold back to its
+//! state are faults: each names its game, and any exits 1. A Unit or an
 //! augment counts for the seats that ended with it. The output is the same on any thread count, but for `--time`,
 //! which plays the games one after another and says what a bot's shop costs.
 //!
@@ -41,9 +42,10 @@ use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::{PlayerId, Winner};
 use jackioh_run::battlegrounds::combat::CombatEnd;
 use jackioh_run::battlegrounds::{
-    BgAction, BgAugmentCategory, BgBackrowKind, BgCard, BgContent, BgEntry, BgFile, BgOffer, BgPhase, BgSeat,
-    BgSeatSetup, BgSetup, BgState, BgStep, BgTribe, bg_bot_lean, bg_bot_leaning, bg_bot_leaning_step,
-    bg_content, bg_create, bg_fold, bg_offer_of_tier, bg_offer_stands, bg_pool_fault, bg_step,
+    BgAction, BgAugmentCategory, BgBackrowKind, BgCard, BgContent, BgEntry, BgFile, BgFoe, BgOffer,
+    BgOutcome, BgPair, BgPhase, BgResult, BgSeat, BgSeatSetup, BgSetup, BgState, BgStep, BgTribe,
+    bg_bot_lean, bg_bot_leaning, bg_bot_leaning_step, bg_content, bg_create, bg_fold, bg_offer_of_tier,
+    bg_offer_stands, bg_pool_fault, bg_step,
 };
 use jackioh_run::config::{
     BG_AUGMENT_ROUNDS, BG_BOT_NOISE, BG_BOT_TASTE_TRIBE, BG_HAND_MAX, BG_SEATS_MAX, BG_SEATS_MIN,
@@ -391,7 +393,7 @@ fn sim(args: &SimArgs) -> anyhow::Result<()> {
         let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
         content = tried(&content, serde_json::from_str(&text)?)?;
     }
-    check_forcing(&content, args)?;
+    check_forcing("sim", &content, args)?;
     let played = play_all(args, &content);
     if let Some(path) = &args.raw {
         std::fs::write(path, raw_lines(&played)?).with_context(|| format!("writing {}", path.display()))?;
@@ -467,8 +469,8 @@ fn check_strengths(args: &SimArgs) -> anyhow::Result<()> {
 }
 
 /// The `--units/--heroes/--augments/--backrow/--spells` ids no lobby can hold: unknown to `content`,
-/// which is the trial's when one is tried. Fails fast, naming the first.
-fn check_forcing(content: &BgContent, args: &SimArgs) -> anyhow::Result<()> {
+/// which is the trial's when one is tried. Fails fast, naming the first. `command`: whose flags they are.
+fn check_forcing(command: &str, content: &BgContent, args: &SimArgs) -> anyhow::Result<()> {
     let kinds: [(&str, &str, &[String]); 5] = [
         ("units", "unit", &args.units),
         ("heroes", "hero", &args.heroes),
@@ -485,7 +487,7 @@ fn check_forcing(content: &BgContent, args: &SimArgs) -> anyhow::Result<()> {
             _ => content.spells.contains_key(id),
         };
         if let Some(id) = ids.iter().find(|id| !known(id)) {
-            bail!("battlegrounds sim: --{flag} names no such {kind}: {id}");
+            bail!("battlegrounds {command}: --{flag} names no such {kind}: {id}");
         }
     }
     Ok(())
@@ -829,8 +831,12 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
             salt: steps.len().to_string(),
             step: step.clone(),
         };
-        state = bg_step(&state, content, &entry)
+        let after = bg_step(&state, content, &entry)
             .map_err(|error| named(format!("round {}, {step:?} refused: {error}", state.round)))?;
+        if let Some(fault) = result_fault(&state, &after, &step) {
+            return Err(named(fault));
+        }
+        state = after;
         note_shown(&mut shown, &before, &state);
         if let Some(fault) = offer_fault(&state, content) {
             return Err(named(fault));
@@ -1016,6 +1022,49 @@ fn offer_fault(state: &BgState, content: &BgContent) -> Option<String> {
             return None;
         };
         Some(format!("round {}, an offer {what}: {options:?}", state.round))
+    })
+}
+
+/// The first seat whose results after `step` are not those it held plus what the step owes (§18.9, R9249006).
+/// Only a combat's end owes any, read from the fights and places of `before`.
+fn result_fault(before: &BgState, after: &BgState, step: &BgStep) -> Option<String> {
+    let mut owed = vec![Vec::new(); before.seats.len()];
+    if *step == BgStep::EndPhase && before.phase == BgPhase::Combat {
+        for fight in &before.fights {
+            let BgPair { a, b, ghost } = fight.pair;
+            for (side, seat, foe) in [(0, a, b), (1, b, a)] {
+                // A ghost records nothing, nor does a seat that conceded during the combat.
+                if (side == 1 && ghost) || !before.seats[seat].alive() {
+                    continue;
+                }
+                let outcome = match (fight.result.winner, side) {
+                    (Winner::Draw, _) => BgOutcome::Tied,
+                    (Winner::P1, 0) | (Winner::P2, 1) => BgOutcome::Won,
+                    _ => BgOutcome::Lost,
+                };
+                owed[seat].push(BgResult {
+                    round: before.round,
+                    foe: BgFoe { seat: foe, ghost },
+                    outcome,
+                    damage: fight.damage,
+                });
+            }
+        }
+    }
+    let seats = before.seats.iter().zip(&after.seats).zip(owed);
+    seats.enumerate().find_map(|(seat, ((was, own), owed))| {
+        let fresh = own.results.strip_prefix(was.results.as_slice());
+        if fresh == Some(owed.as_slice()) {
+            return None;
+        }
+        let what = match fresh {
+            Some(fresh) => format!("recorded {fresh:?}"),
+            None => "rewrote its earlier results".to_string(),
+        };
+        Some(format!(
+            "round {}, seat {seat} {what}, owed {owed:?}",
+            before.round
+        ))
     })
 }
 
@@ -1550,6 +1599,178 @@ mod tests {
         assert!(fault.starts_with(&format!("round {next}, ")), "{fault}");
     }
 
+    /// Walks a lobby of strength 1 to 5 bots to its end, handing `visit` each step with the states around it.
+    fn walk(seats: usize, seed: &str, mut visit: impl FnMut(&BgState, &BgState, &BgStep)) {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let setup = BgSetup {
+            seed: seed.into(),
+            seats: (0..seats)
+                .map(|seat| BgSeatSetup {
+                    name: format!("Seat {}", seat + 1),
+                    bot: Some(seat % BG_BOT_NOISE.len() + 1),
+                    ..BgSeatSetup::default()
+                })
+                .collect(),
+            ..BgSetup::default()
+        };
+        let mut state = bg_create(&setup, &content).expect("a lobby");
+        for at in 0..STEPS_MAX {
+            let Some(step) = bg_bot_leaning_step(&state, &content, BG_BOT_TASTE_TRIBE) else {
+                return;
+            };
+            let after = applied(&state, &content, at, step.clone());
+            visit(&state, &after, &step);
+            state = after;
+        }
+        panic!("{seed} never ended");
+    }
+
+    fn applied(state: &BgState, content: &BgContent, at: usize, step: BgStep) -> BgState {
+        let entry = BgEntry {
+            salt: at.to_string(),
+            step,
+        };
+        bg_step(state, content, &entry).expect("a legal step")
+    }
+
+    /// The first combat's end of a seven-seat lobby with a decided fight: the states around it.
+    fn decided_end() -> (BgState, BgState) {
+        let mut found = None;
+        walk(7, "result-probe", |before, after, step| {
+            let decided = before
+                .fights
+                .iter()
+                .any(|fight| fight.result.winner != Winner::Draw);
+            if found.is_none() && *step == BgStep::EndPhase && before.phase == BgPhase::Combat && decided {
+                found = Some((before.clone(), after.clone()));
+            }
+        });
+        found.expect("a decided fight")
+    }
+
+    #[test]
+    fn every_fresh_result_matches_its_fight() {
+        let (mut ghosts, mut ties, mut capped) = (0, 0, 0);
+        for game in 0..3 {
+            walk(7, &format!("results-{game}"), |before, after, step| {
+                assert_eq!(result_fault(before, after, step), None);
+                if *step == BgStep::EndPhase && before.phase == BgPhase::Combat {
+                    for fight in &before.fights {
+                        ghosts += usize::from(fight.pair.ghost);
+                        ties += usize::from(fight.result.winner == Winner::Draw);
+                        capped += usize::from(fight.parts.as_ref().is_some_and(|parts| parts.cap.is_some()));
+                    }
+                }
+            });
+        }
+        assert!(
+            ghosts > 0 && ties > 0 && capped > 0,
+            "{ghosts} ghosts, {ties} ties, {capped} capped"
+        );
+    }
+
+    /// A wrong thing done to a seat's results.
+    type Plant<'a> = &'a dyn Fn(&mut Vec<BgResult>);
+
+    #[test]
+    fn a_result_that_is_not_its_fights_is_a_fault() {
+        let (before, after) = decided_end();
+        let step = BgStep::EndPhase;
+        assert_eq!(result_fault(&before, &after, &step), None);
+        let fight = before
+            .fights
+            .iter()
+            .find(|fight| fight.result.winner != Winner::Draw);
+        let seat = fight.expect("a decided fight").pair.a;
+        let seats = before.seats.len();
+        let plants: [(&str, Plant); 7] = [
+            ("a flipped outcome", &|results| {
+                let line = results.last_mut().expect("a line");
+                line.outcome = match line.outcome {
+                    BgOutcome::Won => BgOutcome::Lost,
+                    _ => BgOutcome::Won,
+                };
+            }),
+            ("a wrong foe", &|results| {
+                let line = results.last_mut().expect("a line");
+                line.foe.seat = (line.foe.seat + 1) % seats;
+            }),
+            ("a flipped ghost flag", &|results| {
+                let line = results.last_mut().expect("a line");
+                line.foe.ghost = !line.foe.ghost;
+            }),
+            ("another damage", &|results| {
+                results.last_mut().expect("a line").damage += 1
+            }),
+            ("a stale round", &|results| {
+                results.last_mut().expect("a line").round -= 1
+            }),
+            ("a missing line", &|results| {
+                results.pop();
+            }),
+            ("a doubled line", &|results| {
+                results.extend(results.last().copied());
+            }),
+        ];
+        let named = format!("round {}, seat {seat} ", before.round);
+        for (what, plant) in plants {
+            let mut wrong = after.clone();
+            plant(&mut wrong.seats[seat].results);
+            let fault = result_fault(&before, &wrong, &step).expect(what);
+            assert!(fault.starts_with(&named), "{what}: {fault}");
+        }
+        // A step that ends no combat owes no line.
+        let mut wrong = before.clone();
+        wrong.seats[seat].results.push(BgResult::default());
+        let concede = BgStep::Act {
+            seat,
+            action: BgAction::Concede,
+        };
+        let fault = result_fault(&before, &wrong, &concede).expect("a line out of turn");
+        assert!(fault.starts_with(&named), "{fault}");
+    }
+
+    #[test]
+    fn a_seat_that_conceded_in_the_combat_is_owed_no_result() {
+        let (before, _) = decided_end();
+        let content = bg_content();
+        let pair = before
+            .fights
+            .iter()
+            .map(|fight| fight.pair)
+            .find(|pair| !pair.ghost);
+        let BgPair { a, b, .. } = pair.expect("a pair of two living seats");
+        let concede = BgStep::Act {
+            seat: a,
+            action: BgAction::Concede,
+        };
+        let conceded = applied(&before, &content, 0, concede.clone());
+        assert_eq!(result_fault(&before, &conceded, &concede), None);
+        assert_eq!(conceded.phase, BgPhase::Combat);
+        let after = applied(&conceded, &content, 1, BgStep::EndPhase);
+        assert_eq!(result_fault(&conceded, &after, &BgStep::EndPhase), None);
+        assert_eq!(after.seats[a].results, before.seats[a].results);
+        let line = after.seats[b].results.last().expect("its opponent's line");
+        assert_eq!(
+            (line.round, line.foe),
+            (
+                before.round,
+                BgFoe {
+                    seat: a,
+                    ghost: false
+                }
+            )
+        );
+        let mut wrong = after.clone();
+        wrong.seats[a].results.push(*line);
+        let fault = result_fault(&conceded, &wrong, &BgStep::EndPhase).expect("a line it is not owed");
+        assert!(
+            fault.starts_with(&format!("round {}, seat {a} ", before.round)),
+            "{fault}"
+        );
+    }
+
     fn place(report: &Report, strength: usize) -> f64 {
         let name = format!("strength {strength}");
         let row = report.strengths.iter().find(|row| row.name == name);
@@ -2014,7 +2235,7 @@ mod tests {
             )
             .quick
         );
-        assert!(check_forcing(&content, &named()).is_ok());
+        assert!(check_forcing("sim", &content, &named()).is_ok());
         for (flag, ids) in [
             ("units", vec!["bg-no-such-unit".to_string()]),
             ("heroes", vec!["bg-hero-nope".to_string()]),
@@ -2030,9 +2251,11 @@ mod tests {
                 "backrow" => wrong.backrow = ids,
                 _ => wrong.spells = ids,
             }
-            let error = check_forcing(&content, &wrong).expect_err("an unknown id fails fast");
+            let error = check_forcing("sim", &content, &wrong).expect_err("an unknown id fails fast");
             assert!(
-                error.to_string().contains(&format!("--{flag} names no such")),
+                error
+                    .to_string()
+                    .starts_with(&format!("battlegrounds sim: --{flag} names no such")),
                 "{error}"
             );
         }

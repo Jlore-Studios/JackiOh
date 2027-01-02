@@ -1,5 +1,5 @@
 // R9600000: a first-time visitor whose browser reads English is offered the language of the country their connection
-// comes from, in one line of the menus' status row. The country only suggests: nothing switches without a press.
+// comes from, in one line of Home's status row. The country only suggests: nothing switches without a press.
 // `main.tsx` starts it once the first screen is drawn, and the row and its table arrive only with something to offer.
 
 import { useSyncExternalStore, type ComponentType } from "react";
@@ -9,7 +9,7 @@ import type { OfferedLocale } from "../i18n/offerTable.ts";
 import { afterPageLoad, afterPaintAndIdle } from "../wasm/engineStart.ts";
 import { COUNTRY_PATH } from "./countryPath.ts";
 import { fetchWithTimeout } from "./fetchWithTimeout.ts";
-import { currentPath, isLivePath, onNavigated } from "./navigate.ts";
+import { currentPath, onNavigated, paths } from "./navigate.ts";
 import { getStored, setStored } from "./storage.ts";
 
 /** The longest the country is waited for: a later answer would put a line into a page that has long settled. */
@@ -78,14 +78,14 @@ export async function askForLanguageOffer(offered: readonly Locale[] = SHOWN_LOC
   notify();
 }
 
-/** A live screen sends no request (`/practice` asks no server): it waits for the first move to a menu. */
-function askOnAMenu(): void {
-  if (!isLivePath(currentPath())) {
+/** Only Home draws the offer, so any other first screen sends no request: it waits for the first move Home. */
+function askAtHome(): void {
+  if (currentPath() === paths.landing) {
     void askForLanguageOffer();
     return;
   }
   const stop = onNavigated(() => {
-    if (isLivePath(currentPath())) return;
+    if (currentPath() !== paths.landing) return;
     stop();
     void askForLanguageOffer();
   });
@@ -95,7 +95,7 @@ function askOnAMenu(): void {
 export function startLanguageOffer(drawn: Promise<unknown>): void {
   void drawn.then(() => {
     afterPageLoad(() => {
-      afterPaintAndIdle(askOnAMenu);
+      afterPaintAndIdle(askAtHome);
     });
   });
 }

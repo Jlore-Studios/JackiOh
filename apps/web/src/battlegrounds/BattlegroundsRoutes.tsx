@@ -7,10 +7,10 @@ import { sessionKeyOf } from "../auth/redirect.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { t } from "../i18n/i18n.ts";
 import type { GatedProps } from "../main.tsx";
-import { askBattlegroundsOpen, type BattlegroundsPuzzleTier } from "../net/battlegrounds.ts";
+import { askBattlegroundsOpen } from "../net/battlegrounds.ts";
 import { useBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { useModeOpen } from "../net/modeOpen.ts";
-import { battlegroundsGameIdOf, battlegroundsLobbyCodeOf, paths, statsPath, useSearch } from "../net/navigate.ts";
+import { battlegroundsGameIdOf, battlegroundsLobbyCodeOf, paths, puzzlesPath, statsPath } from "../net/navigate.ts";
 import { keepBattlegroundsLink } from "../net/roomLinkShare.ts";
 import { KeptAddress } from "../routes/KeptAddress.tsx";
 import { routeChunk } from "../routes/routeChunk.tsx";
@@ -19,42 +19,10 @@ import { shellTestid } from "../auth/testids.ts";
 import CustomLobby from "./CustomLobby.tsx";
 import Door, { SignedOutDoor, type AsGuestAtDoor } from "./Door.tsx";
 import HowToPlay from "./HowToPlay.tsx";
-import PuzzleList from "./PuzzleList.tsx";
 
 /** The board's code comes with a game alone. */
 const game = routeChunk(() => import("./BattlegroundsRoute.tsx"));
 const leaderboard = routeChunk(() => import("./Leaderboard.tsx"));
-/** The shop and the board, as a game's. */
-const puzzle = routeChunk(() => import("./PuzzlePlay.tsx"));
-
-/** The `?tier=` the puzzles play screen is of, or null for the list. */
-function puzzleTierOf(search: string): BattlegroundsPuzzleTier | null {
-  const tier = new URLSearchParams(search).get("tier");
-  return tier === "easy" || tier === "medium" || tier === "hard" ? tier : null;
-}
-
-/** §18.15: the list draws without the engine (R9337000); one tier's play waits on it. */
-function PuzzlesBranch({
-  Gated,
-  EngineGate,
-}: {
-  Gated: ComponentType<GatedProps>;
-  EngineGate: ComponentType<{ children: ReactNode }>;
-}): ReactElement {
-  const search = useSearch();
-  const tier = puzzleTierOf(search);
-  if (tier === null) return <Gated>{() => <PuzzleList />}</Gated>;
-  // Keyed by tier: a solved tier's log and verdict must not leak onto the next one.
-  return (
-    <Gated engine>
-      {(account) => (
-        <EngineGate key={sessionKeyOf(account.token)}>
-          <puzzle.Screen key={tier} tier={tier} />
-        </EngineGate>
-      )}
-    </Gated>
-  );
-}
 
 export type BattlegroundsRoutesProps = {
   path: string;
@@ -104,8 +72,8 @@ export default function BattlegroundsRoutes({ path, signedIn, Gated, EngineGate,
     );
   }
   if (path === paths.battlegroundsStats) return <KeptAddress to={statsPath("battlegrounds")} />;
+  if (path === paths.battlegroundsPuzzles) return <KeptAddress to={puzzlesPath("battlegrounds")} />;
   if (path === paths.battlegroundsLeaderboard) return <Gated>{() => <leaderboard.Screen />}</Gated>;
-  if (path === paths.battlegroundsPuzzles) return <PuzzlesBranch Gated={Gated} EngineGate={EngineGate} />;
   if (path === paths.battlegrounds && !signedIn) return <SignedOutDoor asGuest={asGuest} EngineGate={EngineGate} />;
   // R10421004: a lobby's link and a game are a guest's too, as a private lobby's and its match are.
   const guests = lobby !== null ? { guests: "ask" as const } : gameId !== null ? { guests: "resume" as const } : {};

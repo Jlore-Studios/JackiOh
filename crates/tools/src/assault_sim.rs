@@ -132,7 +132,7 @@ fn dates(from: &str, days: u32) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
-fn browser_content() -> Result<AssaultContent, String> {
+pub(crate) fn browser_content() -> Result<AssaultContent, String> {
     let text = jackioh_wasm_core::assault_content()?;
     serde_json::from_str(&text).map_err(|e| e.to_string())
 }

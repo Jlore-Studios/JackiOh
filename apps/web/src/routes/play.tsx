@@ -72,7 +72,7 @@ import { announceAccountChange, isFreshAccount, isUnauthorized, readFailureOf, t
 import { useBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { matchIdOf, navigate, paths, wardrobePath } from "../net/navigate.ts";
 import { noteCasualGame } from "../net/casualGame.ts";
-import { useGuestPlay } from "../net/guestPlay.ts";
+import { useGuestPlay, useGuestPlayAnswer } from "../net/guestPlay.ts";
 import { agreedToCurrentTerms, isDeviceKey, readGuest } from "../net/guest.ts";
 import { askBattlegroundsOpen } from "../net/battlegrounds.ts";
 import { askJlardsOpen } from "../net/jlards.ts";
@@ -567,7 +567,8 @@ export type GuestStart = "look" | "now" | "casual" | "lobby";
 function SignedOutPlay({ asGuest }: { asGuest: AsGuest }): ReactElement {
   useLocale();
   const [details, setDetails] = useState<PlayCard | null>(null);
-  const guests = useGuestPlay(true);
+  const answer = useGuestPlayAnswer(true);
+  const guests = answer === true;
   const [start, setStart] = useState<GuestStart | null>(() => {
     const guest = readGuest();
     return guest !== null && agreedToCurrentTerms(guest) ? "look" : null;
@@ -641,7 +642,8 @@ function SignedOutPlay({ asGuest }: { asGuest: AsGuest }): ReactElement {
           <h2 id="play-online-heading" className="play-online__heading">
             {t("Play online")}
           </h2>
-          <p>{t("Sign in or create an account to play online.")}</p>
+          {/* R10420004: not said before the server has answered; its line is held, so nothing below it moves. */}
+          <p>{answer === null ? "\u00a0" : t("Sign in or create an account to play online.")}</p>
           <a
             className="button-primary play-cta"
             href={paths.login}

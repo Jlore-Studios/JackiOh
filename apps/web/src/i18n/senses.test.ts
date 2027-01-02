@@ -14,6 +14,7 @@ import sharedChinese from "../../../../crates/shared/data/zh-CN.json";
 import esInterface from "./es.json";
 import type { Dictionary, Entry } from "./i18n.ts";
 import koInterface from "./ko.json";
+import ruInterface from "./ru.json";
 import zhInterface from "./zh-CN.json";
 
 const KO = koInterface as Dictionary;
@@ -566,5 +567,59 @@ describe("R9596000 Spanish", () => {
     }
     const wrong = Object.entries(esInterface as Dictionary).filter(([english, spanish]) => spanishFault(english, words(spanish)));
     expect(wrong).toEqual([]);
+  });
+});
+
+/** The Russian words of each sense: `chinese` names the sense, as in `SENSES`. */
+const RUSSIAN_SENSES: readonly Row[] = [
+  { english: /\bdraws?\b/i, chinese: /平局|和局/, says: /ничь/iu, never: /(?<!\p{L})(?:взять|возьм|взят)/iu },
+  {
+    english: /\bdr(?:aws?|awn|ew|awing)\b/i,
+    chinese: /抽/,
+    says: /взя|бер|возьм|тян|добор|раздач/iu,
+    never: /нич(?:ья|ью|ьей)/iu,
+    except: {
+      "targets are drawn at random while a Mayor acts": "a target is chosen, not a card taken",
+      "At least {floor} of the cards in your deck come from {set}, if the format drawn holds it.": "a format is picked, not a card taken",
+      "Next draw first": "the card that comes next, named as a card",
+    },
+  },
+  { english: /\btokens?\b/i, says: /жетон|талон|токен/iu },
+  { english: /\bdiscard/i, chinese: /弃/, says: /сбр|сброс/iu },
+  // A card's Attack and Health in the patch notes, not statistics.
+  { english: /^Stats$/, says: /характеристик/iu },
+  // The state of a worn cosmetic, not the noun "equipment".
+  { english: /^Equipped$/, says: /экипирован/iu },
+  // A seat of unknown gender.
+  { english: /^Not ready$/, says: /^не готово$/iu },
+];
+
+describe("#10602 Russian senses", () => {
+  const RUSSIAN = ruInterface as Dictionary;
+  const faults = (dictionary: Dictionary): string[] =>
+    RUSSIAN_SENSES.flatMap((row) =>
+      Object.entries(dictionary).flatMap(([english, entry]) => {
+        const russian = bare(words(entry));
+        if (!row.english.test(bare(english)) || row.chinese?.test(chinese(english)) === false) return [];
+        if (row.except?.[english] !== undefined) return [];
+        return row.says.test(russian) && row.never?.test(russian) !== true ? [] : [`${english}: ${russian}`];
+      }),
+    );
+
+  it("#10602 a Russian line has the sense its Chinese has", () => {
+    expect(faults({ Draw: "Взять" })).toEqual(["Draw: Взять"]);
+    expect(faults({ "Draw a card": "Ничья" })).toHaveLength(1);
+    expect(faults({ Stats: "Статистика" })).toHaveLength(1);
+    expect(faults(RUSSIAN)).toEqual([]);
+  });
+
+  it("#10602 every Russian row's exception is still needed", () => {
+    const stale = RUSSIAN_SENSES.flatMap((row) =>
+      Object.keys(row.except ?? {}).filter((english) => {
+        const entry = RUSSIAN[english];
+        return entry === undefined || row.says.test(words(entry));
+      }),
+    );
+    expect(stale).toEqual([]);
   });
 });

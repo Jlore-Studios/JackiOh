@@ -329,6 +329,14 @@ pub struct AccountActivation {
     pub at: i64,
 }
 
+/// R10638000: how many counted games two players had together, and each of them with anybody.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CountedGames {
+    pub pair: i64,
+    pub first: i64,
+    pub second: i64,
+}
+
 /// §9.8: one IP hash's activations in a window. `ip_hash` is the full peppered hash: only `jackioh-server
 /// invite-clusters` shortens it, and no client sees it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -2963,8 +2971,30 @@ impl Tx<'_> {
         dispatch!(self, game_record_batch_fold(batch, records))
     }
 
+    /// R10638000: the unranked games with a record, even an emptied one, that ended in `[from, until)`, `match_id`
+    /// and the Bot Arena's and qualifiers left out. A blank id, a deleted account's, has none.
+    pub async fn game_records_counted(
+        &mut self,
+        match_id: &str,
+        players: (&str, &str),
+        from: i64,
+        until: i64,
+    ) -> StoreResult<CountedGames> {
+        dispatch!(self, game_records_counted(match_id, players, from, until))
+    }
+
+    /// R10638000: marks the match as left out of the card statistics, once.
+    pub async fn game_records_leave_out(&mut self, match_id: &str, reason: &str) -> StoreResult<()> {
+        dispatch!(self, game_records_leave_out(match_id, reason))
+    }
+
+    pub async fn game_records_left_out(&mut self, match_id: &str) -> StoreResult<bool> {
+        dispatch!(self, game_records_left_out(match_id))
+    }
+
     /// R1596000: finished matches ended in `[ended_after, ended_before)` with a result, a final hash (R768;
-    /// none on a ceiling draw, R112, R1253000), an unpurged log and no game record, even an emptied one.
+    /// none on a ceiling draw, R112, R1253000), an unpurged log and no game record, even an emptied one, nor left
+    /// out (R10638000).
     /// Earliest ended first, then by id.
     pub async fn game_records_unfiled(
         &mut self,

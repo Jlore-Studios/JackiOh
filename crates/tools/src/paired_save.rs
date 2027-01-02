@@ -2,7 +2,7 @@
 //! of their own (`gate --duos`, `jlards-sim`). One run cannot see which deals the change decided, so
 //! `--extend` names the other build's save file: both runs count the same pairs and stop at the same deal.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 use std::sync::Mutex;
 
@@ -189,6 +189,19 @@ fn read_other<G: SavedGame>(screen: &PairedScreen<'_>, path: &Path) -> Result<Ga
     Ok(parse_save_lines(path, &lines, |line: &Line<G>| line.number)?.0)
 }
 
+/// R10836000: the game numbers a save file already holds, so a timed screen can tell the games
+/// it played now (whose wall time it measured) from the resumed ones (whose it did not). A file that
+/// does not exist holds none.
+pub(crate) fn saved_numbers(path: &Path) -> Result<BTreeSet<i32>> {
+    use crate::fork_screen::{parse_save_lines, split_save};
+    if !path.exists() {
+        return Ok(BTreeSet::new());
+    }
+    let (_, lines) = split_save(path)?;
+    let (games, _) = parse_save_lines(path, &lines, |line: &Line<serde_json::Value>| line.number)?;
+    Ok(games.keys().copied().collect())
+}
+
 /// R4607000: plays each matchup's first saved game again and refuses the file when one differs, which
 /// catches a rebuilt binary of another AI behind the same flags.
 fn check_identity<G: SavedGame>(
@@ -253,5 +266,24 @@ impl TestSaves {
 impl Drop for TestSaves {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::TestSaves;
+
+    /// A cut on the file's own order left out game 1 whenever it finished late (#10792's red run).
+    #[test]
+    fn test_saves_cut_keeps_the_lowest_numbered_games_whatever_order_they_finished_in() {
+        let saves = TestSaves::new("cut-order");
+        let line = |number: i32| format!("{{\"number\":{number}}}\n");
+        let written = ["{\"header\":1}\n".to_owned(), line(10), line(3), line(1), line(2)].concat();
+        for (torn, tail) in [(false, ""), (true, "{\"numb")] {
+            std::fs::write(saves.path("run.save"), &written).expect("the save writes");
+            saves.cut("run.save", 2, torn);
+            let cut = std::fs::read_to_string(saves.path("run.save")).expect("the save reads");
+            assert_eq!(cut, format!("{{\"header\":1}}\n{}{}{tail}", line(1), line(2)));
+        }
     }
 }

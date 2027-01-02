@@ -5,10 +5,8 @@ import { useContext, type CSSProperties, type ReactElement } from "react";
 
 import type { BgCardView } from "@jackioh/run";
 
-import { CardBack } from "../cards/CardBack.tsx";
 import { readerComma } from "../cards/chinese.ts";
 import { DEFAULT_CARD_COSMETICS } from "../cards/cosmetics.ts";
-import { CardFace } from "../cards/index.ts";
 import { useInspectTrigger } from "../cards/inspect/index.ts";
 import { TheirCopy } from "../cards/loadouts.ts";
 import { HAND_EMPTY_TEXT, watchedHandPlace, watchedZonePlace } from "../game/placeWords.ts";
@@ -16,10 +14,10 @@ import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
 import { Backdrop } from "./shop/Backdrop.tsx";
 import { faceWords } from "./BgCard.tsx";
+import { BgFace } from "./BgFace.tsx";
 import { Coin } from "./Coin.tsx";
 import { ShopClock } from "./ShopClock.tsx";
 import { Standings, seatName } from "./Standings.tsx";
-import { TableFace } from "./TableFace.tsx";
 import { TierStars } from "./TierStars.tsx";
 import { bgFace } from "./face.ts";
 import { SpectatorContext, useBattlegrounds } from "./store.ts";
@@ -33,12 +31,12 @@ import "./shop/lanes.css";
 import "./shop/handRow.css";
 
 /** Read whole on a hover or a hold, as a final warband's card is. One that is not for sale wears its player's picks (R9962002). */
-export function WatchedCard({ card, table = false, sold = false, testid = bgTestid.card(card.uid) }: { card: BgCardView; table?: boolean; sold?: boolean; testid?: string }): ReactElement {
+function WatchedCard({ card, table = false, sold = false }: { card: BgCardView; table?: boolean; sold?: boolean }): ReactElement {
   const locale = useLocale();
   const seat = useBattlegrounds().view.seat;
   const wear = useSeatLoadout(sold ? null : seat);
   const face = bgFace(card, locale);
-  const inspect = useInspectTrigger(face === null ? null : { key: `bg-watched-${testid}`, face }, { touchSheet: true });
+  const inspect = useInspectTrigger(face === null ? null : { key: `bg-watched-${String(card.uid)}`, face }, { touchSheet: true });
   const words = [face === null ? t("Trap") : faceWords(face), ...(sold ? [t("{amount} gold", { amount: formatNumber(card.gold) })] : [])];
   return (
     <TheirCopy loadout={wear}>
@@ -46,13 +44,13 @@ export function WatchedCard({ card, table = false, sold = false, testid = bgTest
         className="bg-card"
         role="img"
         aria-label={words.join(readerComma())}
-        data-testid={testid}
+        data-testid={bgTestid.card(card.uid)}
         data-card={card.id}
         data-table={table ? (face?.type === "Unit" ? "unit" : "card") : undefined}
         {...inspect.handlers}
       >
         <span className="bg-card__face" aria-hidden="true">
-          {face === null ? <CardBack back={wear.seat.cardBack} /> : table ? <TableFace card={card} face={face} sold={sold} /> : <CardFace face={face} />}
+          <BgFace card={card} face={face} table={table} sold={sold} back={wear.seat.cardBack} />
         </span>
         {sold && (
           <span className="bg-price" aria-hidden="true">

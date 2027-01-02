@@ -76,10 +76,15 @@ const handCards = (): string[] => [...document.querySelectorAll(".hand-you [data
 
 type Seat = { session: HotseatSession; sent: ActionBody[]; emit: ReturnType<typeof vi.fn>; theirs: (body?: ActionBody) => void };
 
-/** p1's seat of a real game, on p2's turn; `replay` for a watcher's board. */
-function seated(replay = false): Seat {
+/** The engine's own state, as far as a test edits it. */
+type Card = { id: string; defId: string; zone: unknown };
+type State = { players: Record<"p1" | "p2", { hand: Card[]; backrow: (Card | null)[]; mana: { current: number } }> };
+
+/** p1's seat of a real game, on p2's turn; `replay` for a watcher's board, `edit` to set the table first. */
+function seated(replay = false, edit?: (state: State) => void): Seat {
   const session = sessionAt(port, { seed: "42", turn: 9 });
   session.dispatch({ type: "endTurn" });
+  edit?.(session.state() as unknown as State);
   const sent: ActionBody[] = [];
   const emit = vi.fn();
   function Table(): ReactElement {
@@ -184,6 +189,47 @@ describe("JJ9 a turn queued on the opponent's", () => {
   });
 });
 
+describe("R10370006 a move queued at an enemy's face-down card", () => {
+  const JAMMED = "core-036";
+  const TRAP = "core-096";
+  const BACK = testid.zone("opponent", "backrow", 2);
+
+  it("R10370006 lights its back, queues on a click there, shows nothing of it, and runs as the turn starts", () => {
+    let jammed = "";
+    let trap = "";
+    const { session, sent, theirs } = seated(false, ({ players: { p1, p2 } }) => {
+      const spell = p1.hand[0];
+      const set = p2.hand.pop();
+      const other = p2.hand.pop();
+      if (spell === undefined || set === undefined || other === undefined) throw new Error("premise: a card in hand, and two in the enemy's");
+      Object.assign(spell, { defId: JAMMED });
+      p2.backrow[1] = Object.assign(set, { defId: TRAP, zone: { z: "field", player: "p2", row: "backrow", lane: 2 } });
+      // A second one, or the only target there is would be taken with no click on it.
+      p2.backrow[3] = Object.assign(other, { defId: TRAP, zone: { z: "field", player: "p2", row: "backrow", lane: 4 } });
+      p1.mana.current = 5;
+      jammed = spell.id;
+      trap = set.id;
+    });
+    const html = (): string => document.body.innerHTML;
+    expect(html(), "nothing names the Trap").not.toContain(TRAP);
+
+    press(testid.handCard(jammed));
+    expect(at(BACK)).toHaveAttribute("data-legal", "true");
+    expect(strip(), "a target is asked for first").toHaveAttribute("data-count", "0");
+    press(BACK);
+    expect(strip()).toHaveAttribute("data-state", "queuing");
+    expect(strip()).toHaveAttribute("data-count", "1");
+    expect(at(jlardsTestid.premove(1))).toHaveTextContent("Play Magic Jammed");
+    expect(html()).not.toContain(TRAP);
+    expect(sent).toEqual([]);
+
+    theirs();
+    expect(sent).toEqual([expect.objectContaining({ type: "play", instanceId: jammed, targets: [{ pick: "instance", instanceId: trap }] })]);
+    expect((session.state() as unknown as State).players.p2.backrow[1], "the Trap is destroyed").toBeNull();
+    expect(strip()).toBeNull();
+  });
+});
+
 describe("JJ9 the queue on views of its own", () => {
   const PREMOVES: ActionBody[] = [
     { type: "play", instanceId: "h1", zone: { row: "units", lane: 3 } },
@@ -220,6 +266,44 @@ describe("JJ9 the queue on views of its own", () => {
     letRun();
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(note()).toHaveTextContent(/^Queue stopped after move 1, Play .+: a question opened\. 2 later moves were dropped\.$/u);
+  });
+
+  /** p1's board once its turn has started with the play and the buy queued: the play is out, unanswered. */
+  function playOut() {
+    const onAction = vi.fn();
+    const { rerender } = render(table(game({ active: "p2" }, PREMOVES), onAction));
+    letRun();
+    press(testid.handCard("h1"));
+    press(LANE_3);
+    press(jlardsTestid.pile(COPPER));
+    const mine = game({ active: "p1", turn: 11 });
+    rerender(table(mine, onAction));
+    letRun();
+    expect(onAction.mock.calls).toEqual([[PREMOVES[0]]]);
+    const answered = (): void => {
+      rerender(table({ ...mine, events: [...mine.events, { type: "manaChanged", player: "p1", current: 1, max: 0 }] }, onAction));
+      letRun();
+    };
+    return { onAction, answered };
+  }
+
+  it("JJ9 taking back a move that is out takes what follows it, and its answer ends the queue", () => {
+    const { onAction, answered } = playOut();
+    press(jlardsTestid.premove(1));
+    expect(strip()).toHaveAttribute("data-count", "1");
+    answered();
+    expect(strip()).toBeNull();
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("JJ9 Clear with a move out gives the turn back at once, and its answer runs nothing more", () => {
+    const { onAction, answered } = playOut();
+    press(jlardsTestid.premoveClear);
+    expect(strip()).toBeNull();
+    press(jlardsTestid.pile(COPPER));
+    expect(onAction).toHaveBeenLastCalledWith(PREMOVES[1]);
+    answered();
+    expect(onAction).toHaveBeenCalledTimes(2);
   });
 
   /** p1's board as p2 acts, with Copper queued: `views` arrive at once, and the first event's entry has ended. */

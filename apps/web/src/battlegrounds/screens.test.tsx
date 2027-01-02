@@ -1049,7 +1049,7 @@ describe("the picks over the shop", () => {
       const store = show(view);
       const panel = at(dialog);
       expect(panel.classList.contains("bg-dialog")).toBe(true);
-      expect(within(panel).getByTestId(close).getAttribute("aria-label")).toBe("See the board");
+      expect(within(panel).getByTestId(close).getAttribute("aria-label")).toBe("View the board");
       // A live region: there and empty before it has anything to say, just ahead of the options.
       const line = within(panel).getByRole("status");
       expect(line.textContent).toBe("");

@@ -16,14 +16,12 @@ import {
   useRef,
   useState,
   type ComponentProps,
-  type FormEvent,
   type ReactElement,
 } from "react";
 
 import type { PortraitId } from "@jackioh/shared";
 
 import {
-  deleteAccount,
   getOwnRank,
   getProfile,
   getReplays,
@@ -48,14 +46,11 @@ import StreakFlame from "../rank/StreakFlame.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { jlorePage } from "../net/jlore.ts";
 import { loginPath, navigate, paths, replayPath, useSearch, wantsFacePicker, wardrobePath } from "../net/navigate.ts";
-import {
-  clearSession,
-  forgetPendingAddresses,
-  linkAfterSignIn,
-} from "../net/session.ts";
+import { linkAfterSignIn } from "../net/session.ts";
 import { hasLinkResult } from "../auth/redirect.ts";
 import { signOut, signOutLabel, useSigningOut } from "../auth/signOut.ts";
 import ChangeEmail from "../settings/ChangeEmail.tsx";
+import DeleteAccount, { deleteAccountTestid } from "./DeleteAccount.tsx";
 import { BackLink, followInApp } from "./nav.tsx";
 import { Wordmark } from "./Wordmark.tsx";
 import TwoStepSettings from "../auth/TwoStepSettings.tsx";
@@ -63,9 +58,7 @@ import LinkedAccounts from "../auth/LinkedAccounts.tsx";
 import { useSecondsUntil } from "../auth/cooldown.ts";
 import Username, { splitHandle } from "../auth/Username.tsx";
 import UsernameField, { nextChangeSentence } from "../auth/UsernameField.tsx";
-import { messageOf } from "../net/errors.ts";
 import { useCopied } from "../net/useCopied.ts";
-import { Dialog } from "../game/Dialog.tsx";
 import { watchedNote } from "../game/watchDelay.ts";
 import {
   ACCOUNT_HISTORY_ROWS,
@@ -83,9 +76,8 @@ import "../auth/tavern.css";
 import "./account.css";
 
 export const accountTestid = {
-  /** R10222005, R10222004: the Jlore Studios account's page, and that a deletion here leaves it. */
+  /** R10222005: the Jlore Studios account's page. */
   jlore: "account-jlore",
-  deleteKeeps: "account-delete-keeps",
   screen: "account-screen",
   /** #7863: the link to the account's bot tokens. */
   bots: "account-bots",
@@ -141,21 +133,12 @@ export const accountTestid = {
   retry: "account-retry",
   loading: "account-loading",
   finish: "account-finish",
-  deleteStart: "account-delete",
-  deleteInput: "account-delete-input",
-  deleteConfirm: "account-delete-confirm",
-  deleteCancel: "account-delete-cancel",
-  deleteError: "account-delete-error",
-  /** R3221000: the question "Delete my account" opens, an alertdialog on Dialog.tsx. */
-  deleteDialog: "account-delete-dialog",
+  ...deleteAccountTestid,
   /** R1300000: the account secret ID, hidden until "Reveal", and its copy button. */
   secretIdShow: "account-secret-id-show",
   secretId: "account-secret-id",
   secretIdCopy: "account-secret-id-copy",
 } as const;
-
-/** What a player types before an account is deleted. Case and spaces around it don't matter. */
-export const DELETE_CONFIRM_WORD = "DELETE";
 
 /** An account's status in a player's words (§9.4's three). */
 export function statusWords(status: MeResponse["profile"]["status"]): string {
@@ -799,16 +782,6 @@ function AccountSecretId({ id }: { id: string }): ReactElement {
   );
 }
 
-/**
- * After the server deleted the account: forget the session and pending addresses and load the
- * landing page, as `signOut` does. Nothing is revoked at the provider: the account is gone.
- */
-function leaveDeletedAccount(): void {
-  clearSession();
-  forgetPendingAddresses();
-  if (typeof window !== "undefined") window.location.assign(paths.landing);
-}
-
 /** R10222005: the ways in are kept at the Jlore Studios login, whose page leads back here. */
 function JloreAccount({ page }: { page: string }): ReactElement {
   return (
@@ -819,111 +792,6 @@ function JloreAccount({ page }: { page: string }): ReactElement {
           {t("Open your Jlore Studios account")}
         </a>
       </p>
-    </div>
-  );
-}
-
-/** "Delete my account", and the typed confirmation it opens. */
-function DeleteAccount({ token }: { token: string }): ReactElement {
-  const [jloreAccount] = useState(() => jlorePage("account"));
-  const [asking, setAsking] = useState(false);
-  const [typed, setTyped] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const confirmed = typed.trim().toUpperCase() === DELETE_CONFIRM_WORD;
-
-  const confirmDelete = (): void => {
-    if (!confirmed || busy) return;
-    setBusy(true);
-    setError(null);
-    deleteAccount(token)
-      .then(() => {
-        leaveDeletedAccount();
-      })
-      .catch((cause: unknown) => {
-        setBusy(false);
-        setError(messageOf(cause));
-      });
-  };
-  const onConfirm = (event: FormEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-    confirmDelete();
-  };
-  const cancel = (): void => {
-    setAsking(false);
-    setTyped("");
-    setError(null);
-  };
-
-  // R3221000: the question is an alertdialog on Dialog.tsx, its Cancel first and the deletion last; the
-  // start button stays under it, so the focus goes back to it on close.
-  return (
-    <div className="account-delete">
-      <div className="account-actions">
-        <button
-          type="button"
-          className="button-danger"
-          data-testid={accountTestid.deleteStart}
-          onClick={() => {
-            setAsking(true);
-          }}
-        >
-          {t("Delete my account")}
-        </button>
-      </div>
-      {asking ? (
-        <Dialog
-          role="alertdialog"
-          testid={accountTestid.deleteDialog}
-          title={t("Delete your account?")}
-          description={
-            jloreAccount === null
-              ? t("This deletes your account for good and signs this device out. You can't undo it.")
-              : t("This deletes everything you have in JackiOh for good and signs this device out. You can't undo it.")
-          }
-          onClose={cancel}
-          cancel={{ label: t("Cancel"), kind: "secondary", testid: accountTestid.deleteCancel }}
-          actions={[
-            {
-              label: busy ? t("Deleting…") : t("Delete my account for good"),
-              kind: "danger",
-              onClick: confirmDelete,
-              testid: accountTestid.deleteConfirm,
-              disabled: !confirmed || busy,
-              busy,
-            },
-          ]}
-        >
-          {jloreAccount === null ? null : (
-            // R10222004
-            <p data-testid={accountTestid.deleteKeeps}>
-              {t("Your Jlore Studios account stays, with what you have on our other sites. You can delete it on its own page.")}
-            </p>
-          )}
-          <form className="form-card account-delete__form" onSubmit={onConfirm} noValidate>
-            <label htmlFor="account-delete-input">{t("Type {word} to confirm", { word: DELETE_CONFIRM_WORD })}</label>
-            <input
-              id="account-delete-input"
-              data-testid={accountTestid.deleteInput}
-              type="text"
-              autoComplete="off"
-              autoCapitalize="characters"
-              autoCorrect="off"
-              spellCheck={false}
-              value={typed}
-              disabled={busy}
-              onChange={(event) => {
-                setTyped(event.target.value);
-              }}
-            />
-            {error !== null ? (
-              <p className="notice" data-testid={accountTestid.deleteError} role="alert">
-                {t(error)}
-              </p>
-            ) : null}
-          </form>
-        </Dialog>
-      ) : null}
     </div>
   );
 }

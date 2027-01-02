@@ -289,7 +289,7 @@ export const BROWSABLE = '[data-browsable="true"]';
 
 // A16: selectors mirror play, series, picker and banner modules (SPEC §9.5; R257, R264, R330, R331, R333, R336, R338).
 
-export type QueueMode = "bo1" | "bo3" | "random";
+export type QueueMode = "bo1" | "bo3" | "random" | "jlards";
 
 export const PLAY_QUEUE = "play-queue";
 export const PLAY_STATUS = "play-status";

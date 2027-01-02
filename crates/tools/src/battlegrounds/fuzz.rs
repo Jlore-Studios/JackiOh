@@ -1,7 +1,8 @@
 //! `cargo jackioh battlegrounds fuzz --seeds N [--from M] [--seed X] [--units IDS] [--heroes IDS]`
 //! `[--augments IDS] [--backrow IDS] [--spells IDS]`: lobbies of bots mixed with forged shop actions,
 //! holding every applied step to the log's fold (R9249000), the pool's wholeness (R9249001), singly
-//! awarded places (§18.9), rival-view secrecy (R9249009) and every seat to its caps (§§18.1–18.4),
+//! awarded places (§18.9), rival-view secrecy (R9249009), every seat to its caps (§§18.1–18.4) and its
+//! recorded results to the fights they came from (§18.9),
 //! and every refusal to the mode's known
 //! wording. A fight the engine refused and an offer of the wrong augments are faults too, as in
 //! `battlegrounds sim`. A lobby not over at its step bound is a fault. A failure prints a
@@ -47,6 +48,9 @@ const LEGAL_SHARE: i32 = 80;
 pub(crate) const UNKNOWN_UID: u32 = 900_000;
 const UNKNOWN_ID: &str = "bg-gone";
 
+/// What the lobbies' seeds start with when `--seed` names nothing.
+const DEFAULT_SEED: &str = "fuzz";
+
 #[derive(clap::Args, Debug)]
 pub(crate) struct FuzzArgs {
     /// Lobbies to play.
@@ -56,7 +60,7 @@ pub(crate) struct FuzzArgs {
     #[arg(long, default_value_t = 0)]
     pub(crate) from: u32,
     /// What the lobbies' seeds start with.
-    #[arg(long, default_value = "fuzz")]
+    #[arg(long, default_value = DEFAULT_SEED)]
     pub(crate) seed: String,
     /// The named units dealt into hands in turn each second round, by id.
     #[arg(long, value_delimiter = ',')]
@@ -80,11 +84,12 @@ pub(crate) struct FuzzArgs {
 
 /// One played lobby: its step stream, each refused step with what it was owed and its words, and
 /// the forced content ids it held: named heroes and augments picked, named units, tavern spells
-/// and backrow cards dealt.
+/// and backrow cards dealt. `file` is its setup and applied entries.
 pub(crate) struct FuzzLobby {
     steps: Vec<BgStep>,
     refusals: Vec<Refused>,
     pub(crate) held: Vec<String>,
+    file: BgFile,
 }
 
 type Refused = (BgStep, Option<Owed>, String);
@@ -169,7 +174,7 @@ pub(crate) fn run(args: &FuzzArgs) -> anyhow::Result<()> {
     }
     jackioh_cards::register_all();
     let content = bg_content();
-    check_forcing(&content, args)?;
+    super::check_forcing("fuzz", &content, &forcing_as_sim(args, 0))?;
     let (played, faults) = play_wave(&content, args, bg_step);
     if args.json {
         println!("{}", serde_json::to_string_pretty(&wave_json(args, &faults))?);
@@ -249,31 +254,6 @@ fn wave_json(args: &FuzzArgs, faults: &[BgFault]) -> serde_json::Value {
     })
 }
 
-/// The `--units/--heroes/--augments/--backrow/--spells` ids no lobby can hold: unknown to `content`.
-/// Fails fast, naming the first.
-fn check_forcing(content: &BgContent, args: &FuzzArgs) -> anyhow::Result<()> {
-    let kinds: [(&str, &str, &[String]); 5] = [
-        ("units", "unit", &args.units),
-        ("heroes", "hero", &args.heroes),
-        ("augments", "augment", &args.augments),
-        ("backrow", "backrow card", &args.backrow),
-        ("spells", "tavern spell", &args.spells),
-    ];
-    for (flag, kind, ids) in kinds {
-        let known = |id: &String| match flag {
-            "units" => content.units.contains_key(id),
-            "heroes" => content.heroes.contains_key(id),
-            "augments" => content.augments.contains_key(id),
-            "backrow" => content.backrow.contains_key(id),
-            _ => content.spells.contains_key(id),
-        };
-        if let Some(id) = ids.iter().find(|id| !known(id)) {
-            anyhow::bail!("battlegrounds fuzz: --{flag} names no such {kind}: {id}");
-        }
-    }
-    Ok(())
-}
-
 /// The sim's forcing view of `args`: lobby `index` of its seed, so the driver reuses the sim's
 /// forcing mechanics verbatim (`forced_step`, `maybe_force_deal`, `fold_forced`).
 fn forcing_as_sim(args: &FuzzArgs, index: u32) -> super::SimArgs {
@@ -319,6 +299,23 @@ fn play_viewed_wave(
     (held, faults)
 }
 
+/// Lobby `index` of the default seed with nothing forced, as `battlegrounds fuzz --from index --seeds 1`
+/// plays and checks it, for `golden record --bg-seed`: its file, or the fault.
+pub(crate) fn lobby_file(content: &BgContent, index: u32) -> Result<BgFile, String> {
+    let args = FuzzArgs {
+        seeds: 1,
+        from: index,
+        seed: DEFAULT_SEED.to_string(),
+        units: Vec::new(),
+        heroes: Vec::new(),
+        augments: Vec::new(),
+        backrow: Vec::new(),
+        spells: Vec::new(),
+        json: false,
+    };
+    play_lobby(content, &args, index, bg_step, bg_view).map(|lobby| lobby.file)
+}
+
 /// Lobby `index` of `args`' seed, a panic in it a fault like any other.
 fn play_lobby(
     content: &BgContent,
@@ -339,10 +336,11 @@ fn play_lobby(
             "{seed}-{index}: panic after {at} steps, the last {last:?}: {message}"
         ))
     })
-    .map(|(refusals, held)| FuzzLobby {
+    .map(|(refusals, held, file)| FuzzLobby {
         steps,
         refusals,
         held,
+        file,
     })
 }
 
@@ -370,7 +368,7 @@ fn play_steps(
     stepper: Stepper,
     view: Viewer,
     steps: &mut Vec<BgStep>,
-) -> Result<(Vec<Refused>, Vec<String>), String> {
+) -> Result<(Vec<Refused>, Vec<String>, BgFile), String> {
     let lobby_seed = format!("{}-{index}", args.seed);
     let forcing = forcing_as_sim(args, index);
     let setup = lobby_setup(&lobby_seed, index);
@@ -425,7 +423,7 @@ fn play_steps(
                 {
                     held.push(id.clone());
                 }
-                check_after(&after, content, view, at).map_err(fault)?;
+                check_after(&state, &after, &step, content, view, at).map_err(fault)?;
                 if folded_after != after {
                     return Err(fault(format!("step {at}: its log folds to another state")));
                 }
@@ -475,7 +473,7 @@ fn play_steps(
     if refolded != state {
         return Err(fault("its log folds to another state".into()));
     }
-    Ok((refusals, held))
+    Ok((refusals, held, file))
 }
 
 /// Whether `step` is what the bots would play now, rather than a forgery.
@@ -891,8 +889,16 @@ fn act(seat: usize, action: BgAction) -> BgStep {
 }
 
 /// The pool whole, no fight refused, every open augment offer right, every place awarded once, one
-/// rival view leaking nothing, and every seat inside its caps, after step `at`.
-fn check_after(state: &BgState, content: &BgContent, view: Viewer, at: usize) -> Result<(), String> {
+/// rival view leaking nothing, every seat inside its caps and its results its fights', after step `at`,
+/// which took `before` to `state`.
+fn check_after(
+    before: &BgState,
+    state: &BgState,
+    step: &BgStep,
+    content: &BgContent,
+    view: Viewer,
+    at: usize,
+) -> Result<(), String> {
     if let Some(fault) = bg_pool_fault(state, content) {
         return Err(format!("step {at}: the pool is not whole: {fault}"));
     }
@@ -908,6 +914,9 @@ fn check_after(state: &BgState, content: &BgContent, view: Viewer, at: usize) ->
     check_places(state, at)?;
     check_view(state, content, view, at)?;
     check_caps(state, content, at)?;
+    if let Some(fault) = super::result_fault(before, state, step) {
+        return Err(format!("step {at}: {fault}"));
+    }
     Ok(())
 }
 
@@ -983,7 +992,7 @@ fn check_view(state: &BgState, content: &BgContent, view: Viewer, at: usize) -> 
 /// a backrow holds no card past its tier's open slots and at most `BG_BACKROW_UNITS` Units (R9948000
 /// scopes that cap to Units), a shop takes at most `BG_ACTIONS_MAX` actions, and results hold at most
 /// one combat per round played. Beside the pool's wholeness (R9249001), the places and the rival view
-/// (R9249009): `check_after` runs it last, so a lobby that breaks both still reports the pool.
+/// (R9249009): `check_after` runs it after those, so a lobby that breaks both still reports the pool.
 fn check_caps(state: &BgState, content: &BgContent, at: usize) -> Result<(), String> {
     for (seat, own) in state.seats.iter().enumerate() {
         if own.hand.len() > BG_HAND_MAX {
@@ -1121,7 +1130,8 @@ const KNOWN_FORMS: &[fn(&str) -> bool] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
-    use jackioh_run::battlegrounds::BgCard;
+    use jackioh_run::battlegrounds::{BgCard, BgOutcome, BgResult};
+    use jackioh_run::config::BG_SEATS_MAX;
 
     /// Lobbies the pull request's run plays: dozens of seeds, under a minute.
     const PR_SEEDS: u32 = 24;
@@ -1616,6 +1626,55 @@ mod tests {
         );
     }
 
+    /// Lobby `planted-1`'s step, `wrong` done to the first line a combat's end records that it changes.
+    fn misrecorded(
+        state: &BgState,
+        content: &BgContent,
+        entry: &BgEntry,
+        wrong: fn(&mut BgResult),
+    ) -> Result<BgState, String> {
+        let mut after = bg_step(state, content, entry)?;
+        let ends = state.phase == BgPhase::Combat && entry.step == BgStep::EndPhase;
+        if state.seed == "planted-1" && ends {
+            for (was, own) in state.seats.iter().zip(&mut after.seats) {
+                let fresh = own.results.len() > was.results.len();
+                let Some(line) = own.results.last_mut().filter(|_| fresh) else {
+                    continue;
+                };
+                let right = *line;
+                wrong(line);
+                if *line != right {
+                    break;
+                }
+            }
+        }
+        Ok(after)
+    }
+
+    #[test]
+    fn fuzz_a_result_that_is_not_its_fights_prints_its_reproduce_line() {
+        let flipped: Stepper = |state, content, entry| {
+            misrecorded(state, content, entry, |line| {
+                line.outcome = match line.outcome {
+                    BgOutcome::Won => BgOutcome::Lost,
+                    BgOutcome::Lost => BgOutcome::Won,
+                    BgOutcome::Tied => BgOutcome::Tied,
+                };
+            })
+        };
+        // A seat no lobby holds.
+        let foe: Stepper =
+            |state, content, entry| misrecorded(state, content, entry, |line| line.foe.seat += BG_SEATS_MAX);
+        let stale: Stepper =
+            |state, content, entry| misrecorded(state, content, entry, |line| line.round -= 1);
+        for fault in [flipped, foe, stale] {
+            planted(fault, ", seat ");
+            let (_, faults) = wave("planted", 1, 1, fault);
+            assert!(faults[0].contains(": round "), "{}", faults[0]);
+            assert!(faults[0].contains(" recorded [BgResult"), "{}", faults[0]);
+        }
+    }
+
     #[test]
     #[ignore = "daily: 300 seeded random-action lobbies; fuzz_random_shops_hold_fold_pool_places_and_views keeps the invariants per pull request"]
     fn fuzz_daily_wave() {
@@ -1690,7 +1749,7 @@ mod tests {
             spells: vec!["bg-the-coin".into()],
             json: false,
         };
-        assert!(check_forcing(&content, &named()).is_ok());
+        assert!(super::super::check_forcing("fuzz", &content, &forcing_as_sim(&named(), 0)).is_ok());
         for (flag, ids) in [
             ("units", vec!["bg-no-such-unit".to_string()]),
             ("heroes", vec!["bg-hero-nope".to_string()]),
@@ -1706,9 +1765,12 @@ mod tests {
                 "backrow" => wrong.backrow = ids,
                 _ => wrong.spells = ids,
             }
-            let error = check_forcing(&content, &wrong).expect_err("an unknown id fails fast");
+            let error = super::super::check_forcing("fuzz", &content, &forcing_as_sim(&wrong, 0))
+                .expect_err("an unknown id fails fast");
             assert!(
-                error.to_string().contains(&format!("--{flag} names no such")),
+                error
+                    .to_string()
+                    .starts_with(&format!("battlegrounds fuzz: --{flag} names no such")),
                 "{error}"
             );
         }

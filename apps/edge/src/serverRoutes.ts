@@ -271,6 +271,7 @@ export const SERVER_ROUTE_TABLE: readonly (readonly [string, string])[] = [
   ["POST", "/api/e2e/daily-clock"],
   ["POST", "/api/e2e/puzzles"],
   ["POST", "/api/e2e/battlegrounds"],
+  ["POST", "/api/e2e/jlards"],
   ["POST", "/api/client-errors"],
   ["GET", "/ws/match"],
   ["GET", "/ws/watch"],

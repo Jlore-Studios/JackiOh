@@ -243,7 +243,8 @@ for file in $files; do
     # ci_scope_runs_the_store_suite_for_what_the_round_trip_pins_measure).
     crates/server/src/api/auth.rs | crates/server/src/api/game_records.rs | crates/server/src/api/http.rs | \
       crates/server/src/api/ranked.rs | crates/server/src/api/replays.rs | crates/server/src/api/results.rs | \
-      crates/server/src/api/settings.rs | crates/server/src/battlegrounds/mod.rs | \
+      crates/server/src/api/settings.rs | crates/server/src/battlegrounds/board.rs | \
+      crates/server/src/battlegrounds/mod.rs | \
       crates/server/src/battlegrounds/records.rs | crates/server/src/daily/games.rs | \
       crates/server/src/daily/invites.rs | crates/server/src/daily/notify.rs | \
       crates/server/src/daily/told.rs | crates/server/src/economy/grants.rs | \

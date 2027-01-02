@@ -1,6 +1,6 @@
 // `node scripts/shard-specs.mjs [--smoke | --component] <k> <K>` (from e2e/): shard k of K's specs, one
 // comma-separated `--spec` list (.github/actions/e2e-shard). super.yml splits every spec over K jobs; a pull
-// request's `e2e smoke` (ci.yml, `--smoke`) runs SMOKE plus the specs its changed cards reach (#5099, #6424: the spec quotes the card, a directly-imported support helper quotes its id, or either names a fixture deck holding it, quoted or as decks/<key>.json), the specs it
+// request's `e2e smoke` (ci.yml, `--smoke`) runs SMOKE plus the specs its changed cards reach (#5099, #6424: the spec quotes the card, a directly-imported support helper quotes its id, or either names a fixture deck holding it, quoted or as decks/<key>.json; any Jlards card also reaches JLARDS_REACH's spec, #10820), the specs it
 // adds or code-changes (#5562), those quoting or path-naming a fixture deck it touches, directly or through a support
 // helper (#5924, #6151), and those SPEC_MAP lists for a folder it changes (#6013). Each job boots its own client and
 // server, so R144's reseed at boot still gives every shard a fresh server.
@@ -48,6 +48,9 @@ export const SMOKE = ["01", "06", "10", "13", "19", "51"];
  */
 export const SMOKE_EXTRA_BUDGET_S = 120;
 const NEVER_ADDED = ["46", "47"];
+
+/** #10820: any changed Jlards card reaches the Jlards game spec, which quotes Copper alone. */
+const JLARDS_REACH = { idPrefix: "jlorejlards-", spec: "73-jlards-game.cy.ts" };
 
 /**
  * Seconds of COMPONENT_WEIGHTS `e2e component (changed)` may play (#6013), so the job stays well inside ci.yml's
@@ -152,7 +155,7 @@ export function importedSupport(text, support) {
   return found;
 }
 
-/** Spec -> { how, cards }: "names" when its source quotes a changed card's id or catalog name, or a support/ file it imports directly quotes the id, else "deals" when either names the id of a fixture deck holding one (quoted or as decks/<key>.json). A helper quoting a card's display name does not count: support/cards.ts tabulates every Core name, so it would reach every spec importing it for every Core card. */
+/** Spec -> { how, cards }: "mode" for JLARDS_REACH's spec when a Jlards card changed, else "names" when its source quotes a changed card's id or catalog name, or a support/ file it imports directly quotes the id, else "deals" when either names the id of a fixture deck holding one (quoted or as decks/<key>.json). A helper quoting a card's display name does not count: support/cards.ts tabulates every Core name, so it would reach every spec importing it for every Core card. */
 export function reachedSpecs(ids, specs, { sources, decks, names, support }) {
   const reached = new Map();
   for (const spec of specs) {
@@ -161,7 +164,9 @@ export function reachedSpecs(ids, specs, { sources, decks, names, support }) {
     const helpers = importedSupport(text, support ?? {});
     const named = ids.filter((id) => quotes(text, id) || (names[id] !== undefined && quotes(text, names[id])) || helpers.some((source) => quotes(source, id)));
     const dealt = ids.filter((id) => Object.entries(decks).some(([deck, cards]) => cards.includes(id) && [text, ...helpers].some((source) => namesDeck(source, deck))));
-    if (named.length > 0) reached.set(spec, { how: "names", cards: named });
+    const mode = spec === JLARDS_REACH.spec ? ids.filter((id) => id.startsWith(JLARDS_REACH.idPrefix)) : [];
+    if (mode.length > 0) reached.set(spec, { how: "mode", cards: mode });
+    else if (named.length > 0) reached.set(spec, { how: "names", cards: named });
     else if (dealt.length > 0) reached.set(spec, { how: "deals", cards: dealt });
   }
   return reached;
@@ -242,8 +247,8 @@ export function componentSelection(every, paths, mapped, sources = {}) {
   return { specs, edited, left, load, budget: COMPONENT_CHANGED_BUDGET_S };
 }
 
-/** SMOKE, then the edited specs (#5562) with those quoting an edited fixture deck (#5924), those naming a changed card, those SPEC_MAP maps (`mapped`, #6013; one that also names a card stays "names") and those only dealing one, each tier lightest first (#9461). A spec that would take their total weight past SMOKE_EXTRA_BUDGET_S * count is `left` to the daily run and the next one is tried; an edited spec heavier than one shard's budget is `left` too. */
-export function smokeSelection(every, ids, edited, count, world, fixtures = [], mapped = new Map()) {
+/** SMOKE, then the edited specs (#5562) with those quoting an edited fixture deck (#5924), those naming a changed card or reached by its mode, those SPEC_MAP maps (`mapped`, #6013; one already "names" or "mode" stays so) and those only dealing one, each tier lightest first (#9461). A spec that would take their total weight past SMOKE_EXTRA_BUDGET_S * count is `left` to the daily run and the next one is tried; an edited or "mode" spec heavier than one shard's budget is `left` too. */
+export function smokeSelection(every, ids, edited, count, world, fixtures = [], mapped = new Map(), weight = specWeight) {
   const smoke = smokeSpecs(every);
   const reached = reachedSpecs(ids, every.filter((spec) => !smoke.includes(spec)), world);
   const known = new Set(every);
@@ -257,13 +262,13 @@ export function smokeSelection(every, ids, edited, count, world, fixtures = [], 
   }
   for (const [spec, entries] of mapped) {
     if (!known.has(spec) || smoke.includes(spec) || NEVER_ADDED.includes(spec.slice(0, 2))) continue;
-    if (["edited", "names"].includes(reached.get(spec)?.how)) continue;
+    if (["edited", "names", "mode"].includes(reached.get(spec)?.how)) continue;
     reached.set(spec, { how: "mapped", cards: entries });
   }
-  const RANKS = { edited: 0, names: 1, mapped: 2, deals: 3 };
+  const RANKS = { edited: 0, names: 1, mode: 1, mapped: 2, deals: 3 };
   const rank = (spec) => RANKS[reached.get(spec).how];
-  const order = [...reached.keys()].sort((a, b) => rank(a) - rank(b) || specWeight(a) - specWeight(b) || (a < b ? -1 : 1));
-  const overweight = order.filter((spec) => reached.get(spec).how === "edited" && specWeight(spec) > SMOKE_EXTRA_BUDGET_S);
+  const order = [...reached.keys()].sort((a, b) => rank(a) - rank(b) || weight(a) - weight(b) || (a < b ? -1 : 1));
+  const overweight = order.filter((spec) => ["edited", "mode"].includes(reached.get(spec).how) && weight(spec) > SMOKE_EXTRA_BUDGET_S);
   const heavy = new Set(overweight);
   const budget = SMOKE_EXTRA_BUDGET_S * count;
   const added = [];
@@ -271,9 +276,9 @@ export function smokeSelection(every, ids, edited, count, world, fixtures = [], 
   let load = 0;
   for (const spec of order) {
     if (heavy.has(spec)) continue;
-    if (load + specWeight(spec) <= budget) {
+    if (load + weight(spec) <= budget) {
       added.push(spec);
-      load += specWeight(spec);
+      load += weight(spec);
     } else {
       left.push(spec);
     }

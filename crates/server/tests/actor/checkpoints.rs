@@ -13,7 +13,7 @@ use jackioh_server::actor::clock::initial_clocks;
 use jackioh_server::actor::engine::{EngineState, Pinned, create_game_args, fold, fold_args, hash_state};
 use jackioh_server::actor::match_actor::{MatchActor, opening_state};
 use jackioh_server::actor::protocol::SERVER_NONCE_PREFIX;
-use jackioh_server::actor::registry::stored_fold_args;
+use jackioh_server::actor::registry::{AttachError, stored_fold_args};
 use jackioh_server::actor::telemetry::{
     LIVE_PILOTS, Recorder, replay, replay_from, replay_from_with_bots, replay_with_bots,
 };
@@ -846,6 +846,36 @@ async fn r10375001_a_rebuild_refuses_a_checkpoint_of_another_edition_and_folds_t
     let whole = seen(&actor_of(&app).await).await;
     assert_eq!(refused_state, whole);
     assert_eq!(refused_state.hash, hash_state(&folded_jlards(&row, &actions[..LOGGED])));
+}
+
+/// A live match as a deploy that raises `JLARDS_EDITION` finds it: the fold refuses its setup before C20's way is tried.
+#[tokio::test(start_paused = true)]
+async fn a_live_jlards_match_of_another_edition_rebuilds_into_no_actor() {
+    install_test_cards();
+    let app = empty_test_app().await;
+    let (row, _actions) = drained_jlards(&app).await;
+    let good = checkpoints(&app).await.pop().expect("the drained jlards checkpoint");
+    let other_edition = JLARDS_EDITION + 1;
+    let mut body: CheckpointBody = serde_json::from_str(&good.body).expect("the stored body reads back");
+    body.state.jlards.as_mut().expect("a jlards body").edition = other_edition;
+    let row = MatchRow { jlards_edition: Some(other_edition), ..row };
+    let stored = checkpoint_row(&row, good.seq, &good.nonce, &body, good.at).expect("a body serializes");
+    set_checkpoint(&app, Some(MatchCheckpointRow { rules: OTHER_RULES.to_string(), ..stored })).await;
+    {
+        let mut fake = fake_ref(&app).lock().await;
+        let held = fake.tables.matches.iter_mut().find(|held| held.id == MATCH_ID).expect("the match");
+        held.jlards_edition = Some(other_edition);
+    }
+
+    for _ in 0..2 {
+        match app.matches.actor_for(&app, MATCH_ID).await {
+            Err(AttachError::Internal(message)) => assert!(message.contains("edition"), "{message}"),
+            Err(other) => panic!("an internal error was expected, not {other}"),
+            Ok(_) => panic!("the match was rebuilt"),
+        }
+    }
+    assert!(app.matches.live().is_empty());
+    assert_eq!(logged(&app).await.len(), LOGGED);
 }
 
 /// R8433000: rewrites the logged row `seq` as an attack by no unit under its own nonce, so the log's fold

@@ -154,8 +154,8 @@ describe("R9260002 a Battlegrounds face", () => {
   });
 
   it("R9946000 shows one All chip in place of five", () => {
-    const five = ["Human", "Felinor", "Plagiarized", "Fleet", "Beast"] as const;
-    const chips = face("bg-tatches-the-totem", { tribes: [...five] }).tagChips.map((chip) => chip.full);
+    const five = [...bgConstants().tribes];
+    const chips = face("bg-tatches-the-totem", { tribes: five }).tagChips.map((chip) => chip.full);
     expect(chips).toEqual(["All"]);
   });
 

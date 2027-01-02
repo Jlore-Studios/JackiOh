@@ -168,7 +168,7 @@ const MOVED = [
   "together/ChatPanel.tsx",
   "together/ChallengeDialog.tsx",
   "collection/TokenOffer.tsx",
-  "routes/account.tsx",
+  "routes/DeleteAccount.tsx",
   "routes/stats.tsx",
   "dungeon/stats/DungeonStats.tsx",
   "tutorial/FieldGuide.tsx",

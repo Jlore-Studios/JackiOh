@@ -212,6 +212,7 @@ pub fn owned_cards_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance>
             .flatten()
             .flatten()
             .chain(side.backrow.iter().flatten())
+            .chain(side.backrow_piles.iter().flatten().flatten())
             .chain(side.carried.iter().flatten().flatten())
             .chain(&side.resolving)
     });

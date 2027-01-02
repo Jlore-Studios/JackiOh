@@ -122,10 +122,12 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
         queue_presence: jackioh_server::api::queue::QueuePresence::new(),
         queue_readout: jackioh_server::api::queue::KeptReadout::default(),
         leaderboards: jackioh_server::api::ranked::KeptLadders::default(),
+        battlegrounds_boards: jackioh_server::battlegrounds::board::KeptBoards::default(),
         queue_sweeps: jackioh_server::api::queue::QueueSweeps::default(),
         battlegrounds_sweeps: jackioh_server::api::queue::QueueSweeps::default(),
         rematch_offers: jackioh_server::api::rematch::RematchOffers::default(),
         duos_again_offers: Arc::new(jackioh_server::duos::again::DuosAgainOffers::default()),
+        networks: Default::default(),
         seats: jackioh_server::seats::Seats::default(),
         social: jackioh_server::social::Social::default(),
         client_errors: jackioh_server::api::client_errors::ClientErrors::default(),
@@ -158,6 +160,7 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
         ),
         puzzles: jackioh_server::puzzles::PuzzleState::new(puzzles_open, refuse_puzzle),
         bg_puzzles: jackioh_server::battlegrounds::puzzles::BgPuzzleState::new(Arc::new(refuse_bg_puzzle)),
+        jlards_closed: std::sync::atomic::AtomicBool::new(false),
         device_accounts: jackioh_server::device_accounts::DeviceAccounts::new(
             jackioh_server::device_accounts::turnstile::Checker::cloudflare(
                 options.turnstile_url.unwrap_or_else(|| "http://127.0.0.1:1".to_string()),

@@ -903,7 +903,7 @@ const EXEMPT: Record<string, string> = {
   "auth/TwoStepSettings.tsx": FORM,
   "auth/UsernameField.tsx": FORM,
   "auth/UsernamePrompt.tsx": FORM,
-  "routes/account.tsx": FORM,
+  "routes/DeleteAccount.tsx": FORM,
   "routes/login.tsx": FORM,
   "routes/reset-password.tsx": FORM,
   "routes/shared-login.tsx": FORM,

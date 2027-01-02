@@ -1,5 +1,6 @@
 //! The moments the Traps and Field Traps of a Battlegrounds combat share (SPEC §8.18, R9254001). Each is a
 //! `when`, since a run that gives nothing still spends its Trap (R61).
+//! Other sets' ambush cards share `enemy_attacks` and the Aerelret family's reveal chance.
 
 use jackioh_engine::prelude::*;
 
@@ -20,6 +21,16 @@ pub(crate) fn enemy_attacker(ctx: &EffectContext<'_>, event: &GameEvent) -> Opti
 
 pub(crate) fn enemy_attacks(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     enemy_attacker(ctx, event).is_some()
+}
+
+/// The catalog's declared chance; the engine reads the card's own `chance` over it as it rolls (R386).
+pub(crate) fn declared_chance(id: &str, radiant: bool) -> i32 {
+    let def = crate::card_def(id);
+    match def.params.iter().flatten().find(|entry| entry.key == "chance") {
+        Some(param) if radiant => param.radiant,
+        Some(param) => param.base,
+        None => panic!("{id} declares chance (catalog params)"),
+    }
 }
 
 /// Whether `event` is the death of a Unit its controller had (R4423000).

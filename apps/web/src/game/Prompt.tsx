@@ -101,7 +101,8 @@ import {
 import { CraftEditor } from "./craft/CraftEditor.tsx";
 import { closeSequence, useSequenceSecondsLeft } from "./sequenceClock.ts";
 import MarketPrompt from "./MarketPrompt.tsx";
-import { PromptClockWords, PromptCountdown } from "./PromptCountdown.tsx";
+import { PromptCountdown } from "./PromptCountdown.tsx";
+import { TimeLeft } from "./TimeLeft.tsx";
 import { faceModelIn, liveFace, sameFaceInfo, useLiveFace } from "./faces.ts";
 import { pickRange } from "./promptRange.ts";
 import { useKept } from "./useKept.ts";
@@ -509,8 +510,10 @@ function filledModeText(
       face,
       card?.params,
     );
+  // R10803000: a past version may lack the number its card's name for the option has; its own word is named instead.
+  const label = fill(text.label);
   return {
-    label: fill(text.label),
+    label: /\{\w+\}/u.test(label) ? modeText(undefined, option).label : label,
     ...(text.detail === undefined ? {} : { detail: fill(text.detail) }),
   };
 }
@@ -583,17 +586,17 @@ function pickerForPending(
     const arrow = DIRECTIONS.find((d) => option.label === d || option.key === d || option.key.endsWith(`:${d}`));
     if (arrow !== undefined) base.arrow = arrow;
     // #2646, R2646000: a card's Choose one reads each option's words off that card (modeText.ts) when
-    // the view names the card asking. The label stays the engine's, which can carry a rolled number.
+    // the view names the card asking. The label stays the engine's, which can carry a rolled number, unless
+    // it is the option's own key (R10803000), which the card's words name.
     // R10005000: words the view itself carries win, their numbers already filled.
     if (pending.kind === "mode") {
       const selection = selectionForOption(option);
-      const detail =
-        option.text !== undefined
-          ? t(option.text)
-          : selection.pick === "mode"
-            ? filledModeText(lookup, pending.sourceDefId, selection.option, pending.sourceRadiant === true).detail
-            : undefined;
-      if (detail !== undefined) base.detail = detail;
+      if (selection.pick === "mode") {
+        const words = filledModeText(lookup, pending.sourceDefId, selection.option, pending.sourceRadiant === true);
+        if (option.label === selection.option && option.code !== true) base.label = words.label;
+        if (words.detail !== undefined) base.detail = words.detail;
+      }
+      if (option.text !== undefined) base.detail = t(option.text);
       // R831004: an option that names a set (#82 KY's Trial's first Discover) wears the set's mark (R503).
       if (option.defId === undefined && setMarkOf(option.label).kind !== "unknown") base.set = option.label;
     }
@@ -1081,14 +1084,9 @@ function priceLine(face: FaceModel): string {
 
 /** R1563006: the seconds a question sequence has left, ticking; at 0 its host answers Stop. It reads through the prompt clock's shape. */
 function SequenceCountdown(props: { choiceId: string; streak: number }) {
-  useLocale();
   const left = useSequenceSecondsLeft(props.choiceId, props.streak);
   if (left === null) return null;
-  return (
-    <p className="prompt-clock" data-testid="prompt-sequence-clock" data-seconds={left} role="timer" aria-label={t("Time left")}>
-      <PromptClockWords seconds={left} />
-    </p>
-  );
+  return <TimeLeft as="p" className="prompt-clock" testid="prompt-sequence-clock" seconds={left} dataSeconds={left} />;
 }
 
 function isFlagged(item: PickerItem): boolean {

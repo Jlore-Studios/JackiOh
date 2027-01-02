@@ -68,6 +68,10 @@ __all__ = [
     "load_sweep",
     "load_sweep_pass2",
     "load_sweep_suspects",
+    "paired_interval",
+    "server_min_sample",
+    "share_text",
+    "signed",
     "source_filters",
     "sweep_faces",
 ]
@@ -1145,6 +1149,14 @@ def _duos_decision_row(seed: str, row: dict) -> dict:
     }
 
 
+def _with_slowest(rows: list[dict] | None, slowest: dict | None) -> list[dict]:
+    """A gate line's kept `rows`, with its `slowest` row added unless its action number is kept (R7219000)."""
+    kept = list(rows or [])
+    if slowest is not None and all(row["at"] != slowest["at"] for row in kept):
+        kept.append(slowest)
+    return kept
+
+
 def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
     """The Duos gate's game lines (`cargo jackioh gate --duos`'s output, R6382000) as two tables.
 
@@ -1194,10 +1206,7 @@ def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
                     if "games" in parsed and "seed" not in parsed:
                         continue
                     game = _duos_game_row(parsed)
-                    kept = list(parsed.get("decisions") or [])
-                    slowest = parsed.get("slowestDecision")
-                    if slowest is not None and all(row["at"] != slowest["at"] for row in kept):
-                        kept.append(slowest)
+                    kept = _with_slowest(parsed.get("decisions"), parsed.get("slowestDecision"))
                     rows = [
                         _duos_decision_row(game["seed"], row) for row in sorted(kept, key=lambda row: row["at"])
                     ]
@@ -1450,10 +1459,7 @@ def load_1v1_gate(paths: str | Path | Iterable[str | Path]) -> OneVOneGate:
                     else:
                         matchup = _gate_seed_matchup(parsed["seed"])
                     game = _gate_game_row(matchup, parsed)
-                    kept = list(parsed.get("flagged") or [])
-                    slowest = parsed.get("slowestDecision")
-                    if slowest is not None and all(row["at"] != slowest["at"] for row in kept):
-                        kept.append(slowest)
+                    kept = _with_slowest(parsed.get("flagged"), parsed.get("slowestDecision"))
                     rows = [_gate_decision_row(game["seed"], row) for row in kept]
                 except (AttributeError, KeyError, TypeError, ValueError) as error:
                     raise ValueError(f"{here}: not a 1v1 gate game ({error!r})") from error
@@ -1537,15 +1543,23 @@ def _wilson_low(wins: int, games: int) -> float:
 
 
 def _binomial_tail(games: int, rate: float, wins: int) -> float:
-    """P(X >= `wins`) for X ~ Binomial(`games`, `rate`), summed exactly over the distribution."""
+    """P(X >= `wins`) for X ~ Binomial(`games`, `rate`), summed exactly over the distribution.
+
+    The `gate.rs` `binomial_tail` distribution loop, in Python floats: one trial at a time, so no
+    `math.comb` overflows at screen sizes (a 2000-game tail answers instead of raising).
+    """
     if wins <= 0:
         return 1.0
     if wins > games:
         return 0.0
-    return math.fsum(
-        math.comb(games, made) * rate**made * (1.0 - rate) ** (games - made)
-        for made in range(wins, games + 1)
-    )
+    dist = [1.0]
+    for _ in range(games):
+        following = [0.0] * (len(dist) + 1)
+        for made, chance in enumerate(dist):
+            following[made] += chance * (1.0 - rate)
+            following[made + 1] += chance * rate
+        dist = following
+    return math.fsum(dist[wins:])
 
 
 def gate_needed(matchup: str, games: int, path: str | Path = GATE_SOURCE_PATH) -> int | None:
@@ -1608,6 +1622,13 @@ JLARDS_GAMES_BASE_COLUMNS = {
     "most_nodes": "int64",
     "decisions": "int64",
     "faults": "int64",
+    # R10836000: the game's slowest AI decision (milliseconds, seat, action number; NaN/NA/""
+    # when it timed none) and the report's slowest seed and mean over every timed decision.
+    "slowest_decision_ms": "float64",
+    "slowest_decision_seat": "str",
+    "slowest_decision_at": "Int64",
+    "slowest_decision_seed": "str",
+    "mean_decision_ms": "float64",
 }
 
 
@@ -1637,6 +1658,10 @@ JLARDS_DECISIONS_COLUMNS = {
     "file": "str",
     "game": "int64",
     "seed": "str",
+    # R10836000: the decision's index within its game, which is the action number `at` its game
+    # row names (`m{at}` is the nonce of the action it led to): the runner numbers each decision by
+    # the actions accepted before it.
+    "at": "int64",
     "policy": "str",
     "seat": "str",
     "turn": "int64",
@@ -1699,6 +1724,27 @@ def _jlards_report_figures(report: dict, shown: str) -> dict:
     for kind in purchases:
         if kind not in jlards_purchase_kinds():
             raise ValueError(f"{shown} holds purchases of an unknown kind {kind!r}")
+    # R10836000: the report's slowest and mean decision times. A missing field refuses with the
+    # `--json` rerun, as the other report figures do; a null one is no timed decision (NaN/""), never 0.
+    if "slowestDecisionMs" not in report:
+        raise ValueError(f"{shown} holds no `slowestDecisionMs`: rerun jlards-sim with --json")
+    slowest_ms = report["slowestDecisionMs"]
+    if slowest_ms is not None and (
+        isinstance(slowest_ms, bool) or not isinstance(slowest_ms, (int, float))
+    ):
+        raise ValueError(f"{shown} holds no `slowestDecisionMs`: rerun jlards-sim with --json")
+    if "slowestDecisionSeed" not in report:
+        raise ValueError(f"{shown} holds no `slowestDecisionSeed`: rerun jlards-sim with --json")
+    slowest_seed = report["slowestDecisionSeed"]
+    if slowest_seed is not None and not isinstance(slowest_seed, str):
+        raise ValueError(f"{shown} holds no `slowestDecisionSeed`: rerun jlards-sim with --json")
+    if "meanDecisionMs" not in report:
+        raise ValueError(f"{shown} holds no `meanDecisionMs`: rerun jlards-sim with --json")
+    mean_ms = report["meanDecisionMs"]
+    if mean_ms is not None and (
+        isinstance(mean_ms, bool) or not isinstance(mean_ms, (int, float))
+    ):
+        raise ValueError(f"{shown} holds no `meanDecisionMs`: rerun jlards-sim with --json")
     figures = {
         "a_won": a_won,
         "a_of": a_of,
@@ -1709,6 +1755,9 @@ def _jlards_report_figures(report: dict, shown: str) -> dict:
         "most_nodes": _jlards_count(report, shown, "mostNodes"),
         "decisions": _jlards_count(report, shown, "decisions"),
         "faults": _jlards_count(report, shown, "faults"),
+        # The report's own slowest stays off the rows: the slowest game row is read as the slowest.
+        "slowest_decision_seed": slowest_seed or "",
+        "mean_decision_ms": float("nan") if mean_ms is None else float(mean_ms),
     }
     for kind in jlards_purchase_kinds():
         value = purchases.get(kind, 0.0)
@@ -1741,6 +1790,27 @@ def _jlards_game_row(row: dict, here: str) -> dict:
     actions = row.get("actions")
     if isinstance(actions, bool) or not isinstance(actions, int) or actions < 0:
         raise ValueError(f"{here} has no `actions`")
+    # R10836000: the game's slowest AI decision. A missing field refuses, as the other game fields
+    # do; a null one is no timed decision (NaN/NA/""), never 0.
+    if "slowestDecisionMs" not in row:
+        raise ValueError(f"{here} has no `slowestDecisionMs`")
+    slowest_ms = row["slowestDecisionMs"]
+    if slowest_ms is not None and (
+        isinstance(slowest_ms, bool) or not isinstance(slowest_ms, (int, float))
+    ):
+        raise ValueError(f"{here} has no `slowestDecisionMs`")
+    if "slowestDecisionSeat" not in row:
+        raise ValueError(f"{here} has no `slowestDecisionSeat`")
+    slowest_seat = row["slowestDecisionSeat"]
+    if slowest_seat is not None and not isinstance(slowest_seat, str):
+        raise ValueError(f"{here} has no `slowestDecisionSeat`")
+    if "slowestDecisionAt" not in row:
+        raise ValueError(f"{here} has no `slowestDecisionAt`")
+    slowest_at = row["slowestDecisionAt"]
+    if slowest_at is not None and (
+        isinstance(slowest_at, bool) or not isinstance(slowest_at, int) or slowest_at < 0
+    ):
+        raise ValueError(f"{here} has no `slowestDecisionAt`")
     return {
         "game": game,
         "seed": seed,
@@ -1749,11 +1819,18 @@ def _jlards_game_row(row: dict, here: str) -> dict:
         "reason": reason,
         "actions": actions,
         "score": 1.0 if winner == seat else (0.5 if winner == "draw" else 0.0),
+        "slowest_decision_ms": float("nan") if slowest_ms is None else float(slowest_ms),
+        "slowest_decision_seat": slowest_seat or "",
+        "slowest_decision_at": slowest_at,
     }
 
 
-def _jlards_decision_row(row: dict, a_seat: str, here: str) -> dict:
-    """One entry of a game row's `decisions` (R10634000), under the policy that made it."""
+def _jlards_decision_row(row: dict, a_seat: str, at: int, here: str) -> dict:
+    """One entry of a game row's `decisions` (R10634000), under the policy that made it.
+
+    `at` is the decision's index within its game: the action number the runner made it at, which the
+    game row's slowest fields (R10836000) name.
+    """
     if not isinstance(row, dict):
         raise ValueError(f"{here}: not a Jlards decision ({row!r})")
     if row.get("seat") not in game_seats():
@@ -1775,6 +1852,7 @@ def _jlards_decision_row(row: dict, a_seat: str, here: str) -> dict:
     if not isinstance(pile, str):
         raise ValueError(f"{here} buys from no `pile`")
     return {
+        "at": at,
         "policy": "a" if row["seat"] == a_seat else "b",
         "seat": row["seat"],
         "turn": row["turn"],
@@ -1840,7 +1918,12 @@ def load_jlards(paths: str | Path | Iterable[str | Path]) -> JlardsScreen:
     `games` is one row per `gameRows` entry (game, seed, `aSeat`, winner, reason, actions), joined to
     its file's report-level figures: policy `a`'s share (`a_won` of `a_of`), draws, turns_each (the
     turns each player took), purchases (`purchases_<kind>`, a side's mean buys by pile kind), final_valor
-    (the Valor a side ends on), nodes (a decision's mean nodes), most_nodes, decisions and faults.
+    (the Valor a side ends on), nodes (a decision's mean nodes), most_nodes, decisions, faults,
+    slowest_decision_seed (the report's slowest decision's game) and mean_decision_ms (the mean over
+    every timed decision). Each game row also carries its own slowest AI decision (R10836000):
+    slowest_decision_ms (milliseconds), slowest_decision_seat and slowest_decision_at (the action
+    number it was made at); all three read NaN, NA and "" for a game that timed no AI decision, and a
+    row or report missing any of them is refused.
     `score` is the game's score for policy `a`: its win 1, a draw 0.5, anything else 0 (`unfinished`
     scores 0, like a thrown Duos game), as `jlards-compare` scores it. `cards` is one row per report
     card row: id, name, kind, offered (the games its pile was on offer), bought, radiant (the Radiant
@@ -1849,7 +1932,9 @@ def load_jlards(paths: str | Path | Iterable[str | Path]) -> JlardsScreen:
     (its buyers' wins where the other side bought none), first_turn (a side's mean own turn of its
     first copy) and played (plays for each copy bought). `file` joins a card row to its file's games.
 
-    `decisions` is one row per decision, in the order made (R10634000): game, seed, policy (`a` or `b`), seat,
+    `decisions` is one row per decision, in the order made (R10634000): game, seed, at (its index
+    within the game, the action number the runner made it at, which the slowest fields name),
+    policy (`a` or `b`), seat,
     turn (the game's, which counts both players'), type (the action chosen, refused or not; "" when the policy
     answered nothing), pile (the card id a `buy` names, else "") and radiant (its face), reason ("" for random
     play, an End turn the runner made and a policy that answered nothing), nodes, determinizations, fallback,
@@ -1901,7 +1986,9 @@ def load_jlards(paths: str | Path | Iterable[str | Path]) -> JlardsScreen:
                 raise ValueError(f"{here} has no `decisions` list")
             joined = {"file": shown, "game": game["game"], "seed": seed}
             for at, decision in enumerate(made):
-                decided = _jlards_decision_row(decision, game["a_seat"], f"{here}, decision {at + 1}")
+                decided = _jlards_decision_row(
+                    decision, game["a_seat"], at, f"{here}, decision {at + 1}"
+                )
                 decisions.append({**joined, **decided})
         for index, card in enumerate(report.get("cards", [])):
             here = f"{shown}: card {index + 1}"
@@ -1932,6 +2019,56 @@ def jlards_screen_min_decided(path: str | Path = JLARDS_SCREEN_SOURCE_PATH) -> i
     if found is None:
         raise ValueError(f"{path}: no SCREEN_MIN_DECIDED")
     return int(found[1])
+
+
+# The server's card-statistics floor (`CARD_STATS_MIN_SAMPLE` in `crates/shared/src/config.rs`,
+# where the server takes it from since #3171), read off the Rust so none is restated.
+SHARED_CONFIG_SOURCE_PATH = (
+    Path(__file__).resolve().parents[2] / "crates" / "shared" / "src" / "config.rs"
+)
+
+
+@functools.cache
+def server_min_sample(path: str | Path = SHARED_CONFIG_SOURCE_PATH) -> int:
+    """The games a card needs to be ranked (`CARD_STATS_MIN_SAMPLE`), read off `shared`'s config."""
+    text = Path(path).read_text(encoding="utf-8")
+    found = re.search(r"CARD_STATS_MIN_SAMPLE: i64 = (\d+);", text)
+    if found is None:
+        raise ValueError(f"{path}: no CARD_STATS_MIN_SAMPLE")
+    return int(found[1])
+
+
+def share_text(won: float, of: float) -> str:
+    """Policy a's share with its 95% interval, as `jlards-sim`'s `Share::text` writes it.
+
+    `WILSON_Z` stays a math constant rather than a reader (the engine's `STATS_INTERVAL_Z`), like
+    `PILOT_FILTERS`, `BREAKDOWNS` and `WILSON_Z` per #10794/#10805.
+    """
+    rate = won / of if of else 0.0
+    margin = WILSON_Z * math.sqrt(rate * (1.0 - rate) / of) if of else 0.0
+    return f"{100.0 * rate:.1f}% ±{100.0 * margin:.1f}"
+
+
+def paired_interval(edges: Iterable[float]) -> tuple[float, float, float]:
+    """The paired games' mean edge with its 95% interval, as `arena::paired_interval` computes it.
+
+    `WILSON_Z` stands in for the screen's `STATS_INTERVAL_Z`, a math constant rather than a game
+    list. Fewer than two edges have no spread, so their interval is all of [-1, 1].
+    """
+    edges = list(edges)
+    if not edges:
+        return (0.0, -1.0, 1.0)
+    mean = sum(edges) / len(edges)
+    if len(edges) < 2:
+        return (mean, -1.0, 1.0)
+    variance = sum((edge - mean) ** 2 for edge in edges) / (len(edges) - 1.0)
+    half = WILSON_Z * math.sqrt(variance / len(edges))
+    return (mean, max(-1.0, mean - half), min(1.0, mean + half))
+
+
+def signed(share: float) -> str:
+    """An edge share with its sign, as `jlards-compare`'s `signed` writes it."""
+    return f"{share:+.3f}"
 
 
 def _one_of(name: str, value: str | None, allowed: tuple[str, ...]) -> None:

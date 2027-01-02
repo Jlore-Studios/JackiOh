@@ -128,7 +128,8 @@ export default function ConsentPrompt({ token, me, onAnswered }: ConsentPromptPr
           <SignUpRefused />
         ) : (
           <form className="form-card" onSubmit={onSubmit} noValidate aria-busy={outcome === "posting"}>
-            {!ageOwed ? (
+            {/* A player new from the Jlore Studios login owes the terms alone too (R10222001), and agreed to none before. */}
+            {!ageOwed && me.profile.status !== "pending" ? (
               <p className="auth-hint" data-testid={consentTestid.changed}>
                 {t("The Terms of service or the Privacy policy changed since you last agreed to them.")}
               </p>

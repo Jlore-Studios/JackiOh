@@ -95,12 +95,14 @@
   color: var(--text-dim);
 }
 
+/* The box TierStar's star fills; no `display` here, which would move its number off the star's center. */
 .bg-sum__tier {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-bold);
+  position: relative;
+  width: 28px;
+}
+
+.bg-sum .bg-sum__tier > b {
+  font-size: var(--type-md);
 }
 
 .bg-sum__damage strong {
@@ -172,6 +174,10 @@
   .bg-sum .bg-portrait {
     width: 32px;
     height: 32px;
+  }
+
+  .bg-sum__tier {
+    width: 24px;
   }
 
   .bg-sum__damage strong {

@@ -9,7 +9,6 @@ import type { CatalogSnapshot, Collection, LoadoutError } from "@jackioh/validat
 import { isPortraitId } from "@jackioh/shared";
 
 import { PortraitPicker } from "../../emotes/PortraitPicker.tsx";
-import { ArrowIcon } from "../../routes/ArrowIcon.tsx";
 import { closeInspect } from "../../cards/index.ts";
 import type { StatusLine } from "../../statusLine.ts";
 import { readerName } from "../../cards/chinese.ts";
@@ -21,6 +20,7 @@ import type { NewestChanges } from "../../patches/deckChanges.ts";
 import { TOAST_ECHO_MS } from "../../toast/stack.ts";
 import { Toast } from "../../toast/Toast.tsx";
 import CardBrowser, { type BrowserDetail } from "./CardBrowser.tsx";
+import { WorkshopBack } from "./WorkshopBack.tsx";
 import { encodeDeckCode } from "./deckCode.ts";
 import { DeckPatchSlot } from "./DeckPatchBadge.tsx";
 import DeckDrag from "./DeckDrag.tsx";
@@ -45,7 +45,6 @@ import {
   DECK_STATUS,
   DECK_TO_PRACTICE,
   DECK_VERDICT,
-  WORKSHOP_BACK,
   deckCompareChipId,
 } from "./testids.ts";
 import {
@@ -300,11 +299,7 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
 
   const head = (
     <div className="ws-editor-head">
-      <button type="button" className="ws-back" data-testid={WORKSHOP_BACK} onClick={onBack}>
-        <ArrowIcon direction="back" />
-        {/* R3956000: a phone shows the arrow alone, so the name field has the width; the words stay for a reader. */}
-        <span className="ws-back-label">{t("Back to decks")}</span>
-      </button>
+      <WorkshopBack onBack={onBack} condensed />
       {/* Issue §8: the deck's portrait. The picker holds the portraits the account owns (R1827000)
           and the previews; picking one saves like any edit. `null` in the store is
           no hero of its own, which brings the account's favorite, else `vanilla` (R641, R10040000). */}

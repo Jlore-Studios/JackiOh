@@ -76,7 +76,7 @@ const UNMIGRATED: Record<string, number> = {
   "rank/rankCrest.css": 2,
   "rank/streakFlame.css": 1,
   "replay/replay.css": 2,
-  "routes/account.css": 9,
+  "routes/account.css": 6,
   "routes/command-menu.css": 7,
   "routes/entry-card.css": 9,
   "routes/game-banner.css": 9,

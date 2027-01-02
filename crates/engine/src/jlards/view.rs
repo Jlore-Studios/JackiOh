@@ -63,7 +63,8 @@ fn side_view(state: &GameState, jlards: &Jlards, player: PlayerId, own: bool) ->
 }
 
 /// Counted by definition, face and zone. A library card counts as they were last shown it (R311), one never
-/// shown to them not at all, nor one of theirs face-down on the other side.
+/// shown to them not at all, nor one of theirs face-down on the other side. Sorted by what each row names, or the
+/// library's rows would come in the order it is drawn (§10.8, R310).
 fn deck_of(state: &GameState, player: PlayerId) -> Vec<JlardsDeckCard> {
     let mut counts: IndexMap<(String, bool, ZoneName), i32> = IndexMap::new();
     for card in owned_cards_of(state, player) {
@@ -80,7 +81,7 @@ fn deck_of(state: &GameState, player: PlayerId) -> Vec<JlardsDeckCard> {
         };
         *counts.entry((known.0, known.1, zone)).or_insert(0) += 1;
     }
-    counts
+    let mut deck: Vec<JlardsDeckCard> = counts
         .into_iter()
         .map(|((def_id, radiant, zone), count)| JlardsDeckCard {
             def_id,
@@ -88,7 +89,11 @@ fn deck_of(state: &GameState, player: PlayerId) -> Vec<JlardsDeckCard> {
             zone,
             count,
         })
-        .collect()
+        .collect();
+    deck.sort_by(|a, b| {
+        (&a.def_id, a.radiant, a.zone.as_str()).cmp(&(&b.def_id, b.radiant, b.zone.as_str()))
+    });
+    deck
 }
 
 const PREMOVE_TYPES: &[ActionType] = &[

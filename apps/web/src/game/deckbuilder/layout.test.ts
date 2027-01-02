@@ -66,8 +66,22 @@ describe("R3956000 the workshop's pool and deck side by side", () => {
     expect(name).not.toContain("text-overflow");
     expect(name).not.toContain("nowrap");
     // A phone's Back to decks keeps its words for a reader, in a span the name field's room is taken from.
-    expect(read("game/deckbuilder/DeckEditor.tsx")).toContain("ws-back-label");
+    expect(read("game/deckbuilder/WorkshopBack.tsx")).toContain("ws-back-label");
     expect(rule(sheet("game/deckbuilder/workshop.css"), ".ws-editor--deck .ws-back-label")).toContain("clip-path: inset(50%);");
+    // The four heads share the one back button: the deck head takes the condensed (arrow alone on a
+    // phone) variant, while the trio and import heads keep their words with no span.
+    for (const file of [
+      "game/deckbuilder/DeckEditor.tsx",
+      "game/deckbuilder/TrioEditor.tsx",
+      "game/deckbuilder/ImportPanel.tsx",
+      "game/deckbuilder/TrioImportPanel.tsx",
+    ]) {
+      expect(read(file), file).toContain("WorkshopBack");
+    }
+    expect(read("game/deckbuilder/DeckEditor.tsx")).toContain("condensed");
+    for (const file of ["game/deckbuilder/TrioEditor.tsx", "game/deckbuilder/ImportPanel.tsx", "game/deckbuilder/TrioImportPanel.tsx"]) {
+      expect(read(file), file).not.toContain("ws-back-label");
+    }
   });
 });
 

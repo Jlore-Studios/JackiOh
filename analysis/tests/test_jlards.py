@@ -1,19 +1,31 @@
 """R4319000: a Jlards screen side's games and shop cards into the `games` and `cards` tables."""
 
 import json
+import math
 import re
 from pathlib import Path
 
 import pytest
 
-from jackioh_records import JLARDS_KINDS_SOURCE_PATH, jlards_purchase_kinds, jlards_screen_min_decided, load_jlards
+from jackioh_records import (
+    JLARDS_KINDS_SOURCE_PATH,
+    SHARED_CONFIG_SOURCE_PATH,
+    _binomial_tail,
+    jlards_purchase_kinds,
+    jlards_screen_min_decided,
+    load_jlards,
+    paired_interval,
+    server_min_sample,
+    share_text,
+    signed,
+)
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 JLARDS_SMALL = FIXTURES / "jlards-small.json"
 
 
 def jlards_row(game=0, seed="jlards:0", a_seat="p1", winner="p1", reason="hero-death", actions=82):
-    """One `gameRows` entry, as `jlards-sim --json` writes it."""
+    """One `gameRows` entry, as `jlards-sim --json` writes it (R10836000: with its slowest fields)."""
     return {
         "game": game,
         "seed": seed,
@@ -21,6 +33,9 @@ def jlards_row(game=0, seed="jlards:0", a_seat="p1", winner="p1", reason="hero-d
         "winner": winner,
         "reason": reason,
         "actions": actions,
+        "slowestDecisionMs": 12.5,
+        "slowestDecisionSeat": a_seat,
+        "slowestDecisionAt": 7,
     }
 
 
@@ -83,6 +98,9 @@ def jlards_report(rows, cards=(), **fields):
         "mostNodes": 0,
         "decisions": 0,
         "faults": 0,
+        "slowestDecisionMs": 12.5,
+        "slowestDecisionSeed": "jlards:0",
+        "meanDecisionMs": 4.5,
     }
     report.update(fields)
     return report
@@ -282,3 +300,156 @@ def test_load_jlards_names_the_decision_it_cannot_read(tmp_path, field):
         load_jlards(path)
     assert f"{path}: row 1, decision 2" in str(raised.value)
     assert field in str(raised.value)
+
+
+def test_share_text_matches_jlards_sim_format():
+    """`Share::text` (`jlards_sim.rs`): `100*rate:.1f%` with `±100*margin:.1f`."""
+    assert share_text(0.0, 4.0) == "0.0% ±0.0"
+    assert share_text(9.0, 18.0) == "50.0% ±23.1"
+    assert share_text(3.0, 4.0) == "75.0% ±42.4"
+    assert share_text(1.0, 3.0) == "33.3% ±53.3"
+    assert share_text(0.0, 0.0) == "0.0% ±0.0"
+
+
+def test_paired_interval_matches_arena_edge_cases():
+    """`arena::paired_interval`: the empty and single-edge intervals span [-1, 1], and a wide
+    spread clamps there."""
+    assert paired_interval([]) == (0.0, -1.0, 1.0)
+    assert paired_interval([0.5]) == (0.5, -1.0, 1.0)
+    assert paired_interval([1.0, -1.0]) == (0.0, -1.0, 1.0)
+    mean, low, high = paired_interval([0.5, -0.5, 0.5, -0.5])
+    assert mean == pytest.approx(0.0)
+    assert (low, high) == pytest.approx((-0.5658032638058332, 0.5658032638058332))
+
+
+def test_signed_matches_screen_verdict():
+    """`screen_verdict::signed`: the share with its sign, to three places."""
+    assert signed(0.125) == "+0.125"
+    assert signed(-1.0) == "-1.000"
+    assert signed(0.0) == "+0.000"
+
+
+def test_server_min_sample_reads_shared_config(tmp_path):
+    """The server's `CARD_STATS_MIN_SAMPLE`, read off `shared`'s config."""
+    assert server_min_sample() == 20
+    text = SHARED_CONFIG_SOURCE_PATH.read_text(encoding="utf-8")
+    assert f"CARD_STATS_MIN_SAMPLE: i64 = {server_min_sample()};" in text
+    bare = tmp_path / "config.rs"
+    bare.write_text("pub const SOMETHING_ELSE: i64 = 3;\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="no CARD_STATS_MIN_SAMPLE"):
+        server_min_sample(bare)
+
+
+def test_binomial_tail_answers_at_screen_sizes():
+    """The `gate.rs` distribution loop sums the same tail as the old `math.comb` form where both
+    run, and answers at screen sizes where the old form overflows."""
+    def old_tail(games, rate, wins):
+        if wins <= 0:
+            return 1.0
+        if wins > games:
+            return 0.0
+        return math.fsum(
+            math.comb(games, made) * rate**made * (1.0 - rate) ** (games - made)
+            for made in range(wins, games + 1)
+        )
+
+    assert _binomial_tail(20, 0.5, 0) == 1.0
+    assert _binomial_tail(20, 0.5, 21) == 0.0
+    for games, rate, wins in ((20, 0.5, 14), (50, 0.75, 37), (200, 0.6, 130), (400, 0.9, 370)):
+        assert _binomial_tail(games, rate, wins) == pytest.approx(old_tail(games, rate, wins), abs=3.3e-16)
+    assert isinstance(_binomial_tail(2000, 0.5, 1000), float)
+    with pytest.raises(OverflowError):
+        old_tail(2000, 0.5, 1000)
+
+
+def test_load_jlards_maps_the_slowest_fields_onto_the_games_columns(tmp_path):
+    rows = [
+        {**jlards_row(0, "jlards:0"), "decisions": [jlards_buy("jlorejlards-003")] * 8},
+        {
+            **jlards_row(1, "jlards:1", "p2"),
+            "slowestDecisionMs": 30.0,
+            "slowestDecisionSeat": "p1",
+            "slowestDecisionAt": 41,
+            "decisions": [jlards_buy("jlorejlards-003", "p2")] * 42,
+        },
+    ]
+    path = write_report(
+        tmp_path / "timed.json",
+        jlards_report(rows, slowestDecisionMs=30.0, slowestDecisionSeed="jlards:1", meanDecisionMs=9.0),
+    )
+    games = load_jlards(path).games
+    first, second = games.iloc[0], games.iloc[1]
+    assert (first["slowest_decision_ms"], first["slowest_decision_seat"]) == (12.5, "p1")
+    assert first["slowest_decision_at"] == 7
+    assert (second["slowest_decision_ms"], second["slowest_decision_seat"]) == (30.0, "p1")
+    assert second["slowest_decision_at"] == 41
+    # The report's slowest seed and mean ride along on every row.
+    assert (second["slowest_decision_seed"], second["mean_decision_ms"]) == ("jlards:1", 9.0)
+    assert (first["slowest_decision_seed"], first["mean_decision_ms"]) == ("jlards:1", 9.0)
+
+
+def test_load_jlards_numbers_each_decision_by_its_action(tmp_path):
+    rows = [{**jlards_row(), "decisions": [jlards_buy("jlorejlards-003")] * 3}]
+    decisions = load_jlards(write_report(tmp_path / "at.json", jlards_report(rows))).decisions
+    assert list(decisions["at"]) == [0, 1, 2]
+
+
+@pytest.mark.parametrize("field", ["slowestDecisionMs", "slowestDecisionSeat", "slowestDecisionAt"])
+def test_load_jlards_refuses_a_game_row_without_its_slowest_fields(tmp_path, field):
+    row = jlards_row()
+    del row[field]
+    path = write_report(tmp_path / "bad.json", jlards_report([row]))
+    with pytest.raises(ValueError) as raised:
+        load_jlards(path)
+    assert f"{path}: row 1" in str(raised.value)
+    assert field in str(raised.value)
+
+
+@pytest.mark.parametrize("field", ["slowestDecisionMs", "slowestDecisionSeed", "meanDecisionMs"])
+def test_load_jlards_refuses_a_report_without_its_slowest_figures(tmp_path, field):
+    report = jlards_report([jlards_row()])
+    del report[field]
+    path = write_report(tmp_path / "bad.json", report)
+    with pytest.raises(ValueError) as raised:
+        load_jlards(path)
+    assert "--json" in str(raised.value)
+    assert field in str(raised.value)
+
+
+def test_load_jlards_reads_null_timings_as_no_timed_decision(tmp_path):
+    row = {
+        **jlards_row(),
+        "slowestDecisionMs": None,
+        "slowestDecisionSeat": None,
+        "slowestDecisionAt": None,
+    }
+    report = jlards_report(
+        [row], slowestDecisionMs=None, slowestDecisionSeed=None, meanDecisionMs=None
+    )
+    games = load_jlards(write_report(tmp_path / "null.json", report)).games
+    assert len(games) == 1
+    first = games.iloc[0]
+    assert first["slowest_decision_ms"] != first["slowest_decision_ms"]  # NaN
+    assert first["slowest_decision_seat"] == ""
+    assert str(first["slowest_decision_at"]) == "<NA>"
+    assert first["slowest_decision_seed"] == ""
+    assert first["mean_decision_ms"] != first["mean_decision_ms"]  # NaN
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("slowestDecisionMs", "slow"),
+        ("slowestDecisionSeat", 7),
+        ("slowestDecisionAt", "early"),
+    ],
+)
+def test_load_jlards_refuses_a_mistyped_slowest_field(tmp_path, field, value):
+    row = jlards_row()
+    row[field] = value
+    path = write_report(tmp_path / "bad.json", jlards_report([row]))
+    with pytest.raises(ValueError) as raised:
+        load_jlards(path)
+    assert f"{path}: row 1" in str(raised.value)
+    assert field in str(raised.value)
+

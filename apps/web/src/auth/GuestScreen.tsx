@@ -8,7 +8,7 @@ import { TERMS_VERSION } from "@jackioh/server-config";
 import { t } from "../i18n/i18n.ts";
 import { ApiRequestError, createDeviceAccount, retryAfterMsOf } from "../net/api.ts";
 import { messageOf } from "../net/errors.ts";
-import { keepGuest } from "../net/guest.ts";
+import { agreedToCurrentTerms, keepGuest, readGuest } from "../net/guest.ts";
 import { paths } from "../net/navigate.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { PageTitle } from "../routes/PageTitle.tsx";
@@ -71,6 +71,12 @@ export default function GuestScreen({ siteKey, onMade }: GuestScreenProps): Reac
   const send = (turnstileToken: string): void => {
     const born = birthOf(birth);
     if (born === null) return;
+    // Another tab made the account since this screen opened: every tab plays as the same guest (R10420000).
+    const kept = readGuest();
+    if (kept !== null && agreedToCurrentTerms(kept)) {
+      onMade();
+      return;
+    }
     createDeviceAccount({ termsVersion: TERMS_VERSION, ...born, turnstileToken }).then(
       ({ key }) => {
         keepGuest(key);

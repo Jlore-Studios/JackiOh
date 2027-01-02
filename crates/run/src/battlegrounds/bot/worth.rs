@@ -339,6 +339,21 @@ impl Bot<'_> {
         Some((worth + self.noise(&format!("{} {}", card.uid, spell.id)), target))
     }
 
+    /// A shop spell too dead to cast, held: half its net worth once a target or slot appears, less
+    /// the room it takes. The play path never sees it, so it is bought but never played.
+    pub(super) fn hold_worth(&self, card: &BgCardView) -> Option<i32> {
+        let spell = self.content.spells.get(id(card))?;
+        let generic: i32 = spell
+            .rules
+            .iter()
+            .filter(|rule| rule.on == BgTrigger::Cast)
+            .map(|rule| self.effects(&rule.effects, Scene::default()))
+            .sum();
+        let net = generic + self.stirred(BgTrigger::SpellCast, card) - card.gold * BG_BOT_GOLD;
+        let room = (self.own.hand.len() as i32 + 1 - BG_BOT_HAND_FULL as i32).max(0) * BG_BOT_GOLD;
+        Some(net / 2 - room + self.noise(&card.uid.to_string()))
+    }
+
     /// The hero power's worth over its price, and its target; `None` when it could not be used now.
     pub(super) fn power(&self) -> Option<(i32, Option<u32>)> {
         if self.own.power_refusal.is_some() {

@@ -15,6 +15,8 @@ export type ReplayHashPayload = {
   handicaps?: Partial<Record<"p1" | "p2", unknown>>;
   /** R433: the seats the game dealt, passed to `fold` untouched. */
   dealt?: ("p1" | "p2")[];
+  /** §19: the setup of a game of Jlore Jlards, passed to `fold` untouched. */
+  jlards?: unknown;
 };
 
 export type ReplayHashResult = {
@@ -46,6 +48,7 @@ export function replayHash(projectRoot: string, payload: ReplayHashPayload): Rep
     log: payload.log,
     ...(payload.handicaps === undefined ? {} : { handicaps: payload.handicaps }),
     ...(payload.dealt === undefined ? {} : { dealt: payload.dealt }),
+    ...(payload.jlards === undefined ? {} : { jlards: payload.jlards }),
   };
   writeFileSync(logFile, `${JSON.stringify(game, null, 2)}\n`, "utf8");
 

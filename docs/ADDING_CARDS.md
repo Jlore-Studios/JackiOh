@@ -155,6 +155,19 @@ prints in `JLARDS_HASH` (`crates/tools/src/golden.rs` and `crates/tools/tests/fi
 replay with every pool rotated (`every_no_file_fixture_folds_to_its_pinned_hash_with_every_pool_rotated`); if 215 no
 longer does, pick another and set `JLARDS_SEED` in both files.
 
+### The Battlegrounds and Assault pins
+
+`golden check` pins one Battlegrounds lobby and one Infinite Assault attempt. A change to Battlegrounds' content or rules,
+a `BG_*` number, or a card the lobby's fights play can move or refuse the lobby: re-record it with
+`cargo jackioh golden record --bg-seed 1 --out crates/tools/tests/fixtures/bg-golden.json` and put the hash it prints in
+`BG_HASH`. It should also replay with every pool rotated
+(`every_no_file_fixture_folds_to_its_pinned_hash_with_every_pool_rotated`); if lobby 1 no longer does, pick another and set
+`BG_SEED`. A change to the bots or the fuzz driver leaves the recorded lobby folding, but fails the test that records it
+again byte for byte: re-record it the same way. A card of the Assault's set added, removed or retagged, an `ASSAULT_*`
+number or a change to how a day is dealt moves the attempt: re-record it with
+`cargo jackioh golden record --assault-date 2026-11-23 --out crates/tools/tests/fixtures/assault-golden.json` and put the
+hash in `ASSAULT_HASH`. Each hash has a twin in `crates/tools/tests/fixtures/hashes.rs`.
+
 ## 2. Templates
 
 **Catalog entry** (C+ #6). `loc` is the script's lines of code, from `cargo jackioh catalog loc <script path>` once the script is written

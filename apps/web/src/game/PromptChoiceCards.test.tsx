@@ -45,14 +45,14 @@ function nameOf(defId: string): string {
 type Pending = Extract<PendingView, { forYou: true }>;
 
 /** Route 1: an engine prompt in the view. */
-function renderPending(pending: PendingView, onAction = vi.fn()): ReturnType<typeof vi.fn> {
+function renderPending(pending: PendingView, onAction = vi.fn(), cards = lookup): ReturnType<typeof vi.fn> {
   const view = baseView({
     you: emptySide("p1", { hand: [card({ instanceId: "h0", defId: "core-002" })] }),
     opponent: emptySide("p2", { hand: { count: 3 } }),
     pending,
   });
   render(
-    <CatalogContext.Provider value={lookup}>
+    <CatalogContext.Provider value={cards}>
       <Prompt view={view} onAction={onAction} />
     </CatalogContext.Provider>,
   );
@@ -472,6 +472,36 @@ describe("#2646 route 1: an engine prompt's short choices are choice cards", () 
     renderPending(unnamed);
     expect(modal().getAttribute("aria-label")).toBe("Choose one");
     expect(screen.getByTestId("prompt-option-mode:health").querySelector(".choice-card-text")).toBeNull();
+  });
+
+  it("R10803000 a cast's Choose one names each option in the card's words", () => {
+    const name = (key: string) => screen.getByTestId(`prompt-option-mode:${key}`).querySelector(".choice-card-name")?.textContent;
+    const keys = ["ironMandate", "overwhelm", "wolfsMaw"];
+    // The engine labels a cast's option with its key; KY's Archive casts a past version, which its id says.
+    for (const sourceDefId of ["stinkyscapeplus-004", "stinkyscapeplus-004@v0.6.6h"]) {
+      renderPending(pendingFor("mode", keys.map((key) => ({ key: `mode:${key}`, label: key })), { prompt: "Cast: Profe Yates", sourceDefId, sourceRadiant: false }));
+      expect(keys.map(name), sourceDefId).toEqual(["Iron Mandate", "Overwhelm", "Wolf's Maw"]);
+      cleanup();
+    }
+    // A label that is not the option's key is the engine's, which can carry a rolled number.
+    renderPending(
+      pendingFor("mode", [{ key: "mode:overwhelm", label: "Overwhelm 7" }, { key: "mode:wolfsMaw", label: "wolfsMaw" }], { sourceDefId: "stinkyscapeplus-004", sourceRadiant: false }),
+    );
+    expect(name("overwhelm")).toBe("Overwhelm 7");
+    expect(name("wolfsMaw")).toBe("Wolf's Maw");
+    cleanup();
+
+    // S++ #40's stance is named with its number; v0.8.0's card had none to fill in, so the option's own word is.
+    const stronghold = CATALOG["stinkyscapeplusplus-040"];
+    if (stronghold === undefined) throw new Error("the catalog has no stinkyscapeplusplus-040");
+    const { params: _params, ...past } = { ...stronghold, id: "stinkyscapeplusplus-040@v0.8.0" };
+    const stance = (sourceDefId: string) => {
+      renderPending(pendingFor("mode", [{ key: "mode:Armor 10", label: "Armor 10" }], { sourceDefId, sourceRadiant: true }), vi.fn(), lookupFromDefs({ ...CATALOG, [past.id]: past }));
+      return name("Armor 10");
+    };
+    expect(stance(past.id)).toBe("Armor 10");
+    cleanup();
+    expect(stance(stronghold.id)).toBe(`Armor ${String(stronghold.params?.find(({ key }) => key === "stanceArmor")?.radiant)}`);
   });
 });
 

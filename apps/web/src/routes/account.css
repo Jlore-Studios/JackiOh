@@ -1,27 +1,3 @@
-/* `/account`'s "Delete my account" (routes/account.tsx), set apart from signing out by the same
-   brass hairline, and drawn in the tavern's ember for a problem so it never reads as the way on. */
-
-.tavern.app-shell .account-delete {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 14px;
-  border-top: 1px solid color-mix(in srgb, var(--pal-brass-500) 22%, transparent);
-}
-
-/* R3221000: the question is a Dialog (Dialog.tsx); its typed word's field spans the panel. */
-.tavern.app-shell .account-delete__form {
-  display: flex;
-  flex-direction: column;
-  align-self: stretch;
-  gap: 10px;
-  text-align: start;
-}
-
-.tavern.app-shell .account-delete .dialog__body {
-  color: var(--tavern-parchment);
-}
-
 /* R1435: the username, set in the same brass-edged box as who is signed in, and the field (or the
    cooldown's sentence) under it. */
 
