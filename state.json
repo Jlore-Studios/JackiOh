@@ -27185,6 +27185,13 @@
         }
       }
     },
+    "10935": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2027-01-02T06:01:09Z",
+      "issue": 10919,
+      "kind": "revise"
+    },
     "8519": {
       "action": "build",
       "died": 0,
