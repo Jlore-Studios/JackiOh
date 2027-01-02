@@ -27155,6 +27155,8 @@
       }
     },
     "10928": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2027-01-02T05:13:52Z",
@@ -27168,8 +27170,11 @@
         "trail": " eslint | tail -4; c\u2026\n- Bash: {\"command\": \"grep -n \\\"fn \\\\|const \\\\|static \\\" crates/scans/src/sentence_rules.rs | head -40; grep -n \\\"refs.rs\\\\|language.rs\\\\|face/\\\" crates/scans/src/sentence_rules.rs | head; sed -n 245,300p cra\u2026\n- Bash: {\"command\": \"sed -n 360,412p crates/scans/src/sentence_rules.rs\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/scans/src/sentence_rules.rs'; s=open(p).read()\\na=''' (\\n \\\"crates/shared/src/face/tuning.rs\\\",\\n &[\\\"Tribute\\\"],'''\\nassert s.count(a)==1\\ns=s.replace(a,''' (\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10607; while pgrep -f tmp/w/gates.sh >/dev/null; do sleep 2; done; cargo test -p jackioh-scans > /tmp/w/scans.log 2>&1; grep -E \\\"test result|FAILED\\\u2026\n- Bash: {\"command\": \"timeout 115 sh -c 'until grep -q GATES-DONE /tmp/claude-1001/-home-runner-work--temp-work-item-10607/0748ba18*/tasks/bibw5s3o3.output; do sleep 3; done'; cut -c1-800 /tmp/claude-1001/-ho\u2026\n- Bash: {\"command\": \"sed -i '/language_data\\\\/mod.rs/d' spec/rulings/R10607000.md; head -8 spec/rulings/R10607000.md; B=$(cargo metadata --format-version 1 --no-deps | python3 -c 'import json,sys;print(json.\u2026\n- said: The spec, patches, catalog and comments checks are all clean. The scans and clippy are still running, and the web gate runs after them so the two don't compete.\n- Bash: {\"command\": \"while pgrep -f \\\"cargo clippy|cargo test|web-gate.mjs --list\\\" >/dev/null; do sleep 3; done; cd /home/runner/work/_temp/work/item-10607; node bot/web-gate.mjs origin/main > /tmp/w/gate.l\u2026\n- Bash: {\"command\": \"echo \\\"- scans row for La Moneta added (sentence_rules.rs); spec/patches/catalog/comments ok; clippy+scans then web-gate running (/tmp/w/clippy.log, gate.log). Then only the report\\\" >> \u2026\n- said: The scans pass, 218 of 218. Clippy and the web gate are what's left.\n- Bash: {\"command\": \"timeout 118 sh -c 'while pgrep -f \\\"cargo clippy\\\" >/dev/null; do sleep 3; done'; tail -2 /tmp/w/clippy.log; git diff origin/main --stat | tail -25\"}\n- Bash: {\"command\": \"timeout 118 sh -c 'while pgrep -f \\\"cargo clippy\\\" >/dev/null; do sleep 3; done'; tail -2 /tmp/w/clippy.log; tail -2 /tmp/w/gate.log\"}\n- Bash: {\"command\": \"timeout 118 sh -c 'while pgrep -f \\\"cargo clippy\\\" >/dev/null; do sleep 3; done'; tail -2 /tmp/w/clippy.log; tail -2 /tmp/w/gate.log\"}\n- said: Clippy found no lint problem. The system killed it for running out of memory, because my web gate started at the same time. I'm letting the gate finish alone, then rerunning clippy with fewer jobs.\n- Bash: {\"command\": \"while pgrep -f \\\"web-gate.mjs\\\" >/dev/null; do sleep 3; done; cd /home/runner/work/_temp/work/item-10607; cargo clippy -j2 --workspace --all-targets -- -D warnings > /tmp/w/clippy.log 2>\u2026\n- Bash: {\"command\": \"timeout 115 sh -c 'while pgrep -f \\\"web-gate.mjs\\\" >/dev/null; do sleep 3; done'; grep -E \\\"^ *(\\u00d7|FAIL)|Tests |Test Files\\\" /tmp/w/gate.log | cut -c1-260 | head -30; tail -3 /tmp/w/\u2026\n- Bash: {\"command\": \"ps -eo pid,etimes,args | grep -E \\\"web-gat[e]|cargo clipp[y]|vites[t]\\\" | cut -c1-160 | head; ls -la /tmp/w/clippy.log /tmp/w/gate.log; date; cat /tmp/claude-1001/-home-runner-work--temp\u2026\n- Bash: {\"command\": \"timeout 116 sh -c 'while ps -eo args | grep -q \\\"web-gat[e].mjs orig\\\"; do sleep 3; done'; tail -2 /tmp/w/gate.log | cut -c1-250\"}\n- Bash: {\"command\": \"timeout 116 sh -c 'while ps -eo args | grep -q \\\"web-gat[e].mjs orig\\\"; do sleep 3; done'; tail -2 /tmp/w/gate.log | cut -c1-250\"}\n- Bash: {\"command\": \"timeout 116 sh -c 'while ps -eo args | grep -q \\\"web-gat[e].mjs orig\\\"; do sleep 3; done'; tail -2 /tmp/w/gate.log | cut -c1-250; grep -E \\\"^ *(\\u00d7|FAIL)|Tests |Test Files\\\" /tmp/w/ga\u2026\n- Bash: {\"command\": \"timeout 590 sh -c 'while ps -eo args | grep -q \\\"web-gat[e].mjs orig\\\"; do sleep 3; done'; tail -3 /tmp/w/gate.log | cut -c1-250; grep -E \\\"^ *(\\u00d7|FAIL)|Tests |Test Files\\\" /tmp/w/ga\u2026\n- Bash: {\"command\": \"grep -E \\\"web-gate|selected|test files|tests\\\" /tmp/w/gate.log | head; grep -cE \\\"^ *\\u276f|\\u2713\\\" /tmp/w/gate.log; ls apps/web/src -R | grep -c \\\"test.tsx\\\\?$\\\"; free -g | sed -n 2p; \u2026\n- Bash: {\"command\": \"cargo clippy -j1 --workspace --all-targets -- -D warnings > /tmp/w/clippy2.log 2>&1; echo clippy $?; tail -3 /tmp/w/clippy2.log | cut -c1-300\", \"timeout\": 3600000, \"run_in_background\": t\u2026\n- Bash: {\"command\": \"grep -E \\\"Test timed out|AssertionError|Error:\\\" /tmp/w/gate.log | head; sed -n 1,30p /tmp/w/gate.log | cut -c1-220; sleep 60; free -g | sed -n 2p; tail -1 /tmp/w/clippy2.log | cut -c1-1\u2026\n- said: Clippy is already on the last crates.\n- Bash: {\"command\": \"timeout 115 sh -c 'until grep -qE \\\"Finished|error\\\" /tmp/w/clippy2.log; do sleep 2; done'; tail -2 /tmp/w/clippy2.log | cut -c1-200; cd apps/web; timeout 100 pnpm exec vitest run src/pa\u2026\n- said: Three of the four pass when rerun on their own. The 100-pack test is the slowest and still shares the CPU with the gate and clippy, so I'll run it alone after those two finish.\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -qE \\\"Finished|error\\\" /tmp/w/clippy2.log && ! ps -eo args | grep -q \\\"web-gat[e].mjs orig\\\"; do sleep 3; done'; grep -E \\\"Finished|^error\\\" /tmp/w/clippy2.\u2026\n- said: Clippy is clean across the workspace. The gate ended with 15,903 passed and those 4 failures. I'm rerunning the 100-pack test on the idle machine.\n- Bash: {\"command\": \"grep -cE \\\"Test timed out\\\" /tmp/w/gate.log; grep -E \\\"AssertionError\\\" /tmp/w/gate.log | head -3; cd apps/web; timeout 110 pnpm exec vitest run src/packs/PackOpening.test.tsx -t \\\"R5570\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10607; cargo fmt --check && echo FMT; timeout 115 cargo test -p jackioh-shared --features jackioh-engine/testkit 2>&1 | grep -E \\\"test result|FAILED|\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Italian, every card, and the language goes live\"} --> Italian is on. All 2,005 cards and tokens have an Italian name and both faces, along with their preview labels and the 223 short forms for small cards. A browser set to Italian opens in it, an Englis\u2026"
       },
       "issue": 10607,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T07:29:54Z",
         "from_run": "53252785330",
         "gates": [
           {
@@ -27300,7 +27305,14 @@
         "source": "build",
         "until": "2027-01-02T07:59:01Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2027-01-02T07:29:01Z",
+      "run_id": "pending:35ef36dc-1798874974",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T07:29:54Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46443,9 +46455,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T07:26:27Z",
+    "at": "2027-01-02T07:29:54Z",
     "url": "",
-    "what": "revise #10926 on claude-6"
+    "what": "review #10928 on claude-1"
   },
   "last_sweep": {
     "at": "2027-01-02T07:21:24Z",
