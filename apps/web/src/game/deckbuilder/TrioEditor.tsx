@@ -34,6 +34,7 @@ import { WorkshopBack } from "./WorkshopBack.tsx";
 import { clampName, deckLabel, joinNames, trioLabel, trioSharedCards, trioSlots, trioVerdict } from "./workshop.ts";
 import { conquestText } from "../../routes/conquestCopy.ts";
 import type { TrioSlots } from "../../net/api.ts";
+import { useCopied } from "../../net/useCopied.ts";
 
 export type TrioEditorProps = {
   trio: TrioItem;
@@ -59,6 +60,8 @@ export default function TrioEditor(props: TrioEditorProps): ReactElement {
   const [codeShown, setCodeShown] = useState(false);
   // The copy's outcome as a kind, worded when drawn (R711000): storing the sentence would freeze the language.
   const [codeStatus, setCodeStatus] = useState<"copied" | "fallback" | null>(null);
+  // #10973: only the write is shared; the words stay this screen's.
+  const { copy } = useCopied();
   const nameId = useId();
   const slotIdBase = useId();
   const verdictTitleId = useId();
@@ -91,21 +94,12 @@ export default function TrioEditor(props: TrioEditorProps): ReactElement {
       slots.map((deck) => (deck === null ? null : { name: deckLabel(deck, limits.nameLength), cards: deck.cards })),
       catalog,
     );
-    const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard;
-    if (clipboard === undefined || typeof clipboard.writeText !== "function") {
-      setCodeStatus("fallback");
-      return;
-    }
-    // Without clipboard permission the code is still in the field under the button.
-    clipboard.writeText(text).then(
-      () => {
-        setCodeStatus("copied");
-      },
-      () => {
-        setCodeStatus("fallback");
-      },
-    );
-  }, [label, slots, limits.nameLength, catalog]);
+    // Without clipboard permission the code is still in the field under the button; the shared
+    // write reports that and a refusal alike without throwing.
+    void copy(text).then((ok) => {
+      setCodeStatus(ok ? "copied" : "fallback");
+    });
+  }, [label, slots, limits.nameLength, catalog, copy]);
 
   const setSlot = (slot: number, deckId: string | null): void => {
     const next = [...trio.deckIds] as TrioSlots;

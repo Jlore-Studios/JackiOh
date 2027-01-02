@@ -1019,11 +1019,30 @@ describe("deck codes (R255)", () => {
     expect(screen.getByTestId(DECK_STATUS)).toHaveTextContent("Code copied");
   });
 
-  it("R255 with no clipboard the code is still shown to copy by hand", () => {
+  it("R255 with no clipboard the code is still shown to copy by hand", async () => {
     mount({ decks: [savedDeck("a", "Aggro", ONE.slice(0, 2), 1)], initialOpen: { kind: "deck", id: "a" } });
     fireEvent.click(screen.getByTestId(DECK_COPY_CODE));
+    // The field shows at once; the fallback words settle without throwing.
     expect((screen.getByTestId(DECK_CODE_OUTPUT) as HTMLInputElement).value).toBe(encodeDeckCode("Aggro", ONE.slice(0, 2), catalog));
-    expect(screen.getByTestId(DECK_STATUS)).toHaveTextContent("Copy the code below");
+    await act(async () => {
+      await settle();
+    });
+    expect(screen.getByTestId(DECK_STATUS)).toHaveTextContent("Copy the code below to share this deck.");
+  });
+
+  it("#10973 a refused deck Copy keeps the code and its fallback words", async () => {
+    const writeText = vi.fn(() => Promise.reject(new Error("denied")));
+    stubClipboard(writeText);
+    mount({ decks: [savedDeck("a", "Aggro", ONE.slice(0, 2), 1)], initialOpen: { kind: "deck", id: "a" } });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId(DECK_COPY_CODE));
+      await settle();
+    });
+    const code = encodeDeckCode("Aggro", ONE.slice(0, 2), catalog);
+    expect(writeText).toHaveBeenCalledWith(code);
+    expect((screen.getByTestId(DECK_CODE_OUTPUT) as HTMLInputElement).value).toBe(code);
+    expect(screen.getByTestId(DECK_STATUS)).toHaveTextContent("Copy the code below to share this deck.");
+    expect(screen.getByTestId(DECK_STATUS)).not.toHaveTextContent("Code copied");
   });
 
   it("R255 an import previews the code and makes a NEW deck from it, which is saved", async () => {
@@ -1162,6 +1181,34 @@ describe("trio codes (R339–R341)", () => {
     expect(decoded.ok && decoded.slots.map((slot) => slot?.name ?? null)).toEqual(["Aggro", null, "Ramp"]);
     expect(decoded.ok && decoded.slots[2]?.cards).toEqual(THREE);
     expect(screen.getByTestId(TRIO_EDITOR)).toHaveTextContent("Trio code copied");
+  });
+
+  it("#10973 with no clipboard the trio code is still shown to copy by hand", async () => {
+    mount({ decks: trioDecks(), trios: [savedTrio("t", "Main trio", ["a", null, "c"], 1)], initialOpen: { kind: "trio", id: "t" } });
+    fireEvent.click(screen.getByTestId(TRIO_COPY_CODE));
+    // The field shows at once and reads back as the trio; the fallback words settle without throwing.
+    const code = (screen.getByTestId(TRIO_CODE_OUTPUT) as HTMLInputElement).value;
+    const decoded = decodeTrioCode(code, catalog, collection);
+    expect(decoded.ok && decoded.name).toBe("Main trio");
+    await act(async () => {
+      await settle();
+    });
+    expect(screen.getByTestId(TRIO_EDITOR)).toHaveTextContent("Copy the code below to share this trio.");
+    expect(screen.getByTestId(TRIO_EDITOR)).not.toHaveTextContent("Trio code copied");
+  });
+
+  it("#10973 a refused trio Copy stays on the fallback words", async () => {
+    const writeText = vi.fn(() => Promise.reject(new Error("denied")));
+    stubClipboard(writeText);
+    mount({ decks: trioDecks(), trios: [savedTrio("t", "Main trio", ["a", null, "c"], 1)], initialOpen: { kind: "trio", id: "t" } });
+    await act(async () => {
+      fireEvent.click(screen.getByTestId(TRIO_COPY_CODE));
+      await settle();
+    });
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId(TRIO_CODE_OUTPUT)).toBeInTheDocument();
+    expect(screen.getByTestId(TRIO_EDITOR)).toHaveTextContent("Copy the code below to share this trio.");
+    expect(screen.getByTestId(TRIO_EDITOR)).not.toHaveTextContent("Trio code copied");
   });
 
   it("R341 an import previews every deck, flags shared cards, and makes three new decks and a trio in one request", async () => {

@@ -1,5 +1,6 @@
 // #8814: the state behind a Copy button: it writes to the clipboard, reads Copied for COPIED_MS and says
-// when the browser refused. A caller whose value stays on screen ignores `refused` and stays silent.
+// when the browser refused. A caller whose value stays on screen ignores `refused` and stays silent; a
+// caller with its own words awaits the write's promise instead (#10973).
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -13,7 +14,12 @@ export type Copied = {
   copied: boolean;
   /** The last write was refused, or the browser offers no clipboard. It stays until a write succeeds. */
   refused: boolean;
-  copy: (text: string) => void;
+  /**
+   * #10973: writes `text` and settles whether it landed: true on success, false on a refusal or a
+   * browser with no clipboard (never throws). The flags above still move only while mounted; a
+   * caller with its own words awaits this instead of reading them.
+   */
+  copy: (text: string) => Promise<boolean>;
 };
 
 export function useCopied(): Copied {
@@ -31,24 +37,27 @@ export function useCopied(): Copied {
     };
   }, []);
 
-  const copy = useCallback((text: string): void => {
+  const copy = useCallback((text: string): Promise<boolean> => {
     // The clipboard is read inside `attempt`, so a browser with none is a refusal too.
-    attempt(() => navigator.clipboard.writeText(text)).then(
+    return attempt(() => navigator.clipboard.writeText(text)).then(
       () => {
-        // A write may land after the screen was left.
-        if (!mounted.current) return;
+        // A write may land after the screen was left: the flags stay, but the promise still
+        // tells whether the write landed.
+        if (!mounted.current) return true;
         clearTimeout(timer.current);
         setCopied(true);
         setRefused(false);
         timer.current = setTimeout(() => {
           setCopied(false);
         }, COPIED_MS);
+        return true;
       },
       () => {
-        if (!mounted.current) return;
+        if (!mounted.current) return false;
         clearTimeout(timer.current);
         setCopied(false);
         setRefused(true);
+        return false;
       },
     );
   }, []);
