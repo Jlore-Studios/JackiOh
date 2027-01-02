@@ -31022,6 +31022,8 @@
       }
     },
     "10997": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T12:54:04Z",
@@ -31035,8 +31037,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared place-words helper behind every Battlegrounds place reading\"} -->\n- All six Battlegrounds place readings now go through one helper, with byte-identical output.\n- **What changed**\n- - [words.ts](/home/runner/work/_temp/work/item-10989/apps/web/src/battlegrounds/words.ts) gains `placeWords(place)` (`\"Place 3\"`) and `placeOfWords(place, count)` (`\"Place 3 of 8\"`), same `t()` + `formatNumber` shape as the merged `goldWords` helper.\n- - [Standings.tsx](/home/runner/work/_temp/work/item-10989/apps/web/src/battlegrounds/Standings.tsx) (screen-reader line + visible place), [FinalScreen.tsx](/home/runner/work/_temp/work/item-10989/apps/web/src/battlegrounds/FinalScreen.tsx) (heard `Placed` line), [YourStatistics.tsx](/home/runner/wo\u2026\n- - The existing view-level `placeWords(view)` in `FinalScreen.tsx` is renamed to `viewPlaceWords(view)` and reimplemented as a thin delegate to `placeOfWords`, keeping its `?? 1` fallback at the site; [Spectator.tsx](/home/runner/work/_temp/work/item-10989/apps/web/src/battlegrounds/Spectator.tsx) f\u2026\n- - New `words.test.ts` covers both helpers in English and Chinese, mirroring `gold.test.ts`.\n- **How I checked it**\n- - `grep '\"Place {place' apps/web/src/battlegrounds/*.tsx` returns no hits (keys live on only in `words.ts`).\n- - New tests: 2/2 pass; existing suites (`FinalScreen`, `BattlegroundsRoute`, `Statistics`, `screens`): 180/180 pass.\n- - `cargo fmt --check` clean; eslint on all seven touched files clean; `cargo jackioh spec check` ok (4941 rulings, 11052 proofs); `tsc -p tsconfig.json` clean; no `wasm/` or `wire/` diffs. No Rust touched, so clippy has nothing new from this diff.\n- **Decisions the issue left open** (all per the plan, no departures): kept the issue's helper names and renamed the view-level one instead of the reverse, since bare-value arguments match `goldWords`/`tierWords`; kept the `?? 1` data fallbacks at the call sites rather than inside the wording helpers\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10989 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10989/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10989,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T13:39:02Z",
         "from_run": "53300169330",
         "gates": [
           {
@@ -31155,7 +31160,14 @@
         "source": "build",
         "until": "2027-01-02T14:07:36Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2027-01-02T13:37:36Z",
+      "run_id": "pending:25c6547c-1798897101",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T13:39:02Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -50298,9 +50310,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T13:32:26Z",
+    "at": "2027-01-02T13:39:02Z",
     "url": "",
-    "what": "suggestions (ai) on muse-3"
+    "what": "review #10997 on muse-4"
   },
   "last_sweep": {
     "at": "2027-01-02T13:04:57Z",
