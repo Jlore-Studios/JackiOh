@@ -25169,10 +25169,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-02T03:32:58Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-8` (claude, opus) rejected it: `crates/tools/src/battlegrounds.rs:1078`: With four or fewer alive the helper accepts a fight that was wrongly capped, or whose damage is above its parts' total,"
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 2
