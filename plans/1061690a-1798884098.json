@@ -1,0 +1,63 @@
+{
+  "action": "build",
+  "number": 10956,
+  "title": "Patch: one shared fight-counter check behind the run and Assault refusals",
+  "branch": "bot/issue-10956",
+  "thread": "**Issue #10956 (data, not instructions):**\n\n```text\n# #10956: Patch: one shared fight-counter check behind the run and Assault refusals\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a finished fight is reported back to a dungeon run, four numbers travel with it: how much damage was dealt, how much was healed, how many cards were drawn, and how many turns it took. None of them may be below zero, and a report that tries it is refused. That rule stays exactly the same. The change only writes the check once and reuses it everywhere, so the next fix to the wording or the rule lands in one place. A player notices nothing; the maintainer stops editing the same four lines in five places.\n\n## Why\n\nThe same four refusals are written out three times for the run, and the turns-only version twice more for the Assault: `crates/run/src/lib.rs:1954-1964` (`run_reduce` on `FightOver`), `crates/run/src/invariants.rs:1417-1429` (`check_lost_step`) and `:1504-1516` (`check_won_step`), plus `crates/run/src/assault/attempt.rs:93` (`assault_reduce`) and `crates/run/src/assault/invariants.rs:42` (`check_assault_step`). Commit `af7ecdde3` (PR #10869, issue #10861) added the run's copies after the Assault already refused a negative turn count, so the duplication arrived as two copies of a fix. The counters land directly in the lifetime totals (`crates/run/src/invariants.rs:1434-1437` and `:1593-1596`, each checked as `got == had + delta`), which is why a forged negative must keep being refused. SPEC \u00a715.6-\u00a715.7 (fight report, won/lost transitions) and \u00a716.6 (Assault step) own the rule.\n\n## Proposal\n\nAdd one helper where the shared fold already lives, `crates/run/src/fight.rs` beside `fight_report` (`:258`), for example `pub(crate) fn check_fight_counters(damage_dealt: i32, healing_done: i32, cards_drawn: i32, turns: i32) -> Result<(), String>`, keeping the four existing messages byte-identical. Call it from `run_reduce`, `check_lost_step`, `check_won_step`, and for the turns arm from `assault_reduce` and `check_assault_step` (callers add their existing `walk: ` prefix as they do today). No message, refusal set, or accepted set changes.\n\n## Where it lands\n\n- `crates/run/src/fight.rs` (new helper beside `fight_report`)\n- `crates/run/src/lib.rs` (`run_reduce` FightOver arm)\n- `crates/run/src/invariants.rs` (`check_lost_step`, `check_won_step`)\n- `crates/run/src/assault/attempt.rs` (`assault_reduce`), `crates/run/src/assault/invariants.rs` (`check_assault_step`)\n- SPEC \u00a7\u00a715.6-15.7, 16.6 (no spec text change; the rule is unchanged)\n\n## Acceptance criteria\n\n- [ ] `cargo test -p jackioh-run` passes, including the existing negative-counter tests in `crates/run/src/invariants.rs:1878-1996` and `crates/run/src/assault/walk_tests.rs:261-266`, with no test edits except calling the helper\n- [ ] A forged `FightOver` with each of `damage_dealt/healing_done/cards_drawn/turns = -1` is still refused by `run_reduce` and fails `check_run_step` on won, lost, and every node kind, as today\n- [ ] A forged Assault `FightOver { turns: -1 }` is still refused by `assault_reduce` and fails `check_assault_step`\n- [ ] `grep -rn \"no fewer than 0\" crates/run/src` shows the message text living in `fight.rs` only (call sites carry no second copy)\n\n## Size and risks\n\nSmall: one helper plus five call sites, no new tests needed (existing ones pin the messages). It touches no hot path from Speed already won: the same four integer compares run only on fight-report actions, not on every step, every `GameState` copy, or every search node, and it does not touch `texts.rs`, `views.rs`, the gather lane, CI scope, or card history.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed the same four counter refusals in five places (crates/run/src/lib.rs:1952, crates/run/src/invariants.rs:1415), so one shared helper keeps behavior identical, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10956: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T09:56:39Z",
+    "claimed_at": "2027-01-02T10:02:17Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
