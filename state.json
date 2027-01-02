@@ -27740,6 +27740,13 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "10945": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2027-01-02T08:06:29Z",
+      "issue": 10937,
+      "kind": "revise"
+    },
     "8519": {
       "action": "build",
       "died": 0,
