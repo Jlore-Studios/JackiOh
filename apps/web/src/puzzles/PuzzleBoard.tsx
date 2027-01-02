@@ -83,6 +83,12 @@ export function PuzzleBoard({
   useLayoutEffect(() => {
     latest.current = { puzzle, onPlayed, hostFactory };
   });
+  /** The game on the board now: none between two puzzles, where `onPlayed` is the next one's already. */
+  const playing = useRef<PracticeController | null>(null);
+  /** The last finished board seen, so each is judged once, whatever the board does while its report is out. */
+  const finished = useRef<PracticeSnapshot | null>(null);
+  /** From the solution's start until the reset after it has come: what ends then is no try (R8360003). */
+  const shows = useRef(false);
   // One object for the screen's life, so the next puzzle's board keeps the music going (R4606000).
   const [musicKey] = useState(() => ({}));
   const [restart, setRestart] = useState(0);
@@ -139,7 +145,9 @@ export function PuzzleBoard({
     if (solution === null || controller === null) return undefined;
     let live = true;
     const begin = (): void => {
-      if (live) setShown({ line: solution, controller, played: 0 });
+      if (!live) return;
+      shows.current = true;
+      setShown({ line: solution, controller, played: 0 });
     };
     // Nothing to take back is the opening already.
     controller.reset().then(begin, begin);
@@ -154,27 +162,36 @@ export function PuzzleBoard({
   // The finished board whose report has arrived: until then the screen still holds the try before (R8360001).
   const [report, setReport] = useState<{ over: PracticeSnapshot; solved: boolean } | null>(null);
   const reported = report !== null && report.over === mine ? report : null;
+  const standing = useRef(mine);
+  useLayoutEffect(() => {
+    standing.current = mine;
+  });
   useEffect(() => {
-    if (controller === null || mine === null) return undefined;
-    let live = true;
+    playing.current = controller;
+    shows.current = false;
+    return () => {
+      playing.current = null;
+    };
+  }, [controller]);
+  useEffect(() => {
+    if (controller === null || over === null || finished.current === over) return;
+    finished.current = over;
+    if (shows.current) return;
     const clientMs = Math.max(0, Date.now() - startedAt.current);
     controller.puzzleReport().then(
       (report) => {
-        if (!live) return;
+        if (playing.current !== controller) return;
         // Both updates in one callback, so no frame has this board's report and the last try's verdict.
-        setReport({ over: mine, solved: report.verdict.solved });
+        setReport({ over, solved: report.verdict.solved });
         // R9269003: a hero that fell sounds its own victory; a Submit's execution has none to sound it.
-        if (report.verdict.solved && mine.view.result?.reason === "puzzle-submitted") getAudioEngine().playSfx("victory");
-        latest.current.onPlayed({ ...report, clientMs, heroFell: mine.view.you.hero.health <= 0 });
+        if (report.verdict.solved && over.view.result?.reason === "puzzle-submitted" && standing.current === over) getAudioEngine().playSfx("victory");
+        latest.current.onPlayed({ ...report, clientMs, heroFell: over.view.you.hero.health <= 0 });
       },
       (cause: unknown) => {
-        if (live) setProblem({ over: mine, message: messageOf(cause) });
+        if (playing.current === controller) setProblem({ over, message: messageOf(cause) });
       },
     );
-    return () => {
-      live = false;
-    };
-  }, [controller, mine]);
+  }, [controller, over]);
 
   // The result waits for the board to settle, and for Victory or Defeat when the game named a winner.
   const animating = useBoardAnimating(boardRoot);
@@ -227,7 +244,10 @@ export function PuzzleBoard({
     setShown({ ...showing, played: showing.played + 1 });
   };
   const onDone = (): void => {
-    controller?.reset().catch(() => undefined);
+    const opened = (): void => {
+      shows.current = false;
+    };
+    controller?.reset().then(opened, opened);
     onSolutionDone?.();
   };
 

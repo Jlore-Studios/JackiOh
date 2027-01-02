@@ -510,6 +510,32 @@ async fn r9257000_two_sweeps_start_a_ticket_once() {
     assert_eq!((games(&app).await.len(), waiting(&app).await.len()), (1, 9));
 }
 
+/// The tickets were read before one of their owners left, so the start finds it gone.
+#[tokio::test(start_paused = true)]
+async fn r9257000_a_leave_during_a_start_keeps_the_others_tickets() {
+    let app = open_app().await;
+    let people = people(&app, 8).await;
+    for who in &people {
+        ticket(&app, &who.id, 1000.0, 0).await;
+    }
+    let held = hold_after(&app, "battlegrounds.tickets", 1).await;
+    let sweeping = tokio::spawn({
+        let app = Arc::clone(&app);
+        async move { sweep(&app).await }
+    });
+    held.reached.notified().await;
+    let left = ask(&app, "DELETE", QUEUE, &people[3]).await;
+    assert_eq!(left, (200, json!({ "cancelled": true })));
+    held.go.notify_one();
+    sweeping.await.expect("the sweep").expect("a sweep");
+
+    assert!(games(&app).await.is_empty());
+    let still: BTreeSet<String> = waiting(&app).await.into_iter().collect();
+    let others = people.iter().filter(|who| who.id != people[3].id);
+    assert_eq!(still, others.map(|who| who.id.clone()).collect());
+    assert!(people.iter().all(|who| app.seats.of(&who.id).is_none()), "no seat outlives it");
+}
+
 #[tokio::test(start_paused = true)]
 async fn r9257000_a_silent_busy_or_banned_players_ticket_starts_nothing() {
     let app = open_app().await;

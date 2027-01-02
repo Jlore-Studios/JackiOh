@@ -391,7 +391,7 @@ fn sim(args: &SimArgs) -> anyhow::Result<()> {
         let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
         content = tried(&content, serde_json::from_str(&text)?)?;
     }
-    check_forcing(&content, args)?;
+    check_forcing("sim", &content, args)?;
     let played = play_all(args, &content);
     if let Some(path) = &args.raw {
         std::fs::write(path, raw_lines(&played)?).with_context(|| format!("writing {}", path.display()))?;
@@ -467,8 +467,8 @@ fn check_strengths(args: &SimArgs) -> anyhow::Result<()> {
 }
 
 /// The `--units/--heroes/--augments/--backrow/--spells` ids no lobby can hold: unknown to `content`,
-/// which is the trial's when one is tried. Fails fast, naming the first.
-fn check_forcing(content: &BgContent, args: &SimArgs) -> anyhow::Result<()> {
+/// which is the trial's when one is tried. Fails fast, naming the first. `command`: whose flags they are.
+fn check_forcing(command: &str, content: &BgContent, args: &SimArgs) -> anyhow::Result<()> {
     let kinds: [(&str, &str, &[String]); 5] = [
         ("units", "unit", &args.units),
         ("heroes", "hero", &args.heroes),
@@ -485,7 +485,7 @@ fn check_forcing(content: &BgContent, args: &SimArgs) -> anyhow::Result<()> {
             _ => content.spells.contains_key(id),
         };
         if let Some(id) = ids.iter().find(|id| !known(id)) {
-            bail!("battlegrounds sim: --{flag} names no such {kind}: {id}");
+            bail!("battlegrounds {command}: --{flag} names no such {kind}: {id}");
         }
     }
     Ok(())
@@ -2014,7 +2014,7 @@ mod tests {
             )
             .quick
         );
-        assert!(check_forcing(&content, &named()).is_ok());
+        assert!(check_forcing("sim", &content, &named()).is_ok());
         for (flag, ids) in [
             ("units", vec!["bg-no-such-unit".to_string()]),
             ("heroes", vec!["bg-hero-nope".to_string()]),
@@ -2030,9 +2030,11 @@ mod tests {
                 "backrow" => wrong.backrow = ids,
                 _ => wrong.spells = ids,
             }
-            let error = check_forcing(&content, &wrong).expect_err("an unknown id fails fast");
+            let error = check_forcing("sim", &content, &wrong).expect_err("an unknown id fails fast");
             assert!(
-                error.to_string().contains(&format!("--{flag} names no such")),
+                error
+                    .to_string()
+                    .starts_with(&format!("battlegrounds sim: --{flag} names no such")),
                 "{error}"
             );
         }
