@@ -23849,10 +23849,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-01T23:37:50Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-1` (claude, opus) rejected it: `crates/run/src/battlegrounds/bot.rs:568`: A bot can now sell the only Unit a shop spell could be aimed at in order to buy that spell, which leaves the spell dea"
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 2
