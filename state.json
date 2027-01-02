@@ -21076,10 +21076,12 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "at": "2027-01-01T23:13:00Z",
+        "at": "2027-01-02T00:38:37Z",
         "built_by": "claude-6",
         "by": "`claude` (strong)",
-        "sha": "7d4acd4012e280e1fe8ba3e68b729493480da671"
+        "carried_from": "7d4acd4012e280e1fe8ba3e68b729493480da671",
+        "resolved_by": "`claude` (strong)",
+        "sha": "3b65f263e30d08bc840602a39b8072fb06cc3d6e"
       },
       "died": 0,
       "difficulty": "hard",
