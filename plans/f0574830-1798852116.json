@@ -1,0 +1,65 @@
+{
+  "action": "build",
+  "number": 10866,
+  "title": "Patch: share one slowest-decision helper behind the Duos and 1v1 gate loaders",
+  "branch": "bot/issue-10866",
+  "thread": "**Issue #10866 (data, not instructions):**\n\n```text\n# #10866: Patch: share one slowest-decision helper behind the Duos and 1v1 gate loaders\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe notebooks' two gate-data loaders each handle the slowest timed decision the same way: keep it alongside the flagged rows unless its action is already there. One shared helper does that step once, so a future fix lands in one place.\n\n## Why\n\n- `analysis/jackioh_records/__init__.py:1198-1200` (Duos loader) and `:1454-1456` (1v1 loader) are the same three lines: get `slowestDecision`, append it when no kept row shares its `at`.\n- The surrounding row-building differs on purpose (Duos sorts kept rows by `at`, 1v1 keeps flagged order), so the helper covers only the append-if-missing step and changes no behavior.\n- `analysis/tests/test_duos_gate.py` and `analysis/tests/test_1v1_gate.py` already pin the slowest-row behavior (append without double-counting, pre-field lines), so the refactor stays green.\n- No open issue or pull request dedups it; it is loader-local, not the AI probe-helper sharing rejected in #5860.\n\n## Proposal\n\n- Extract a tiny helper (e.g. keep-with-slowest) taking the kept rows and the `slowestDecision` mapping and returning the rows with it appended once when missing; call it from `load_duos_gate` and `load_1v1_gate`.\n- Change nothing else: keep each loader's own row type, sort order and error strings.\n\n## Where it lands\n\n- `analysis/jackioh_records/__init__.py`\n- `analysis/tests/test_duos_gate.py`, `analysis/tests/test_1v1_gate.py` (already covering it)\n\n## Acceptance criteria\n\n- [ ] `uv run --project analysis pytest analysis/tests` passes, including the slowest-row tests for both loaders.\n- [ ] No behavior change: a slowest row already kept is never duplicated, a missing one is appended once, in each loader.\n\n## Size and risks\n\n- A few lines removed, test-only loader code; no engine, server, CI-job or gather-lane cost (analysis never runs on the gather path).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed identical append-if-missing at analysis/jackioh_records/__init__.py:1198-1200 and :1454-1456 with both gate suites pinning it, so the loader-local helper changes no behavior, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10866: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10866: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T01:07:15Z",
+    "claimed_at": "2027-01-02T01:09:09Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
