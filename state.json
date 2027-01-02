@@ -25643,7 +25643,8 @@
     "10895": {
       "owner": "muse-3",
       "owner_since": "2027-01-02T03:45:45Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10896": {
       "owner": "muse-3",
@@ -71232,13 +71233,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:30:59Z",
-        "number": 7143,
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T00:17:00Z",
         "number": 7129,
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
@@ -72628,6 +72622,13 @@
         "at": "2027-01-02T03:35:54Z",
         "number": 10894,
         "title": "Patch: one shared refusal behind the lobby's two bot-strength checks",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-02T03:45:56Z",
+        "number": 10895,
+        "title": "Patch: the sweep notebook's Jlards triage reads its interval math and pile kinds off the loader",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
