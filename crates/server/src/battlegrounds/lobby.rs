@@ -25,7 +25,10 @@ use crate::config::{BG_LOBBY_PATH, BG_LOBBY_TTL_MS, LOBBY_READ_ATTEMPTS, ROOM_CO
 use crate::db::store::{StoreResult, Tx};
 use crate::device_accounts::assert_visitor_agreed;
 use crate::duos::rooms::code_of;
-use crate::lobby::{changed, conflict, refuse_shut_out};
+use crate::lobby::{
+    INVITE_ALLOWANCE_REFUSAL, changed, conflict, refuse_already_in, refuse_changed, refuse_full,
+    refuse_not_host, refuse_not_ready, refuse_shut_out,
+};
 use crate::seats::Taken;
 use crate::social::friends::are_friends;
 use crate::social::live::{nudge_battlegrounds_lobby, send_battlegrounds_invite};
@@ -37,10 +40,6 @@ fn not_open() -> ApiError {
     ApiError::new(ApiErrorCode::NotFound, "that lobby isn't open")
 }
 
-fn lost_race() -> ApiError {
-    conflict("changed", "The lobby changed; try again.")
-}
-
 fn started() -> ApiError {
     conflict("started", "This lobby's game has started.")
 }
@@ -49,15 +48,11 @@ fn in_lobby() -> ApiError {
     conflict("in_lobby", "Leave the lobby you are in first.")
 }
 
-fn full() -> ApiError {
-    conflict("full", "This lobby is full.")
-}
-
 /// `write`'s refusals.
 pub(super) fn written(outcome: BgLobbyWrite) -> Result<(), ApiError> {
     match outcome {
         BgLobbyWrite::Done => Ok(()),
-        BgLobbyWrite::Changed => Err(lost_race()),
+        BgLobbyWrite::Changed => Err(refuse_changed()),
         BgLobbyWrite::InLobby => Err(in_lobby()),
     }
 }
@@ -218,7 +213,7 @@ async fn load_member(app: &App, req: &Req, caller: &str) -> Result<BgLobby, ApiE
 async fn load_host(app: &App, req: &Req, caller: &str) -> Result<BgLobby, ApiError> {
     let lobby = load_member(app, req, caller).await?;
     if !lobby.is_host(caller) {
-        return Err(conflict("not_host", "Only the host can do that."));
+        return Err(refuse_not_host());
     }
     Ok(lobby)
 }
@@ -488,7 +483,7 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     if lobby.game_id.is_some() {
         return Err(started());
     }
-    let seat = lobby.empty_seat().ok_or_else(full)?;
+    let seat = lobby.empty_seat().ok_or_else(refuse_full)?;
     assert_visitor_agreed(app, &profile).await?;
     assert_free_to_play(app, &profile.id).await?;
     assert_in_none(app, &profile.id).await?;
@@ -670,7 +665,7 @@ pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let friend_id = str(&req.body, "profileId")?.to_ascii_lowercase();
     app.social
-        .count_challenge(&profile.id, now_ms(), "too many invites; try again later")?;
+        .count_challenge(&profile.id, now_ms(), INVITE_ALLOWANCE_REFUSAL)?;
     let lobby = load_member(app, &req, &profile.id).await?;
     let pairs: Vec<(String, String)> = lobby
         .people()
@@ -697,10 +692,10 @@ pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(not_found("that player isn't your friend"));
     }
     if lobby.seat_of(&friend_id).is_some() {
-        return Err(conflict("already_in", "They're already in this lobby."));
+        return Err(refuse_already_in());
     }
     if lobby.empty_seat().is_none() {
-        return Err(full());
+        return Err(refuse_full());
     }
     match status {
         Some(Status::Online) => {}
@@ -726,10 +721,7 @@ pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
         Some(BgLobbySeat::Person { ready, .. }) => *ready,
     });
     if !set {
-        return Err(conflict(
-            "not_ready",
-            "Every seat must be filled and everyone ready.",
-        ));
+        return Err(refuse_not_ready());
     }
     let ids: Vec<String> = lobby.people().into_iter().map(str::to_string).collect();
     let profiles = one_tx!(app.db, |t| t.profiles_get_many(&ids).await?)?;
@@ -762,7 +754,7 @@ pub async fn start(app: &Arc<App>, req: Req) -> ApiResult {
         })
         .collect();
     // An account gone since the read took its seat with it.
-    let players = players.ok_or_else(lost_race)?;
+    let players = players.ok_or_else(refuse_changed)?;
     let host = profile.id.clone();
     let busy = move |taken: Taken| {
         if taken.seat.is_none() {
