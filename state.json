@@ -70321,7 +70321,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10873": {
+        "at": "2027-01-02T01:32:19Z",
+        "why": "Confirmed stats.rs:63 holds its Mutex across the database reads at 67-70 and the answer build at 99 while board.rs:236-255 shares the same kind of read through Flights without holding a lock across I/O."
+      }
+    },
     "auto_approved": [
       "2027-01-01T01:08:44Z",
       "2027-01-01T01:08:44Z",
