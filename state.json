@@ -66930,41 +66930,6 @@
           "family": "claude",
           "provider": "claude-1"
         },
-        "difficulty": "hard",
-        "done_at": "2026-12-25T08:13:08Z",
-        "every": 5,
-        "findings": 0,
-        "head": "c3567d23f410d2d6a112fa5dcc0dbc0eafff3d94",
-        "issue": 8974,
-        "merged_at": "2026-12-25T08:06:41Z",
-        "n": 1530,
-        "pr": 9011,
-        "queued_at": "2026-12-25T08:06:41Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51752572613",
-        "sha": "b00154d80b71fe2e436c21dde12fc920d7f23909",
-        "started_at": "2026-12-25T08:07:09Z",
-        "status": "done",
-        "title": "Patch: Sovereigns Rise and Halcyon Fold summon every card that fits, and Cull counts a token's last kill",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-1"
-        },
         "difficulty": "medium",
         "done_at": "2026-12-25T09:58:24Z",
         "every": 5,
@@ -70443,7 +70408,9 @@
           "provider": "muse-1"
         },
         "difficulty": "medium",
+        "done_at": "2027-01-02T02:17:52Z",
         "every": 5,
+        "findings": 0,
         "head": "3bd83b1e7965a58cb6b7c310902172c232be580f",
         "issue": 10861,
         "merged_at": "2027-01-02T02:11:29Z",
@@ -70456,12 +70423,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:deb27346-1798855976",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53234304817",
         "sha": "af7ecdde3199e1bc5611bf9a1f412c5769dee037",
         "started_at": "2027-01-02T02:13:18Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a dungeon run's fight report with a negative count is refused, as the Assault's is",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 2030
