@@ -46106,10 +46106,11 @@
     "what": "review #10916 on muse-3"
   },
   "last_sweep": {
-    "at": "2027-01-02T05:28:20Z",
+    "at": "2027-01-02T05:37:16Z",
     "notes": [
-      "delivered build #10904 on claude-8 (run 53248966447): built",
-      "started review #10914 on claude-8 (run 53254490689)",
+      "delivered review #10914 on claude-8 (run 53254490689): approved",
+      "delivered build #10906 on muse-3 (run 53252339099): built",
+      "started review #10916 on muse-3 (run 53255669182)",
       "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -46828,7 +46829,7 @@
     "53255319632": "2027-01-02T05:39:25Z",
     "53255669182": "2027-01-02T05:42:58Z"
   },
-  "loop_tick": "2027-01-02T05:28:20Z",
+  "loop_tick": "2027-01-02T05:37:16Z",
   "machine_disk": {
     "issue": null,
     "reading": {
