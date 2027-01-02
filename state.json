@@ -27583,7 +27583,7 @@
       "started_at": "2027-01-02T09:26:09Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [],
         "builder": "claude",
