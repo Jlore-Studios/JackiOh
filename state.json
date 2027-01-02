@@ -75419,7 +75419,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10972": {
+        "at": "2027-01-02T11:11:54Z",
+        "why": "Confirmed routeChunk.tsx:26-38 memoizes a bare import with no deadline and PanelErrorBoundary.tsx:58-71 awaits it with no timeout, so a stalled chunk hangs Try again busy, matching the loadWithin template at i18n.ts:637-649."
+      }
+    },
     "auto_approved": [
       "2027-01-01T11:44:32Z",
       "2027-01-01T13:39:54Z",
