@@ -1,0 +1,63 @@
+{
+  "action": "build",
+  "number": 10903,
+  "title": "Patch: the Battlegrounds queue reads share no pooled connection",
+  "branch": "bot/issue-10903",
+  "thread": "**Issue #10903 (data, not instructions):**\n\n```text\n# #10903: Patch: the Battlegrounds queue reads share no pooled connection\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery queue join and every three-second matchmaker beat opens one database connection and holds it while it performs a handful of reads one after another. The pool is deliberately small, so a slow sweep can leave joins waiting for a connection. Each read stands alone, so the fix is to check the connection back in between reads instead of holding it across all of them. Behavior stays exactly the same; only pool occupancy changes.\n\n## Why\n\n`read_queue` (`crates/server/src/battlegrounds/queue.rs:218-232`) holds one checkout across the tickets read, four presence/busy reads, and the profiles read before committing, and `idle_bots` (`crates/server/src/battlegrounds/queue.rs:135-143`) holds one across four reads the same way. This runs on every matchmaker beat (`MATCHMAKER_SWEEP_INTERVAL_SECONDS` is 3, `crates/server/src/config.rs:547`) and inside every queue join's sweep wait (`QUEUE_JOIN_WAIT_MS` is 3000, `crates/server/src/config.rs:552`), against a pool that is small by default (`crates/server/src/config.rs:463`) and logs waits past 500 ms (`POOL_WAIT_WARN_MS`, `crates/server/src/config.rs:472`, #9580). No read needs its siblings' snapshot: Postgres read-committed already re-snapshots per statement, and starts re-verify everything through the seats fence and `reserve` anyway.\n\n## Proposal\n\nReplace the one spanning transaction in each function with one `one_tx!` per read, in the same order, and compare the pool-wait log rate and sweep latency before and after. This is a weigh-category speed-up: keep behavior identical and let the measurement decide.\n\n## Where it lands\n\n- `crates/server/src/battlegrounds/queue.rs` (`read_queue`, `idle_bots`)\n- No SPEC section changes (no rule changes, only connection handling).\n\n## Acceptance criteria\n\n- [ ] `cargo test -p jackioh-server --test server battlegrounds::` passes\n- [ ] Before/after numbers posted from the same workload: pool-wait log lines and sweep milliseconds, showing no regression\n\n## Size and risks\n\nSmall. Same statements, only separate checkouts, so round-trip count is unchanged; the added cost is begin/commit framing, which the measurement covers. No conflict with the already-won speeds.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Verified queue.rs:218-231 and :135-143 each hold one checkout across several reads on a 3s beat against a small pool, so the per-read checkout keeps behaviour identical while the plan must report pool-wait lines and sweep milliseconds, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10903: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10903: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T04:31:14Z",
+    "claimed_at": "2027-01-02T04:34:46Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10605 skipped: it waits for #10604 to close first"
+  ]
+}
