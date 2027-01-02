@@ -151,7 +151,7 @@ cargo jackioh fuzz --seeds 200 --cards core-090   # a card, or one set's name, i
 cargo jackioh fuzz --from 3 --seeds 1 --cards core-090 --radiant   # replay one Radiant-rotation seed
 cargo jackioh fuzz --regress                   # the kept fuzz failures (fuzz-corpus/)
 cargo jackioh fuzz --duos --seeds 200          # Duos co-op games (#936 B25)
-cargo jackioh golden check                     # the hotseat fixture's, the co-op record's, the handicapped record's and the dungeon-fight record's fold
+cargo jackioh golden check                     # every pinned fixture the table below lists
 cargo jackioh golden record --duos --out crates/tools/tests/fixtures/duos-golden.json   # regenerate the co-op record
 cargo jackioh golden record --duos-seed 354 --out crates/tools/tests/fixtures/duos-played-golden.json   # regenerate the played co-op record
 cargo jackioh golden record --seeds 69..69 --endings --core --out crates/tools/tests/fixtures/endings-golden.json   # regenerate the endings-channel record
