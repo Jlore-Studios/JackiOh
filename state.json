@@ -29343,6 +29343,13 @@
     "10966": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T11:31:04Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line holds: same-crate (server) shared-helper refactor over a few call sites plus one test, not engine/AI/cross-crate/migration/big."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
