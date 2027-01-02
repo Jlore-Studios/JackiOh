@@ -29071,6 +29071,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-02T10:03:09Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-8` (claude, opus) rejected it: `crates/run/src/map_fuzz_tests.rs:30`: The Fight arm now takes a draw from the walk's own `rng`, where `Leave` took none. This re-randomises every walk after its"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
