@@ -25,6 +25,7 @@ import { useOnce } from "../routes/useOnce.ts";
 import { usePolled } from "../together/session.ts";
 import { bgConstants } from "./content.ts";
 import { bgTestid } from "./testids.ts";
+import { seasonWords } from "./words.ts";
 import "../auth/tavern.css";
 import "../routes/lobby.css";
 import "../routes/play-hub.css";
@@ -91,7 +92,7 @@ function OwnRating(): ReactElement {
         {you === null
           ? t("Loading…")
           : you.needed > 0
-            ? t("Games this season: {games}. {needed} more to be on the leaderboard.", { games: formatNumber(you.games), needed: formatNumber(you.needed) })
+            ? seasonWords(you.games, you.needed)
             : t("Games this season: {games}", { games: formatNumber(you.games) })}
       </p>
     </div>
