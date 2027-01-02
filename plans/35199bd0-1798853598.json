@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10873,
+  "title": "Patch: the Battlegrounds statistics share one in-flight read instead of holding their lock across it",
+  "branch": "bot/issue-10873",
+  "thread": "**Issue #10873 (data, not instructions):**\n\n```text\n# #10873: Patch: the Battlegrounds statistics share one in-flight read instead of holding their lock across it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe public Battlegrounds statistics page keeps working exactly as players see it today, with the same numbers and the same six-hour freshness. What changes is inside the server: when many players ask for the statistics at once after they expire, those requests share the single database read that is already running, the way the Battlegrounds leaderboard already does, instead of queuing behind a lock one of them holds for the whole slow read. Nobody notices except as steadier responses when the cache turns over.\n\n## Why\n\n`crates/server/src/battlegrounds/stats.rs:12` keeps the answers behind a `tokio::sync::Mutex` (`KeptStats`, lines 27-45), and `get_stats` holds that guard across two database round-trips and the answer build: the guard is taken at line 63, `battlegrounds_published_patches` runs at lines 67-70 while it is held, and `answer_of` (its own transaction plus JSON serialization) runs at lines 96-101 while it is still held. The comment at lines 27-28 says the lock is held on purpose so a crowd reads the database once, but the leaderboard right beside it solves the same problem without holding anything across I/O: `KeptBoards` in `crates/server/src/battlegrounds/board.rs:145-180` shares the in-flight read through `Flights`, re-checks after landing, and never keeps a failed read. The statistics version has two costs the leaderboard version does not: every concurrent reader waits out the full database latency in series, and a failed per-patch build leaves the freshly-stamped but empty `Kept` in place (lines 71-77 set it before any answer exists), so every later request re-runs its own build, still serialized, instead of sharing the failure.\n\n## Proposal\n\nMirror `KeptBoards`: keep the same `Kept` shape and the same `CARD_STATS_CACHE_TTL_SECONDS` window, but share the in-flight build with the `Flights` helper keyed by a generation counter that `let_go` and expiry bump, drop the guard before any `.await`, re-check the kept read after landing, and keep nothing when the build fails. No query text, TTL, patch listing, or edge-caching behavior changes.\n\n## Where it lands\n\n- `crates/server/src/battlegrounds/stats.rs` (the `KeptStats` sharing only; `listed`, `answer_of`, cursors untouched)\n- SPEC \u00a718.14, R9259003 (no spec change: same observable answers and freshness)\n\n## Acceptance criteria\n\n- [ ] No `MutexGuard` from `KeptStats` is held across an `.await` (holds only for the look/keep steps).\n- [ ] Concurrent `get_stats` calls during one slow `battlegrounds_published_patches` read issue one store read (fake-store call counts in a new test).\n- [ ] A failed build is shared by the requests in flight and kept by none: the next request retries.\n- [ ] TTL, patch list, per-patch answers, and `Cache-Control` bytes are unchanged; existing Battlegrounds statistics tests pass.\n\n## Size and risks\n\nMedium, about a hundred lines following the leaderboard's existing pattern. It touches no speed already won: the six-hour server window, the edge lifetime keyed the same way (`BATTLEGROUNDS_STATS_CACHED_READ`), and the query shapes all stay. The risk is subtle sharing logic, kept small by copying the proven `Flights` shape instead of inventing one.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed stats.rs:63 holds its Mutex across the database reads at 67-70 and the answer build at 99 while board.rs:236-255 shares the same kind of read through Flights without holding a lock across I/O, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10873: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T01:32:33Z",
+    "claimed_at": "2027-01-02T01:33:55Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10873 needs a plan",
+    "#10874 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
