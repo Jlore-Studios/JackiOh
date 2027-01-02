@@ -74573,6 +74573,10 @@
       "10956": {
         "at": "2027-01-02T09:56:23Z",
         "why": "Confirmed the same four counter refusals in five places (crates/run/src/lib.rs:1952, crates/run/src/invariants.rs:1415), so one shared helper keeps behavior identical."
+      },
+      "10957": {
+        "at": "2027-01-02T09:56:28Z",
+        "why": "Confirmed the Fight probe only tries Leave (crates/run/src/map_fuzz_tests.rs:30) while the refusal is real (crates/run/src/lib.rs:1952), and the class already shipped once in af7ecdde3."
       }
     },
     "auto_approved": [
