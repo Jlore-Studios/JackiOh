@@ -69721,16 +69721,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10864": {
-        "at": "2027-01-02T01:06:44Z",
-        "why": "Confirmed unscreened 0.5 at crates/ai/src/config.rs:2305-2307 under R7980000, and training/improve.md prescribes exactly this deal screen with edgeLow>0 as the keep rule."
-      },
-      "10866": {
-        "at": "2027-01-02T01:06:56Z",
-        "why": "Confirmed identical append-if-missing at analysis/jackioh_records/__init__.py:1198-1200 and :1454-1456 with both gate suites pinning it, so the loader-local helper changes no behavior."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2027-01-01T01:08:44Z",
       "2027-01-01T01:08:44Z",
@@ -69780,7 +69771,9 @@
       "2027-01-01T22:54:20Z",
       "2027-01-01T22:54:20Z",
       "2027-01-01T23:36:29Z",
-      "2027-01-02T00:22:36Z"
+      "2027-01-02T00:22:36Z",
+      "2027-01-02T01:06:59Z",
+      "2027-01-02T01:06:59Z"
     ],
     "decided": [
       {
