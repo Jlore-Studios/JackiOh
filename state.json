@@ -75026,6 +75026,10 @@
       "10966": {
         "at": "2027-01-02T10:46:29Z",
         "why": "Confirmed the six matching lobby refusals are identical except not_ready (crates/server/src/lobby/mod.rs:1167 vs crates/server/src/battlegrounds/lobby.rs:731); sharing them with one drift test follows the code around it."
+      },
+      "10967": {
+        "at": "2027-01-02T10:46:37Z",
+        "why": "Confirmed idle_bots holds one transaction (crates/server/src/battlegrounds/queue.rs:138) while Fill::take opens a second for names (queue.rs:382); folding it in keeps behaviour with before/after counts."
       }
     },
     "auto_approved": [
