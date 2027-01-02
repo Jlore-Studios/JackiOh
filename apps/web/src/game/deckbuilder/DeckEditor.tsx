@@ -15,6 +15,7 @@ import { readerName } from "../../cards/chinese.ts";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { conflictCardsWord } from "../countWords.ts";
 import { navigate } from "../../net/navigate.ts";
+import { useCopied } from "../../net/useCopied.ts";
 import type { Loaded } from "../../patches/context.tsx";
 import type { NewestChanges } from "../../patches/deckChanges.ts";
 import { TOAST_ECHO_MS } from "../../toast/stack.ts";
@@ -125,6 +126,8 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
   const [detailCardId, setDetailCardId] = useState<string | null>(null);
   const [codeShown, setCodeShown] = useState(false);
   const [awaitingComplete, setAwaitingComplete] = useState(false);
+  // #10973: only the write is shared; the words below stay this screen's, on its own timer.
+  const { copy } = useCopied();
   const nameId = useId();
   const verdictTitleId = useId();
   const duplicateReasonId = useId();
@@ -235,22 +238,13 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
   const copyCode = useCallback(() => {
     setCodeShown(true);
     const text = encodeDeckCode(label, deck.cards, catalog);
-    const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard;
     const fallback: StatusLine = { say: () => t("Copy the code below to share this deck.") };
-    if (clipboard === undefined || typeof clipboard.writeText !== "function") {
-      setStatus(fallback);
-      return;
-    }
-    // The always-visible field is the fallback for unavailable clipboard access.
-    clipboard.writeText(text).then(
-      () => {
-        setStatus({ say: () => t("Code copied. Paste it anywhere to share this deck.") });
-      },
-      () => {
-        setStatus(fallback);
-      },
-    );
-  }, [catalog, deck.cards, label]);
+    // The always-visible field is the fallback for a refused write or a browser with no clipboard,
+    // which the shared write reports without throwing.
+    void copy(text).then((ok) => {
+      setStatus(ok ? { say: () => t("Code copied. Paste it anywhere to share this deck.") } : fallback);
+    });
+  }, [catalog, copy, deck.cards, label]);
 
   const pickCompare = useCallback(
     (value: string) => {

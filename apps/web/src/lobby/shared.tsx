@@ -16,6 +16,7 @@ import { navigate } from "../net/navigate.ts";
 import { sendRoomLink } from "../net/roomLinkShare.ts";
 import { getFriends } from "../net/social.ts";
 import { steadyInterval } from "../net/steadyInterval.ts";
+import { useCopied } from "../net/useCopied.ts";
 import { FRIENDS_POLL_MS } from "../together/config.ts";
 import { usePolled } from "../together/session.ts";
 import { onFriendsPush, useSocialPoll } from "../together/socialPoll.ts";
@@ -121,6 +122,8 @@ const CODE_COPY_FAILED = "Copying the code didn't work. Copy it by hand.";
 export function LobbyCode({ code, url }: { code: string; url: string }): ReactElement {
   const [copied, setCopied] = useState<"code" | "shared" | "copied" | null>(null);
   const [copyLinkError, setCopyLinkError] = useState<string | null>(null);
+  // #10973: only the write is shared; the note below stays this screen's.
+  const { copy } = useCopied();
   const codeRef = useRef<HTMLElement | null>(null);
   /** The visible code is the fallback field: select it so it can be copied by hand. */
   const selectCode = useCallback((): void => {
@@ -141,27 +144,23 @@ export function LobbyCode({ code, url }: { code: string; url: string }): ReactEl
         className="button-secondary"
         data-testid={lobbyTestid.copyCode}
         onClick={() => {
-          // As the deck editors' always-visible field is theirs: with no clipboard API the visible code
-          // is selected and the same worded note is left, unless the link's error is already showing.
-          const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard;
-          if (clipboard === undefined || typeof clipboard.writeText !== "function") {
-            selectCode();
-            setCopyLinkError((before) => before ?? CODE_COPY_FAILED);
-            return;
-          }
-          void attempt(() => clipboard.writeText(code)).then(
-            () => {
+          // As the deck editors' always-visible field is theirs, the visible code is the fallback
+          // field: the shared write reports a refusal and a missing clipboard API alike, so the
+          // code is selected and the same worded note is left, unless the link's error is already
+          // showing.
+          void copy(code).then((ok) => {
+            if (ok) {
               // #8814: the note draws the link's error first, so an earlier one would hide Copied.
               setCopyLinkError(null);
               setCopied("code");
-            },
-            () => {
-              // A refused Copy says so in the player's words, unless the link's error is already
-              // showing: the first error is not hidden. Functional, as the refusal resolves after the
-              // click and a link error may have appeared in between.
-              setCopyLinkError((before) => before ?? CODE_COPY_FAILED);
-            },
-          );
+              return;
+            }
+            // A refused Copy says so in the player's words, unless the link's error is already
+            // showing: the first error is not hidden. Functional, as the refusal resolves after the
+            // click and a link error may have appeared in between.
+            selectCode();
+            setCopyLinkError((before) => before ?? CODE_COPY_FAILED);
+          });
         }}
       >
         {t("Copy")}

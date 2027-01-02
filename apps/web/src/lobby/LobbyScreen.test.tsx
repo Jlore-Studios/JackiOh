@@ -293,6 +293,7 @@ describe("the lobby screen", () => {
       expect(await screen.findByTestId(lobbyTestid.copyNote, undefined, SLOW)).toHaveTextContent(
         "Copying the code didn't work. Copy it by hand.",
       );
+      expect(window.getSelection()?.toString()).toBe(CODE);
       expect(screen.queryByText("Copied.")).toBeNull();
       expect(screen.queryByText("Link shared.")).toBeNull();
       expect(writeText).toHaveBeenCalledWith(CODE);

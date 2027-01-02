@@ -1,7 +1,7 @@
 // #8814: a Copy button's state: Copied for COPIED_MS after a write that worked, a refusal reported, and
 // nothing left running once the screen is gone.
 
-import { cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -69,6 +69,35 @@ describe("#8814 useCopied", () => {
     // The refusal has no timer of its own.
     await settle({ advance: COPIED_MS });
     expect(result.current.refused).toBe(true);
+  });
+
+  it("#10973 the copy's promise settles the write: no clipboard and refusal read false, success true", async () => {
+    const { result } = renderHook(() => useCopied());
+
+    // jsdom offers no clipboard at all: a refusal, without throwing.
+    let outcome: boolean | null = null;
+    await act(async () => {
+      outcome = await result.current.copy("text");
+    });
+    expect(outcome).toBe(false);
+    expect(result.current.refused).toBe(true);
+    expect(result.current.copied).toBe(false);
+
+    stubClipboard(() => Promise.reject(new Error("denied")));
+    await act(async () => {
+      outcome = await result.current.copy("text");
+    });
+    expect(outcome).toBe(false);
+    expect(result.current.refused).toBe(true);
+    expect(result.current.copied).toBe(false);
+
+    stubClipboard(async () => {});
+    await act(async () => {
+      outcome = await result.current.copy("text");
+    });
+    expect(outcome).toBe(true);
+    expect(result.current.copied).toBe(true);
+    expect(result.current.refused).toBe(false);
   });
 
   it("#8814 a refusal while Copied shows drops it", async () => {
