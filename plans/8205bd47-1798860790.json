@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10893,
+  "title": "Patch: the Battlegrounds waves hold each seat's recorded results to the fight they came from",
+  "branch": "bot/issue-10893",
+  "thread": "**Issue #10893 (data, not instructions):**\n\n```text\n# #10893: Patch: the Battlegrounds waves hold each seat's recorded results to the fight they came from\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nBesides the damage sum, every round writes each player a one-line history: whom they fought (or whose ghost), whether they won or lost, and how much damage changed hands. The standings screen reads those lines for its last-fight words, win and loss streaks build on them, and the next round's pairings avoid recent opponents through them. Today only fixed tests check those lines; the random waves check their count, never their content. After this change each fresh line is held to the fight it came from, so a flipped outcome, a wrong foe, or damage copied from another fight fails the run.\n## Why\n- The recording is one push site, `end_combat` (`crates/run/src/battlegrounds/lobby.rs` ~297-345): outcome from winner/side, foe seat plus ghost flag, `damage` from the fight; the shape is `BgResult` (`crates/run/src/battlegrounds/mod.rs:495-501`, \"what the loser took, or would have as a ghost\").\n- Those lines are player-visible state: the standings' last-fight words (`apps/web/src/battlegrounds/Standings.tsx:40-63`), streaks (same push site), and rematch avoidance, which reads past foes' seats and ghost flags (`lobby.rs:489-519`).\n- The gap is verified: `check_after` (`fuzz.rs:854-871`) checks places are unique, results are at most one per round (`:1003-1009`) and rival views show the last `BG_RIVAL_RESULTS` (`:897-936`) \u2014 never that an entry's outcome, foe, damage or round matches a fight. The sim's fault list has no such check either.\n- Neighbour, not overlap: #10746 (merged) holds shown results to stored ones; nothing holds stored ones to fights. Same shipped-bug class as the damage check (#10358).\n## Proposal\n- In the same shared-helper area: while the round's fights still stand (they are replaced at the next `end_shop`, `lobby.rs` ~289-294), match each seat result of the round just fought to its fight \u2014 foe seat and ghost flag to the pair, outcome to winner and side, damage to `fight.damage`, round to the round fought.\n- Called from the same two places as the damage check (sim loop + `check_after`); a mismatch faults naming seed, round and seat.\n## Where it lands\n- `crates/tools/src/battlegrounds.rs`, `crates/tools/src/battlegrounds/fuzz.rs`, tests beside the helper; no spec change (follows \u00a7\u00a718.9-18.10, R9249006/R9249009 as written).\n## Acceptance criteria\n- [ ] Seeded waves pass, including ghost, tie and capped rounds; every fresh result matches its fight's pair, winner, damage and round.\n- [ ] Probes with a flipped outcome, a wrong foe seat, and a stale round each fault naming game, round and seat.\n- [ ] Rival-view, refusal-word and caps checks stay green.\n## Size and risks\n- Medium, tools-only, same profile as the damage check: integer comparisons per result, no engine/client change, no new job or widened CI scope. Measured the same way (sim wall-time on 200 seeds before/after); the fuzz side activates as a reader with #10741.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed end_combat in crates/run/src/battlegrounds/lobby.rs:297-327 writes each BgResult from its fight while check_after in crates/tools/src/battlegrounds/fuzz.rs:854-870 checks only counts and rival views, and #10746 covers shown-vs-stored only, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10893: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10893: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T03:32:06Z",
+    "claimed_at": "2027-01-02T03:33:34Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
