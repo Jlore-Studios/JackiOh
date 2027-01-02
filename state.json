@@ -25170,9 +25170,11 @@
     "10882": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T01:33:55Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T02:21:30Z",
         "family": "muse",
@@ -25182,6 +25184,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds statistics share one in-flight read instead of holding their lock across it\"} -->\n- `GET /api/battlegrounds/stats` keeps its numbers and six-hour freshness, but concurrent readers after expiry now share one in-flight build instead of queueing behind a mutex held across two database round-trips and the answer build.\n- What changed:\n- - `crates/server/src/battlegrounds/stats.rs`: `KeptStats` is now a `std::sync::Mutex<KeptInner>` (`generation` plus the unchanged `Kept` shape) with a `Flights<(u64, Option<String>), Result<Value, ApiError>>` keyed by generation and the raw `patch` query, mirroring `KeptBoards`. The guard is taken \u2026\n- - `crates/server/src/api/stats.rs`: `post_refresh` drops the `.await` on `stats.let_go()`.\n- - `crates/server/tests/api/battlegrounds_stats.rs`: two new tests \u2014 concurrent readers during one held patches read get equal 200 bodies with exactly one `battlegrounds.publishedPatches` (and one `battlegrounds.published`) call, and concurrent readers during a failing patches read share the one 500\u2026\n- How I tested it: `cargo test -p jackioh-server --test server api::battlegrounds_stats::` (9 passed), `api::stats::r5274000` (3 passed, covers the `let_go` caller), `api::battlegrounds_ranked::` (35 passed), plus `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, `ca\u2026\n- Decisions: keying the flight by generation plus raw patch query keeps per-patch answers from leaking across queries, at the cost of duplicating the list load only when distinct patches expire at the same instant; first-landed list wins so concurrent builds never strand each other. One departure fro\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10873 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10873/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10873,
       "kind": "review",
       "live": "reviewing",
