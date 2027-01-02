@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10939,
+  "title": "Patch: a language file that parses to the wrong shape retries instead of sticking",
+  "branch": "bot/issue-10939",
+  "thread": "**Issue #10939 (data, not instructions):**\n\n```text\n# #10939: Patch: a language file that parses to the wrong shape retries instead of sticking\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe client downloads each language as a file and keeps the first download that succeeds for the rest of the session. Right now success means the download answered and its bytes parsed as JSON; if a 200 answer holds valid JSON of the wrong shape (an edge fallback page or error envelope served as JSON), it is kept as the language, every sentence silently falls back to English, and no later switch retries because a success is never re-asked. After this change, a download whose JSON is not a language dictionary counts as a failed load and rides the existing retry path, so the next switch asks again instead of sitting in English all session.\n\n## Why\n\n`apps/web/src/i18n/importOrFetch.ts:12-16` parses with bare `JSON.parse(...) as T` and no shape check, while `importOrFetch` (`:18-40`) keeps the first success forever and only retries failures. Every other untrusted-JSON boundary in the client validates before keeping: stored JSON goes through projecting validators with a fallback (`apps/web/src/net/storage.ts:47-75` `parseStoredJson`/`readStoredJson`), and socket frames are shape-checked before use (`apps/web/src/battlegrounds/online.ts:40-45` `parseBattlegroundsFrame`). The language fetch is the exception, and it feeds every language surface at once: the UI dictionary (`apps/web/src/i18n/i18n.ts:41`), all data-driven languages (`apps/web/src/i18n/languages.ts:10`), the Chinese card tables (`apps/web/src/cards/chinese.ts:23`) and the bartender book (`apps/web/src/battlegrounds/bartender/book.ts:4`). The retry path itself exists because language loads do fail in the wild (R9564000, the `import`-then-`fetch` fallback the file header documents), so a wrong-shaped 200 is the same live failure class wearing a success code, with a cited incident lineage rather than a hypothetical. No open issue covers dictionary shape; the translation-coverage tests hold key sets, not the fetch boundary.\n\n## Proposal\n\nAdd one shared `isDictionary` predicate (a record whose values are strings or plural objects with an `other` string; reuse `isRecord` from `apps/web/src/wire/json.ts`) and apply it in `fetchJson` (and to the `import()` result in the same wrapper, so a bad bundled file falls back to the address fetch instead of poisoning state). A shape mismatch throws like a failed load: the in-flight slot is dropped and the next ask retries, exactly as today. Add unit tests: a 200 response of `[]`, of `{\"error\": ...}`, and of entries with non-string/non-plural values each reject and each allow a later good fetch to win; a correct dictionary is still kept and still shared across concurrent callers.\n\n## Where it lands\n\n- `apps/web/src/i18n/importOrFetch.ts` (validate before keeping; one predicate, used for every language file at once)\n- Tests beside it (`importOrFetch.test.ts` or the existing i18n test files)\n- SPEC: none (loader robustness; no wording or ruling change)\n\n## Acceptance criteria\n\n- [ ] A 200 language answer that is not a dictionary (array, error envelope, bad entry values) rejects and does not become the session's dictionary\n- [ ] The next language ask after such a rejection sends a new fetch\n- [ ] A correct dictionary is still fetched once, kept, and shared by concurrent callers\n- [ ] UI dictionary, data-driven languages, card tables and book loaders all pass through the same check (one helper, no per-loader code)\n- [ ] The touched web tests pass; `cargo jackioh spec check` passes\n\n## Size and risks\n\nSmall: one predicate plus tests. No new fetch, no new poll, no bundle change; the check runs once per language load (a few thousand keys) and touches none of the documented speed wins.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed: importOrFetch.ts:12-16 keeps any valid JSON via bare JSON.parse while storage.ts:47-75 validates; shape-checking before keeping is a small fix on the R9564000 retry path, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10939: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10939: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T08:04:48Z",
+    "claimed_at": "2027-01-02T08:07:42Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
