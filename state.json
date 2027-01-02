@@ -25708,6 +25708,13 @@
     "10894": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T04:32:07Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "none of the five hard lines holds: a two-call-site wording refactor in crates/run/src/battlegrounds/lobby.rs, outside engine rules, the AI, cross-crate design, migrations, and far under 40 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
