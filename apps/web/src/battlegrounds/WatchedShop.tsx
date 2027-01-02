@@ -16,6 +16,7 @@ import { goldWords } from "./gold.ts";
 import { Backdrop } from "./shop/Backdrop.tsx";
 import { TavernShelf } from "./shop/TavernShelf.tsx";
 import { faceWords } from "./BgCard.tsx";
+import { tierWords } from "./bgIcons.tsx";
 import { BgFace } from "./BgFace.tsx";
 import { BgShopPrice } from "./BgShopPrice.tsx";
 import { Coin } from "./Coin.tsx";
@@ -131,7 +132,7 @@ export function WatchedShop(): ReactElement {
             </span>
           </span>
           <span className="bg-watched-tier" data-testid={bgTestid.tier}>
-            <span className="bg-heard">{t("Tier {tier}", { tier: formatNumber(tier) })}</span>
+            <span className="bg-heard">{tierWords(tier)}</span>
             <TierStars tier={tier} />
           </span>
         </header>

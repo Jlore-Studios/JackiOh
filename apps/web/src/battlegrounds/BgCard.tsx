@@ -11,6 +11,7 @@ import { useInspectTrigger } from "../cards/inspect/index.ts";
 import { TheirCopy } from "../cards/loadouts.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { BgFace } from "./BgFace.tsx";
+import { tierWords } from "./bgIcons.tsx";
 import { goldWords } from "./gold.ts";
 import { BgShopPrice } from "./BgShopPrice.tsx";
 import { bgFace, shipWords } from "./face.ts";
@@ -25,7 +26,7 @@ export function faceWords(face: FaceModel): string {
   const words = [
     face.name,
     face.radiant ? t("Radiant") : "",
-    t("Tier {tier}", { tier: formatNumber(face.tier ?? 0) }),
+    tierWords(face.tier ?? 0),
     face.stats === null
       ? ""
       : t("{attack} Attack, {health} Health", {

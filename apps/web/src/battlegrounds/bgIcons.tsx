@@ -31,6 +31,11 @@ export function augmentTierWord(tier: BgAugmentTier): string {
   return tier === "gold" ? t("Gold") : t("Prismatic");
 }
 
+/** A tavern tier in words, wherever the mode reads one out. */
+export function tierWords(tier: number): string {
+  return t("Tier {tier}", { tier: formatNumber(tier) });
+}
+
 /** What a combat perk's firing lights: the held augment whose passive grants it. Each combat perk type has
  * one granter (fights.rs builds warbands from these passives), so the perk names the augment. */
 export function augmentForPerk(perk: WarbandPerk): string | null {

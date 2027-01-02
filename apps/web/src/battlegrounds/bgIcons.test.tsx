@@ -5,10 +5,11 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HOVER_DELAY_MS, LONG_PRESS_MS } from "../cards/inspect/constants.ts";
-import { resetLocaleForTests } from "../i18n/i18n.ts";
-import { AugmentIcon, HeroPowerIcon, Pictogram, PowerBadge, PowerLeft } from "./bgIcons.tsx";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { AugmentIcon, HeroPowerIcon, Pictogram, PowerBadge, PowerLeft, tierWords } from "./bgIcons.tsx";
 import { bgContent } from "./content.ts";
 import { bgTestid } from "./testids.ts";
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 
 function pictogramOf(icon: string): string {
   const { container } = render(
@@ -165,5 +166,22 @@ describe("the power's countdown badge", () => {
     expect(badge(2, 0)).toBe("2 left");
     expect(badge(0, 0)).toBe("0 left");
     expect(badge(null, 0)).toBeNull();
+  });
+});
+
+describe("tierWords", () => {
+  it("says a tavern tier in English and Chinese, tier 0 included", async () => {
+    expect([tierWords(0), tierWords(3)]).toEqual(["Tier 0", "Tier 3"]);
+    await setLocale("zh-CN");
+    expect([tierWords(0), tierWords(3)]).toEqual(["第 0 阶", "第 3 阶"]);
+  });
+
+  it("writes the tier in the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(tierWords(3)).toBe(`Tier ${arabicDigits(3)}`);
+    } finally {
+      restore();
+    }
   });
 });
