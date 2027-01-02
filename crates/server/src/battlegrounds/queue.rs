@@ -311,7 +311,7 @@ async fn empty(app: &App) -> Result<(), StoreError> {
     expel(app, &held, "closed", |_| true).await
 }
 
-/// The ladder bots a pass may still seat, read when it first needs one, and when a ticket is due them.
+/// The ladder bots a pass may still seat, read when it first needs one, their names, and when a ticket is due them.
 struct Fill {
     /// Whether bots fill lobbies at all.
     on: bool,
@@ -319,6 +319,8 @@ struct Fill {
     after_ms: Option<i64>,
     now: i64,
     idle: Option<Vec<Idle>>,
+    /// By profile id, of every bot that was idle at the pass's first fill: one read for all its lobbies.
+    names: Option<IndexMap<String, String>>,
 }
 
 impl Fill {
@@ -329,6 +331,7 @@ impl Fill {
             after_ms,
             now,
             idle: None,
+            names: None,
         }
     }
 
@@ -357,7 +360,13 @@ impl Fill {
             return Ok(None);
         };
         let ids: Vec<&str> = chosen.iter().map(|at| bots[*at].profile_id.as_str()).collect();
-        let names = one_tx!(app.db, |t| usernames_of(&mut t, ids.iter().copied()).await?)?;
+        let names = match &mut self.names {
+            Some(names) => names,
+            unread => {
+                let all = bots.iter().map(|bot| bot.profile_id.as_str());
+                unread.insert(one_tx!(app.db, |t| usernames_of(&mut t, all).await?)?)
+            }
+        };
         let players = chosen
             .iter()
             .map(|at| Player::Bot {
