@@ -21223,6 +21223,7 @@
           }
         ],
         "head": "04c27142e7079b8af5c8109a9a736994785a604b",
+        "interruptions": 0,
         "kind": "revise",
         "model": "sonnet",
         "provider": "claude-6",
