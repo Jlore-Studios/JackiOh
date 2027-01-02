@@ -28247,12 +28247,13 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-4",
       "queued_at": "2027-01-02T08:54:08Z",
-      "run_id": "53275041413",
+      "run_id": "pending:c7ee4aa9-1798881564",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 2060,
-      "started_at": "2027-01-02T08:55:32Z",
+      "started_at": "2027-01-02T09:20:01Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -47894,9 +47895,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T09:19:09Z",
+    "at": "2027-01-02T09:20:01Z",
     "url": "",
-    "what": "review #10950 on muse-2"
+    "what": "spot-check #10948 on claude-4"
   },
   "last_sweep": {
     "at": "2027-01-02T08:54:55Z",
@@ -74311,7 +74312,15 @@
         "n": 2060,
         "pr": 10948,
         "queued_at": "2027-01-02T09:18:50Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:c7ee4aa9-1798881564",
         "sha": "3f63572189c2c843d9f638efc6a23fc52977e53d",
+        "started_at": "2027-01-02T09:20:01Z",
         "status": "queued",
         "title": "Patch: one shared vitals-words helper behind the hero Health/Armor readings",
         "tries": 0
