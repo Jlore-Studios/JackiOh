@@ -30671,9 +30671,11 @@
     "10993": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T12:38:35Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T13:06:34Z",
         "family": "muse",
@@ -30683,6 +30685,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: failures.py files the changed-Jlards rotation's quick-AI faults\"} -->\n- ## What changed and why\n- `scripts/failures.py` now files the changed-Jlards rotation's quick-AI lines. The fuzz gate prints `jlards AI game of seed {seed} {fault}` plus `reproduce: cargo jackioh jlards-sim --seed jackioh-fuzz --from {seed} --games 1 --join -` for every AI fault, fallback, panic, and stall (`crates/tools/sr\u2026\n- The change adds `JLARDS_AI` (`^jlards AI game of seed (\\d+) (.*)$`), registers it in `BLOCK_STARTS`, and handles it in `changed_failure`: the replay is the printed `jlards-sim` command whole, the test reads `jlards AI, seed N`, and the key reads `fuzz jlards ai seed N`. One pattern covers all four \u2026\n- ## How it was tested\n- - Planted 4-line log (fault, fallback, panic, stalled) files 4 failures, each with its own `jlards-sim ... --join -` replay and key `fuzz jlards ai seed N`.\n- - A Jlards line without its own `reproduce:` files nothing.\n- - Existing Duos, fused-pair, carried-era, and Battlegrounds kinds still parse as before.\n- - `cd bot && python3 -m unittest discover -s tests -t .` passes (503 tests OK).\n- - `cargo fmt --check`, `cargo jackioh spec check`, and `cargo jackioh comments check` pass.\n- ## Decisions\n- - Key names only the seed with fault text in the entry's detail, mirroring `fuzz battlegrounds lobby N`, as the issue prescribes.\n- - Replay predicate mirrors the Duos branch (`startswith jlards-sim` plus `--from {seed} ` with trailing space) and files the printed command whole, per `bg_failure`'s rationale: the rotation's pinned flags cannot be rebuilt from the fault.\n- - No change to the `duos=True` path; these lines never appear in `fuzz-duos*.log`.\n- - `bot/tests/test_failures.py` was deliberately left untouched (see below), so the issue's test-acceptance items remain for a person to add outside this bot branch.\n- ## Findings\n- - **Blocking: `bot/tests/test_failures.py` edited by pass 1, harness reverted it.** Held: pass 1 added the acceptance tests under `bot/`, which the night bot may not change. Pass 2 kept the revert and did not re-edit anything under `bot/`; the branch now holds only `scripts/failures.py`. The two pr\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10986 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10986/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10986,
       "kind": "review",
       "live": "reviewing",
