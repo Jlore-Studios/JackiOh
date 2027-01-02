@@ -21,12 +21,11 @@ export type RouteChunk<P extends object> = {
 };
 
 /**
- * #10972: a chunk `import()` that sends nothing in this long fails like one that rejected, so its
- * panel shows Try again instead of hanging. A code download's deadline, as `ENGINE_DOWNLOAD_TIMEOUT_MS`
- * and `UPDATE_FETCH_TIMEOUT_MS` are (not the dictionary's shorter one). The timer clears on settle,
- * so a healthy load downloads exactly as before.
+ * #10972: a chunk `import()` not done this long after it started fails like one that rejected. A total,
+ * since an `import()` reports no progress, so as long as `ENGINE_LOAD_TIMEOUT_MS`: a short one would
+ * fail a slow, steady download (R9520000), and a route screen's failure offers only a page reload.
  */
-export const ROUTE_CHUNK_LOAD_TIMEOUT_MS = 10_000;
+export const ROUTE_CHUNK_LOAD_TIMEOUT_MS = 120_000;
 
 export function routeChunk<P extends object>(importScreen: () => Promise<ScreenModule<P>>): RouteChunk<P> {
   let pending: Promise<ScreenModule<P>> | null = null;
@@ -40,7 +39,7 @@ export function routeChunk<P extends object>(importScreen: () => Promise<ScreenM
       const timer = setTimeout(() => {
         settled = true;
         pending = null;
-        reject(new Error(`Loading chunk screen failed: stalled for ${String(ROUTE_CHUNK_LOAD_TIMEOUT_MS)} ms`));
+        reject(new Error(`Loading chunk screen failed: not done after ${String(ROUTE_CHUNK_LOAD_TIMEOUT_MS)} ms`));
       }, ROUTE_CHUNK_LOAD_TIMEOUT_MS);
       screen.then(
         (module) => {

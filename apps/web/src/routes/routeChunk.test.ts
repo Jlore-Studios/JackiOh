@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { isChunkLoadFailure } from "../net/clientErrors.ts";
 import { signIn } from "../test/stubServer.ts";
+import { ENGINE_LOAD_TIMEOUT_MS } from "../wasm/index.ts";
 import { ROUTE_CHUNK_LOAD_TIMEOUT_MS, makeChunkPrefetch, routeChunk } from "./routeChunk.tsx";
 
 const stubModule = { default: (): null => null };
@@ -100,17 +101,24 @@ describe("#10972 a stalled chunk import", () => {
     vi.useRealTimers();
   });
 
+  it("#10972 the total limit is no shorter than the engine's, so a slow, steady download gets in", () => {
+    expect(ROUTE_CHUNK_LOAD_TIMEOUT_MS).toBeGreaterThanOrEqual(ENGINE_LOAD_TIMEOUT_MS);
+  });
+
   it("#10972 a stalled chunk import rejects after ROUTE_CHUNK_LOAD_TIMEOUT_MS as a chunk-load failure", async () => {
     const chunk = routeChunk(() => new Promise<typeof stubModule>(() => {}));
     const loading = chunk.load();
     const waited = expect(loading).rejects.toThrow(/loading chunk .* failed/i);
+    const failed = vi.fn();
+    loading.catch(failed);
     await vi.advanceTimersByTimeAsync(ROUTE_CHUNK_LOAD_TIMEOUT_MS - 1);
+    expect(failed).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     await waited;
     expect(isChunkLoadFailure(await loading.catch((error: unknown) => error))).toBe(true);
   });
 
-  it("#10972 a loader that answers before the deadline resolves with its module on exactly one import", async () => {
+  it("#10972 a loader that answers just before the deadline resolves with its module on exactly one import", async () => {
     let answer: (module: typeof stubModule) => void = () => undefined;
     const importScreen = vi.fn(
       () =>
@@ -122,6 +130,7 @@ describe("#10972 a stalled chunk import", () => {
     const first = chunk.load();
     const second = chunk.load();
     expect(importScreen).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(ROUTE_CHUNK_LOAD_TIMEOUT_MS - 1);
     answer(stubModule);
     await expect(first).resolves.toBe(stubModule);
     await expect(second).resolves.toBe(stubModule);
