@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HOVER_DELAY_MS, LONG_PRESS_MS } from "../cards/inspect/constants.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
-import { AugmentIcon, HeroPowerIcon, Pictogram, PowerBadge, PowerLeft, tierWords } from "./bgIcons.tsx";
+import { AugmentIcon, HeroPowerIcon, Pictogram, PowerBadge, PowerLeft, powerWords, tierWords } from "./bgIcons.tsx";
 import { bgContent } from "./content.ts";
 import { bgTestid } from "./testids.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
@@ -183,5 +183,37 @@ describe("tierWords", () => {
     } finally {
       restore();
     }
+  });
+});
+
+describe("a power's words", () => {
+  const showing = { refusal: "Not enough gold: this costs 1.", usesLeft: 2, roundsLeft: 2 };
+
+  it("powerWords says the price, the refusal, the uses and the rounds in that order", () => {
+    expect(powerWords("bg-hero-big-d-fender")).toBe("Hold the Line, Passive");
+    expect(powerWords("bg-hero-zephrys")).toBe("Three Wishes, 1 gold");
+    expect(powerWords("bg-hero-zephrys", showing)).toBe("Three Wishes, 1 gold, Not enough gold: this costs 1., 2 uses left, Usable again in 2 rounds");
+    expect(powerWords("bg-hero-zephrys", { usesLeft: 1, roundsLeft: 1 })).toBe("Three Wishes, 1 gold, 1 use left, Usable again next round");
+    expect(powerWords("bg-hero-zephrys", { usesLeft: 2, roundsLeft: 0 })).toBe("Three Wishes, 1 gold, 2 uses left");
+    // A spent power is said once, by its refusal (#10318).
+    expect(powerWords("bg-hero-zephrys", { refusal: "Used up.", usesLeft: 0, roundsLeft: 0 })).toBe("Three Wishes, 1 gold, Used up.");
+  });
+
+  it("the inspected power lists its uses, its rounds and then its refusal", () => {
+    render(<HeroPowerIcon hero="bg-hero-zephrys" showing={showing} testId="power" />);
+    hover(screen.getByTestId("power"));
+    expect(screen.getByTestId(bgTestid.iconPreview).querySelector(".bg-iconpreview__extra")?.textContent).toBe(
+      "2 uses left\nUsable again in 2 rounds\nNot enough gold: this costs 1.",
+    );
+  });
+
+  it("an augment's and a power's label join with the reader's comma", async () => {
+    await setLocale("zh-CN");
+    render(<AugmentIcon id="bg-aug-rainy-day-jar" />);
+    expect(screen.getByTestId(bgTestid.augmentIcon("bg-aug-rainy-day-jar")).getAttribute("aria-label")).toBe("应急存钱罐，黄金");
+    cleanup();
+    expect(powerWords("bg-hero-zephrys")).toBe("三个愿望，1金币");
+    render(<HeroPowerIcon hero="bg-hero-zephrys" testId="power" />);
+    expect(screen.getByTestId("power").getAttribute("aria-label")).toBe("三个愿望，1金币");
   });
 });

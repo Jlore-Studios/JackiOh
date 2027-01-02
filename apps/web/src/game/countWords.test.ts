@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { inLanguage, t } from "../i18n/i18n.ts";
+import { inLanguage, resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 import zhCN from "../i18n/zh-CN.json";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
-import { budgetWord, cardsWord, pileLabelWord, turnEndsWord } from "./countWords.ts";
+import { budgetWord, cardsWord, pileLabelWord, powerRoundsLeftWord, turnEndsWord } from "./countWords.ts";
 
 describe("cardsWord (#7903)", () => {
   it("is singular for one and plural for the rest", () => {
@@ -88,5 +88,26 @@ describe("pileLabelWord", () => {
     expect(inLanguage("es", { ...parts, ...outer }, label(1))).toBe("Tu mazo: 1 carta, orden oculto. Mostrarla");
     expect(inLanguage("es", { "Your deck": "Tu mazo", ...outer }, label(2)), "no words for the order").toBe("Your deck: 2 cards, order hidden. Show them");
     expect(inLanguage("es", parts, label(2)), "no words for the sentence").toBe("Your deck: 2 cards, order hidden. Show them");
+  });
+});
+
+describe("powerRoundsLeftWord", () => {
+  it("powerRoundsLeftWord says next round for one and counts the rest", async () => {
+    expect([powerRoundsLeftWord(1), powerRoundsLeftWord(2)]).toEqual(["Usable again next round", "Usable again in 2 rounds"]);
+    const restore = writeArabicDigits();
+    try {
+      expect(powerRoundsLeftWord(2)).toBe(`Usable again in ${arabicDigits(2)} rounds`);
+    } finally {
+      restore();
+    }
+    try {
+      await setLocale("zh-CN");
+      expect([powerRoundsLeftWord(1), powerRoundsLeftWord(2)]).toEqual([
+        zhCN["Usable again next round"],
+        zhCN["Usable again in {count} rounds"].replace("{count}", "2"),
+      ]);
+    } finally {
+      resetLocaleForTests();
+    }
   });
 });
