@@ -21228,7 +21228,7 @@
         "provider": "claude-6",
         "round_tier": "medium",
         "rounds_on": 10733,
-        "rounds_used": 0,
+        "rounds_used": 4,
         "since": "2027-01-01T18:31:00Z",
         "source": "conflict",
         "until": "2027-01-02T00:10:31Z"
