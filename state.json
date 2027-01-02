@@ -29008,6 +29008,13 @@
     "10963": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T12:03:49Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule line 2, the AI: it screens and may flip an AI_EVAL weight in crates/ai/src/config.rs that the search's evaluation reads"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
