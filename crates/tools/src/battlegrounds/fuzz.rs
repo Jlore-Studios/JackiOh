@@ -77,6 +77,9 @@ pub(crate) struct FuzzArgs {
     /// The named tavern spells dealt into hands in turn each second round, by id.
     #[arg(long, value_delimiter = ',')]
     pub(crate) spells: Vec<String>,
+    /// The wave as one JSON object, with per-seed signatures the merge queue's slice judges.
+    #[arg(long)]
+    pub(crate) json: bool,
 }
 
 /// One played lobby: its step stream, each refused step with what it was owed and its words, and
@@ -173,20 +176,82 @@ pub(crate) fn run(args: &FuzzArgs) -> anyhow::Result<()> {
     let content = bg_content();
     super::check_forcing("fuzz", &content, &forcing_as_sim(args, 0))?;
     let (played, faults) = play_wave(&content, args, bg_step);
-    for fault in &faults {
-        println!("{fault}");
+    if args.json {
+        println!("{}", serde_json::to_string_pretty(&wave_json(args, &faults))?);
+    } else {
+        for fault in &faults {
+            println!("{}", fault.display(args));
+        }
     }
     let applied: usize = played.iter().map(FuzzLobby::applied).sum();
     let refused: usize = played.iter().map(|lobby| lobby.refusals.len()).sum();
-    let faults = faults.len();
-    println!(
-        "battlegrounds fuzz: {} lobbies, {applied} steps applied, {refused} refused, {faults} faults",
-        args.seeds,
-    );
-    if faults > 0 {
-        anyhow::bail!("battlegrounds fuzz: {faults} faults");
+    let faults_count = faults.len();
+    if !args.json {
+        println!(
+            "battlegrounds fuzz: {} lobbies, {applied} steps applied, {refused} refused, {faults_count} faults",
+            args.seeds,
+        );
+    }
+    if faults_count > 0 {
+        anyhow::bail!("battlegrounds fuzz: {faults_count} faults");
     }
     Ok(())
+}
+
+/// A lobby that did not hold: its number and the fault, without the `reproduce:` line the text
+/// report prints last.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct BgFault {
+    seed: u32,
+    message: String,
+}
+
+impl BgFault {
+    /// What the text report prints for this fault, its `reproduce:` line last.
+    pub(crate) fn display(&self, args: &FuzzArgs) -> String {
+        format!(
+            "{}\n  reproduce: {}",
+            self.message,
+            reproduce_line(args, self.seed)
+        )
+    }
+}
+
+/// A Battlegrounds failure's signature, blanked as the 1v1 and Duos waves' are (#6342); never empty.
+fn bg_signature(message: &str) -> String {
+    format!("[bg] {}", crate::fuzz::blank_message(message))
+}
+
+/// The driver step a fault names (`step N, ...` or `step N: ...`), if any.
+fn fault_step(message: &str) -> Option<usize> {
+    let at = message.find("step ")?.checked_add("step ".len())?;
+    let rest = &message[at..];
+    let digits = rest.chars().take_while(char::is_ascii_digit).count();
+    if digits == 0 {
+        return None;
+    }
+    rest[..digits].parse().ok()
+}
+
+/// `--json`: the wave as one object, mirroring the Duos wave's (`from`, `ran`, `passed`, `failures`)
+/// so the merge queue's slice judges it the same way. Each failure carries its lobby's number as
+/// `seed`, the fault as `message`, its `signature`, its `stage` and the driver `step` it names, if
+/// any. The top-level `seed` prefix with a failure's `seed` replays it:
+/// `--seed <prefix> --from <seed> --seeds 1`.
+fn wave_json(args: &FuzzArgs, faults: &[BgFault]) -> serde_json::Value {
+    serde_json::json!({
+        "from": args.from,
+        "ran": args.seeds,
+        "passed": args.seeds as usize - faults.len(),
+        "seed": args.seed,
+        "failures": faults.iter().map(|fault| serde_json::json!({
+            "seed": fault.seed,
+            "message": fault.message,
+            "signature": bg_signature(&fault.message),
+            "stage": "bg",
+            "step": fault_step(&fault.message),
+        })).collect::<Vec<_>>(),
+    })
 }
 
 /// The sim's forcing view of `args`: lobby `index` of its seed, so the driver reuses the sim's
@@ -203,12 +268,12 @@ fn forcing_as_sim(args: &FuzzArgs, index: u32) -> super::SimArgs {
     )
 }
 
-/// The lobbies `args` names: those that held, and what each that did not prints, its `reproduce:` line last.
+/// The lobbies `args` names: those that held, and each that did not.
 pub(crate) fn play_wave(
     content: &BgContent,
     args: &FuzzArgs,
     stepper: Stepper,
-) -> (Vec<FuzzLobby>, Vec<String>) {
+) -> (Vec<FuzzLobby>, Vec<BgFault>) {
     play_viewed_wave(content, args, stepper, bg_view)
 }
 
@@ -218,20 +283,17 @@ fn play_viewed_wave(
     args: &FuzzArgs,
     stepper: Stepper,
     view: Viewer,
-) -> (Vec<FuzzLobby>, Vec<String>) {
-    let played: Vec<Result<FuzzLobby, String>> = (args.from..args.from + args.seeds)
+) -> (Vec<FuzzLobby>, Vec<BgFault>) {
+    let played: Vec<(u32, Result<FuzzLobby, String>)> = (args.from..args.from + args.seeds)
         .into_par_iter()
-        .map(|index| {
-            play_lobby(content, args, index, stepper, view)
-                .map_err(|fault| format!("{fault}\n  reproduce: {}", reproduce_line(args, index)))
-        })
+        .map(|index| (index, play_lobby(content, args, index, stepper, view)))
         .collect();
     let mut held = Vec::new();
     let mut faults = Vec::new();
-    for lobby in played {
+    for (index, lobby) in played {
         match lobby {
             Ok(lobby) => held.push(lobby),
-            Err(fault) => faults.push(fault),
+            Err(message) => faults.push(BgFault { seed: index, message }),
         }
     }
     (held, faults)
@@ -249,6 +311,7 @@ pub(crate) fn lobby_file(content: &BgContent, index: u32) -> Result<BgFile, Stri
         augments: Vec::new(),
         backrow: Vec::new(),
         spells: Vec::new(),
+        json: false,
     };
     play_lobby(content, &args, index, bg_step, bg_view).map(|lobby| lobby.file)
 }
@@ -1094,6 +1157,7 @@ mod tests {
             augments: Vec::new(),
             backrow: Vec::new(),
             spells: Vec::new(),
+            json: false,
         }
     }
 
@@ -1102,7 +1166,7 @@ mod tests {
             .unwrap_or_else(|fault| panic!("{fault}"))
     }
 
-    fn wave(seed: &str, from: u32, seeds: u32, stepper: Stepper) -> (Vec<FuzzLobby>, Vec<String>) {
+    fn wave(seed: &str, from: u32, seeds: u32, stepper: Stepper) -> (Vec<FuzzLobby>, Vec<BgFault>) {
         play_wave(&content(), &unforced(seed, from, seeds), stepper)
     }
 
@@ -1133,7 +1197,7 @@ mod tests {
 
     fn lobbies(seeds: u32) {
         let (played, faults) = wave("fuzz", 0, seeds, bg_step);
-        assert!(faults.is_empty(), "{}", faults.join("\n"));
+        assert!(faults.is_empty(), "{faults:?}");
         let applied: usize = played.iter().map(FuzzLobby::applied).sum();
         let refusals: Vec<&Refused> = played.iter().flat_map(|lobby| &lobby.refusals).collect();
         let refused = refusals.len();
@@ -1287,9 +1351,9 @@ mod tests {
         for (owed, stepper) in planted {
             let says = format!("a forged {owed:?} was not refused");
             let (_, faults) = wave("planted", 0, PR_SEEDS, stepper);
-            let fault = faults.iter().find(|fault| fault.contains(&says));
+            let fault = faults.iter().find(|fault| fault.message.contains(&says));
             let fault = fault.unwrap_or_else(|| panic!("no '{says}' in {faults:?}"));
-            let (seed, from) = reproduced(fault);
+            let (seed, from) = reproduced(&fault.display(&unforced("planted", 0, PR_SEEDS)));
             assert_eq!(
                 wave(&seed, from, 1, stepper).1,
                 std::slice::from_ref(fault),
@@ -1326,9 +1390,9 @@ mod tests {
         let says = "shows other results than its last ones";
         for view in planted {
             let (_, faults) = play_viewed_wave(&content, &unforced("fuzz", 0, 3), bg_step, view);
-            let fault = faults.iter().find(|fault| fault.contains(says));
+            let fault = faults.iter().find(|fault| fault.message.contains(says));
             let fault = fault.unwrap_or_else(|| panic!("no '{says}' in {faults:?}"));
-            let (seed, from) = reproduced(fault);
+            let (seed, from) = reproduced(&fault.display(&unforced("fuzz", 0, 3)));
             assert_eq!(
                 play_viewed_wave(&content, &unforced(&seed, from, 1), bg_step, view).1,
                 std::slice::from_ref(fault),
@@ -1356,9 +1420,9 @@ mod tests {
     fn planted(fault: Stepper, says: &str) {
         let (held, faults) = wave("planted", 0, 3, fault);
         assert_eq!((held.len(), faults.len()), (2, 1), "{faults:?}");
-        assert!(faults[0].starts_with("planted-1: "), "{}", faults[0]);
-        assert!(faults[0].contains(says), "{}", faults[0]);
-        let (seed, from) = reproduced(&faults[0]);
+        assert!(faults[0].message.starts_with("planted-1: "), "{:?}", faults[0]);
+        assert!(faults[0].message.contains(says), "{:?}", faults[0]);
+        let (seed, from) = reproduced(&faults[0].display(&unforced("planted", 0, 3)));
         assert_eq!((seed.as_str(), from), ("planted", 1));
         assert_eq!(
             wave(&seed, from, 1, fault).1,
@@ -1400,15 +1464,16 @@ mod tests {
         let stuck: Stepper = |state, _, _| Ok(state.clone());
         let (held, faults) = wave("bound", 0, 1, stuck);
         assert_eq!((held.len(), faults.len()), (0, 1), "{faults:?}");
-        assert!(faults[0].starts_with("bound-0: "), "{}", faults[0]);
+        assert!(faults[0].message.starts_with("bound-0: "), "{:?}", faults[0]);
+        let rendered = faults[0].display(&unforced("bound", 0, 1));
         for want in [
             &format!("no end after {STEPS_MAX}"),
             "applied, in round",
             &reproduce_line(&unforced("bound", 0, 1), 0),
         ] {
-            assert!(faults[0].contains(want), "{}: {want}", faults[0]);
+            assert!(rendered.contains(want), "{rendered}: {want}");
         }
-        let (seed, from) = reproduced(&faults[0]);
+        let (seed, from) = reproduced(&rendered);
         assert_eq!((seed.as_str(), from), ("bound", 0));
         assert_eq!(
             wave(&seed, from, 1, stuck).1,
@@ -1608,8 +1673,12 @@ mod tests {
         for fault in [flipped, foe, stale] {
             planted(fault, ", seat ");
             let (_, faults) = wave("planted", 1, 1, fault);
-            assert!(faults[0].contains(": round "), "{}", faults[0]);
-            assert!(faults[0].contains(" recorded [BgResult"), "{}", faults[0]);
+            assert!(faults[0].message.contains(": round "), "{}", faults[0].message);
+            assert!(
+                faults[0].message.contains(" recorded [BgResult"),
+                "{}",
+                faults[0].message
+            );
         }
     }
 
@@ -1617,6 +1686,58 @@ mod tests {
     #[ignore = "daily: 300 seeded random-action lobbies; fuzz_random_shops_hold_fold_pool_places_and_views keeps the invariants per pull request"]
     fn fuzz_daily_wave() {
         lobbies(DAILY_SEEDS);
+    }
+
+    #[test]
+    fn bg_failure_signature_blanks_lobby_and_step_numbers() {
+        let one = "fuzz-3: step 41: the pool is not whole: R9249001";
+        let two = "fuzz-97: step 5: the pool is not whole: R9249001";
+        let one_sig = bg_signature(one);
+        assert_eq!(one_sig, bg_signature(two), "one lobby's number is not its bug");
+        assert!(one_sig.starts_with("[bg] "), "{one_sig}");
+        assert!(one_sig.contains("the pool is not whole"), "{one_sig}");
+        assert!(
+            one_sig.contains("R9249001"),
+            "a ruling cite survives blanking: {one_sig}"
+        );
+        assert!(
+            !one_sig.contains("fuzz-3") && !one_sig.contains("step 41"),
+            "lobby and step numbers blank out: {one_sig}"
+        );
+    }
+
+    #[test]
+    fn bg_wave_json_lists_failures_with_signatures_the_slice_judges() {
+        let args = FuzzArgs {
+            json: true,
+            ..unforced("fuzz", 7, 4)
+        };
+        let faults = vec![
+            BgFault {
+                seed: 8,
+                message: "fuzz-8: step 12: place 2 awarded twice".into(),
+            },
+            BgFault {
+                seed: 10,
+                message: "fuzz-10: its log folds to another state".into(),
+            },
+        ];
+        let json = wave_json(&args, &faults);
+        assert_eq!(json["from"], serde_json::json!(7));
+        assert_eq!(json["ran"], serde_json::json!(4));
+        assert_eq!(json["passed"], serde_json::json!(2));
+        let failures = json["failures"].as_array().expect("failures is an array");
+        assert_eq!(failures.len(), 2);
+        for (failure, fault) in failures.iter().zip(&faults) {
+            assert_eq!(failure["seed"], serde_json::json!(fault.seed));
+            assert_eq!(failure["message"], serde_json::json!(fault.message));
+            assert_eq!(failure["stage"], serde_json::json!("bg"));
+            let signature = failure["signature"].as_str().expect("a string signature");
+            assert!(!signature.is_empty(), "{failure}");
+            assert_eq!(signature, bg_signature(&fault.message), "{failure}");
+        }
+        assert_eq!(failures[0]["step"], serde_json::json!(12));
+        assert!(failures[1]["step"].is_null(), "no step named: {}", failures[1]);
     }
 
     /// Named content is dealt or picked within a few forced lobbies, unknown ids error, and the
@@ -1633,6 +1754,7 @@ mod tests {
             augments: vec!["bg-aug-stimmycheck".into()],
             backrow: vec!["bg-plagiarized-false-positive".into()],
             spells: vec!["bg-the-coin".into()],
+            json: false,
         };
         assert!(super::super::check_forcing("fuzz", &content, &forcing_as_sim(&named(), 0)).is_ok());
         for (flag, ids) in [
@@ -1660,7 +1782,7 @@ mod tests {
             );
         }
         let (played, faults) = play_wave(&content, &named(), bg_step);
-        assert!(faults.is_empty(), "{}", faults.join("\n"));
+        assert!(faults.is_empty(), "{faults:?}");
         let mut held: Vec<String> = played
             .iter()
             .flat_map(|lobby| lobby.held.iter().cloned())
@@ -1677,7 +1799,7 @@ mod tests {
             assert!(held.contains(&id.to_string()), "{id} was never held: {held:?}");
         }
         let (again, faults) = play_wave(&content, &named(), bg_step);
-        assert!(faults.is_empty(), "{}", faults.join("\n"));
+        assert!(faults.is_empty(), "{faults:?}");
         assert_eq!(played.len(), again.len());
         for (first, second) in played.iter().zip(&again) {
             assert_eq!(first.steps, second.steps, "the same seed replays the same steps");
