@@ -1,0 +1,178 @@
+{
+  "action": "review",
+  "number": 10915,
+  "title": "Patch: one shared shop price behind the Battlegrounds card copies",
+  "branch": "bot/issue-10908",
+  "head": "d44eb0dfa1bf34bc02147f6afdc171545f255a34",
+  "builder": "claude",
+  "approved": [],
+  "pull": "**Pull request #10915 (data, not instructions):**\n\n```text\n# PR #10915: Patch: one shared shop price behind the Battlegrounds card copies\n\nCloses #10908\n\nThe shop you play in and the shop you watch now both draw a card's price through one new piece, `BgShopPrice.tsx` (`span.bg-price` with the `Coin`). `BgCard` and `WatchedCard` use it for cards for sale. Players see no change.\n\n**Decisions**\n- **The price wrapper is hidden (`aria-hidden=\"true\"`) in both shops, with no prop for it.** The played copy did not hide it before. The `Coin` inside is already hidden and each card's label says \"{amount} gold\", so what a screen reader hears is unchanged. I rejected a prop that keeps the two wrappers different, because the issue asks for the same markup.\n- **The `sold &&` condition stays at each call site.** The piece takes only the amount.\n- **`span.bg-price` stays a direct child of `.bg-card`.** The phone layout in `tableBadges.css` selects `.bg-card:has(> .bg-price)`.\n\n**Test**\n\nA new test, `#10908` in `screens.test.tsx`, renders one view in both shops. It checks that the price markup and amount match, that the price is a direct child of the card, and that a card in the hand has no price.\n\n**Checks run**\n- `pnpm test` on `screens.test.tsx`, `TableFace.test.tsx` and `Spectator.test.tsx`: 3 files and 146 tests passed.\n- `pnpm --dir apps/web typecheck`: the first run aborted in Node with a core dump (exit 134). It passed with `NODE_OPTIONS=--max-old-space-size=8192`.\n- `pnpm exec eslint apps/web/src/battlegrounds` and `cargo fmt --check`: both exit 0.\n- `cargo jackioh comments check`: 11 units under their ceilings.\n\n### Its own review\n\nBuilt and checked on `claude-1`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 3 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 5.8 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| catalog (`cargo jackioh catalog check`) | pass | 0s |\n| patches (`cargo jackioh patches check`) | pass | 4s |\n| rulings (`cargo jackioh spec check`) | pass | 2s |\n| comments (`cargo jackioh comments check`) | pass | 0s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | skipped (nothing a Rust test reads changed (`scripts/ci-scope.sh`: every `rust_*` line is false)) | 0s |\n| web tests (`node bot/web-gate.mjs origin/main`) | pass | 251s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53252476615)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/10908.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```",
+  "issue": "**Issue #10908 (data, not instructions):**\n\n```text\n# #10908: Patch: one shared shop price behind the Battlegrounds card copies\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nA card for sale shows its price below its face in two places: the shop you play in and the shop you watch. After this change both draw that price through one piece, so the coin, the number and the wrapper stay the same in both. Players see no change on day one; the next price tweak cannot drift between the two.\n\n## Why\n`apps/web/src/battlegrounds/BgCard.tsx:103-108` and `apps/web/src/battlegrounds/WatchedShop.tsx:52-57` each render `<span className=\"bg-card__face\"><BgFace/></span>` followed by `<span className=\"bg-price\"><Coin amount/></span>` (the watched copy adds `aria-hidden` on the wrapper; the played copy leaves it off). The faces already read through one shared `BgFace` (#10856); the price wrapper is the same duplication one layer down. The tavern counter's coins (`TavernBar.tsx:49`) and the hero badge coin (`bgIcons.tsx:401`) live inside buttons and badges with their own positioning, so they are different cases and stay out of scope.\n\n## Proposal\nAdd one `BgShopPrice` piece (`span.bg-price` with the `Coin`) and draw it from both `BgCard` (sold) and `WatchedCard` (sold), keeping today's classes and the watched copy's hidden wrapper. Hold in `screens.test.tsx` that a sold card in the played shop and in a watched shop render the same price markup.\n\n## Where it lands\n`apps/web/src/battlegrounds/BgCard.tsx`, `apps/web/src/battlegrounds/WatchedShop.tsx`, one new small file beside them, and `apps/web/src/battlegrounds/screens.test.tsx`.\n\n## Acceptance criteria\n- [ ] A sold card in the played shop and in a watched shop render the same `bg-price` markup and amount.\n- [ ] Card faces, Kept, pieces, and counter/badge coins are unchanged.\n- [ ] `pnpm --dir apps/web test src/battlegrounds/screens.test.tsx` passes.\n\n## Size and risks\nSmall: one piece plus two call sites and a test. It slows nothing (shop render only, not the gather hot path) and keeps the counter and badge coins untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed BgCard.tsx:107-110 and WatchedShop.tsx:56-59 duplicate the bg-price Coin wrapper below the shared BgFace; narrow piece keeps button and badge coins out, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-1` (claude, `opus`, strong) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53252476615)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Goal\n\nThe issue asks both for the same price markup in the two shops and for \"the watched copy's hidden wrapper\", which the played copy lacks today. This plan settles that by hiding the wrapper in both, so the played shop's wrapper gains `aria-hidden=\"true\"`. Nothing a player sees or a screen reader hears changes.\n\n## Decisions\n\n- **`BgShopPrice` always sets `aria-hidden=\"true\"` on its `span.bg-price`, with no prop for it.** The wrapper's only child, `Coin`, is already `aria-hidden` (`Coin.tsx:9`), and both cards say the price in their own `aria-label` (\"{amount} gold\"). Rejected: a `hidden` prop that keeps the two wrappers different, since it fails the first acceptance item and keeps the drift the issue removes.\n- **The piece takes the amount only:** `BgShopPrice({ amount }: { amount: number }): ReactElement`. The `sold &&` condition stays at each call site, as with the other marks in `BgCard`.\n- **`span.bg-price` stays a direct child of `.bg-card`.** `tableBadges.css:28` and `:87` move the phone's badges with `.bg-card:has(> .bg-price)`, so an extra wrapper, or moving the price inside `.bg-card__face` or `BgFace`, would break that layout without a unit test failing. The new test asserts the parent for this reason.\n- **Keep the order in `BgCard`:** face, price, Kept, pieces, press.\n- **Imports:** `BgCard.tsx` no longer uses `Coin`, so its import goes. `WatchedShop.tsx` still draws a blank `Coin` for the purse, so its import stays.\n- **`HeldCard` still draws no price.** A lifted card has none today.\n- **No CSS, ruling, spec or patch fragment change.** No rule, card or wording changes. `.bg-price` stays in `battlegrounds.css`.\n\n## Files to touch\n\n| File | New or change | What |\n| --- | --- | --- |\n| `apps/web/src/battlegrounds/BgShopPrice.tsx` | new | The `span.bg-price` with its `Coin`, and a one-line header comment like `BgFace.tsx`'s |\n| `apps/web/src/battlegrounds/BgCard.tsx` | change | A sold card draws `BgShopPrice`; the unused `Coin` import goes |\n| `apps/web/src/battlegrounds/WatchedShop.tsx` | change | A sold `WatchedCard` draws `BgShopPrice` |\n| `apps/web/src/battlegrounds/screens.test.tsx` | change | The test below |\n\n## Acceptance\n\nIn `apps/web/src/battlegrounds/screens.test.tsx`, under `describe(\"what the shop says\")`:\n\n- `#10908 a card for sale shows the same price in the played shop and in a watched one`. Render the same view, with one Unit for sale, in `BattlegroundsScreen` and then in `WatchedShop`, each inside `BattlegroundsContext.Provider`. Call `cleanup()` between them, because both use the same card test id.\n  - Use a price unlike any other number on the card, such as `gold: 7`, and assert that amount in each shop, so that two missing prices cannot pass as equal.\n  - Assert that the `.bg-price` `outerHTML` is equal in both, and that its parent is the `.bg-card` element.\n  - Put a card in the hand too, and assert that it has no `.bg-price` in either shop.\n\nCommands, which can run side by side once the WebAssembly engine is built (the first command's pretest builds it):\n\n- `pnpm --dir apps/web test src/battlegrounds/screens.test.tsx`\n- `pnpm --dir apps/web test src/battlegrounds/TableFace.test.tsx src/battlegrounds/Spectator.test.tsx` (existing tests of both shops, unchanged)\n- `pnpm --dir apps/web typecheck`\n- `pnpm exec eslint apps/web/src/battlegrounds`\n<!-- /jackioh-bot:plan -->\n```",
+  "thread": "**Pull request #10915 (data, not instructions):**\n\n```text\n# PR #10915: Patch: one shared shop price behind the Battlegrounds card copies\n\nCloses #10908\n\nThe shop you play in and the shop you watch now both draw a card's price through one new piece, `BgShopPrice.tsx` (`span.bg-price` with the `Coin`). `BgCard` and `WatchedCard` use it for cards for sale. Players see no change.\n\n**Decisions**\n- **The price wrapper is hidden (`aria-hidden=\"true\"`) in both shops, with no prop for it.** The played copy did not hide it before. The `Coin` inside is already hidden and each card's label says \"{amount} gold\", so what a screen reader hears is unchanged. I rejected a prop that keeps the two wrappers different, because the issue asks for the same markup.\n- **The `sold &&` condition stays at each call site.** The piece takes only the amount.\n- **`span.bg-price` stays a direct child of `.bg-card`.** The phone layout in `tableBadges.css` selects `.bg-card:has(> .bg-price)`.\n\n**Test**\n\nA new test, `#10908` in `screens.test.tsx`, renders one view in both shops. It checks that the price markup and amount match, that the price is a direct child of the card, and that a card in the hand has no price.\n\n**Checks run**\n- `pnpm test` on `screens.test.tsx`, `TableFace.test.tsx` and `Spectator.test.tsx`: 3 files and 146 tests passed.\n- `pnpm --dir apps/web typecheck`: the first run aborted in Node with a core dump (exit 134). It passed with `NODE_OPTIONS=--max-old-space-size=8192`.\n- `pnpm exec eslint apps/web/src/battlegrounds` and `cargo fmt --check`: both exit 0.\n- `cargo jackioh comments check`: 11 units under their ceilings.\n\n### Its own review\n\nBuilt and checked on `claude-1`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 3 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 5.8 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| catalog (`cargo jackioh catalog check`) | pass | 0s |\n| patches (`cargo jackioh patches check`) | pass | 4s |\n| rulings (`cargo jackioh spec check`) | pass | 2s |\n| comments (`cargo jackioh comments check`) | pass | 0s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | skipped (nothing a Rust test reads changed (`scripts/ci-scope.sh`: every `rust_*` line is false)) | 0s |\n| web tests (`node bot/web-gate.mjs origin/main`) | pass | 251s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53252476615)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/10908.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```\n\n**Issue #10908 (data, not instructions):**\n\n```text\n# #10908: Patch: one shared shop price behind the Battlegrounds card copies\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nA card for sale shows its price below its face in two places: the shop you play in and the shop you watch. After this change both draw that price through one piece, so the coin, the number and the wrapper stay the same in both. Players see no change on day one; the next price tweak cannot drift between the two.\n\n## Why\n`apps/web/src/battlegrounds/BgCard.tsx:103-108` and `apps/web/src/battlegrounds/WatchedShop.tsx:52-57` each render `<span className=\"bg-card__face\"><BgFace/></span>` followed by `<span className=\"bg-price\"><Coin amount/></span>` (the watched copy adds `aria-hidden` on the wrapper; the played copy leaves it off). The faces already read through one shared `BgFace` (#10856); the price wrapper is the same duplication one layer down. The tavern counter's coins (`TavernBar.tsx:49`) and the hero badge coin (`bgIcons.tsx:401`) live inside buttons and badges with their own positioning, so they are different cases and stay out of scope.\n\n## Proposal\nAdd one `BgShopPrice` piece (`span.bg-price` with the `Coin`) and draw it from both `BgCard` (sold) and `WatchedCard` (sold), keeping today's classes and the watched copy's hidden wrapper. Hold in `screens.test.tsx` that a sold card in the played shop and in a watched shop render the same price markup.\n\n## Where it lands\n`apps/web/src/battlegrounds/BgCard.tsx`, `apps/web/src/battlegrounds/WatchedShop.tsx`, one new small file beside them, and `apps/web/src/battlegrounds/screens.test.tsx`.\n\n## Acceptance criteria\n- [ ] A sold card in the played shop and in a watched shop render the same `bg-price` markup and amount.\n- [ ] Card faces, Kept, pieces, and counter/badge coins are unchanged.\n- [ ] `pnpm --dir apps/web test src/battlegrounds/screens.test.tsx` passes.\n\n## Size and risks\nSmall: one piece plus two call sites and a test. It slows nothing (shop render only, not the gather hot path) and keeps the counter and badge coins untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed BgCard.tsx:107-110 and WatchedShop.tsx:56-59 duplicate the bg-price Coin wrapper below the shared BgFace; narrow piece keeps button and badge coins out, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-1` (claude, `opus`, strong) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53252476615)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Goal\n\nThe issue asks both for the same price markup in the two shops and for \"the watched copy's hidden wrapper\", which the played copy lacks today. This plan settles that by hiding the wrapper in both, so the played shop's wrapper gains `aria-hidden=\"true\"`. Nothing a player sees or a screen reader hears changes.\n\n## Decisions\n\n- **`BgShopPrice` always sets `aria-hidden=\"true\"` on its `span.bg-price`, with no prop for it.** The wrapper's only child, `Coin`, is already `aria-hidden` (`Coin.tsx:9`), and both cards say the price in their own `aria-label` (\"{amount} gold\"). Rejected: a `hidden` prop that keeps the two wrappers different, since it fails the first acceptance item and keeps the drift the issue removes.\n- **The piece takes the amount only:** `BgShopPrice({ amount }: { amount: number }): ReactElement`. The `sold &&` condition stays at each call site, as with the other marks in `BgCard`.\n- **`span.bg-price` stays a direct child of `.bg-card`.** `tableBadges.css:28` and `:87` move the phone's badges with `.bg-card:has(> .bg-price)`, so an extra wrapper, or moving the price inside `.bg-card__face` or `BgFace`, would break that layout without a unit test failing. The new test asserts the parent for this reason.\n- **Keep the order in `BgCard`:** face, price, Kept, pieces, press.\n- **Imports:** `BgCard.tsx` no longer uses `Coin`, so its import goes. `WatchedShop.tsx` still draws a blank `Coin` for the purse, so its import stays.\n- **`HeldCard` still draws no price.** A lifted card has none today.\n- **No CSS, ruling, spec or patch fragment change.** No rule, card or wording changes. `.bg-price` stays in `battlegrounds.css`.\n\n## Files to touch\n\n| File | New or change | What |\n| --- | --- | --- |\n| `apps/web/src/battlegrounds/BgShopPrice.tsx` | new | The `span.bg-price` with its `Coin`, and a one-line header comment like `BgFace.tsx`'s |\n| `apps/web/src/battlegrounds/BgCard.tsx` | change | A sold card draws `BgShopPrice`; the unused `Coin` import goes |\n| `apps/web/src/battlegrounds/WatchedShop.tsx` | change | A sold `WatchedCard` draws `BgShopPrice` |\n| `apps/web/src/battlegrounds/screens.test.tsx` | change | The test below |\n\n## Acceptance\n\nIn `apps/web/src/battlegrounds/screens.test.tsx`, under `describe(\"what the shop says\")`:\n\n- `#10908 a card for sale shows the same price in the played shop and in a watched one`. Render the same view, with one Unit for sale, in `BattlegroundsScreen` and then in `WatchedShop`, each inside `BattlegroundsContext.Provider`. Call `cleanup()` between them, because both use the same card test id.\n  - Use a price unlike any other number on the card, such as `gold: 7`, and assert that amount in each shop, so that two missing prices cannot pass as equal.\n  - Assert that the `.bg-price` `outerHTML` is equal in both, and that its parent is the `.bg-card` element.\n  - Put a card in the hand too, and assert that it has no `.bg-price` in either shop.\n\nCommands, which can run side by side once the WebAssembly engine is built (the first command's pretest builds it):\n\n- `pnpm --dir apps/web test src/battlegrounds/screens.test.tsx`\n- `pnpm --dir apps/web test src/battlegrounds/TableFace.test.tsx src/battlegrounds/Spectator.test.tsx` (existing tests of both shops, unchanged)\n- `pnpm --dir apps/web typecheck`\n- `pnpm exec eslint apps/web/src/battlegrounds`\n<!-- /jackioh-bot:plan -->\n```",
+  "bot_pr": true,
+  "issue_number": 10908,
+  "review_notes": "",
+  "own_review": true,
+  "built_head": "d44eb0dfa1bf34bc02147f6afdc171545f255a34",
+  "built_gates": [
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rustfmt",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo fmt --check",
+      "seconds": 0.0,
+      "skipped": "nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "catalog",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh catalog check",
+      "seconds": 0.1,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "patches",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh patches check",
+      "seconds": 3.9,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rulings",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh spec check",
+      "seconds": 2.4,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "comments",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh comments check",
+      "seconds": 0.4,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "clippy",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo clippy --workspace --all-targets -- -D warnings",
+      "seconds": 0.0,
+      "skipped": "nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "cargo tests",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
+      "seconds": 0.0,
+      "skipped": "nothing a Rust test reads changed (`scripts/ci-scope.sh`: every `rust_*` line is false)",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "web tests",
+      "ok": true,
+      "pre_existing": false,
+      "run": "node bot/web-gate.mjs origin/main",
+      "seconds": 251.3,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    }
+  ],
+  "built_by": "claude-1",
+  "source": "build",
+  "ci_fixes": 0,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10915: its own review run: `claude-1`, whose run built it, reviews it on `claude-1` (claude, `opus`, strong) and fixes what it finds on `claude-1` (claude, `sonnet`, medium), the model that built it"
+  ],
+  "assignment": "build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "medium",
+  "handoff": {
+    "at": "2027-01-02T05:28:50Z",
+    "family": "claude",
+    "kind": "work",
+    "notes": "# Plan (opus, strong)\n\n## Goal\n\nThe issue asks both for the same price markup in the two shops and for \"the watched copy's hidden wrapper\", which the played copy lacks today. This plan settles that by hiding the wrapper in both, so the played shop's wrapper gains `aria-hidden=\"true\"`. Nothing a player sees or a screen reader hears changes.\n\n## Decisions\n\n- **`BgShopPrice` always sets `aria-hidden=\"true\"` on its `span.bg-price`, with no prop for it.** The wrapper's only child, `Coin`, is already `aria-hidden` (`Coin.tsx:9`), and both cards say the price in their own `aria-label` (\"{amount} gold\"). Rejected: a `hidden` prop that keeps the two wrappers different, since it fails the first acceptance item and keeps the drift the issue removes.\n- **The piece takes the amount only:** `BgShopPrice({ amount }: { amount: number }): ReactElement`. The `sold &&` condition stays at each call site, as with the other marks in `BgCard`.\n- **`span.bg-price` stays a direct child of `.bg-card`.** `tableBadges.css:28` and `:87` move the phone's badges with `.bg-card:has(> .bg-price)`, so an extra wrapper, or moving the price inside `.bg-card__face` or `BgFace`, would break that layout without a unit test failing. The new test asserts the parent for this reason.\n- **Keep the order in `BgCard`:** face, price, Kept, pieces, press.\n- **Imports:** `BgCard.tsx` no longer uses `Coin`, so its import goes. `WatchedShop.tsx` still draws a blank `Coin` for the purse, so its import stays.\n- **`HeldCard` still draws no price.** A lifted card has none today.\n- **No CSS, ruling, spec or patch fragment change.** No rule, card or wording changes. `.bg-price` stays in `battlegrounds.css`.\n\n## Files to touch\n\n| File | New or change | What |\n| --- | --- | --- |\n| `apps/web/src/battlegrounds/BgShopPrice.tsx` | new | The `span.bg-price` with its `Coin`, and a one-line header comment like `BgFace.tsx`'s |\n| `apps/web/src/battlegrounds/BgCard.tsx` | change | A sold card draws `BgShopPrice`; the unused `Coin` import goes |\n| `apps/web/src/battlegrounds/WatchedShop.tsx` | change | A sold `WatchedCard` draws `BgShopPrice` |\n| `apps/web/src/battlegrounds/screens.test.tsx` | change | The test below |\n\n## Acceptance\n\nIn `apps/web/src/battlegrounds/screens.test.tsx`, under `describe(\"what the shop says\")`:\n\n- `#10908 a card for sale shows the same price in the played shop and in a watched one`. Render the same view, with one Unit for sale, in `BattlegroundsScreen` and then in `WatchedShop`, each inside `BattlegroundsContext.Provider`. Call `cleanup()` between them, because both use the same card test id.\n  - Use a price unlike any other number on the card, such as `gold: 7`, and assert that amount in each shop, so that two missing prices cannot pass as equal.\n  - Assert that the `.bg-price` `outerHTML` is equal in both, and that its parent is the `.bg-card` element.\n  - Put a card in the hand too, and assert that it has no `.bg-price` in either shop.\n\nCommands, which can run side by side once the WebAssembly engine is built (the first command's pretest builds it):\n\n- `pnpm --dir apps/web test src/battlegrounds/screens.test.tsx`\n- `pnpm --dir apps/web test src/battlegrounds/TableFace.test.tsx src/battlegrounds/Spectator.test.tsx` (existing tests of both shops, unchanged)\n- `pnpm --dir apps/web typecheck`\n- `pnpm exec eslint apps/web/src/battlegrounds`\n\n# Notes\n\n\n## State\nDone as planned. Tests, typecheck (needs NODE_OPTIONS=--max-old-space-size=8192 here), eslint, fmt, comments check all pass.\n\n## Log\n- implemented and verified; nothing left.\n",
+    "provider": "claude-1",
+    "reason": "built and checked; its own review run, on this subscription, reviews it next",
+    "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10908; cat .bot-notes.md; cd apps/web/src/battlegrounds; cat BgCard.tsx WatchedShop.tsx BgFace.tsx Coin.tsx; grep -n \\\"what the shop says\\\" -B5 -A40 \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10908 && cat > /tmp/edit.py <<'EOF'\\nfrom pathlib import Path\\nd=Path(\\\"apps/web/src/battlegrounds\\\")\\n(d/\\\"BgShopPrice.tsx\\\").write_text('''// A car\u2026\n- said: The tests pass, but the typecheck's Node process aborted. Rerunning it with a larger heap.\n- Bash: {\"command\": \"free -g; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -15; echo \\\"exit ${PIPESTATUS[0]}\\\"; pnpm exec eslint apps/web/src/battlegrounds; echo \\\"eslint \u2026\n- Bash: {\"command\": \"printf '\\\\n## State\\\\nDone as planned. Tests, typecheck (needs NODE_OPTIONS=--max-old-space-size=8192 here), eslint, fmt, comments check all pass.\\\\n\\\\n## Log\\\\n- implemented and verifie\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared shop price behind the Battlegrounds card copies\"} --> The shop you play in and the shop you watch now both draw a card's price through one new piece, `BgShopPrice.tsx` (`span.bg-price` with the `Coin`). `BgCard` and `WatchedCard` use it for c\u2026"
+  },
+  "journal": "# Journal of #10908\n\nEvery night-bot run on #10908, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2027-01-02 05:32 UTC \u00b7 build #10908 \u00b7 `claude-1` \u00b7 built\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53252476615) on `claude-1` (`sonnet` (medium), `opus` (strong)). It ended **built**: built and checked; its own review run, on this subscription, reviews it next\nModel calls: 2, 11.9 model minutes.\nTokens: 20 in / 6321 out / 385116 cached, $0.61.\nIts work ended at `d44eb0dfa1bf` on `bot/issue-10908`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 05:12 | start | from `origin/main` |  | at `9043a177fc71` |\n| 2 | 05:12 | plan (`opus`) | plan the item before anyone builds it | 6.1 min, 3566 tok, $0.43 | ended, 13 turns |\n| 3 | 05:18 | build (`sonnet`) | build the issue | 5.8 min, 2775 tok, $0.17 | done; committed `d44eb0dfa1bf` |\n| 4 | 05:28 | checks | on `d44eb0dfa1bf` | 4.3 min | green |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n# Plan (opus, strong)\n\n## Goal\n\nThe issue asks both for the same price markup in the two shops and for \"the watched copy's hidden wrapper\", which the played copy lacks today. This plan settles that by hiding the wrapper in both, so the played shop's wrapper gains `aria-hidden=\"true\"`. Nothing a player sees or a screen reader hears changes.\n\n## Decisions\n\n- **`BgShopPrice` always sets `aria-hidden=\"true\"` on its `span.bg-price`, with no prop for it.** The wrapper's only child, `Coin`, is already `aria-hidden` (`Coin.tsx:9`), and both cards say the price in their own `aria-label` (\"{amount} gold\"). Rejected: a `hidden` prop that keeps the two wrappers different, since it fails the first acceptance item and keeps the drift the issue removes.\n- **The piece takes the amount only:** `BgShopPrice({ amount }: { amount: number }): ReactElement`. The `sold &&` condition stays at each call site, as with the other marks in `BgCard`.\n- **`span.bg-price` stays a direct child of `.bg-card`.** `tableBadges.css:28` and `:87` move the phone's badges with `.bg-card:has(> .bg-price)`, so an extra wrapper, or moving the price inside `.bg-card__face` or `BgFace`, would break that layout without a unit test failing. The new test asserts the parent for this reason.\n- **Keep the order in `BgCard`:** face, price, Kept, pieces, press.\n- **Imports:** `BgCard.tsx` no longer uses `Coin`, so its import goes. `WatchedShop.tsx` still draws a blank `Coin` for the purse, so its import stays.\n- **`HeldCard` still draws no price.** A lifted card has none today.\n- **No CSS, ruling, spec or patch fragment change.** No rule, card or wording changes. `.bg-price` stays in `battlegrounds.css`.\n\n## Files to touch\n\n| File | New or change | What |\n| --- | --- | --- |\n| `apps/web/src/battlegrounds/BgShopPrice.tsx` | new | The `span.bg-price` with its `Coin`, and a one-line header comment like `BgFace.tsx`'s |\n| `apps/web/src/battlegrounds/BgCard.tsx` | change | A sold card draws `BgShopPrice`; the unused `Coin` import goes |\n| `apps/web/src/battlegrounds/WatchedShop.tsx` | change | A sold `WatchedCard` draws `BgShopPrice` |\n| `apps/web/src/battlegrounds/screens.test.tsx` | change | The test below |\n\n## Acceptance\n\nIn `apps/web/src/battlegrounds/screens.test.tsx`, under `describe(\"what the shop says\")`:\n\n- `#10908 a card for sale shows the same price in the played shop and in a watched one`. Render the same view, with one Unit for sale, in `BattlegroundsScreen` and then in `WatchedShop`, each inside `BattlegroundsContext.Provider`. Call `cleanup()` between them, because both use the same card test id.\n  - Use a price unlike any other number on the card, such as `gold: 7`, and assert that amount in each shop, so that two missing prices cannot pass as equal.\n  - Assert that the `.bg-price` `outerHTML` is equal in both, and that its parent is the `.bg-card` element.\n  - Put a card in the hand too, and assert that it has no `.bg-price` in either shop.\n\nCommands, which can run side by side once the WebAssembly engine is built (the first command's pretest builds it):\n\n- `pnpm --dir apps/web test src/battlegrounds/screens.test.tsx`\n- `pnpm --dir apps/web test src/battlegrounds/TableFace.test.tsx src/battlegrounds/Spectator.test.tsx` (existing tests of both shops, unchanged)\n- `pnpm --dir apps/web typecheck`\n- `pnpm exec eslint apps/web/src/battlegrounds`\n\n# Notes\n\n\n## State\nDone as planned. Tests, typecheck (needs NODE_OPTIONS=--max-old-space-size=8192 here), eslint, fmt, comments check all pass.\n\n## Log\n- implemented and verified; nothing left.\n````\n\n</details>\n",
+  "usage_facts": {
+    "queued_at": "2027-01-02T05:32:27Z",
+    "claimed_at": "2027-01-02T05:35:05Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10605 skipped: it waits for #10604 to close first"
+  ]
+}
