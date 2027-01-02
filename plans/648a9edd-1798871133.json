@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10923,
+  "title": "Patch: the Battlegrounds walks meet every Unit, as they meet every other content kind",
+  "branch": "bot/issue-10923",
+  "thread": "**Issue #10923 (data, not instructions):**\n\n```text\n# #10923: Patch: the Battlegrounds walks meet every Unit, as they meet every other content kind\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Battlegrounds bot-walks play 210 whole lobbies and assert that every backrow card fought, every tavern spell was cast, every hero was picked and every augment was taken. They never check the Units: the 151 shop Units, the mode's core content, are the one kind no walk tracks. After this change a walk fails if any Unit is never bought or fielded in any lobby, with shops rigged to offer the Units bots did not come by, exactly as heroes, augments, spells and backrow already are.\n\n## Why\n\n`Unused` in the walk tracker holds backrow and spell ids, hero ids and augment ids, and `walk()` asserts it is empty (`crates/run/src/battlegrounds/walk_tests.rs:20-24`, `crates/run/src/battlegrounds/walk_tests.rs:259-262`). `Unused::new` seeds it from `content.backrow`, `content.spells`, `content.heroes` and `content.augments` but not `content.units` (`crates/run/src/battlegrounds/walk_tests.rs:27-38`), and `mark_used` records hero picks, augment takes, spell casts and fielded backrow but no Unit buy or play (`crates/run/src/battlegrounds/walk_tests.rs:46-95`). The 151 Unit entries (`crates/run/src/battlegrounds/content/units/`, six tribe files) therefore surface in lobbies only by luck: nothing would notice a Unit whose tier, price or offer weight keeps it out of every shop. The existing rigs exist precisely because bots leave content unmet on their own: unpicked heroes and augments are rigged into offers and undealt cards into shops (`crates/run/src/battlegrounds/walk_tests.rs:97-150`, `run_walk` doc at `crates/run/src/battlegrounds/walk_tests.rs:152-155`). The per-unit synthetic fight test (`every_unit_fights_at_its_entrys_stats_on_both_faces`, `crates/run/src/battlegrounds/content_tests.rs:676`) proves each Unit fights at its stats in a fixed 1v1, not that it ever appears in a real lobby. The dungeon side already closed this exact gap for its own content (walks name every content id and kind no walk reached, #10407); Units are the one Battlegrounds kind left.\n\n## Proposal\n\n1. Add `units: BTreeSet<String>` to `Unused`, seeded from `content.units.keys()`.\n2. Mark a Unit used when a bot buys it (`BgAction::Buy`, `crates/run/src/battlegrounds/mod.rs:725`) or fields it: resolve the bought `uid` to its content id, and at `EndPhase` into combat also sweep fielded warband Units, mirroring how `used_by` sweeps fielded backrow.\n3. While `unused.units` is non-empty at a shop close, place unused Units into living seats' shops honoring tier legality (Unit tier at or below the seat's, SPEC \u00a718.2: a shop holds Units of the player's tier or lower), mirroring `rig_augments` (legality first) and `deal_the_unused` (`Table::take`/`deal`).\n4. Extend the one-lobby naming test to Units (`a_walk_names_the_heroes_and_augments_nobody_picked`, `crates/run/src/battlegrounds/walk_tests.rs:373`), so an unreached Unit is named, not just counted.\n5. No engine, card, content or spec change: test-only, no ruling.\n\n## Where it lands\n\n- `crates/run/src/battlegrounds/walk_tests.rs` only (`Unused`, `mark_used`/`used_by`, one rig helper, `run_walk`/`walk`, the naming test).\n- SPEC \u00a718.2 (shops offer Units by tier) and \u00a718.3 (Unit entries) as read-only references.\n\n## Acceptance criteria\n\n- [ ] `Unused` contains every id of `content.units`, and `walk()` asserts it empty across `BG_WALK_GAMES`.\n- [ ] A rig test shows unused Units offered only at tier-legal shops and taken by the bots (mirrors `the_rig_has_the_bots_pick_what_no_lobby_has`).\n- [ ] The one-lobby naming test names every unreached Unit id.\n- [ ] `cargo test -p jackioh-run --lib battlegrounds::walk_tests` green (per-PR shards and rig/naming tests; the ignored thousand-lobby sweep unchanged).\n- [ ] No change outside `crates/run/src/battlegrounds/walk_tests.rs`.\n\n## Size and risks\n\nMedium: one test file, mirroring helpers that already exist there; roughly a hundred lines plus the rig. Walk time grows only while `unused.units` is non-empty (one emptiness check per shop close after that), and the four shards share the 210 lobbies as today; measure shard time before and after against the CI eight-minute job budget, with the ignored daily sweep absorbing the rest. No shipped code changes, so the gather lane (engine per-step work, unit views, AI step reuse), the card history and CI scope are untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed Unused tracks backrow/spells/heroes/augments but not the 151 units (walk_tests.rs:20-38), so no walk fails on an unoffered Unit; plan must keep the 4x210-lobby shards inside the 8-minute CI budget, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10923: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T06:25:12Z",
+    "claimed_at": "2027-01-02T06:25:54Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10923 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10605 skipped: it waits for #10604 to close first"
+  ]
+}
