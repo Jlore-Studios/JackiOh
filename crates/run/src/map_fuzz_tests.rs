@@ -27,7 +27,41 @@ fn illegal_action(state: &RunState, content: &RunContent, rng: &mut Rng) -> RunA
             let col = (0..width).find(|col| !next.contains(col)).unwrap_or(width);
             RunAction::Go { col }
         }
-        RunPhase::Fight => RunAction::Leave,
+        RunPhase::Fight => match rng.int(5) {
+            0 => RunAction::Leave,
+            1 => RunAction::FightOver {
+                won: true,
+                hp: state.hp,
+                damage_dealt: -1,
+                healing_done: 3,
+                cards_drawn: 9,
+                turns: 6,
+            },
+            2 => RunAction::FightOver {
+                won: true,
+                hp: state.hp,
+                damage_dealt: 21,
+                healing_done: -1,
+                cards_drawn: 9,
+                turns: 6,
+            },
+            3 => RunAction::FightOver {
+                won: true,
+                hp: state.hp,
+                damage_dealt: 21,
+                healing_done: 3,
+                cards_drawn: -1,
+                turns: 6,
+            },
+            _ => RunAction::FightOver {
+                won: true,
+                hp: state.hp,
+                damage_dealt: 21,
+                healing_done: 3,
+                cards_drawn: 9,
+                turns: -1,
+            },
+        },
         RunPhase::Reward {
             artifact: Some(_), ..
         } => RunAction::OpenPack { index: 0 },
@@ -289,6 +323,66 @@ fn map_fuzz_shop_probe_rotates_over_all_five_indexed_actions() {
     assert!(
         seen.iter().all(|seen| *seen),
         "mapfuzz shop probe: a branch never appears: {seen:?}"
+    );
+}
+
+/// The Fight probe rotates between leaving and forged negative reports: across a seed sweep `Leave`
+/// and each of the four negative counters appears, and each forged report is refused with
+/// "no fewer than 0" naming its counter.
+#[test]
+fn map_fuzz_fight_probe_rotates_between_leave_and_negative_reports() {
+    let content = run_placeholder_content();
+    let mut setup_rng = Rng::new("mapfuzz-fight-probe-setup", 0);
+    let (setup, unlocks) = walk_setup("mapfuzz-fight-probe", "placeholder", 0, &content, &mut setup_rng);
+    let mut state = run_create(&setup, &unlocks, &content).expect("mapfuzz fight probe: no run");
+    state.phase = RunPhase::Fight;
+    let mut seen = [false; 5];
+    for n in 0..500 {
+        let mut rng = Rng::new(&format!("mapfuzz-fight-probe-{n}"), 0);
+        let probe = illegal_action(&state, &content, &mut rng);
+        let err = run_reduce(&state, &content, &probe)
+            .expect_err(&format!("mapfuzz fight probe {n}: illegal {probe:?} accepted"));
+        let slot = match &probe {
+            RunAction::Leave => 0,
+            RunAction::FightOver {
+                damage_dealt,
+                healing_done,
+                cards_drawn,
+                turns,
+                ..
+            } => {
+                for (name, value) in [
+                    ("damage", *damage_dealt),
+                    ("heals", *healing_done),
+                    ("cards", *cards_drawn),
+                    ("turns", *turns),
+                ] {
+                    if value == -1 {
+                        assert!(
+                            err.contains("no fewer than 0") && err.contains(name),
+                            "mapfuzz fight probe {n}: a negative {name} says {err:?}"
+                        );
+                    }
+                }
+                if *damage_dealt == -1 {
+                    1
+                } else if *healing_done == -1 {
+                    2
+                } else if *cards_drawn == -1 {
+                    3
+                } else if *turns == -1 {
+                    4
+                } else {
+                    panic!("mapfuzz fight probe {n}: the forged report has no negative counter: {probe:?}");
+                }
+            }
+            other => panic!("mapfuzz fight probe {n}: the Fight probe is not a leave or a report: {other:?}"),
+        };
+        seen[slot] = true;
+    }
+    assert!(
+        seen.iter().all(|seen| *seen),
+        "mapfuzz fight probe: a branch never appears: {seen:?}"
     );
 }
 
