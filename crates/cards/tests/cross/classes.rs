@@ -23,7 +23,7 @@ const SHARED_CLASSES: std::ops::RangeInclusive<usize> = 3..=4;
 const TOTAL_SPREAD: usize = 6;
 const RARITY_SPREAD: usize = 3;
 const MYTHIC_SPREAD: usize = 1;
-const NEUTRAL_PERCENT: std::ops::RangeInclusive<usize> = 35..=45;
+const NEUTRAL_PERCENT: std::ops::RangeInclusive<usize> = 25..=35;
 const COST_BANDS: [(&str, std::ops::RangeInclusive<i32>); 3] =
     [("0 to 2", 0..=2), ("3 or 4", 3..=4), ("5 or more", 5..=i32::MAX)];
 const FEWEST: usize = 3;

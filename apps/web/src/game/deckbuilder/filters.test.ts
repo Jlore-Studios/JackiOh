@@ -1133,7 +1133,7 @@ describe("the almanac's pool (R630)", () => {
 
   it("R10929000 classCounts counts a deck's cards by class", () => {
     // Two Hustlers, a Warlord, two Neutral cards and a token, which has no class.
-    const deck = ["core-004", "core-002", "core-001", "core-t-sheep", "core-006", "core-005"];
+    const deck = ["core-004", "core-002", "core-001", "core-t-sheep", "core-006", "core-016"];
     expect(classCounts(deck)).toEqual([["Warlord", 1], ["Hustler", 2], ["Neutral", 2]]);
     expect(classCounts([])).toEqual([]);
   });

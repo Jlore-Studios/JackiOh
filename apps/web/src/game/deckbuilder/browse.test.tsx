@@ -363,7 +363,7 @@ afterEach(() => {
 
 describe("R10929000 classes in the deck builder", () => {
   it("R10929000 the deck builder filters by class and shows the deck's count by class", () => {
-    const cards = ["core-001", "core-002", "core-004", "core-005", "core-006"];
+    const cards = ["core-001", "core-002", "core-004", "core-016", "core-006"];
     const catalog: CatalogSnapshot = {
       version: "classes",
       cards: Object.fromEntries(Object.entries(CORE_CATALOG).filter(([id]) => cards.includes(id))),
@@ -381,7 +381,7 @@ describe("R10929000 classes in the deck builder", () => {
     expect(poolOrder()).toEqual(["core-004", "core-006"]);
     fireEvent.click(hustler);
     expect(hustler).toHaveAttribute("aria-pressed", "mixed");
-    expect([...poolOrder()].sort()).toEqual(["core-001", "core-002", "core-005"]);
+    expect([...poolOrder()].sort()).toEqual(["core-001", "core-002", "core-016"]);
   });
 });
 

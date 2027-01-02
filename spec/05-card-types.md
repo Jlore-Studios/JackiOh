@@ -161,13 +161,15 @@ Every card a deck may hold has one of eight classes or is Neutral ([[R10929000]]
 | Occultist | The graveyard, Deaths, Tributes, exile, Plague and Toxic, and paying Health or cards for power | Plague Counters, the graveyard |
 | Cleric | Healing, shields, making cards Radiant, and food and potions | Fruit, maximum Health |
 | Hustler | Mana and money, discounts, coin flips and luck, ranks, chaos and fame | Coin flips, ranks and BOOSTED |
-| Trickster | Traps, stealing and disguise, and stopping the other player: Freeze, Bounce, Lock, countering and Nerfs | Cloaked, Allure, locking zones |
+| Trickster | Traps, stealing and disguise, and stopping the other player: Freeze, Bounce, Lock, countering and Nerfs | Allure, locking zones |
 | Neutral | A card any deck could use | None |
 
-A mechanic is one class's alone, shared by three or four classes (and a Neutral card may print it), or everyone's. `crates/cards/class-mechanics.json` is the list, with the words, keywords and tags that mark each and the cards excepted, each with its reason.
+A mechanic is one class's alone, shared by three or four classes (and a Neutral card may print it), or everyone's. `crates/cards/class-mechanics.json` is the list, with the words, keywords and tags that mark each and the cards excepted, each with its reason. Starship Pieces come first: a Piece that also prints another class's own mechanic stays an Engineer, Warlord, Hustler or Neutral card, and is excepted there.
 
 | Shared mechanic | Classes |
 | --- | --- |
+| Starship Pieces and launching | Engineer, Warlord, Hustler |
+| Cloaked | Engineer, Occultist, Trickster |
 | First Strike, Frenzy | Beastmaster, Warlord, Occultist |
 | Recruit | Beastmaster, Warlord, Hustler |
 | Trample, Reborn | Warlord, Occultist, Cleric |
@@ -192,6 +194,6 @@ A mechanic is one class's alone, shared by three or four classes (and a Neutral 
 | Embiggen | Engineer, Scholar, Warlord, Cleric |
 | Fuse | Engineer, Beastmaster, Scholar, Cleric |
 
-Everyone's: Cry, Death, Activate, drawing, plain damage, healing, summoning, Tribute, making cards Radiant, Starship Pieces and launching, Rush, Pierce, Tradable, Durability, Brittle, Discover.
+Everyone's: Cry, Death, Activate, drawing, plain damage, healing, summoning, Tribute, making cards Radiant, Rush, Pierce, Tradable, Durability, Brittle, Discover.
 
-The classes are even ([[R10929000]]): each is close to the eight's mean in all and in each rarity, and has cheap and expensive cards, Units, Spells, and Traps or Field Spells. About two cards in five are Neutral.
+The classes are even ([[R10929000]]): each is close to the eight's mean in all and in each rarity, and has cheap and expensive cards, Units, Spells, and Traps or Field Spells. About three cards in ten are Neutral.
