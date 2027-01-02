@@ -5,10 +5,8 @@ import { useContext, type CSSProperties, type ReactElement } from "react";
 
 import type { BgCardView } from "@jackioh/run";
 
-import { CardBack } from "../cards/CardBack.tsx";
 import { readerComma } from "../cards/chinese.ts";
 import { DEFAULT_CARD_COSMETICS } from "../cards/cosmetics.ts";
-import { CardFace } from "../cards/index.ts";
 import { useInspectTrigger } from "../cards/inspect/index.ts";
 import { TheirCopy } from "../cards/loadouts.ts";
 import { HAND_EMPTY_TEXT, watchedHandPlace, watchedZonePlace } from "../game/placeWords.ts";
@@ -16,10 +14,10 @@ import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
 import { Backdrop } from "./shop/Backdrop.tsx";
 import { faceWords } from "./BgCard.tsx";
+import { BgFace } from "./BgFace.tsx";
 import { Coin } from "./Coin.tsx";
 import { ShopClock } from "./ShopClock.tsx";
 import { Standings, seatName } from "./Standings.tsx";
-import { TableFace } from "./TableFace.tsx";
 import { TierStars } from "./TierStars.tsx";
 import { bgFace } from "./face.ts";
 import { SpectatorContext, useBattlegrounds } from "./store.ts";
@@ -52,7 +50,7 @@ function WatchedCard({ card, table = false, sold = false }: { card: BgCardView; 
         {...inspect.handlers}
       >
         <span className="bg-card__face" aria-hidden="true">
-          {face === null ? <CardBack back={wear.seat.cardBack} /> : table ? <TableFace card={card} face={face} sold={sold} /> : <CardFace face={face} />}
+          <BgFace card={card} face={face} table={table} sold={sold} back={wear.seat.cardBack} />
         </span>
         {sold && (
           <span className="bg-price" aria-hidden="true">

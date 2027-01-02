@@ -5745,6 +5745,8 @@
   "You're out": "คุณตกรอบแล้ว",
   "Previous player": "ผู้เล่นก่อนหน้า",
   "Next player": "ผู้เล่นถัดไป",
+  "Previous": "ก่อนหน้า",
+  "Next": "ถัดไป",
   "Tab: next player. Enter: these buttons.": "Tab: ผู้เล่นถัดไป Enter: ปุ่มเหล่านี้",
   "{name} is picking a hero": "{name} กำลังเลือกฮีโร่",
   "The board, seen from {name}'s side": "กระดานที่มองจากฝั่งของ {name}",

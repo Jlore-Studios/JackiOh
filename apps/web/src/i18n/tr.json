@@ -5690,6 +5690,8 @@
   "You're out": "Elendin",
   "Previous player": "Önceki oyuncu",
   "Next player": "Sonraki oyuncu",
+  "Previous": "Önceki",
+  "Next": "Sonraki",
   "Tab: next player. Enter: these buttons.": "Tab: sonraki oyuncu. Enter: bu düğmeler.",
   "{name} is picking a hero": "{name} bir kahraman seçiyor",
   "The board, seen from {name}'s side": "{name} oyuncusunun tarafından görülen tahta",

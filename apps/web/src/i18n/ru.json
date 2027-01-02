@@ -7541,5 +7541,7 @@
   "No fight has been fought for it yet.": "Ни одного боя с ним еще не было.",
   "The cards have changed since this puzzle was made, so this try doesn't count. Go on to the next one.": "С момента создания этой головоломки карты изменились, поэтому попытка не засчитывается. Переходите к следующей.",
   "Today: {marks}": "Сегодня: {marks}",
-  "Battlegrounds: {name}": "Поля сражений: {name}"
+  "Battlegrounds: {name}": "Поля сражений: {name}",
+  "Previous": "Предыдущий",
+  "Next": "Следующий"
 }

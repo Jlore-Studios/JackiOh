@@ -5712,6 +5712,8 @@
   "You're out": "탈락했어요",
   "Previous player": "이전 플레이어",
   "Next player": "다음 플레이어",
+  "Previous": "이전",
+  "Next": "다음",
   "Tab: next player. Enter: these buttons.": "Tab: 다음 플레이어. Enter: 이 버튼들.",
   "{name} is picking a hero": "{name}: 영웅을 고르는 중",
   "The board, seen from {name}'s side": "{name}의 자리에서 본 보드",

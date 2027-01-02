@@ -5712,6 +5712,8 @@
   "You're out": "Quedaste fuera",
   "Previous player": "Jugador anterior",
   "Next player": "Jugador siguiente",
+  "Previous": "Anterior",
+  "Next": "Siguiente",
   "Tab: next player. Enter: these buttons.": "Tab: jugador siguiente. Enter: estos botones.",
   "{name} is picking a hero": "{name} está eligiendo un héroe",
   "The board, seen from {name}'s side": "El tablero, visto desde el lado de {name}",
