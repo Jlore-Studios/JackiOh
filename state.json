@@ -30788,6 +30788,8 @@
       }
     },
     "10995": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T12:55:03Z",
@@ -30801,8 +30803,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10990; cat .bot-notes.md; cd apps/web/src/battlegrounds; cat OwnHero.tsx FinalScreen.tsx YourStatistics.tsx testids.ts places.css; cat ../test/empty.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10990/apps/web/src/battlegrounds; cat FinalScreen.test.tsx; cat screens.test.tsx | head -80; grep -n \\\"augment\\\\|OwnHero\\\\|Hero\\\\|^describe\\\\|^ it\\\\|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10990; cat spec/rulings/R2108000.md apps/web/src/test/empty.ts apps/web/src/empty/EmptyState.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10990/apps/web/src/battlegrounds; cat OwnHero.tsx FinalScreen.tsx; cat YourStatistics.tsx | sed -n 1,130p; grep -n \\\"hero\\\\|none\\\\|places\\\\|yours\\\\|p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10990 && cat > /tmp/edit.py <<'EOF'\\ndef sub(f, a, b, n=1):\\n s = open(f).read()\\n assert s.count(a) == n, (f, a, s.count(a))\\n open(f, \\\"w\\\").write(\u2026\n- Bash: {\"command\": \"cat > /tmp/edit2.py <<'EOF'\\nf = \\\"apps/web/src/battlegrounds/screens.test.tsx\\\"\\ns = open(f).read()\\na = 'import { resetLocaleForTests, setLocaleForTests } from \\\"../i18n/i18n.ts\\\";\\\\n'\u2026\n- Bash: {\"command\": \"sed -i 's/store\\\\.set(seated(shopView({ augments: \\\\[\\\"bg-aug-extra-shelf\\\"\\\\] })));/store.set({ view: seated(shopView({ augments: [\\\"bg-aug-extra-shelf\\\"] })) });/' apps/web/src/battleg\u2026\n- said: The three swaps and their tests are in: 154 tests pass, and `spec check` passes. The web typecheck ran out of Node memory (exit 134), so I'm re-running it with a larger heap.\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -15; echo \\\"exit ${PIPESTATUS[0]}\\\"\\ncat >> .bot-notes.md <<'EOF'\\n\\n## State\\nBuilt per plan (all files)\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the remaining Battlegrounds empties read through EmptyState\"} --> The three remaining Battlegrounds list empties now use the shared `EmptyState`: \"You have no augments yet.\" in the hero's window, and \"No warband\" on the final-places screen and the Yours\u2026"
       },
       "issue": 10990,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T13:27:54Z",
         "from_run": "53300269466",
         "gates": [
           {
@@ -30921,7 +30926,14 @@
         "source": "build",
         "until": "2027-01-02T13:55:23Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2027-01-02T13:25:23Z",
+      "run_id": "pending:7a882003-1798896438",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T13:27:54Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -50064,9 +50076,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T13:19:45Z",
+    "at": "2027-01-02T13:27:54Z",
     "url": "",
-    "what": "review #10994 on claude-8"
+    "what": "review #10995 on claude-3"
   },
   "last_sweep": {
     "at": "2027-01-02T13:04:57Z",
