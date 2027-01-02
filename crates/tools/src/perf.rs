@@ -21,7 +21,7 @@
 //! `assault_reduce` and the pinned dungeon run's log through `run_reduce`, each folded to its end as the
 //! hash-check (#10919). After
 //! PERF_WARMUP_PASSES passes whose samples are dropped, PERF_PASSES passes are timed (one under
-//! `--smoke`, which plays neither). One work measure needs no clock and cannot flake: the bytes of each
+//! `--smoke`, which plays none of those four samples). One work measure needs no clock and cannot flake: the bytes of each
 //! `view_for`. `--smoke` judges only it, so every pull request holds it (#4196), and leaves the fifteen
 //! timings to the daily run: one pass on a shared runner is too noisy to judge a time.
 //!
@@ -2138,7 +2138,7 @@ fn timed_bg_lobbies(lobbies: &[(u32, BgContent)]) -> Result<f64> {
 }
 
 /// One pass: each state (`time_seats`, `hash_state`, `reduce` of `kept`'s actions) and the fold, then
-/// Duos, then the lobbies and the Jlards games unless `smoke`.
+/// Duos, then the lobbies, the Jlards games, the Assault attempt and the dungeon run unless `smoke`.
 fn timed_pass(
     corpus: &Corpus,
     kept: &[Vec<Action>],
