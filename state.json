@@ -26497,14 +26497,15 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-8",
       "queued_at": "2027-01-02T05:37:43Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "53255259056",
+      "run_id": "pending:8231150a-1798869608",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 2050,
-      "started_at": "2027-01-02T05:38:37Z",
+      "started_at": "2027-01-02T06:00:31Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -46185,9 +46186,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T05:59:56Z",
+    "at": "2027-01-02T06:00:31Z",
     "url": "",
-    "what": "review #10916 on claude-8"
+    "what": "spot-check #10911 on claude-8"
   },
   "last_sweep": {
     "at": "2027-01-02T05:49:17Z",
@@ -72594,7 +72595,15 @@
         "n": 2050,
         "pr": 10911,
         "queued_at": "2027-01-02T05:58:45Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:8231150a-1798869608",
         "sha": "3778acf37eb4bddaac2c5dc887ead93e43cfa65f",
+        "started_at": "2027-01-02T06:00:31Z",
         "status": "queued",
         "title": "Patch: the queue sweep passes over ladder bots playing a career game",
         "tries": 0
