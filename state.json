@@ -70961,41 +70961,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-25T19:15:27Z",
-        "every": 5,
-        "findings": 0,
-        "head": "1f9394bc3a6c1bc21181328fc1fda823affe80d5",
-        "issue": 9338,
-        "merged_at": "2026-12-25T19:02:06Z",
-        "n": 1560,
-        "pr": 9346,
-        "queued_at": "2026-12-25T19:02:06Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51834385553",
-        "sha": "68b72f6280a933f5226b6cc3ecf80fb89b39279c",
-        "started_at": "2026-12-25T19:10:38Z",
-        "status": "done",
-        "title": "Patch: the Dungeon's shop and campfire show your deck once, with Remove, Radiant and Buff to pick from, instead of three copies of it",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-6",
           "tier": "strong"
         },
@@ -74483,7 +74448,9 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2027-01-02T09:29:38Z",
         "every": 5,
+        "findings": 0,
         "head": "0c0110a6db50422d617b153614dadd9e437cc95b",
         "issue": 10944,
         "merged_at": "2027-01-02T09:18:50Z",
@@ -74496,12 +74463,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:c7ee4aa9-1798881564",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53277602905",
         "sha": "3f63572189c2c843d9f638efc6a23fc52977e53d",
         "started_at": "2027-01-02T09:20:01Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: one shared vitals-words helper behind the hero Health/Armor readings",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 2063
