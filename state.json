@@ -28857,9 +28857,11 @@
     "10955": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T09:27:55Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T09:51:21Z",
         "family": "muse",
@@ -28869,6 +28871,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the e2e README names every file behind each shared spec number it cites\"} -->\n- Changed only `e2e/README.md`, in two places. Line 45 now annotates the three bare shared numbers with their networked files \u2014 `56 (\\`56-play-hub.cy.ts\\`)`, `69 (\\`69-emote-hand.cy.ts\\`)`, `70 (\\`70-wardrobe.cy.ts\\`)` \u2014 matching the existing `73 (\\`73-battlegrounds-puzzles\\`)` shape, and the flake-h\u2026\n- How I checked it: `grep -c apiUrl` showed hits (2/5/6) in the three networked files and zero in `56-board-notices-overlay`, `69-effect-chains`, and `70-engine-not-loaded`, whose headers say \"No server\" / \"with no server\"; `resolveSpec` in `e2e/scripts/flake-hunt.mjs` matches numeric names by prefix\u2026\n- Decisions: I followed the planner's plan unchanged because the code confirmed it, including keeping the existing `73` entry byte-identical (it omits `.cy.ts`) while the three new annotations use the full filenames the issue requires. No ruling, spec edit, or test: behavior is unchanged, and the iss\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10952 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10952/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10952,
       "kind": "review",
       "live": "reviewing",
