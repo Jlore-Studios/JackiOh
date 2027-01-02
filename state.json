@@ -20393,7 +20393,7 @@
     "10735": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cleared": {
         "approver": {
           "family": "muse",
@@ -20410,19 +20410,12 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2027-01-01T21:50:37Z",
+      "feedback_since": "2027-01-02T00:55:40Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10606,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The change re-indents the whole body of the existing test \"R9600000 a failed, slow or unreadable answer offers nothing\", which has nothing to do with Italian, and leaves it mis-indented. Restore that test exactly as it is on the base and keep only the new 7-line Italy and San Marino test.",
-          "evidence": "`git diff --stat` shows about 85 changed lines in this file, but `git diff -w` shows only 7 insertions, which are the new test. The body at lines 241-282 moved two columns left, so it sits level with its own `it(` and closes with `});` at column 0 inside the `describe`. On the base the body is indented four spaces. No task item or recorded decision asks for this, and the bot's rules forbid reformatting code the task does not need.",
-          "severity": "blocking",
-          "where": "apps/web/src/net/languageOffer.test.ts:240"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "merge_owner": "muse-2",
       "pending_request": false,
@@ -20431,14 +20424,14 @@
       "queued_at": "2027-01-02T00:54:32Z",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "medium",
+      "round_tier": "strong",
       "run_id": "53226024445",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2027-01-02T00:55:40Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
