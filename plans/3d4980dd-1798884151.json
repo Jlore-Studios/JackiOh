@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10957,
+  "title": "Patch: the map fuzz forges negative fight counters, as it forges bad extractions",
+  "branch": "bot/issue-10957",
+  "thread": "**Issue #10957 (data, not instructions):**\n\n```text\n# #10957: Patch: the map fuzz forges negative fight counters, as it forges bad extractions\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe dungeon run has a robot that plays whole runs and tries one illegal move on every step to prove it is refused. For card extractions it already tries taking past the end and taking the last card. For fights it only tries leaving the table. This change also forges fight reports with a negative number in them, for example minus one damage dealt, and proves each one is refused. A player notices nothing unless someone forges a report; then the game still refuses it instead of subtracting from the lifetime totals.\n\n## Why\n\nThe Fight arm of the probe builds only `Leave` (`crates/run/src/map_fuzz_tests.rs:30`), while the `ExtractCard` arm right below it rotates over both refusals, past-the-end and the last card (`:46-52`). The refusal it would exercise is real: `crates/run/src/lib.rs:1954-1964` refuses each negative counter, `crates/run/src/invariants.rs:1417-1429` and `:1504-1516` fail the holder the same way, and the counters add straight into the lifetime stats (`:1434-1437`, `:1593-1596` as `got == had + delta`). The class already bit once: the Assault refused a negative turn count while the run accepted negative damage, healing, cards, and turns until `af7ecdde3` (issue #10861, PR #10869) copied the check over. Unit tests pin the refusal now, but the per-step fuzz never forges one, so a later edit that drops a single arm loses its probe. SPEC \u00a7\u00a715.6-15.8 (fight report, extraction, refusal coverage) and the file's own header (`:1-4`, illegal-action probes) own the coverage.\n\n## Proposal\n\nIn `illegal_action` (`crates/run/src/map_fuzz_tests.rs:21-30`), rotate the `RunPhase::Fight` probe between `Leave` and a forged `RunAction::FightOver` with one negative counter (damage, healing, cards, or turns, e.g. by `rng.int(5)` as the Shop arm does), using the current state's deck length and a plausible `hp`. `drive` needs no change: it already asserts every probe returns `Err`. Keep the forged report otherwise well-formed so the failure names the negative counter, not some unrelated shape error.\n\n## Where it lands\n\n- `crates/run/src/map_fuzz_tests.rs` (`illegal_action` Fight arm, plus a small rotation test like the Shop probe's at `:249-291` if the rotation needs pinning)\n- SPEC \u00a7\u00a715.6-15.8 (no text change; the refusal rule is unchanged)\n\n## Acceptance criteria\n\n- [ ] `cargo test -p jackioh-run map_fuzz` passes, including `map_fuzz_random_policy_with_illegal_probes_stays_in_bounds_and_replays` and the Shop-probe rotation test\n- [ ] Each forged negative (`damage_dealt/healing_done/cards_drawn/turns = -1`) is refused by `run_reduce` and fails `check_run_step` when forced through the holder\n- [ ] The Fight probe rotation hits both `Leave` and a negative `FightOver` across a seed sweep (assert the seen set, as the Shop test does)\n- [ ] No new `#[ignore]`: the probe runs in the existing per-PR walk, not the daily-only sweep\n\n## Size and risks\n\nTiny: one rotated arm in a test-only file plus its seen-set assertion. It adds one refused `run_reduce` per Fight step of an already bounded walk (`WALK_MAX_STEPS`), no production code changes, and it does not touch the gather lane (`texts.rs`/`views.rs`), the card history, or CI scope.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed the Fight probe only tries Leave (crates/run/src/map_fuzz_tests.rs:30) while the refusal is real (crates/run/src/lib.rs:1952), and the class already shipped once in af7ecdde3, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10957: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10957: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T09:56:49Z",
+    "claimed_at": "2027-01-02T10:03:09Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
