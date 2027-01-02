@@ -73113,6 +73113,10 @@
       "10938": {
         "at": "2027-01-02T08:04:23Z",
         "why": "Confirmed leftover of merged #10886: DeadlineAlarm.tsx:27,41 and visibleNow.ts:16,29 use Date.now while Clock/PromptCountdown use the monotonic clock; one pass over all sites with wall-step tests."
+      },
+      "10939": {
+        "at": "2027-01-02T08:04:27Z",
+        "why": "Confirmed: importOrFetch.ts:12-16 keeps any valid JSON via bare JSON.parse while storage.ts:47-75 validates; shape-checking before keeping is a small fix on the R9564000 retry path."
       }
     },
     "auto_approved": [
