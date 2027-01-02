@@ -53,6 +53,16 @@ describe("#9527 Battlegrounds on a phone", () => {
     expect(rule("places.css", ".bg-placed__row")).toContain("flex-wrap: wrap;");
   });
 
+  it("#10880 the sum's star is a box its own number is centered in", () => {
+    const rules = rulesOf("between.css").filter((rule) => rule.selectors.some((selector) => selector.endsWith(".bg-sum__tier")));
+    const box = rules.find((rule) => rule.media === null)?.decls;
+    // The star's svg is laid over this box, whatever its size.
+    expect(box?.get("position")).toBe("relative");
+    expect(box?.get("width")).toBeDefined();
+    // tierStar.css centers the number with its `display: grid`, which this later sheet would override.
+    expect(rules.filter((rule) => rule.decls.has("display"))).toEqual([]);
+  });
+
   it("#9527 the sideways phone's block comes last in every sheet that has one", () => {
     const sideways = globSync(["*.css", "shop/*.css", "fight/*.css"], { cwd: HERE }).filter((name) => read(name).includes(SIDEWAYS));
     // The screens a phone on its side lays out anew.

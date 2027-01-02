@@ -44,7 +44,7 @@ const wait = (ms: number): void => {
 };
 /** What the sum shows: each part's tier, and the damage. */
 const shown = (): { parts: number[]; damage: number } => ({
-  parts: [...at(bgTestid.sum).querySelectorAll<HTMLElement>("[data-part]")].map((part) => Number(part.querySelector(".bg-sum__tier, .bg-tally__star")?.textContent)),
+  parts: [...at(bgTestid.sum).querySelectorAll<HTMLElement>("[data-part]")].map((part) => Number(part.querySelector(".bg-tier-star")?.textContent)),
   damage: Number(at(bgTestid.damage).textContent),
 });
 const won = (watched: Watched): boolean => watched.fight.result.winner === watched.fight.side;
@@ -485,6 +485,25 @@ describe("the damage", () => {
       cleanup();
     }
     expect(ships).toBeGreaterThan(0);
+  });
+
+  it("#10880 every tier of the sum is the shared star, told in the same order", () => {
+    const { view, fight } = fightWhere((one) => one.parts?.left !== undefined && one.parts.survivors.length > 0);
+    const parts = fight.parts;
+    if (parts === undefined) throw new Error("no parts");
+    show({ view: { ...view, own: { ...view.own, ready: true } }, fight });
+    const sum = at(bgTestid.sum);
+    const stars = [...sum.querySelectorAll<HTMLElement>("[data-part]")].map((part) =>
+      [...part.querySelectorAll(".bg-tier-star.bg-sum__tier")].map((star) => star.textContent),
+    );
+    expect(stars).toEqual([parts.tier, ...parts.survivors].map((tier) => [String(tier)]));
+    expect(sum.querySelector(".icon")).toBeNull();
+    const told = (element: Element | null): string => (element as HTMLElement).style.getPropertyValue("--told");
+    const survivors = parts.survivors.length;
+    expect([...sum.querySelectorAll("li")].map(told)).toEqual(Array.from({ length: survivors + 1 }, (_, index) => String(index)));
+    expect(told(sum.querySelector(".bg-sum__damage"))).toBe(String(survivors + 1));
+    expect(told(at(bgTestid.hit))).toBe(String(survivors + 2));
+    expect(told(at(bgTestid.fight).querySelector(".bg-between__line"))).toBe(String(survivors + 2));
   });
 
   it("R9261001 what the hero is left with is what the next round's view says", () => {

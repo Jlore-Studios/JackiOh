@@ -10,7 +10,6 @@ import { CardArt } from "../cards/art/CardArt.tsx";
 import { readerName } from "../cards/chinese.ts";
 import { DORMANT_STARSHIP_ID } from "../cards/fused.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
-import { Icon } from "../icons/Icon.tsx";
 import { PageTitle } from "../routes/PageTitle.tsx";
 import { DamageCount } from "./DamageCount.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
@@ -18,6 +17,7 @@ import { readHealth } from "./heroState.ts";
 import { Standings, seatName } from "./Standings.tsx";
 import { SpectatorContext, useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
+import { TierStar } from "./TierStar.tsx";
 
 /** The other side's name, a copied warband named as a ghost. */
 export function foeName(view: BgView, foe: BgFightView["foe"], viewer: number | null): string {
@@ -55,15 +55,6 @@ export const capLine = (cap: number): string => t("At most {damage} this round",
 /** Its place in the order the sum is told in, which between.css turns into a delay. */
 const told = (at: number): CSSProperties => ({ "--told": at }) as CSSProperties;
 
-function Tier({ tier }: { tier: number }): ReactElement {
-  return (
-    <span className="bg-sum__tier">
-      <Icon name="star" size="xs" />
-      {formatNumber(tier)}
-    </span>
-  );
-}
-
 /** The winner's tavern tier and each survivor's, in the crate's order, into the damage. */
 function Sum({ fight, parts }: { fight: BgFightView; parts: BgDamageParts }): ReactElement {
   const { result, damage } = fight;
@@ -74,7 +65,7 @@ function Sum({ fight, parts }: { fight: BgFightView; parts: BgDamageParts }): Re
       <ul>
         <li style={told(0)} data-part={parts.tier}>
           <span className="bg-sum__tavern">{t("Tavern")}</span>
-          <Tier tier={parts.tier} />
+          <TierStar tier={parts.tier} className="bg-sum__tier" />
         </li>
         {parts.survivors.map((tier, index) => {
           const card = survivors[index]?.card ?? "";
@@ -86,7 +77,7 @@ function Sum({ fight, parts }: { fight: BgFightView; parts: BgDamageParts }): Re
                 {def !== undefined && <CardArt defId={def.id} radiant={false} tags={def.tags} type={def.type} shape="oval" name={def.name} />}
               </span>
               <span className="bg-heard">{def === undefined ? "" : def.id === DORMANT_STARSHIP_ID ? t("Starship") : readerName(def)}</span>
-              <Tier tier={tier} />
+              <TierStar tier={tier} className="bg-sum__tier" />
             </li>
           );
         })}
