@@ -645,10 +645,14 @@ struct PerfRecord {
     /// The pinned run's file: run alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     run_file: Option<RunFile>,
+    /// What the pinned run deals from, whole: run alone. Its seed shuffles the whole pool, so one more card
+    /// in it would deal another run than the log was played on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    run_content: Option<RunContent>,
     /// The fuzz's endings channel (#1572): one plain and the co-op game alone. Skipped when false.
     #[serde(default, skip_serializing_if = "is_false")]
     endings: bool,
-    /// Which ids left the catalog, and in which patch: a retired record is listed, not played or edited.
+    /// Which ids left the catalog, and in which patch, or which change broke its log: a retired record is listed, not played or edited.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     retired: Option<String>,
 }
@@ -774,6 +778,7 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
             kind == PerfKind::Assault,
         ),
         ("runFile", record.run_file.is_some(), kind == PerfKind::Run),
+        ("runContent", record.run_content.is_some(), kind == PerfKind::Run),
     ];
     for (name, present, required) in fields {
         if required && !present {
@@ -851,10 +856,7 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
     // The ids the live catalog no longer ships: deck and pile ids by the same lookup the live arm reports per id,
     // board ids as `create_game` freezes them (a fused id is no catalog key): a retired record is excused
     // only when one is gone.
-    let run_content = record
-        .run_file
-        .as_ref()
-        .map(|_| run_catalog_content(registered_catalog()));
+    // A run's ids are its own `runContent`'s, never the live catalog's.
     let deck_ids = record
         .decks
         .iter()
@@ -868,25 +870,8 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
         .flatten()
         .chain(record.jlards_piles.iter().flatten().map(|pile| &pile.def_id))
         .chain(record.assault_file.iter().flat_map(|file| &file.setup.deck))
-        .chain(record.run_file.iter().flat_map(|file| &file.setup.starter))
         .map(String::as_str)
         .filter(|id| !CATALOG.contains_key(*id));
-    if let (Some(file), Some(content)) = (&record.run_file, &run_content) {
-        gone.extend(
-            file.setup
-                .artifacts
-                .iter()
-                .filter(|id| !content.passives.iter().any(|passive| &passive.id == *id))
-                .map(|id| (id.as_str(), "run relic".to_string())),
-        );
-        gone.extend(
-            file.setup
-                .curses
-                .iter()
-                .filter(|id| !content.curses.iter().any(|curse| &curse.id == *id))
-                .map(|id| (id.as_str(), "run curse".to_string())),
-        );
-    }
     let board_ids = [&record.last_boards, &record.glitch_boards]
         .into_iter()
         .flatten()
@@ -898,13 +883,20 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
             .chain(board_ids)
             .map(|id| (id, "catalog card".to_string())),
     );
+    // A recorded log replays only under the rules it was played by. A gone id breaks it too, and is named above.
+    let unfolded = if gone.is_empty() { fold_error(record) } else { None };
     match &record.retired {
         Some(why) if why.trim().is_empty() => {
             problems.push("retired is empty: say which ids left the catalog, and in which patch".to_string());
         }
         Some(_) => {
-            if gone.is_empty() {
-                problems.push("retired but every id still resolves: drop the marker".to_string());
+            if gone.is_empty() && unfolded.is_none() {
+                let holds = if matches!(kind, PerfKind::Assault | PerfKind::Run) {
+                    "its log still folds"
+                } else {
+                    "every id still resolves"
+                };
+                problems.push(format!("retired but {holds}: drop the marker"));
             }
         }
         None => {
@@ -915,9 +907,27 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
                      replacement"
                 ));
             }
+            if let Some(error) = unfolded {
+                problems.push(format!(
+                    "its log no longer folds ({error}): mark the record retired (add \"retired\": \"<which \
+                     change>\"), never edit its pins, then run `cargo jackioh perf --pin` for its replacement"
+                ));
+            }
         }
     }
     problems
+}
+
+/// Why an Assault attempt's or a dungeon run's log no longer folds; `None` when it does, and for every other
+/// kind, which records no log.
+fn fold_error(record: &PerfRecord) -> Option<String> {
+    if let Some(file) = &record.assault_file {
+        return assault_day(&file.setup.date, &assault_catalog_content(registered_catalog()))
+            .and_then(|day| assault_fold(file, &day))
+            .err();
+    }
+    let (file, content) = record.run_file.as_ref().zip(record.run_content.as_ref())?;
+    run_fold(file, content).err()
 }
 
 fn game_label(kind: PerfKind, seed: u32, endings: bool) -> String {
@@ -1043,6 +1053,7 @@ fn unpinned(kind: PerfKind, seed: u32, endings: bool) -> PerfRecord {
         jlards_piles: None,
         assault_file: None,
         run_file: None,
+        run_content: None,
         endings,
         retired: None,
     }
@@ -1170,10 +1181,9 @@ fn run_phase_name(phase: &RunPhase) -> &'static str {
     }
 }
 
-/// The dungeon-run sample's pinned file: a full won run from `run_seed("perf-run-{seed}")` on the live
-/// catalog's content, played by the deal's choices to its end, so the deal never moves the medians.
-fn deal_run_file(seed: u32) -> Result<RunFile> {
-    let content = run_catalog_content(registered_catalog());
+/// The dungeon-run sample's pinned file: a full won run from `run_seed("perf-run-{seed}")` on `content`,
+/// played by the deal's choices to its end, so the deal never moves the medians.
+fn deal_run_file(seed: u32, content: &RunContent) -> Result<RunFile> {
     let setup = RunSetup {
         seed: run_seed(&format!("perf-run-{seed}")),
         starter: RUN_STARTER_CARDS[..RUN_STARTER_SIZE]
@@ -1184,15 +1194,15 @@ fn deal_run_file(seed: u32) -> Result<RunFile> {
         curses: Vec::new(),
     };
     let unlocks = RunUnlocks::default();
-    let mut state = run_create(&setup, &unlocks, &content)
+    let mut state = run_create(&setup, &unlocks, content)
         .map_err(|error| anyhow!("perf --pin: run seed {seed} does not begin: {error}"))?;
     let mut log = Vec::new();
     while !matches!(state.phase, RunPhase::Won | RunPhase::Dead) {
         if log.len() >= RUN_DEAL_STEPS {
             bail!("perf --pin: run seed {seed} is past {RUN_DEAL_STEPS} steps");
         }
-        let action = deal_run_action(&state, &content, seed)?;
-        state = run_reduce(&state, &content, &action)
+        let action = deal_run_action(&state, content, seed)?;
+        state = run_reduce(&state, content, &action)
             .map_err(|error| anyhow!("perf --pin: run seed {seed} refuses {action:?}: {error}"))?;
         log.push(action);
     }
@@ -1232,10 +1242,14 @@ fn deal(kind: PerfKind, seed: u32, endings: bool) -> Result<PerfRecord> {
             assault_file: Some(deal_assault_file()?),
             ..unpinned(kind, seed, endings)
         },
-        PerfKind::Run => PerfRecord {
-            run_file: Some(deal_run_file(seed)?),
-            ..unpinned(kind, seed, endings)
-        },
+        PerfKind::Run => {
+            let content = run_catalog_content(registered_catalog());
+            PerfRecord {
+                run_file: Some(deal_run_file(seed, &content)?),
+                run_content: Some(content),
+                ..unpinned(kind, seed, endings)
+            }
+        }
         PerfKind::Dealt | PerfKind::LastBoards | PerfKind::GlitchBoards | PerfKind::Format => {
             // The gate's own `GameSetup`, as `golden record --start/--format` builds it, from the shipped
             // pools (R1420) and the live board pools: the one deal from the live catalog.
@@ -1262,6 +1276,35 @@ fn deal(kind: PerfKind, seed: u32, endings: bool) -> Result<PerfRecord> {
             }
         }
     })
+}
+
+/// A record's file: pretty JSON, but a run's content, whose pool is every deckable card, one row a line.
+fn record_text(record: &PerfRecord) -> Result<String> {
+    let Some(content) = &record.run_content else {
+        return Ok(serde_json::to_string_pretty(record)? + "\n");
+    };
+    let mut text = serde_json::to_string_pretty(&PerfRecord {
+        run_content: None,
+        ..record.clone()
+    })?;
+    text.truncate(text.len() - "\n}".len());
+    let mut lists = Vec::new();
+    for (name, rows) in serde_json::to_value(content)?.as_object().into_iter().flatten() {
+        let rows: Vec<String> = rows
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(Value::to_string)
+            .collect();
+        lists.push(format!(
+            "    \"{name}\": [\n      {}\n    ]",
+            rows.join(",\n      ")
+        ));
+    }
+    Ok(format!(
+        "{text},\n  \"runContent\": {{\n{}\n  }}\n}}\n",
+        lists.join(",\n")
+    ))
 }
 
 /// `perf --pin`: for each wanted game with no live record, its `deal`, written to the first free name of
@@ -1304,7 +1347,7 @@ fn pin(dir: &Path) -> Result<Vec<String>> {
             .ok_or_else(|| anyhow!("perf --pin: no free name for {stem}"))?;
         let path = dir.join(&name);
         let mut file = fs::File::create_new(&path).with_context(|| format!("creating {}", path.display()))?;
-        file.write_all((serde_json::to_string_pretty(&record)? + "\n").as_bytes())
+        file.write_all(record_text(&record)?.as_bytes())
             .with_context(|| format!("writing {}", path.display()))?;
         written.push(name);
     }
@@ -1852,34 +1895,22 @@ fn corpus() -> Result<Corpus> {
         .filter_map(|record| Some((record.seed, record.jlards_piles.clone()?)))
         .collect();
 
-    // The Assault sample replays its pinned attempt on the live catalog's content, and the dungeon-run
-    // sample its pinned file: each is folded once here, upfront, and every timed pass replays and folds
-    // to the same end.
-    let assault_content = assault_catalog_content(registered_catalog());
-    let assault_record = only(PerfKind::Assault)?;
-    let assault_seed = assault_record.seed;
-    let assault_file = assault_record.assault_file.clone().ok_or_else(|| {
-        anyhow!(
-            "perf-corpus: an {} record has no assaultFile",
-            assault_record.kind.as_str()
-        )
-    })?;
-    let assault_day = assault_day(&assault_file.setup.date, &assault_content)
-        .map_err(|error| anyhow!("assault seed {assault_seed}: {error}"))?;
-    assault_fold(&assault_file, &assault_day)
-        .map_err(|error| anyhow!("assault seed {assault_seed} does not fold: {error}"))?;
-
-    let run_content = run_catalog_content(registered_catalog());
+    // `lint_record` has folded both files, so each timed pass only replays them.
+    let assault_file = only(PerfKind::Assault)?
+        .assault_file
+        .clone()
+        .ok_or_else(|| anyhow!("perf-corpus: an assault record has no assaultFile"))?;
+    let assault_day = assault_day(
+        &assault_file.setup.date,
+        &assault_catalog_content(registered_catalog()),
+    )
+    .map_err(|error| anyhow!("the assault day: {error}"))?;
     let run_record = only(PerfKind::Run)?;
-    let run_seed_number = run_record.seed;
-    let run_file = run_record.run_file.clone().ok_or_else(|| {
-        anyhow!(
-            "perf-corpus: a {} record has no runFile",
-            run_record.kind.as_str()
-        )
-    })?;
-    run_fold(&run_file, &run_content)
-        .map_err(|error| anyhow!("run seed {run_seed_number} does not fold: {error}"))?;
+    let (run_file, run_content) = run_record
+        .run_file
+        .clone()
+        .zip(run_record.run_content.clone())
+        .ok_or_else(|| anyhow!("perf-corpus: a run record has no runFile or no runContent"))?;
 
     Ok(Corpus {
         states,
@@ -2557,7 +2588,7 @@ mod tests {
     }
 
     fn write(dir: &Path, name: &str, record: &PerfRecord) {
-        let text = serde_json::to_string_pretty(record).expect("a record serializes") + "\n";
+        let text = record_text(record).expect("a record serializes");
         fs::write(dir.join(name), text).expect("the record is written");
     }
 
@@ -2615,7 +2646,7 @@ mod tests {
             let record = dealt(kind, seed, endings);
             assert_eq!(record.endings, endings, "{kind:?} seed {seed}");
             assert_eq!(lint_record(&record), Vec::<String>::new(), "{kind:?} seed {seed}");
-            let text = serde_json::to_string_pretty(&record).expect("a record serializes");
+            let text = record_text(&record).expect("a record serializes");
             let value: serde_json::Value = serde_json::from_str(&text).expect("a record parses to JSON");
             assert_eq!(value.get("endings").is_some(), endings, "{kind:?} seed {seed}");
             let back: PerfRecord = serde_json::from_str(&text).expect("a record parses");
@@ -3019,6 +3050,20 @@ mod tests {
                     ..run.clone()
                 },
                 "run requires runFile",
+            ),
+            (
+                PerfRecord {
+                    run_content: None,
+                    ..run.clone()
+                },
+                "run requires runContent",
+            ),
+            (
+                PerfRecord {
+                    run_content: run.run_content.clone(),
+                    ..plain.clone()
+                },
+                "plain cannot set runContent",
             ),
             (
                 PerfRecord {
@@ -3644,6 +3689,83 @@ mod tests {
         assert_eq!(after, before);
     }
 
+    /// A run pinned on a pool one card smaller or one larger than the live one is the run a card's landing or
+    /// leaving has since passed by.
+    #[test]
+    fn a_card_joining_or_leaving_the_live_pool_moves_no_pinned_run() {
+        register_all();
+        let live = run_catalog_content(registered_catalog());
+        let mut smaller = live.clone();
+        smaller.pool.pop().expect("the live pool holds a card");
+        let mut larger = live.clone();
+        let mut card = live.pool[0].clone();
+        card.id = "core-gone".to_string();
+        larger.pool.push(card);
+        for content in [smaller, larger] {
+            let file = deal_run_file(PERF_RUN_SEED, &content).unwrap_or_else(|error| panic!("{error:#}"));
+            let end = run_fold(&file, &content).unwrap_or_else(|error| panic!("{error}"));
+            assert_ne!(
+                run_fold(&file, &live).as_ref(),
+                Ok(&end),
+                "the live pool deals this log another run"
+            );
+            let record = PerfRecord {
+                run_file: Some(file),
+                run_content: Some(content),
+                ..unpinned(PerfKind::Run, PERF_RUN_SEED, false)
+            };
+            assert_eq!(lint_record(&record), Vec::<String>::new());
+            let text = record_text(&record).unwrap_or_else(|error| panic!("{error:#}"));
+            let back: PerfRecord = serde_json::from_str(&text).expect("a record parses");
+            let (file, content) = back.run_file.zip(back.run_content).expect("a run record");
+            timed_run(&content, &file).unwrap_or_else(|error| panic!("{error:#}"));
+            assert_eq!(run_fold(&file, &content), Ok(end));
+        }
+    }
+
+    #[test]
+    fn a_record_whose_log_no_longer_folds_is_told_to_add_the_marker() {
+        register_all();
+        let assault = dealt(PerfKind::Assault, PERF_ASSAULT_SEED, false);
+        let run = dealt(PerfKind::Run, PERF_RUN_SEED, false);
+        let mut broken_assault = assault.clone();
+        let file = broken_assault.assault_file.as_mut().expect("an assault record");
+        file.actions.push(AssaultAction::Fight);
+        let mut broken_run = run.clone();
+        let file = broken_run.run_file.as_mut().expect("a run record");
+        file.log.push(RunAction::Leave);
+        for (broken, whole) in [(broken_assault, assault.clone()), (broken_run, run)] {
+            let problems = lint_record(&broken);
+            assert_eq!(problems.len(), 1, "{problems:#?}");
+            assert!(
+                problems[0].starts_with("its log no longer folds (step ")
+                    && problems[0].contains("mark the record retired")
+                    && problems[0].contains("`cargo jackioh perf --pin`"),
+                "{problems:#?}"
+            );
+            let retired = |record: PerfRecord| PerfRecord {
+                retired: Some("a rule moved in a test's change".to_string()),
+                ..record
+            };
+            assert_eq!(lint_record(&retired(broken)), Vec::<String>::new());
+            assert_eq!(
+                lint_record(&retired(whole)),
+                ["retired but its log still folds: drop the marker"]
+            );
+        }
+
+        // A gone deck id is named as the id, not as the fold it breaks.
+        let mut gone = assault;
+        let file = gone.assault_file.as_mut().expect("an assault record");
+        file.setup.deck[0] = "core-gone".to_string();
+        let problems = lint_record(&gone);
+        assert_eq!(problems.len(), 1, "{problems:#?}");
+        assert!(
+            problems[0].starts_with("\"core-gone\" names no catalog card: mark the record retired"),
+            "{problems:#?}"
+        );
+    }
+
     #[test]
     fn a_pinned_piece_brings_the_entry_it_names() {
         register_all();
@@ -3971,10 +4093,9 @@ mod tests {
     #[test]
     fn a_timed_run_gives_a_sample_per_step() {
         register_all();
-        let file = dealt(PerfKind::Run, PERF_RUN_SEED, false)
-            .run_file
-            .expect("a run record holds its file");
-        let content = run_catalog_content(registered_catalog());
+        let record = dealt(PerfKind::Run, PERF_RUN_SEED, false);
+        let file = record.run_file.expect("a run record holds its file");
+        let content = record.run_content.expect("a run record holds its content");
         let first = timed_run(&content, &file).unwrap_or_else(|error| panic!("{error:#}"));
         assert!(!file.log.is_empty(), "a run plays no step");
         assert!(first.is_finite() && first > 0.0, "{first}");

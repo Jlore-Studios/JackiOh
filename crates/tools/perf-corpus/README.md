@@ -30,8 +30,9 @@ writes `…-2.json`, `…-3.json` and on when the name is taken.
 | `jlardsPiles` | `jlards` alone: the shop as dealt, each pile's card, kind, copies and price, kept literally. |
 | `assaultFile` | `assault` alone: the pinned attempt, its setup, the day's record at its start and its action log. |
 | `runFile` | `run` alone: the pinned run, its setup, unlocks and action log. |
+| `runContent` | `run` alone: the whole `RunContent` the run deals from (every card of the pool with its traits, the starting cards, enemies, relics, events and curses), one row a line. |
 | `endings` | One `plain` game and the `coop` game alone: the game takes the fuzz's endings channel (#1572). Skipped when false. |
-| `retired` | Optional: which ids left the catalog, and in which patch. |
+| `retired` | Optional: which ids left the catalog, and in which patch, or which change broke its log. |
 
 The four shape records deal as `golden record --start dealt|last-boards|glitch-boards` and `--format <format>` do, from the gate's own
 `GameSetup` and the shipped pools (R1420), with no `--core`, so a format game draws its decks from the live format pools. They are
@@ -42,13 +43,15 @@ A `bg` record holds ids, not definitions: `perf` plays the lobby on the live con
 backrow card, hero or augment cannot reach it, while a rebalance of a pinned one does. An entry that a kept one names (a rule that
 adds a card, say) is kept too, so an edited rule never names a missing card. A `jlards` record's piles replace the ones its seed
 would deal. Seats, bot strengths and policies are code and are not recorded. An `assault` record holds its attempt whole:
-`perf` replays its steps through `assault_reduce` on the pinned day, dealt from the live catalog's content, and folds its file
-to the same end. A `run` record holds its file whole: `perf` replays its log through `run_reduce` on the live catalog's
-content, and folds it to the same end.
+`perf` replays its steps through `assault_reduce` on the pinned day, and folds its file to the same end. The day is dealt from the
+live catalog's content, but no step reads its levels, so a new card moves nothing. A `run` record holds its file and its content
+whole: `perf` replays its log through `run_reduce` on that content, never the live one, and folds it to the same end. The run's seed
+shuffles the whole pool and its log names the cards it kept, so on a pool of one card more the log would not replay; on its own
+content no card change, added, edited or removed, reaches it.
 
 Only a kind's own fields may be present, and each of them must be. The corpus plays exactly the games the `PERF_*` constants name,
 each from its one live record: a game with no live record, a second live record of one game, and a live record of a game no constant
-names each fail the run, naming the file and what to do. The deals are pinned, not the logs: each game is played again from its
+names each fail the run, naming the file and what to do. But for the `assault` and `run` records, the deals are pinned, not the logs: each game is played again from its
 record under its fixed streams on every run, so an engine change still moves the timings.
 
 ## The endings-channel games (#8676)
@@ -77,8 +80,10 @@ narrowing one leaves live records of games no constant names, which `perf` fails
 
 When a patch removes or renames an id a record holds (a Battlegrounds entry or a Jlards pile's card included), `perf` fails it, naming the id and the marker to add. Add
 `"retired": "<which ids, which patch>"` to the record, then run `cargo jackioh perf --pin` in the same change, which deals the game
-again into a new file. A retired record is listed in `--json`'s `corpus.retired` and not played. Retirement excuses only the missing
-ids: the record's shape still lints. Content that only grows needs no new pin. Never edit its decks or other pinned inputs, and never delete the file: the record is what that
+again into a new file. The two records that hold a log, `assault` and `run`, also fail when a rule change (a level count, a map's
+shape, what a pack shows) leaves the log unable to fold, and take the same marker, naming the change. A `run` record's ids are its own
+content's, so no id leaving the catalog fails it. A retired record is listed in `--json`'s `corpus.retired` and not played. Retirement excuses only the missing
+ids and the log that no longer folds: the record's shape still lints. Content that only grows needs no new pin. Never edit its decks or other pinned inputs, and never delete the file: the record is what that
 game was.
 
 ## Running it
@@ -95,7 +100,8 @@ corpus to the games the constants name.
 
 ## Scope
 
-The deals only. A Jlards game still reads the live draft pool for a Glory Discover and for the AI's guess at hidden cards. A dungeon run still rolls its reward packs and relics, shop stock and event draws from the live pools. A card that draws from an in-game random pool (a Discover, a random summon) draws from the live catalog, so a game
+The deals only. A Jlards game still reads the live draft pool for a Glory Discover and for the AI's guess at hidden cards. A dungeon run
+rolls its packs, relics, shop stock and events from its record's content, so it is frozen: a larger live pool does not slow its sample. A card that draws from an in-game random pool (a Discover, a random summon) draws from the live catalog, so a game
 can still play differently once that pool grows: the pinned decks keep the corpus close, not frozen. A new card joins no pinned game
 until a record is dealt again, and a `perf.rs` unit test holds the corpus to the shipped sets: a set the fuzz's shipped pool deals
 from that has no card in any live record fails it, naming the set, until a range is widened and `perf --pin` run.
