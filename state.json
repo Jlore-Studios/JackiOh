@@ -28434,6 +28434,8 @@
       }
     },
     "10950": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T08:31:55Z",
@@ -28447,8 +28449,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared tavern shelf behind the shop and watched tavern rows\"} -->\n- Both tavern rows now render through one shared shelf, with no visual or testid change.\n- **What changed**\n- - New [TavernShelf.tsx](/home/runner/work/_temp/work/item-10942/apps/web/src/battlegrounds/shop/TavernShelf.tsx) owns the `bg-tavern` section (aria-label, testid, `data-frozen`, `--bg-units`/`--bg-wares`), the phone gap, the empty paragraph, and the frost svg. It takes explicit counts plus already-\u2026\n- - [ShopRow.tsx](/home/runner/work/_temp/work/item-10942/apps/web/src/battlegrounds/shop/ShopRow.tsx) keeps its press/drag cells, per-card drop targets, section drop target, and \"You bought everything here.\"\n- - [WatchedShop.tsx](/home/runner/work/_temp/work/item-10942/apps/web/src/battlegrounds/WatchedShop.tsx) keeps its read-only cells and \"{name} bought everything here.\", with no drop target.\n- - New [TavernShelf.test.tsx](/home/runner/work/_temp/work/item-10942/apps/web/src/battlegrounds/shop/TavernShelf.test.tsx) pins both empty wordings (no `data-closed`), the closed sign (`data-closed=\"true\"`), the frost overlay and `data-frozen`, gap presence plus `data-break` exactly when `units <= \u2026\n- - No stylesheet or spec change: markup-only fold, so no ruling.\n- **How I tested it**\n- - `pnpm --dir apps/web test src/battlegrounds/shop/TavernShelf.test.tsx`: 5/5 pass.\n- - `pnpm --dir apps/web test src/battlegrounds/screens.test.tsx src/battlegrounds/around.test.tsx src/battlegrounds/Spectator.test.tsx src/battlegrounds/shop/`: 175/175 pass, unchanged.\n- - `tsc -p tsconfig.json`: clean (needs `NODE_OPTIONS=--max-old-space-size=8192` on this machine because the default 2GB heap OOMs on this repo; environmental, unrelated to the change). `eslint` on all four touched files and `cargo fmt --check`: clean.\n- **Decisions the issue left open**\n- - The plan's single `children` blob (Units then wares) can't place the gap *between* the two groups, so the shelf takes Unit cells as `children` and ware cells as a `wareCells` prop instead; counts stay explicit numbers as planned. Rejected: splitting `children` by index inside the shelf, which wou\u2026\n- - The identical \"closed this round\" string lives once in the shelf rather than duplicated per caller, since both wordings were already byte-identical; each caller still owns its locale re-render through its own `useLocale` call.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10942 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10942/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10942,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T09:19:09Z",
         "from_run": "53272674670",
         "gates": [
           {
@@ -28567,7 +28572,14 @@
         "source": "build",
         "until": "2027-01-02T09:41:43Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2027-01-02T09:11:43Z",
+      "run_id": "pending:7d3cc6a6-1798881491",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T09:19:09Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47882,9 +47894,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T09:17:55Z",
+    "at": "2027-01-02T09:19:09Z",
     "url": "",
-    "what": "review #10949 on muse-3"
+    "what": "review #10950 on muse-2"
   },
   "last_sweep": {
     "at": "2027-01-02T08:54:55Z",
