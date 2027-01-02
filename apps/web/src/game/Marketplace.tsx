@@ -30,6 +30,7 @@ import { BackLayer } from "../net/backLayers.ts";
 import { useCardInfo } from "./catalog.ts";
 import { GLITCH_DEF_ID } from "../wire/engineConfig.ts";
 import { testid } from "./contract.ts";
+import { creditsWord } from "./countWords.ts";
 import { faceModelIn, liveFace, sameFaceInfo, useFaceModel } from "./faces.ts";
 import { MarketEmpty } from "./MarketEmpty.tsx";
 import { useKept } from "./useKept.ts";
@@ -169,7 +170,7 @@ function Offer(props: {
       {glitched ? <GlitchFace offer={offer.offer} /> : null}
       {inspect.overlay}
       <span className="market-caption">{name}</span>
-      <span className="market-price">{t("{n} Credits", { n: formatNumber(price) })}</span>
+      <span className="market-price">{creditsWord(price)}</span>
       <BuffLines offer={offer} />
       <span className="marketplace-left">{t("{left} left", { left: formatNumber(offer.left) })}</span>
       <div className="marketplace-buy">
@@ -265,7 +266,7 @@ export default function Marketplace({ view, legal, onAction, open, onOpenChange 
             <h2 className="market-title">{t("Marketplace")}</h2>
             {/* R1840005: the view's Credits are absent until first gained: none yet. */}
             <p className="market-purse" role="status">
-              {t("{n} Credits", { n: formatNumber(view.you.marketCredits ?? 0) })}
+              {creditsWord(view.you.marketCredits ?? 0)}
             </p>
             <p className="marketplace-restock">{t("Restocks at the start of each of your turns")}</p>
             {pages.length > 1 && page !== undefined ? (

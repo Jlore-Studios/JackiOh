@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { inLanguage, t } from "../i18n/i18n.ts";
 import zhCN from "../i18n/zh-CN.json";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
-import { budgetWord, cardsWord, pileLabelWord, turnEndsWord } from "./countWords.ts";
+import { budgetWord, cardsWord, creditsWord, pileLabelWord, turnEndsWord } from "./countWords.ts";
 
 describe("cardsWord (#7903)", () => {
   it("is singular for one and plural for the rest", () => {
@@ -26,6 +26,24 @@ describe("cardsWord (#7903)", () => {
       expect(cardsWord(12)).toBe(`${arabicDigits(12)} cards`);
       expect(cardsWord(1, { dot: true })).toBe(`· ${arabicDigits(1)} card`);
       expect(cardsWord(12, { dot: true })).toBe(`· ${arabicDigits(12)} cards`);
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe("creditsWord", () => {
+  it("writes one form at every number, in English", () => {
+    expect(creditsWord(0)).toBe("0 Credits");
+    expect(creditsWord(1)).toBe("1 Credits");
+    expect(creditsWord(45)).toBe("45 Credits");
+  });
+
+  it("reads in the reader's language and digits", () => {
+    expect(inLanguage("zh-CN", zhCN, () => creditsWord(45))).toBe(zhCN["{n} Credits"].replace("{n}", "45"));
+    const restore = writeArabicDigits();
+    try {
+      expect(creditsWord(45)).toBe(`${arabicDigits(45)} Credits`);
     } finally {
       restore();
     }
