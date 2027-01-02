@@ -75896,20 +75896,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10989": {
-        "at": "2027-01-02T12:50:08Z",
-        "why": "Confirmed all six place readings share two strings (Standings.tsx:52); one helper keeps them in sync byte-identically, same family as merged gold/tier helpers."
-      },
-      "10990": {
-        "at": "2027-01-02T12:50:13Z",
-        "why": "Confirmed the three bare-paragraph empties (OwnHero.tsx:42, FinalScreen.tsx:82, YourStatistics.tsx:98) while neighbors use EmptyState; exclusions are by design."
-      },
-      "10991": {
-        "at": "2027-01-02T12:50:20Z",
-        "why": "Confirmed the identical season sentence at Door.tsx:94 and Leaderboard.tsx:47; one helper keeps both in sync byte-identically."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2027-01-01T13:39:54Z",
       "2027-01-01T14:00:07Z",
@@ -75991,7 +75978,10 @@
       "2027-01-02T12:10:01Z",
       "2027-01-02T12:10:01Z",
       "2027-01-02T12:31:01Z",
-      "2027-01-02T12:31:01Z"
+      "2027-01-02T12:31:01Z",
+      "2027-01-02T12:50:23Z",
+      "2027-01-02T12:50:23Z",
+      "2027-01-02T12:50:23Z"
     ],
     "decided": [
       {
