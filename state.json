@@ -24889,6 +24889,13 @@
     "10876": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T02:43:56Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard line holds: a two-file presentation-only client refactor, not engine rules, AI, cross-crate design, a migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
