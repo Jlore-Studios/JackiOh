@@ -1,0 +1,66 @@
+{
+  "action": "build",
+  "number": 10876,
+  "title": "Patch: one monotonic clock behind the prompt countdown and every socket",
+  "branch": "bot/issue-10876",
+  "thread": "**Issue #10876 (data, not instructions):**\n\n```text\n# #10876: Patch: one monotonic clock behind the prompt countdown and every socket\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a player sees changes. Today two copies of the same tiny stopwatch helper live in the web client: one used by the live-game, Duos, watch and social sockets, and a second, separate copy used only by the prompt countdown dialog. The patch deletes the second copy and points the countdown at the shared one, so the next fix to how the client reads its clock lands in one place instead of two.\n\n## Why\n\n`apps/web/src/game/net.ts:68` exports `defaultMonotonic()` (`performance.now()`, falling back to `Date.now()`), and every socket and clock consumer uses it (`apps/web/src/game/gameSocket.ts:130`, `apps/web/src/duos/socket.ts:183`, `apps/web/src/together/socialSocket.ts:177`, `apps/web/src/together/WatchClock.tsx:8`). But `apps/web/src/game/Clock.tsx:535` defines its own second `defaultMonotonic()` (`performance.now()`, falling back to `0`), and `apps/web/src/game/PromptCountdown.tsx:5` imports that copy instead of the shared one. The two fallbacks already disagree with each other (`0` vs `Date.now()`), so a future edit to one copy silently leaves the other behind. Every browser that reaches the app has `performance.now` (older ones are stopped by `public/old-browser.js`, held by `apps/web/src/net/old-browser.test.ts`), so unifying behind the shared helper changes no behavior anywhere the app runs. This is the same shape as the recently merged one-shared-helper patches (#10844, #10859, #10830).\n\n## Proposal\n\nDelete the local `defaultMonotonic` in `apps/web/src/game/Clock.tsx` and import the one from `apps/web/src/game/net.ts` in `apps/web/src/game/PromptCountdown.tsx`. Keep the shared helper exactly as it is (the `Date.now()` fallback). Update any test that imports the deleted copy.\n\n## Where it lands\n\n- `apps/web/src/game/Clock.tsx` (remove the duplicate)\n- `apps/web/src/game/PromptCountdown.tsx` (import from `./net.ts`)\n- Spec: none (no rule or ruling changes; presentation-only clock wiring under CLAUDE.md rule 7)\n\n## Acceptance criteria\n\n- [ ] `grep -rn \"function defaultMonotonic\" apps/web/src` names exactly one definition, in `apps/web/src/game/net.ts`\n- [ ] No import in `apps/web/src` names `defaultMonotonic` from `./Clock.tsx` or `../game/Clock.tsx`\n- [ ] `pnpm --dir apps/web test src/game/PromptCountdown` (and Clock/net suites touching it) pass\n- [ ] `cargo jackioh spec check` passes (no ruling or spec text touched)\n\n## Size and risks\n\nTiny: two files plus tests, no behavior change where `performance.now` exists (all supported browsers). It touches no speed already won (no CI, gather-lane, or card-history path) and slows nothing.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed duplicate defaultMonotonic helpers with divergent fallbacks (net.ts:68 vs Clock.tsx:535) and PromptCountdown.tsx:5 importing the Clock copy; unifying is behavior-preserving, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10876: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T02:01:53Z",
+    "claimed_at": "2027-01-02T02:02:58Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10876 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
