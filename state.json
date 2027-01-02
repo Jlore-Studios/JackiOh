@@ -23162,6 +23162,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-01T20:25:54Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-6` (claude, opus) rejected it: `crates/tools/src/jlards_sim.rs:1390`: A per-PR test now depends on a wall-time verdict, which the issue's acceptance criterion \"No per-PR wall-time assertion\" f"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 3
