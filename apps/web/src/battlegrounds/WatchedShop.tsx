@@ -12,6 +12,7 @@ import { TheirCopy } from "../cards/loadouts.ts";
 import { HAND_EMPTY_TEXT, watchedHandPlace, watchedZonePlace } from "../game/placeWords.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
+import { goldWords } from "./gold.ts";
 import { Backdrop } from "./shop/Backdrop.tsx";
 import { faceWords } from "./BgCard.tsx";
 import { BgFace } from "./BgFace.tsx";
@@ -38,7 +39,7 @@ function WatchedCard({ card, table = false, sold = false }: { card: BgCardView; 
   const wear = useSeatLoadout(sold ? null : seat);
   const face = bgFace(card, locale);
   const inspect = useInspectTrigger(face === null ? null : { key: `bg-watched-${String(card.uid)}`, face }, { touchSheet: true });
-  const words = [face === null ? t("Trap") : faceWords(face), ...(sold ? [t("{amount} gold", { amount: formatNumber(card.gold) })] : [])];
+  const words = [face === null ? t("Trap") : faceWords(face), ...(sold ? [goldWords(card.gold)] : [])];
   return (
     <TheirCopy loadout={wear}>
       <span
@@ -122,7 +123,7 @@ export function WatchedShop(): ReactElement {
           <PageTitle>{t("Round {round}", { round: formatNumber(view.round) })}</PageTitle>
           <ShopClock deadline={deadline} />
           <span className="bg-gold">
-            <span className="bg-heard" data-testid={bgTestid.gold}>{t("{amount} gold", { amount: formatNumber(own.gold) })}</span>
+            <span className="bg-heard" data-testid={bgTestid.gold}>{goldWords(own.gold)}</span>
             <span className="bg-gold__amount" aria-hidden="true">
               <Coin />
               {formatNumber(own.gold)}
