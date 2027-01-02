@@ -124,6 +124,9 @@ describe("a live game", () => {
     play(shopView());
     fireEvent.click(screen.getByTestId(bgTestid.wayOut));
     expect(screen.getByTestId(bgTestid.leaveDialog)).toHaveTextContent("a bot plays your seat until you come back");
+    // A question, not a sheet to read: it stays as narrow as any confirm (#10879).
+    expect(screen.getByTestId(bgTestid.leaveDialog)).toHaveAttribute("role", "alertdialog");
+    expect(screen.getByTestId(bgTestid.leaveDialog)).not.toHaveClass("bg-dialog");
     fireEvent.click(screen.getByTestId(bgTestid.stay));
     expect(screen.queryByTestId(bgTestid.leaveDialog)).toBeNull();
     expect(window.location.pathname).toBe(paths.battlegroundsGame(GAME));

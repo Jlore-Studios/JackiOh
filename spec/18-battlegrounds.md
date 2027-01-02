@@ -253,7 +253,7 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - Each player's cosmetics, on their cards, the tavern, the fight and the final screen ([[R9962000]], [[R9962002]]) (issue #9962).
 - Bots' games played every day on three of GitHub's runners (issue #9956): what they say together ([[R9956000]]), and one issue of what is broken ([[R9956001]]). They reach no statistics page.
 - Ten cards that beat a bigger warband by a trick, how often the smaller side wins ([[R9966000]]), and the bots that play them ([[R9966001]]) (issue #9966).
-- The rules of puzzles and their judge ([[§18.15]], issue #9971), in the browser's module and on the server, their solver and generator (issue #9972), as commands, and the server that serves, judges and rates them (issue #9973). Players reach them from the mode's door: a list of one Easy, one Medium and one Hard puzzle, and the screen that plays one ([[R10668000]], issue #10668). The rest is issue #9970's parts.
+- The rules of puzzles and their judge ([[§18.15]], issue #9971), in the browser's module and on the server, their solver and generator (issue #9972), as commands, and the server that serves, judges and rates them (issue #9973), and their screens in the Puzzles tab (issue #9974), where the mode's door leads too ([[R10668000]]). The rest is issue #9970's parts.
 - The switch `BATTLEGROUNDS` ([[R9249050]]), on at both sites since the owner opened production ([[R10449000]]). The rest of the mode is issue #9248's parts.
 
 ### 18.13 Ranked
@@ -262,7 +262,7 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - **The unranked queue** ([[R10421000]]), while guest play is on, takes people with an account and visitors with none. It seats the longest waits whatever their ratings, and bots fill it as they fill the ranked one ([[R10421001]]). Its games move no rating, are in no statistics and pay nothing ([[R10421002]]).
 - **The rating** ([[R9257001]]) is the mode's own, by Glicko-2: a game is a win over every seat placed below and a loss to every seat above. The number is shown. A voided game and an unranked one move none.
 - **The ladder bots** also play each other, off screen, so their ratings move with nobody online ([[R9257002]]).
-- **The leaderboard** ([[R9257003]]) lists people and bots alike by rating, once they have played `RANK_PLACEMENT_GAMES` this season, and always shows your own row.
+- **The leaderboard** ([[R9257003]]) lists people and bots alike by rating, once they have played `RANK_PLACEMENT_GAMES` this season, and always shows your own row. It is read once for `LEADERBOARD_CACHE_TTL_SECONDS` ([[R10801000]]).
 - **Seasons** are the ladder's, with its soft reset, for bots too ([[R9257004]]).
 - It opens in production only with Terms that name it ([[R9257005]]).
 
@@ -292,6 +292,7 @@ A puzzle is one shop turn from a written position, and a goal its fight has to m
 | Survive | The solver's warband wins or ties, or loses by less than the Health and Armor the hero has left. |
 | Win without | The solver's warband wins it, and the turn never went up a tier, never refreshed, or neither, as the goal says. |
 
+- **The screen** ([[R9974000]]) is the mode's own tavern with the goal in words, the enemy's side and the shop the next Refresh shows, and no clock, Ready or standings. After a Submit one fight is watched, one that missed when any did, and the result says how many met the goal. It is reached from the Puzzles tab ([[§17.12]]), where the mode's door leads too ([[R10668000]]), and the mode has no other puzzle screen.
 - **Its version** ([[R9971003]]) is the catalog's and the content's it was made under, and no other judges it. The browser and the server give the same verdict.
 
 **The solver** ([[R9972000]]) searches a puzzle's shop turn for its shortest answers. A move is one action, so buying a Unit and playing it are two. It tries every line of one move, then of two, and so on, and fights the enemy with every warband they end in. It counts moves that lead to the same warband once, says how many moves deep every line was tried, and says that there is no answer only when it walked the whole turn.
@@ -318,4 +319,3 @@ A puzzle is one shop turn from a written position, and a goal its fight has to m
 - **The version** ([[R9973001]]). A stored puzzle is checked by the rules as they are before it is shown or judged: one whose solution still holds is stamped with their version, any other is retired. An attempt names the version it was shown and is refused (409) under another.
 - **The attempt** ([[R9973002]]), `POST /api/battlegrounds/puzzles/attempts`, is judged again on the server. An account's first on a puzzle is rated, against a rating these puzzles alone move, and a solve counts once. `GET /api/battlegrounds/puzzles/me` answers the account's numbers.
 - **The solution**, `GET /api/battlegrounds/puzzles/:id/solution`, is sent only to an account that has attempted the puzzle. No solve counts after it was seen.
-- **Playing one** ([[R10668000]]): the screens show the one Infinite serves of each tier. Its turn is played on the shop's own screen under the enemy's hero, warband and backrow, with Undo and Restart until Submit, and judged in the browser. It is practice: no attempt is sent.

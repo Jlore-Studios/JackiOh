@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use serde_json::{Value, json};
 use tokio::sync::OwnedMutexGuard;
@@ -13,6 +14,7 @@ use tokio::task::JoinHandle;
 
 use jackioh_run::battlegrounds::{BgFinish, BgStatKind};
 use jackioh_run::config::BG_SEATS_MAX;
+use jackioh_server::api::e2e::seed_e2e_fixtures;
 use jackioh_server::api::queue::{fallback_seconds, run_matchmaker, try_pair};
 use jackioh_server::api::ranked::{SeasonDeps, open_season_in_tx};
 use jackioh_server::app::{App, all_started, now_ms};
@@ -24,11 +26,11 @@ use jackioh_server::battlegrounds::store::BgGameRow;
 use jackioh_server::battlegrounds::{Player, careers, start_game};
 use jackioh_server::config::{
     BG_BOARD_PAGE, BG_LIVE_GAMES_MAX, BOT_FALLBACK_MAX_SECONDS, BOT_VS_BOT_MIN_GAP_SECONDS,
-    MATCHMAKER_SWEEP_INTERVAL_SECONDS, QUEUE_JOIN_WAIT_MS, QUEUE_TICKET_STALE_MS, RANK_PLACEMENT_GAMES,
-    RATING_DEVIATION_START, RATING_START, SEASON_RESET_STRENGTH,
+    LEADERBOARD_CACHE_TTL_SECONDS, MATCHMAKER_SWEEP_INTERVAL_SECONDS, MS_PER_SECOND, QUEUE_JOIN_WAIT_MS,
+    QUEUE_TICKET_STALE_MS, RANK_PLACEMENT_GAMES, RATING_DEVIATION_START, RATING_START, SEASON_RESET_STRENGTH,
 };
-use jackioh_server::db::fake::FakeData;
-use jackioh_server::db::store::{NewBot, StoreError};
+use jackioh_server::db::fake::{CallOutcome, FakeData, FakeTables};
+use jackioh_server::db::store::{NewBot, ProfileStatus, StoreError};
 use jackioh_server::seats::Seat;
 use jackioh_shared::config::BG_BOT_REST_SECONDS;
 use jackioh_shared::ranked::battlegrounds_stats::{BgCardTotal, BgTally};
@@ -37,7 +39,8 @@ use jackioh_shared::ranked::glicko2::START_GLICKO;
 use super::battlegrounds_lobbies::{all_ready, filled, live_game, started};
 use crate::support::deps::{TestAppOptions, call, test_app_with};
 use crate::support::store::{
-    Account, account, advance, fake, fake_lock, from, hold_after, q, sleep_settled, slow_store, uuid,
+    Account, account, advance, fail_on, fake, fake_lock, from, hold_after, q, record_calls, sleep_settled,
+    slow_store, stop_failing, uuid,
 };
 
 const QUEUE: &str = "/api/battlegrounds/queue";
@@ -223,6 +226,81 @@ async fn r9257000_one_person_starts_with_seven_bots_after_the_fallback_time() {
     // The ledger's reconcile finds the bots' seats recorded, and a restart does.
     jackioh_server::seats::reconcile(&app).await;
     assert_eq!(app.seats.of(seated.first().expect("a bot")), Some(Seat::Battlegrounds(game.id.clone())));
+}
+
+/// One sweep's lobbies share one read of its bots' names, a ranked lobby's and an unranked one's alike.
+#[tokio::test(start_paused = true)]
+async fn r9257000_a_sweep_reads_its_bots_names_once() {
+    let app = app_with(&[("BATTLEGROUNDS", "on"), ("LADDER_BOTS", "on"), ("GUEST_PLAY", "on")]).await;
+    let people = people(&app, 3).await;
+    let bots = bots(&app, 21).await;
+    // Too far apart to share a lobby, so each is filled by its own.
+    ticket(&app, &people[0].id, 1000.0, PAST_FALLBACK).await;
+    ticket(&app, &people[1].id, 3000.0, PAST_FALLBACK).await;
+    app.queue_presence.touch(&people[2].id, now_ms());
+    let unranked = BgTicketRow {
+        id: "ticket-unranked".to_string(),
+        profile_id: people[2].id.clone(),
+        rating: 1000.0,
+        enqueued_at: now_ms() - PAST_FALLBACK,
+        ranked: false,
+    };
+    assert!(q!(app, battlegrounds_ticket_insert(&unranked)));
+
+    fake_lock(&app).await.profile_reads.clear();
+    sweep(&app).await.expect("a sweep");
+    let reads = std::mem::take(&mut fake_lock(&app).await.profile_reads);
+
+    let games = games(&app).await;
+    assert_eq!(games.len(), 3);
+    let mut seated = BTreeSet::new();
+    for game in &games {
+        let state = registry(&app).get(&game.id).expect("its actor").state();
+        assert_eq!(game.seats.iter().filter(|seat| seat.bot).count(), 7, "{:?}", game.seats);
+        for (seat, row) in state.seats.iter().zip(&game.seats) {
+            let Some(id) = &row.bot_profile_id else { continue };
+            let n = bots.iter().position(|bot| bot == id).expect("a ladder bot") + 1;
+            assert_eq!(seat.name, format!("Name{n}"));
+            assert!(seated.insert(id.clone()), "{id} sits in two games");
+        }
+    }
+    let of_bots: Vec<&Vec<String>> =
+        reads.iter().filter(|read| read.iter().any(|id| bots.contains(id))).collect();
+    assert_eq!(of_bots.len(), 1, "{reads:?}");
+    assert!(seated.iter().all(|id| of_bots[0].contains(id)), "{reads:?}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9257000_a_bot_whose_profile_is_gone_is_seated_with_an_empty_name() {
+    let app = open_app().await;
+    let who = &people(&app, 1).await[0];
+    let bots = bots(&app, 7).await;
+    ticket(&app, &who.id, 1000.0, PAST_FALLBACK).await;
+    // Gone between the read of the idle bots, whose last call this is, and the read of their names.
+    let gone = bots[0].clone();
+    fake_lock(&app).await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+        if method == "battlegrounds.ratingsOf" {
+            tables.profiles.retain(|profile| profile.id != gone);
+        }
+        CallOutcome::Proceed
+    }));
+    sweep(&app).await.expect("a sweep");
+    fake_lock(&app).await.before_call = None;
+
+    let game = games(&app).await.pop().expect("a game");
+    let state = registry(&app).get(&game.id).expect("its actor").state();
+    let names: BTreeSet<(&str, String)> = state
+        .seats
+        .iter()
+        .zip(&game.seats)
+        .filter_map(|(seat, row)| Some((row.bot_profile_id.as_deref()?, seat.name.clone())))
+        .collect();
+    let expected: BTreeSet<(&str, String)> = bots
+        .iter()
+        .zip(1..)
+        .map(|(id, n)| (id.as_str(), if n == 1 { String::new() } else { format!("Name{n}") }))
+        .collect();
+    assert_eq!(names, expected);
 }
 
 #[tokio::test(start_paused = true)]
@@ -784,6 +862,196 @@ async fn r9257003_the_leaderboard_pages_with_your_own_row() {
     let (status, _, body) =
         call(&app, "GET", &format!("{BOARD}?after=7"), Some(&who.token), Value::Null).await;
     assert_eq!((status, &body["error"]["code"]), (400, &json!("bad_request")), "{body}");
+}
+
+const BOARD_WINDOW_MS: i64 = LEADERBOARD_CACHE_TTL_SECONDS * MS_PER_SECOND;
+const BOARD_READ: &str = "battlegrounds.boardRead";
+
+/// The calls the board's routes made of the mode's own tables.
+fn mode_calls(calls: &std::sync::Mutex<Vec<String>>) -> Vec<String> {
+    let calls = calls.lock().expect("call log");
+    calls.iter().filter(|call| call.starts_with("battlegrounds.")).cloned().collect()
+}
+
+/// `count` listed people, best first: 2000, 1999 and down.
+async fn ladder_of(app: &Arc<App>, count: usize) -> Vec<Account> {
+    let people = people(app, u32::try_from(count).expect("a count")).await;
+    for (who, n) in people.iter().zip(0_u32..) {
+        rate(app, &who.id, 2000.0 - f64::from(n), RANK_PLACEMENT_GAMES).await;
+    }
+    people
+}
+
+fn ranks(page: &Value) -> Vec<i64> {
+    page["rows"].as_array().expect("rows").iter().map(|row| row["rank"].as_i64().expect("a rank")).collect()
+}
+
+fn own_row(page: &Value) -> Value {
+    let rows = page["rows"].as_array().expect("rows");
+    rows.iter().find(|row| row["you"] == json!(true)).expect("the caller's row").clone()
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10801000_readers_inside_the_window_share_one_read_and_each_sees_their_own_row() {
+    let app = open_app().await;
+    let people = ladder_of(&app, BG_BOARD_PAGE + 2).await;
+    let unlisted = account(&app, 900, "Few").await;
+    rate(&app, &unlisted.id, 3000.0, RANK_PLACEMENT_GAMES - 1).await;
+    let newcomer = account(&app, 901, "New").await;
+    let calls = record_calls(&app).await;
+
+    let (top, bottom) = (&people[0], &people[BG_BOARD_PAGE + 1]);
+    let first = board(&app, top, None).await;
+    let after = first["nextAfter"].as_str().expect("another page").to_string();
+    advance(BOARD_WINDOW_MS - 1).await;
+    let second = board(&app, bottom, Some(&after)).await;
+    let few = board(&app, &unlisted, None).await;
+    let new = board(&app, &newcomer, Some(&after)).await;
+    assert_eq!(mode_calls(&calls), [BOARD_READ]);
+
+    assert_eq!((own_row(&first)["rank"].as_i64(), first["you"]["rank"].as_i64()), (Some(1), Some(1)));
+    let last = i64::try_from(BG_BOARD_PAGE + 2).expect("a rank");
+    assert_eq!((own_row(&second)["rank"].as_i64(), second["you"]["rank"].as_i64()), (Some(last), Some(last)));
+    assert_eq!(ranks(&second), [last - 1, last]);
+    for (page, who) in [(&few, &unlisted), (&new, &newcomer)] {
+        assert_eq!((&page["you"]["rank"], &page["you"]["username"]), (&Value::Null, &json!(who.name)));
+        let rows = page["rows"].as_array().expect("rows");
+        assert!(rows.iter().all(|row| row["you"] == json!(false)), "{page}");
+    }
+    assert_eq!((&few["you"]["rating"], &few["you"]["needed"]), (&json!(3000), &json!(1)));
+    assert_eq!((&new["you"]["rating"], &new["you"]["needed"]), (&json!(1000), &json!(RANK_PLACEMENT_GAMES)));
+
+    advance(1).await;
+    board(&app, top, None).await;
+    assert_eq!(mode_calls(&calls), [BOARD_READ, BOARD_READ]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10801000_reads_that_arrive_together_share_one_read() {
+    let app = open_app().await;
+    let people = ladder_of(&app, 2).await;
+    let calls = record_calls(&app).await;
+
+    // The store is held, so both requests are under way before either can read the board.
+    let held = fake_lock(&app).await;
+    let reads = [0, 1].map(|at| {
+        let (app, token) = (Arc::clone(&app), people[at].token.clone());
+        tokio::spawn(async move { call(&app, "GET", BOARD, Some(&token), Value::Null).await })
+    });
+    for _ in 0..8 {
+        tokio::task::yield_now().await;
+    }
+    assert!(reads.iter().all(|read| !read.is_finished()));
+    drop(held);
+
+    for (read, rank) in reads.into_iter().zip(1..) {
+        let (status, _, body) = read.await.expect("a read");
+        assert_eq!((status, body["you"]["rank"].as_i64()), (200, Some(rank)), "{body}");
+    }
+    assert_eq!(mode_calls(&calls), [BOARD_READ]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10801000_a_read_in_flight_as_a_game_ends_is_neither_joined_nor_kept() {
+    let app = open_app().await;
+    let who = &ladder_of(&app, 1).await[0];
+    // The caller's lookup is remembered from here, so the next transaction after it is the board's.
+    board(&app, who, None).await;
+    let reads = || async { fake_lock(&app).await.call_counts[BOARD_READ] };
+    let read = || {
+        let (app, token) = (Arc::clone(&app), who.token.clone());
+        async move { call(&app, "GET", BOARD, Some(&token), Value::Null).await.0 }
+    };
+
+    // A game ends while one read waits at the store: the next request makes its own.
+    app.battlegrounds_boards.forget();
+    let held = hold_after(&app, "profiles.getByUserId", 1).await;
+    let before = tokio::spawn(read());
+    held.reached.notified().await;
+    app.battlegrounds_boards.forget();
+    let after = tokio::time::timeout(Duration::from_secs(1), read()).await;
+    assert_eq!(after.expect("a read of its own"), 200);
+    held.go.notify_one();
+    assert_eq!(before.await.expect("the held read"), 200);
+    assert_eq!(reads().await, 3);
+
+    // One that set out before an end is answered, but not kept for the next.
+    app.battlegrounds_boards.forget();
+    let held = hold_after(&app, "profiles.getByUserId", 1).await;
+    let before = tokio::spawn(read());
+    held.reached.notified().await;
+    app.battlegrounds_boards.forget();
+    held.go.notify_one();
+    assert_eq!(before.await.expect("the held read"), 200);
+    assert_eq!(read().await, 200);
+    assert_eq!(reads().await, 5);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10801000_a_reseed_drops_the_kept_board() {
+    let app = open_app().await;
+    let who = &ladder_of(&app, 1).await[0];
+    assert_eq!(ranks(&board(&app, who, None).await), [1]);
+    seed_e2e_fixtures(&app).await.expect("a reseed");
+    let newcomer = account(&app, 900, "New").await;
+    assert_eq!(ranks(&board(&app, &newcomer, None).await), Vec::<i64>::new());
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10801000_ranks_and_own_rank_are_of_one_instant() {
+    let app = open_app().await;
+    let people = ladder_of(&app, BG_BOARD_PAGE + 3).await;
+    let who = &people[BG_BOARD_PAGE + 1];
+    let first = board(&app, who, None).await;
+    let after = first["nextAfter"].as_str().expect("another page").to_string();
+
+    // Games land between the two pages: the reader and one above the edge change places.
+    rate(&app, &who.id, 5000.0, RANK_PLACEMENT_GAMES + 1).await;
+    rate(&app, &people[0].id, 10.0, RANK_PLACEMENT_GAMES + 1).await;
+    let second = board(&app, who, Some(&after)).await;
+    let all: Vec<i64> = [ranks(&first), ranks(&second)].concat();
+    assert_eq!(all, (1..=all.len() as i64).collect::<Vec<_>>());
+    assert_eq!(second["you"]["rank"], own_row(&second)["rank"]);
+    assert_eq!(second["you"]["rating"], own_row(&second)["rating"]);
+    assert_eq!(second["you"]["rank"], json!(BG_BOARD_PAGE + 2));
+
+    advance(BOARD_WINDOW_MS).await;
+    let later = board(&app, who, None).await;
+    assert_eq!((later["you"]["rank"].as_i64(), later["you"]["rating"].as_i64()), (Some(1), Some(5000)));
+    assert_eq!(own_row(&later)["rank"], json!(1));
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10801000_a_cursor_whose_row_is_gone_still_pages() {
+    let app = open_app().await;
+    let people = ladder_of(&app, BG_BOARD_PAGE + 2).await;
+    let who = &people[0];
+    let first = board(&app, who, None).await;
+    let after = first["nextAfter"].as_str().expect("another page").to_string();
+    {
+        let mut data = fake_lock(&app).await;
+        let edge = &people[BG_BOARD_PAGE - 1].id;
+        let banned = data.tables.profiles.iter_mut().find(|profile| profile.id == *edge);
+        banned.expect("a profile").status = ProfileStatus::Banned;
+    }
+    advance(BOARD_WINDOW_MS).await;
+    let second = board(&app, who, Some(&after)).await;
+    let ids: Vec<&str> =
+        second["rows"].as_array().expect("rows").iter().filter_map(|row| row["profileId"].as_str()).collect();
+    assert_eq!(ids, [people[BG_BOARD_PAGE].id.as_str(), people[BG_BOARD_PAGE + 1].id.as_str()]);
+    // One fewer is ahead of them now.
+    let edge = i64::try_from(BG_BOARD_PAGE).expect("a rank");
+    assert_eq!(ranks(&second), [edge, edge + 1]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10801000_a_failed_read_is_not_kept() {
+    let app = open_app().await;
+    let who = &ladder_of(&app, 1).await[0];
+    fail_on(&app, BOARD_READ, "the board read failed").await;
+    assert_eq!(ask(&app, "GET", BOARD, who).await.0, 500);
+    stop_failing(&app).await;
+    assert_eq!(board(&app, who, None).await["you"]["rank"], json!(1));
 }
 
 /// Every key anywhere in an answer, and every text.

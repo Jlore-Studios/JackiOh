@@ -293,41 +293,46 @@ impl Table<'_> {
                 p1: ours.warband,
                 p2: theirs.warband,
             };
-            let (resolved, refused) = match resolve(&input) {
-                Ok(resolved) => (resolved, None),
-                Err(error) => (unplayed(), Some(error)),
-            };
-            let Resolved {
-                result,
-                fell,
-                attacked,
-                deaths,
-                gains,
-            } = resolved;
-            let (tier, loser) = if result.winner == Winner::P2 {
-                (theirs.tier, Some(a))
-            } else {
-                (ours.tier, (!ghost).then_some(b))
-            };
-            let mut parts = parts_of(self.content, &result, tier, self.state.round, alive);
-            let damage = parts.as_ref().map_or(0, BgDamageParts::damage);
-            if let Some(parts) = &mut parts {
-                parts.left = loser.map(|seat| self.seat(seat).after(damage));
-            }
-            fights.push(BgFight {
-                pair: BgPair { a, b, ghost },
-                input,
-                result,
-                damage,
-                parts,
-                fell,
-                attacked,
-                deaths,
-                gains,
-                refused,
-            });
+            fights.push(self.fought(BgPair { a, b, ghost }, [ours.tier, theirs.tier], input, alive));
         }
         fights
+    }
+
+    /// `pair`'s fight on `input`, between taverns of `tiers`, with what it costs the loser.
+    pub(super) fn fought(&self, pair: BgPair, tiers: [i32; 2], input: CombatInput, alive: usize) -> BgFight {
+        let (resolved, refused) = match resolve(&input) {
+            Ok(resolved) => (resolved, None),
+            Err(error) => (unplayed(), Some(error)),
+        };
+        let Resolved {
+            result,
+            fell,
+            attacked,
+            deaths,
+            gains,
+        } = resolved;
+        let (tier, loser) = if result.winner == Winner::P2 {
+            (tiers[1], Some(pair.a))
+        } else {
+            (tiers[0], (!pair.ghost).then_some(pair.b))
+        };
+        let mut parts = parts_of(self.content, &result, tier, self.state.round, alive);
+        let damage = parts.as_ref().map_or(0, BgDamageParts::damage);
+        if let Some(parts) = &mut parts {
+            parts.left = loser.map(|seat| self.seat(seat).after(damage));
+        }
+        BgFight {
+            pair,
+            input,
+            result,
+            damage,
+            parts,
+            fell,
+            attacked,
+            deaths,
+            gains,
+            refused,
+        }
     }
 }
 

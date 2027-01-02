@@ -554,7 +554,10 @@ describe("R1578000 R3729000 R8375000 the Play hub", () => {
 
     expect(screen.getByTestId(playTestid.screen)).toBeInTheDocument();
     const online = screen.getByTestId(playTestid.online);
-    expect(online).toHaveTextContent("Sign in or create an account to play online.");
+    // R10420004: said once the read of whether guests may play has failed.
+    await waitFor(() => {
+      expect(online).toHaveTextContent("Sign in or create an account to play online.");
+    });
     expect(within(online).getByTestId(playTestid.signIn)).toHaveAttribute("href", paths.login);
     expect(paths.login).toBe("/login");
     expect(screen.queryByTestId(playTestid.queue)).toBeNull();

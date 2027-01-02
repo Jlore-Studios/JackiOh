@@ -410,8 +410,6 @@ async fn make_game(
     claim: Creating,
 ) -> Result<(), ApiError> {
     let mode = rematch_mode(&app, &finished).await?;
-    // R10375003: the switch may have closed since the game started.
-    crate::jlards::ensure_may_start(&app, mode)?;
     create_rematch(&app, &finished, mode, stakes, leans, &new_id).await?;
     claim.made(&new_id);
     crate::actor::telemetry::note_rematch(&app, &finished.id, seat, true).await;
@@ -494,6 +492,10 @@ async fn offer_as(
         catalog_current: match_row.catalog_version == app.catalog.version,
     })
     .map_err(|refusal| refusal_error(app, refusal, &match_row.catalog_version))?;
+    // R10375003: the switch may have closed since the game started.
+    if match_row.jlards_edition.is_some() {
+        crate::jlards::ensure_may_start(app, QueueMode::Jlards)?;
+    }
 
     let now = now_ms();
     // One new game per pair of equal offers: check and claim are one step under one lock, so two landing

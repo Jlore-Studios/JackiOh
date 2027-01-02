@@ -56,6 +56,7 @@ pub mod jlore;
 pub mod loadout;
 pub mod lobby;
 pub mod loops;
+pub mod networks;
 pub mod notifications;
 pub mod puzzles;
 pub mod runs;

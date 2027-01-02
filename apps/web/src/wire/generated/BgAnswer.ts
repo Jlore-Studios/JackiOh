@@ -2,10 +2,11 @@
 import type { BgConstants } from "./BgConstants";
 import type { BgContent } from "./BgContent";
 import type { BgFightView } from "./BgFightView";
+import type { BgPuzzleTable } from "./BgPuzzleTable";
 import type { BgPuzzleVerdict } from "./BgPuzzleVerdict";
 import type { BgPuzzleVersion } from "./BgPuzzleVersion";
 import type { BgState } from "./BgState";
 import type { BgView } from "./BgView";
 import type { CombatReplay } from "./CombatReplay";
 
-export type BgAnswer = { "answer": "content", content: BgContent, } | { "answer": "constants", constants: BgConstants, } | { "answer": "state", state: BgState, } | { "answer": "view", view: BgView, } | { "answer": "allReady", ready: boolean, } | { "answer": "fight", fight: BgFightView | null, } | { "answer": "replay", replay: CombatReplay, } | { "answer": "puzzleVersion", version: BgPuzzleVersion, } | { "answer": "puzzleVerdict", verdict: BgPuzzleVerdict, } | { "answer": "refused", refusal: string, };
+export type BgAnswer = { "answer": "content", content: BgContent, } | { "answer": "constants", constants: BgConstants, } | { "answer": "state", state: BgState, } | { "answer": "view", view: BgView, } | { "answer": "allReady", ready: boolean, } | { "answer": "fight", fight: BgFightView | null, } | { "answer": "replay", replay: CombatReplay, } | { "answer": "puzzleVersion", version: BgPuzzleVersion, } | { "answer": "puzzleTable", table: BgPuzzleTable, } | { "answer": "puzzleVerdict", verdict: BgPuzzleVerdict, } | { "answer": "refused", refusal: string, };

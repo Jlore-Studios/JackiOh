@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { ActionBody, GameEvent, PlayerView } from "@jackioh/shared";
 
 import { testid } from "../game/contract.ts";
+import { ACTION_UNCONFIRMED_ERROR } from "../game/net.ts";
 import { card, fullBoardView, jlardsPile, jlardsSide, jlardsView, pendingFor, resetIds, unit } from "../test/fixtures.ts";
 import {
   NO_PREMOVES,
@@ -193,6 +194,20 @@ describe("JJ9 the run", () => {
     const cleared = step(sent, view).queue;
     expect(step(cleared, view, { error: "old" }).queue.stop?.why).toEqual({ kind: "refused", reason: "old" });
     expect(step(sent, { ...view }, { error: "old" }).queue.stop?.n).toBe(1);
+  });
+
+  it("JJ9 a move whose answer was lost to a drop stops the queue, and stays stopped once the board shows that it ran", () => {
+    const view = mine();
+    const sent = step(queued(play("h1"), attack("u1")), view).queue;
+    const { queue } = step(sent, view, { error: ACTION_UNCONFIRMED_ERROR });
+    expect(queue.stop).toEqual({ n: 1, label: "move 1", dropped: 1, why: { kind: "refused", reason: ACTION_UNCONFIRMED_ERROR } });
+    expect(step(queue, after(view), { error: ACTION_UNCONFIRMED_ERROR })).toEqual({ queue });
+  });
+
+  it("JJ9 a queue whose own turn went by while the player was away runs on their next one", () => {
+    const queue = queued(play("h1"));
+    expect(step(queue, theirTurn({ turn: TURN + 2 }))).toEqual({ queue });
+    expect(step(queue, mine({ turn: TURN + 3 })).send).toEqual(play("h1"));
   });
 
   it("JJ9 stops when a move it ran opens a question", () => {

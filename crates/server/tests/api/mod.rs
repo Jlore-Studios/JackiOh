@@ -32,6 +32,7 @@ pub mod consent;
 pub mod cors;
 pub mod cosmetic_packs;
 pub mod cosmetics;
+pub mod counted_games;
 pub mod daily;
 pub mod db_pool;
 pub mod decks;

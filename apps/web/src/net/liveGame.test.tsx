@@ -45,6 +45,7 @@ import {
   type BannerGame,
   type QueueTicketRead,
 } from "./liveGame.ts";
+import { writeSession } from "./session.ts";
 import { navigate, paths } from "./navigate.ts";
 import { fakeWorkers } from "../test/fakeWorker.ts";
 import { must, signIn } from "../test/stubServer.ts";
@@ -556,6 +557,29 @@ describe("R765 a pairing takes the player to the game from any screen", () => {
     await advance(MATCH_FOUND_NAV_DELAY_MS);
     expect(navigate).toHaveBeenCalledWith("/match/m-9");
     forgetGuest();
+  });
+
+  // Unspecified: R10420000 drops the guest at a sign-in, and names no search it had under way.
+  it("a sign-in during a guest's search has the follow read the account, whose reads end the wait", async () => {
+    vi.useFakeTimers();
+    const key = `${DEVICE_KEY_PREFIX}first`;
+    keepGuest(key);
+    rememberQueued("random");
+    const read = vi
+      .fn<(token: string) => Promise<MeResponse>>()
+      .mockImplementation((token) => Promise.resolve({ ...me(null), queued: token === key }));
+    render(<Follower path={paths.decks} read={read} />);
+    await flush();
+    expect(readQueued()).toBe("random");
+
+    writeSession({ accessToken: "tok-1" });
+    for (let round = 0; round < QUEUE_ENDED_AFTER_READS; round += 1) {
+      expect(readQueued()).toBe("random");
+      await advance(POLL_MS);
+    }
+    expect(read.mock.calls.map(([token]) => token)).toEqual([key, ...Array<string>(QUEUE_ENDED_AFTER_READS).fill("tok-1")]);
+    expect(readQueued()).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it("a woken page reads the queue follow again at once, then follows the pairing", async () => {

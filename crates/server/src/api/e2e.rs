@@ -187,6 +187,8 @@ pub async fn seed_e2e_fixtures_with(app: &App, accounts: &[E2EAccount]) -> Resul
     // R144, R3210000: every presence row goes too, so the router's touch writes again at once; else an
     // account heard just before the reseed reads offline and a challenge to it is 409 `offline` (spec 57).
     app.social.presence.clear();
+    // R10801000: as does a kept Battlegrounds board.
+    app.battlegrounds_boards.forget();
     // R1523000: the wipe took the seat epoch and every seat, so the ledger boots again.
     crate::seats::boot(app).await?;
 

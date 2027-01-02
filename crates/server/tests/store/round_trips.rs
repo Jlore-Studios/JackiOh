@@ -283,6 +283,49 @@ async fn pins_the_leaderboard_read() {
     admin.close().await;
 }
 
+/// R10801000: the caller lookup's 4, then `BEGIN` with the session statement, the one select, `COMMIT` and
+/// the release ping. Before, 9 for an unlisted caller's first page and 11 for a listed one's later page.
+const BOARD_ROUND_TRIPS: usize = 8;
+/// The caller lookup's alone.
+const KEPT_BOARD_ROUND_TRIPS: usize = 4;
+
+#[tokio::test]
+async fn r10801000_pins_the_battlegrounds_leaderboard_read() {
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let open = async || {
+        test_app_with(TestAppOptions {
+            db: Some(Db::Pg(pool.clone(), super::test_only_engine_keys())),
+            env: vec![("BATTLEGROUNDS".to_string(), "on".to_string())],
+            ..TestAppOptions::default()
+        })
+        .await
+    };
+    // The first request opens the connection and prepares the statements, through an app of its own: asked
+    // of the one measured, its answer would still be kept.
+    let (warm, app) = (open().await, open().await);
+    let (_, warm_token) = active_user(&admin, &warm).await;
+    let (_, token) = active_user(&admin, &app).await;
+    let path = "/api/battlegrounds/leaderboard";
+
+    assert_eq!(get(&warm, path, &warm_token).await.0, 200);
+    // An app's first request for an account costs more than the next; that one is not the board's.
+    assert_eq!(get(&app, "/api/settings", &token).await.0, 200);
+    settle(&pool).await;
+    let ready = proxy.ready();
+    assert_eq!(get(&app, path, &token).await.0, 200);
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, BOARD_ROUND_TRIPS);
+    let ready = proxy.ready();
+    assert_eq!(get(&app, path, &token).await.0, 200);
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, KEPT_BOARD_ROUND_TRIPS);
+    pool.close().await;
+    admin.close().await;
+}
+
 /// `GET /api/auth/me`: one transaction for the caller lookup and the route: `BEGIN` with the session
 /// statement, the profile select, one select of the series, consent, queue ticket, co-op match and bot's
 /// game (R8982000, #6128), `COMMIT` and the release ping. Before #9580, 8: the route's read was a

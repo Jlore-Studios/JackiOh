@@ -88,4 +88,24 @@ describe("R9950000 the shop's motion", () => {
     expect(flights()).toBe(0);
     expect(screen.getByTestId(bgTestid.card(wanted.uid)).closest(".bg-hand")).not.toBeNull();
   });
+
+  it("R9974000 a rewind tells and plays nothing", () => {
+    const store = open();
+    act(() => {
+      store.set({ view: bought });
+    });
+    const [flown, heard] = [flights(), [] as string[]];
+    const stop = onShopEvent(({ type }) => heard.push(type));
+    act(() => {
+      store.set({ view: before, rewinds: 1 });
+    });
+    expect(heard, "a buy taken back is no sale").toEqual([]);
+    expect(flights()).toBe(flown);
+    expect(screen.getByTestId(bgTestid.card(wanted.uid)).closest(".bg-tavern")).not.toBeNull();
+    act(() => {
+      store.set({ view: bought });
+    });
+    stop();
+    expect(heard).toEqual(["buy"]);
+  });
 });

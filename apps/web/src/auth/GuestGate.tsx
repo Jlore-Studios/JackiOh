@@ -26,19 +26,25 @@ type Step =
 /** What this device may do: play as the guest it is, become one, or neither. */
 async function resolveGuest(ask: boolean): Promise<Step> {
   const guest = readGuest();
+  let refused = false;
   // A game under way is played out under the terms its player agreed to; the next lobby asks again.
   if (guest !== null && (!ask || agreedToCurrentTerms(guest))) {
     try {
       return { kind: "ready", token: guest.key, me: await getMe(guest.key) };
     } catch (cause) {
       if (!isUnauthorized(cause)) throw cause;
+      refused = true;
     }
   }
   if (!ask) return { kind: "signIn" };
   try {
     const { siteKey } = await getDeviceAccounts();
+    const kept = readGuest();
+    // Another tab made the account meanwhile: every tab plays as the same guest.
+    if (kept !== null && kept.key !== guest?.key) return await resolveGuest(ask);
     // With guest play on, a refused key is an account that is gone. Off, every key is refused, and this one may return.
-    forgetGuest();
+    // A key whose terms are old stays until its player agrees to the new ones: a game under way still resumes on it.
+    if (refused) forgetGuest();
     return siteKey === null ? { kind: "unavailable" } : { kind: "asking", siteKey };
   } catch (cause) {
     if (cause instanceof ApiRequestError && cause.status === 404) return { kind: "signIn" };

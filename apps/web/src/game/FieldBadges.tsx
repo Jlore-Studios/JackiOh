@@ -20,20 +20,17 @@
 // (`BoardMarks`) and R9659001's attacks left ride beside them, outside the measure and the fold. R9491000: the Death icon is not here: every layout
 // draws it on the face, on the card's bottom edge (MinionFace.tsx).
 
-import { useRef, type ReactElement } from "react";
+import type { ReactElement } from "react";
 
 import { keywordKey, type CardView, type Keyword, type UnitView } from "@jackioh/shared";
 
-import { KEYWORD_MARK } from "../cards/index.ts";
-import { formatNumber } from "../i18n/i18n.ts";
-import { BoardMarks, boardMarksOf, hasBoardMarks } from "../cards/BoardMarks.tsx";
+import { boardMarksOf, hasBoardMarks } from "../cards/BoardMarks.tsx";
 import { keywordChips } from "../cards/MinionFace.tsx";
 import ActivateControls from "./ActivateControl.tsx";
-import FoldedKeywords from "./FoldedKeywords.tsx";
-import { useMarkRoom } from "./useMarkRoom.ts";
+import { OffFaceMarks } from "./OffFaceMarks.tsx";
 import type { AnimatingMap, ClickTarget, Highlight } from "./contract.ts";
 
-/** What the stack holds: the Activate control and the marks, each a flex item of it (board.css). */
+/** What the stack holds: the Activate control and the keyword marks, each a flex item of it (board.css). */
 const MARKS = ".activate-control, .keyword, .cf-kw-more";
 
 /** Half a pixel of rounding in the layout does not count as running out. */
@@ -70,73 +67,29 @@ export type FieldBadgesProps = {
   onClick?: (target: ClickTarget) => void;
 };
 
-export default function FieldBadges(props: FieldBadgesProps): ReactElement | null {
-  const { card, unit, keywords } = props;
+export default function FieldBadges({ card, unit, keywords: faceKeywords, words, join, highlight, animating, onClick }: FieldBadgesProps): ReactElement | null {
   // A unit whose keywords the face draws as states (Taunt's frame, a Divine Shield's bubble) or that do nothing on the field has no mark to draw.
   // R4747000: the marks run in the face's order, not the view's arrival order.
-  const { shown, folded } = keywordChips(keywords, unit?.armor ?? 0);
+  const { shown, folded } = keywordChips(faceKeywords, unit?.armor ?? 0);
   const activations = (card.activations ?? []).length;
   // R8394000: no chips.
-  const marks = boardMarksOf(keywords, props.words, unit?.attacks);
+  const marks = boardMarksOf(faceKeywords, words, unit?.attacks);
   if (activations === 0 && shown.length === 0 && folded.length === 0 && !hasBoardMarks(marks)) return null;
   const chips = [...shown, ...folded];
   // Keyed by what it draws, by the card's position (a DEF card's room is shorter, board.css) and by R9491000's raised name plate (a
   // Death unit with Armor, whose room is shorter too), so a change of any starts a fresh measure.
   const raised = unit?.hasDeath === true && unit.armor > 0;
-  return <Stack key={`${unit?.position}:${raised}:${activations > 0}:${chips.map(keywordKey).join("|")}`} {...props} chips={chips} drawn={shown.length} marks={marks} />;
-}
-
-function Stack({
-  card,
-  unit,
-  keywords: faceKeywords,
-  words,
-  join,
-  highlight,
-  animating,
-  onClick,
-  chips,
-  drawn,
-  marks,
-}: FieldBadgesProps & {
-  /** Every mark the unit may draw, in order: the face's `shown`, then its `folded`. */
-  chips: Keyword[];
-  /** How many of them the face itself draws before its "+n". */
-  drawn: number;
-  /** R8394000 */
-  marks: ReturnType<typeof boardMarksOf>;
-}): ReactElement {
-  const stack = useRef<HTMLSpanElement>(null);
-  // The named marks drawn, from the face's own cap down to 0, where the "+n" alone stands for every mark. The "+n" is
-  // never dropped while the unit has a mark to draw, as the control is not, so the measure stops at 0 even if it still overflows.
-  const room = useMarkRoom(stack, drawn, overflows, zoneOf);
-  // R1301, R4747000: a unit's keywords are named in the face's words (`words` follows the face's order).
-  const keywords = faceKeywords;
-  const wordsOf = (keyword: Keyword): string => words[keywords.indexOf(keyword)] ?? keywordKey(keyword);
-  const rest = chips.slice(room);
   return (
-    <span className="field-badges" ref={stack}>
-      <ActivateControls card={card} highlight={highlight} animating={animating} onClick={onClick} />
-      <BoardMarks {...marks} />
-      {unit != null && chips.length > 0 && (
-        <span className="keywords">
-          {chips.slice(0, room).map((keyword, index) => (
-            <span
-              key={`${keywordKey(keyword)}-${index}`}
-              className="keyword keyword-icon"
-              role="img"
-              aria-label={wordsOf(keyword)}
-              data-keyword={keyword.kind}
-              data-n={"n" in keyword ? keyword.n : undefined}
-              title={wordsOf(keyword)}
-            >
-              {KEYWORD_MARK[keyword.kind]}
-              {"n" in keyword && keyword.n !== undefined ? ` ${formatNumber(keyword.n)}` : ""}
-            </span>
-          ))}
-          {rest.length > 0 && <FoldedKeywords words={rest.map(wordsOf)} join={join} />}
-        </span>
-      )}
-    </span>
+    <OffFaceMarks
+      key={`${unit?.position}:${raised}:${activations > 0}:${chips.map(keywordKey).join("|")}`}
+      className="field-badges"
+      most={shown.length}
+      // A backrow card draws no keyword chips; its marks, if any, are icons.
+      icons={unit != null && chips.length > 0 ? { keywords: faceKeywords, words, join, armor: unit.armor, foldOpens: true, namedOnly: true } : null}
+      marks={marks}
+      overflows={overflows}
+      boxOf={zoneOf}
+      chrome={<ActivateControls card={card} highlight={highlight} animating={animating} onClick={onClick} />}
+    />
   );
 }

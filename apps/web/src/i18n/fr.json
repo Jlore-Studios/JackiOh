@@ -4499,11 +4499,6 @@
     "other": "{count} jours, {time}"
   },
   "{count} day per move": "{count} jour par coup",
-  "{count} move": "{count} coup",
-  "{count} moves": {
-    "one": "{count} coup",
-    "other": "{count} coups"
-  },
   "{count} days per move": {
     "one": "{count} jour par coup",
     "other": "{count} jours par coup"
@@ -5092,6 +5087,8 @@
   "Tempo Discard: discard from your hand": "Défausse Tempo : défausse de ta main",
   "Tempo Discard: give a card in your hand Cast on Discard": "Défausse Tempo : donne Lancé à la défausse à une carte de ta main",
   "Infuse none of your hero's Health: 3/8. Its Activate casts Rupture Cascade or Halcyon Missiles.": "N'infuse aucun PV de ton héros : 3/8. Son Activation lance Cascade de Rupture ou Missiles Halcyon.",
+  "Infuse 50% of your hero's Health.": "Infuse 50 % des PV de ton héros.",
+  "Infuse 80% of your hero's Health.": "Infuse 80 % des PV de ton héros.",
   "Infuse 40% of your hero's Health, lost on its Death: 5/16, Immune to Spells. Its Activate casts both.": "Infuse 40 % des PV de ton héros, perdus à son Râle d'agonie : 5/16, Immunité aux sorts. Son Activation lance les deux.",
   "Infuse all of your hero's Health, lost on its Death: 7/18, Immune to Spells. Its Activate casts both, twice a turn.": "Infuse tous les PV de ton héros, perdus à son Râle d'agonie : 7/18, Immunité aux sorts. Son Activation lance les deux, deux fois par tour.",
   "Cast Rupture Cascade.": "Lance Cascade de Rupture.",
@@ -5888,7 +5885,6 @@
   "The others go back to your shop.": "Les autres retournent dans ta boutique.",
   "Pick a card to cast now": "Choisis une carte à lancer maintenant",
   "Picks after this one: {left}": "Choix après celui-ci : {left}",
-  "See the board": "Voir le plateau",
   "Pick a card": "Choisis une carte",
   "You won the fight": "Tu as gagné le combat",
   "You lost the fight": "Tu as perdu le combat",
@@ -5920,6 +5916,8 @@
   "You're out": "Tu es hors jeu",
   "Previous player": "Joueur précédent",
   "Next player": "Joueur suivant",
+  "Previous": "Précédent",
+  "Next": "Suivant",
   "Tab: next player. Enter: these buttons.": "Tab : joueur suivant. Entrée : ces boutons.",
   "{name} is picking a hero": "{name} choisit un héros",
   "The board, seen from {name}'s side": "Le plateau, vu du côté de {name}",
@@ -6841,5 +6839,29 @@
   "An account keeps your rank, decks and cards.": "Un compte garde ton rang, tes decks et tes cartes.",
   "Play right away, no account needed. Make an account to make progress and earn skins.": "Joue tout de suite, sans compte. Crée un compte pour progresser et gagner des cosmétiques.",
   "Make an account": "Créer un compte",
-  "Online play didn't load.": "Le jeu en ligne n'a pas pu se charger."
+  "Online play didn't load.": "Le jeu en ligne n'a pas pu se charger.",
+  "This puzzle has no more shops to show.": "Cette énigme n'a plus de boutique à montrer.",
+  "The enemy": "L'ennemi",
+  "Play {name}: {place}": "Joue {name} : {place}",
+  "Move {name}: {place}": "Déplace {name} : {place}",
+  "The next refresh": "Le prochain renouvellement",
+  "Sell {name}": "Vendre {name}",
+  "Play {name} on {target}": "Jouer {name} sur {target}",
+  "Use {power}": "Utiliser {power}",
+  "Use {power} on {target}": "Utiliser {power} sur {target}",
+  "Win the fight": "Gagne le combat",
+  "Win the fight with {units} or more Units left": "Gagne le combat avec au moins {units} Unités restantes",
+  "Survive the fight": "Survis au combat",
+  "Win, tie, or lose with your hero still above 0 Health.": "Gagne, fais égalité ou perds avec ton héros encore au-dessus de 0 PV.",
+  "Win without a refresh or a new tier": "Gagne sans renouveler ni changer de tier",
+  "Win without a refresh": "Gagne sans renouveler",
+  "Win without a new tier": "Gagne sans changer de tier",
+  "The same answer fights {fights} times, and every fight must meet the goal.": "La même réponse combat {fights} fois, et chaque combat doit atteindre l'objectif.",
+  "You won {met} of {fights} fights.": "Tu as gagné {met} combats sur {fights}.",
+  "{met} of {fights} fights met the goal.": "{met} combats sur {fights} ont atteint l'objectif.",
+  "Your answer wasn't sent": "Ta réponse n'a pas été envoyée",
+  "No fight has been fought for it yet.": "Aucun combat n'a encore été livré avec elle.",
+  "The cards have changed since this puzzle was made, so this try doesn't count. Go on to the next one.": "Les cartes ont changé depuis la création de cette énigme, donc cette tentative ne compte pas. Passe à la suivante.",
+  "Today: {marks}": "Aujourd'hui : {marks}",
+  "Battlegrounds: {name}": "Champs de bataille : {name}"
 }

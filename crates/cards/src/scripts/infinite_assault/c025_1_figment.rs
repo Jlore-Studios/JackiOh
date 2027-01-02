@@ -8,6 +8,8 @@
 use jackioh_engine::prelude::*;
 use jackioh_engine::preview::is_face_down;
 
+use crate::battlegrounds_traps::enemy_attacks;
+
 pub const ID: &str = "infiniteassault-025-1";
 
 /// The Hallucination cards' shared Cry, Death and end-of-turn half. Figments are Radiant only where §7
@@ -16,21 +18,6 @@ pub fn set_figments(count: i32, radiant: bool) -> Vec<Effect> {
     (0..count.max(0))
         .map(|_| summon(json_as(json!({ "defId": ID, "radiant": radiant }))))
         .collect()
-}
-
-fn enemy_attack(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
-    let GameEvent::AttackDeclared {
-        attacker_id,
-        forced,
-        ..
-    } = event
-    else {
-        return false;
-    };
-    if *forced {
-        return false;
-    }
-    find_instance(&*ctx.state, attacker_id).is_some_and(|attacker| attacker.controller != ctx.controller)
 }
 
 fn figment() -> Script {
@@ -49,7 +36,7 @@ fn figment() -> Script {
         })),
         // An empty answer still consumes the trap, so every condition lives in `when`.
         triggers: vec![TriggerDef::new("figment", &[GameEventType::AttackDeclared], |_, _| vec![])
-            .with_when(enemy_attack)],
+            .with_when(enemy_attacks)],
         ..Script::default()
     }
 }

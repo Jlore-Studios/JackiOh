@@ -417,7 +417,7 @@ export const paths = {
   /** `BG_LOBBY_PATH` in `crates/server/src/config.rs`, the link a lobby answers with. */
   battlegroundsLobby: (code: string): string => `/battlegrounds/lobby/${code}`,
   battlegroundsGame: (gameId: string): string => `/battlegrounds/game/${gameId}`,
-  /** §18.15: Battlegrounds puzzles: the list, and one tier's play by `?tier=`. */
+  /** Kept for old links: the mode's puzzles are in the Puzzles tab (R10668000, R9974001). */
   battlegroundsPuzzles: "/battlegrounds/puzzles",
   /** #10378: Jlore Jlards; this and the two under it are a 404 where the server says the mode is closed. */
   jlards: "/jlards",
@@ -603,6 +603,11 @@ function gamePath(path: string, game: GameName): string {
 /** R10561000 */
 export function statsPath(game: GameName): string {
   return gamePath(paths.stats, game);
+}
+
+/** R9974001: the Puzzles tab on `game`'s side; with no game named it opens on the one last pressed. */
+export function puzzlesPath(game: "cards" | "battlegrounds"): string {
+  return gamePath(paths.puzzles, game);
 }
 
 /** R10561001 */

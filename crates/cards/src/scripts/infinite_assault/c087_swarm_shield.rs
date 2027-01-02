@@ -4,24 +4,13 @@
 
 use jackioh_engine::prelude::*;
 
+use crate::battlegrounds_traps::enemy_attacks;
+
 pub const ID: &str = "infiniteassault-087";
 
 const WORKER: &str = "infiniteassault-078-1";
 
 const WORKERS: i32 = 3;
-
-/// R1875002: an attack declared by a Unit the opponent controls; a forced one has no declarer (R121).
-fn enemy_attacks(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
-    match event {
-        GameEvent::AttackDeclared {
-            attacker_id,
-            forced: false,
-            ..
-        } => find_instance(&*ctx.state, attacker_id)
-            .is_some_and(|attacker| attacker.controller != ctx.controller),
-        _ => false,
-    }
-}
 
 fn swarm_shield(radiant: bool) -> Script {
     let ambush = TriggerDef::new(
@@ -40,7 +29,7 @@ fn swarm_shield(radiant: bool) -> Script {
                 .collect()
         },
     )
-    .with_when(|ctx, event| enemy_attacks(ctx, event));
+    .with_when(enemy_attacks);
     Script {
         triggers: vec![ambush],
         ..Script::default()

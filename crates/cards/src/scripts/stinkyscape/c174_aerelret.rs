@@ -8,35 +8,12 @@
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;
 
+use crate::battlegrounds_traps::{declared_chance, enemy_attacks};
+
 pub const ID: &str = "stinkyscape-174";
 
 const WARP_DISRUPTOR: &str = "stinkyscape-023";
 const PARAGON_MK1: &str = "stinkyscape-072";
-
-/// The catalog's declared chance; the engine reads the card's own `chance` over it as it rolls (R386).
-fn declared_chance(radiant: bool) -> i32 {
-    match crate::card_def(ID)
-        .params
-        .as_ref()
-        .and_then(|params| params.iter().find(|entry| entry.key == "chance"))
-    {
-        Some(param) if radiant => param.radiant,
-        Some(param) => param.base,
-        None => panic!("{ID} declares chance (catalog params)"),
-    }
-}
-
-/// R1875002: an attack declared by a Unit the opponent controls; a forced attack has no declarer (R121).
-fn enemy_attacks(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
-    match event {
-        GameEvent::AttackDeclared {
-            attacker_id,
-            forced: false,
-            ..
-        } => find_instance(&*ctx.state, attacker_id).is_some_and(|attacker| attacker.controller != ctx.controller),
-        _ => false,
-    }
-}
 
 fn aerelret(radiant: bool) -> Script {
     let ambush = TriggerDef::new(
@@ -50,10 +27,10 @@ fn aerelret(radiant: bool) -> Script {
                 .collect()
         },
     )
-    .with_when(|ctx, event| enemy_attacks(ctx, event));
+    .with_when(enemy_attacks);
     Script {
         static_flags: Some(StaticFlags {
-            reveal_chance: Some(declared_chance(radiant)),
+            reveal_chance: Some(declared_chance(ID, radiant)),
             ..StaticFlags::default()
         }),
         triggers: vec![ambush],
