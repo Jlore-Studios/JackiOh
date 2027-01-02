@@ -29607,24 +29607,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
         "built_by": "muse-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-1",
-            "run": "53291467385",
-            "tier": "medium"
-          }
-        ],
-        "sha": "134f951f8e19f136fe3589642e000fcd0ed67708",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "bb79d0b521bc97c38b25f5c8062808ba6c469505",
+        "tiers": {}
       }
     },
     "10975": {
