@@ -25721,13 +25721,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-3",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-3",
+            "run": "53239798593",
+            "tier": "medium"
+          }
+        ],
         "sha": "dfc795efd03b15682b4ef9844a181b0c7b95656a",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "10891": {
