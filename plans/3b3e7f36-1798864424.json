@@ -1,0 +1,62 @@
+{
+  "action": "build",
+  "number": 10902,
+  "title": "Patch: the queue sweep passes over ladder bots playing a career game",
+  "branch": "bot/issue-10902",
+  "thread": "**Issue #10902 (data, not instructions):**\n\n```text\n# #10902: Patch: the queue sweep passes over ladder bots playing a career game\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nBattlegrounds fills empty lobby seats with ladder bots when few people queue, and on the same quiet server it also pitches eight bots into bot-only career games that keep the leaderboard alive. Those two uses can pick the same bot at the same time: nothing marks a career game's bots anywhere the queue sweep reads, so a sweep can seat a bot that is mid-career-game. Both games then rate that bot. No rating corrupts (the rating writes serialize), but the sweep's free-bot list is wrong during normal quiet-server use, and simulation time is spent on bots that are also playing people.\n\n## Why\n\n`careers.rs play()` snapshots `idle_bots`, picks with `choose_career`, simulates the whole game on the blocking pool, then rates (`crates/server/src/battlegrounds/careers.rs:85-142`), and never touches the seats ledger, a match id, or presence in between. `queue.rs idle_bots()` (`crates/server/src/battlegrounds/queue.rs:135-163`) excludes only retired bots, ones with `in_match_id` set, presence-busy ones, and seats-ledger ones, and no Battlegrounds start sets bots' `current_match_id` (no caller under `crates/server/src/battlegrounds/`; the setters live in the card queue, rooms, rematch and series paths). Career games have no store row, so `battlegrounds_playing` cannot see them either. The only thing `idle_bots`' own comment promises, that it lists bots that sit in no game (`queue.rs:134`), is therefore false while a career game runs, which on a quiet server with ladder bots on is routine, not hypothetical. `ratings.rs rate()` (`crates/server/src/battlegrounds/ratings.rs:20-51`) locks the rows it writes, which is why this is a wrong-list bug and not a corruption bug.\n\n## Proposal\n\nKeep the career game's bot ids on `Careers` in memory (added before the blocking simulation, removed when `play` ends, so a restart forgets them exactly as it forgets the game), and have `idle_bots` filter them out alongside its existing filters. Cover it with fake-store tests: a bot in a career game is not idle, is idle again after the game ends, and a sweep pass does not draft it.\n\n## Where it lands\n\n- `crates/server/src/battlegrounds/careers.rs` (the in-progress bot set)\n- `crates/server/src/battlegrounds/queue.rs` (`idle_bots` filter)\n- SPEC \u00a718.13 / R9257002: likely no spec change, since career games are already specified as games among free ladder bots; the set is how the server reads that word. Record whichever way it goes.\n\n## Acceptance criteria\n\n- [ ] A bot marked as in a career game is absent from `idle_bots`, and present again after release\n- [ ] A sweep over a queue with an in-progress career game drafts none of its bots\n- [ ] `cargo test -p jackioh-server --test server battlegrounds::` passes\n\n## Size and risks\n\nMedium: two files plus tests, all inside the Battlegrounds queue. It adds one set lookup to the sweep path; measure the matchmaker beat duration before and after. It touches none of the listed already-won speeds (the gather lane, card history, CI scoping).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed on main: careers.rs:96-120 never marks career bots while queue.rs:135-163 cannot see them, so a sweep can draft a bot mid-career-game; the in-memory filter fixes that wrong list, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10902: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T04:31:06Z",
+    "claimed_at": "2027-01-02T04:34:08Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10605 skipped: it waits for #10604 to close first"
+  ]
+}
