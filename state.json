@@ -30674,6 +30674,7 @@
       "queued_at": "2027-01-02T12:59:50Z",
       "run_id": "53300946923",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 2080,
       "started_at": "2027-01-02T13:01:21Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -76569,9 +76570,33 @@
         "title": "Patch: count a Jlards skill miss's probe panics instead of dropping them",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "63b24268844f1da3badfcb3bc5680fd23d48a16a",
+        "issue": 10984,
+        "merged_at": "2027-01-02T13:26:06Z",
+        "n": 2080,
+        "pr": 10992,
+        "queued_at": "2027-01-02T13:26:06Z",
+        "sha": "ae41828fec6f32a9e1b299442a5605380abc63f4",
+        "status": "queued",
+        "title": "Patch: one shared credits-words behind the Marketplace's bare counts",
+        "tries": 0
       }
     ],
-    "count": 2079
+    "count": 2080
   },
   "statistics": {
     "at": "2027-01-02T13:24:07Z"
