@@ -1,0 +1,63 @@
+{
+  "action": "build",
+  "number": 10895,
+  "title": "Patch: the sweep notebook's Jlards triage reads its interval math and pile kinds off the loader",
+  "branch": "bot/issue-10895",
+  "thread": "**Issue #10895 (data, not instructions):**\n\n```text\n# #10895: Patch: the sweep notebook's Jlards triage reads its interval math and pile kinds off the loader\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe notebook that triages Jlards screens and the tests that check it stop carrying their own copies of the tools' arithmetic. One Python implementation of each number lives in the analysis loader, the notebook and its tests use it, and the pile-kind list comes from the same reader the loader already uses. Nobody triaging a Jlards change notices anything except that the notebook can no longer disagree with `jlards-compare` about an edge or a share.\n\n## Why\n\nNotebook 03's Jlards cell restates four Rust computations in Python: `JLARDS_Z = 1.96` (notebook `03-ai-sweep-and-generations.ipynb:974`) for `Z95` (`crates/tools/src/jlards_sim.rs:63`), `jlards_share_text` for `Share::text` (`jlards_sim.rs:123-137`), `jlards_paired_interval` for `arena::paired_interval` (`crates/tools/src/arena.rs:1473-1484`), and `jlards_signed` for `screen_verdict::signed` (`crates/tools/src/screen_verdict.rs:26-28`). Its buys line iterates a handwritten `(\"draft\", \"prophet\", \"resource\", \"valor\")` tuple (notebook line 1025) while the loader already reads the kinds off `kind_name` (`jlards_sim.rs:282-289`) via `jlards_purchase_kinds()`, so a new pile kind would silently vanish from the buys line while the games table carries its column. The notebook test recomputes the same text with its own `1.96` math (`analysis/tests/test_notebooks.py:1274`) and hardcoded kind names (`:1282-1283`), so a drift on any of these stays green everywhere while triage contradicts the verdict of record. Notebooks 01 and 02 carry byte-identical `server_min_sample()` helpers (each notebook's cell 1) reading the same shared-config line. The loader's own `_binomial_tail` (`analysis/jackioh_records/__init__.py:1541-1552`) sums the same tail as `binomial_tail` (`crates/ai/src/gate.rs:149-160`) with a different algorithm; measured read-only, both agree to 3.3e-16 and `gate_needed` agrees at 20/50/200/400 games, but the loader's `math.comb` form raises `OverflowError` at 2000 games (screen sizes) where the Rust DP loop answers 0.99986. #10805 already moved the loader's lists to read off the Rust; these are the mirrors it left.\n\n## Proposal\n\nAdd loader helpers used by the notebooks and their tests: `server_min_sample()` (the shared-config read, replacing both notebook copies), `share_text(won, of)`, `paired_interval(edges)` and `signed(share)` (the single Python sources of the notebook math, keeping one `1.96` as the math constant it is), and use `jlards_purchase_kinds()` for the buys line. Rewrite `_binomial_tail` as the DP loop from `gate.rs:149-160` (same results at every reachable size, no overflow at screen sizes). Point the notebook test's expected text and kind names through the same helpers. Deliberately untouched: `PILOT_FILTERS`, `BREAKDOWNS` and `WILSON_Z` stay literal per #10794/#10805, and the loader's score rule stays documented as scoring like `jlards-compare` (`crates/tools/src/jlards_compare.rs:52-62`) without a cross-implementation test.\n\n## Where it lands\n\n`analysis/jackioh_records/__init__.py` (helpers, `_binomial_tail`), `analysis/notebooks/01-card-win-rates.ipynb` and `02-decks-and-play.ipynb` (cell 1), `analysis/notebooks/03-ai-sweep-and-generations.ipynb` (cell 39 and the buys line), `analysis/tests/test_notebooks.py` (expected text). SPEC \u00a79.9 (screens), \u00a79.11 (card statistics), \u00a719.7 (Jlards screen), R4319000.\n\n## Acceptance criteria\n\n- [ ] No `1.96`, margin `sqrt` math, `:+.3f` formatting, hardcoded kind tuple, or second `server_min_sample` remains in the three notebooks or their tests; the loader holds the single copy of each.\n- [ ] `gate_needed` returns the same counts on the committed fixtures, and a 2000-game tail call returns a float instead of raising.\n- [ ] `uv run --project analysis pytest analysis/tests` passes (loader and notebook suites).\n\n## Size and risks\n\nSmall, analysis-only: no crate, engine, or AI behavior changes, and nothing on a hot path (the loader's Rust readers are `functools.cache`d; the notebooks run offline on fixtures). It slows nothing already won.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `telemetry`.\n\n**Judge:** would approve it: Confirmed notebook 03 cell 39 restates Z95/share/interval/signed (line 974) with a hardcoded buys tuple (line 1025), and the loader's math.comb tail raises OverflowError at 2000 games where the Rust DP loop answers, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10895: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T03:46:00Z",
+    "claimed_at": "2027-01-02T03:48:11Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
