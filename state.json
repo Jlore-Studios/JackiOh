@@ -27075,6 +27075,24 @@
         "tiers": {}
       }
     },
+    "10925": {
+      "difficulty_by": {
+        "at": "2027-01-02T07:05:31Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "the after-merge spot-check's follow-up of #10733, a medium change"
+      },
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2027-01-02T07:05:31Z",
+      "requested_by": "jgoetzmann-bot",
+      "spot_check_of": 10733,
+      "stop_requested": false
+    },
     "8519": {
       "action": "build",
       "died": 0,
