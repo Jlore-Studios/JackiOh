@@ -51862,10 +51862,7 @@
     "open": true
   },
   "older_questions_labelled": "2026-11-04T06:29:37Z",
-  "planning": {
-    "at": "2027-01-02T00:03:49Z",
-    "owner": "loop 53203190715"
-  },
+  "planning": null,
   "providers": {
     "agy": {
       "infra": {
