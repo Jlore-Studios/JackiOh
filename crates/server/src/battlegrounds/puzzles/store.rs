@@ -1,4 +1,4 @@
-//! Migration 0154's three tables over Postgres (`pg`) or the fake (`BgTables::puzzles`), as `puzzles/store.rs` is
+//! Migration 0154's three tables and 0156's over Postgres (`pg`) or the fake (`BgTables::puzzles`), as `puzzles/store.rs` is
 //! shaped. Times are epoch ms.
 
 use jackioh_run::battlegrounds::BgPuzzleVersion;
@@ -18,6 +18,8 @@ pub struct BgPuzzleTables {
     pub puzzles: Vec<BgPuzzleRow>,
     pub attempts: Vec<BgAttemptRow>,
     pub profiles: Vec<BgPuzzleProfile>,
+    /// Migration 0156's: a profile, a puzzle of the Hall of Fame and when it was solved.
+    pub hall_solves: Vec<(String, String, i64)>,
 }
 
 macro_rules! bg_puzzles_dispatch {
@@ -131,6 +133,21 @@ impl Tx<'_> {
 
     pub async fn bg_puzzle_profiles_put(&mut self, row: &BgPuzzleProfile) -> StoreResult<()> {
         bg_puzzles_dispatch!(self, profile_put(row))
+    }
+
+    /// R9975001: the Hall of Fame's puzzles the account has solved, by id.
+    pub async fn bg_puzzle_hall_solves(&mut self, profile_id: &str) -> StoreResult<Vec<String>> {
+        bg_puzzles_dispatch!(self, hall_solves(profile_id))
+    }
+
+    /// R9975001: keeps a solve; false when the account had solved it before.
+    pub async fn bg_puzzle_hall_solved(
+        &mut self,
+        profile_id: &str,
+        puzzle_id: &str,
+        at: i64,
+    ) -> StoreResult<bool> {
+        bg_puzzles_dispatch!(self, hall_solved(profile_id, puzzle_id, at))
     }
 }
 
@@ -576,6 +593,36 @@ mod pg {
         .await?;
         Ok(())
     }
+
+    pub async fn hall_solves(t: &mut PgTx<'_>, profile_id: &str) -> Result<Vec<String>, StoreError> {
+        run_as(t, None).await?;
+        let rows = sqlx::query(
+            "select puzzle_id from public.battlegrounds_puzzle_hall_solves where profile_id = $1::uuid order by puzzle_id",
+        )
+        .bind(profile_id)
+        .fetch_all(&mut **t)
+        .await?;
+        rows.iter().map(|row| Ok(row.try_get("puzzle_id")?)).collect()
+    }
+
+    pub async fn hall_solved(
+        t: &mut PgTx<'_>,
+        profile_id: &str,
+        puzzle_id: &str,
+        at: i64,
+    ) -> Result<bool, StoreError> {
+        run_as(t, None).await?;
+        let done = sqlx::query(
+            "insert into public.battlegrounds_puzzle_hall_solves (profile_id, puzzle_id, solved_at)
+             values ($1::uuid, $2, $3) on conflict do nothing",
+        )
+        .bind(profile_id)
+        .bind(puzzle_id)
+        .bind(at)
+        .execute(&mut **t)
+        .await?;
+        Ok(done.rows_affected() == 1)
+    }
 }
 
 mod fake {
@@ -833,5 +880,31 @@ mod fake {
             *held = row.clone();
         }
         Ok(())
+    }
+
+    pub fn hall_solves(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<String>, StoreError> {
+        let solves = call(f, "bgPuzzleHall.solves")?.hall_solves.iter();
+        let mut ids: Vec<String> = solves
+            .filter(|(profile, _, _)| profile == profile_id)
+            .map(|(_, puzzle, _)| puzzle.clone())
+            .collect();
+        ids.sort();
+        Ok(ids)
+    }
+
+    pub fn hall_solved(
+        f: &mut FakeTx<'_>,
+        profile_id: &str,
+        puzzle_id: &str,
+        at: i64,
+    ) -> Result<bool, StoreError> {
+        let solves = &mut call(f, "bgPuzzleHall.solved")?.hall_solves;
+        let new = !solves
+            .iter()
+            .any(|(profile, puzzle, _)| profile == profile_id && puzzle == puzzle_id);
+        if new {
+            solves.push((profile_id.to_string(), puzzle_id.to_string(), at));
+        }
+        Ok(new)
     }
 }

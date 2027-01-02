@@ -253,7 +253,7 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - Each player's cosmetics, on their cards, the tavern, the fight and the final screen ([[R9962000]], [[R9962002]]) (issue #9962).
 - Bots' games played every day on three of GitHub's runners (issue #9956): what they say together ([[R9956000]]), and one issue of what is broken ([[R9956001]]). They reach no statistics page.
 - Ten cards that beat a bigger warband by a trick, how often the smaller side wins ([[R9966000]]), and the bots that play them ([[R9966001]]) (issue #9966).
-- The rules of puzzles and their judge ([[§18.15]], issue #9971), in the browser's module and on the server, their solver and generator (issue #9972), as commands, and the server that serves, judges and rates them (issue #9973), and their screens in the Puzzles tab (issue #9974), where the mode's door leads too ([[R10668000]]). The rest is issue #9970's parts.
+- The rules of puzzles and their judge ([[§18.15]], issue #9971), in the browser's module and on the server, their solver and generator (issue #9972), as commands, and the server that serves, judges and rates them (issue #9973), their screens in the Puzzles tab (issue #9974), where the mode's door leads too ([[R10668000]]), and their Hall of Fame (issue #9975). The rest is issue #9970's parts.
 - The switch `BATTLEGROUNDS` ([[R9249050]]), on at both sites since the owner opened production ([[R10449000]]). The rest of the mode is issue #9248's parts.
 
 ### 18.13 Ranked
@@ -319,3 +319,31 @@ A puzzle is one shop turn from a written position, and a goal its fight has to m
 - **The version** ([[R9973001]]). A stored puzzle is checked by the rules as they are before it is shown or judged: one whose solution still holds is stamped with their version, any other is retired. An attempt names the version it was shown and is refused (409) under another.
 - **The attempt** ([[R9973002]]), `POST /api/battlegrounds/puzzles/attempts`, is judged again on the server. An account's first on a puzzle is rated, against a rating these puzzles alone move, and a solve counts once. `GET /api/battlegrounds/puzzles/me` answers the account's numbers.
 - **The solution**, `GET /api/battlegrounds/puzzles/:id/solution`, is sent only to an account that has attempted the puzzle. No solve counts after it was seen.
+
+**The Hall of Fame** (issue #9975) is twenty fixed puzzles, `bg_hall_of_fame()` ([[R9975000]]), from one anybody solves to some few will. Each turns on one idea and has a title and a hint. Its answer is a shortest one, and the same turn without the idea misses. They are played by the cards as they are: each has a test that fails when a change to a card breaks it, and that change repairs it. The table never gives an answer.
+
+| # | Title | Goal | Tier and rating | The idea |
+| --- | --- | --- | --- | --- |
+| 1 | Size Isn't Everything | Win | Easy, 450 | A small Unit that beats a big one |
+| 2 | Shrink to Fit | Win | Easy, 520 | A Trap |
+| 3 | Leave the Third | Win with 2 | Easy, 590 | A triple held back |
+| 4 | One More of the Same | Win | Easy, 650 | The hero power |
+| 5 | Stand in Front | Win | Easy, 710 | Taunt in the right lane |
+| 6 | Read the Small Print | Win | Easy, 770 | A small Unit that beats a big one |
+| 7 | Small Change | Win | Easy, 830 | A sale that affords a fusion |
+| 8 | Who Can Go? | Win | Easy, 890 | A sale that affords a fusion |
+| 9 | After You | Win | Easy, 950 | The order of the Units |
+| 10 | Not That Door | Win | Medium, 1050 | Taunt in the right lane |
+| 11 | Line Them Up | Win | Medium, 1130 | The order of the Units |
+| 12 | A New Face | Win | Medium, 1210 | A triple held back |
+| 13 | Look Across | Win with 2 | Medium, 1300 | The order of the Units |
+| 14 | Better Apart | Win with 3 | Medium, 1400 | A triple held back |
+| 15 | All on One | Win | Medium, 1500 | The hero power |
+| 16 | Stand Well Back | Win with 2 | Hard, 1640 | A Trap |
+| 17 | Second in Line | Win | Hard, 1740 | Taunt in the right lane |
+| 18 | One Big Plate | Win | Hard, 1850 | The hero power |
+| 19 | In the Way | Win with 3 | Hard, 1980 | Taunt in the right lane |
+| 20 | The Long Way Round | Win | Hard, 2120 | A Trap |
+
+- **What is kept** ([[R9975001]]): which of them an account has solved (migration 0156), and nothing else. A solve moves no rating, count or streak and earns no card back. `GET /api/battlegrounds/puzzles/hall` lists them, `POST …/hall/attempts` judges a try, and `GET …/hall/:id/solution` is for an account that has solved that one.
+- **The screen** ([[R9975002]]) is the card game's Hall of Fame's ([[§17.15]]), reached from Battlegrounds' side of the Puzzles tab. A puzzle's hint is behind a button of its table.

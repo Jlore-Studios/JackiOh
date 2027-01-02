@@ -127,16 +127,16 @@ export function Hub({ who, battlegrounds, named = "cards" }: { who: Puzzler; bat
     href: paths.puzzlesRush,
   };
   const modes = game === "cards" ? [infinite, rush, today] : [infinite, today];
-  const more: HubCard[] = [
-    {
-      testid: puzzlesTestid.hall,
-      name: t("Puzzle hall of fame"),
-      line: who === "guest" ? null : t("Solved: {score}", { score: formatNumber(numbers.hallSolved) }),
-      held: ownHeld,
-      href: paths.puzzlesHall,
-    },
-    { testid: puzzlesTestid.leaderboards, name: t("Leaderboards"), line: null, href: paths.puzzlesLeaderboards },
-  ];
+  const hallSolved = shown.own.kind === "ready" ? shown.own.value.hallSolved : OWN_STAND_IN.hallSolved;
+  const hall: HubCard = {
+    testid: puzzlesTestid.hall,
+    name: t("Puzzle hall of fame"),
+    line: who === "guest" ? null : t("Solved: {score}", { score: formatNumber(hallSolved) }),
+    held: shown.own.kind !== "ready",
+    href: puzzlePath(paths.puzzlesHall, game, {}),
+  };
+  const leaderboards: HubCard = { testid: puzzlesTestid.leaderboards, name: t("Leaderboards"), line: null, href: paths.puzzlesLeaderboards };
+  const more = game === "cards" ? [hall, leaderboards] : [hall];
   return (
     <div className="app-shell tavern puzzles-screen one-screen" data-testid={puzzlesTestid.hub}>
       <BackLink to={paths.play} title={t("Puzzles")} />
@@ -177,13 +177,11 @@ export function Hub({ who, battlegrounds, named = "cards" }: { who: Puzzler; bat
               ),
             )}
           </ul>
-          {game === "cards" ? (
-            <ul className="puzzles-cards">
-              {more.map((card) => (
-                <Card key={card.testid} card={card} />
-              ))}
-            </ul>
-          ) : null}
+          <ul className="puzzles-cards">
+            {more.map((card) => (
+              <Card key={card.testid} card={card} />
+            ))}
+          </ul>
         </div>
       </section>
     </div>

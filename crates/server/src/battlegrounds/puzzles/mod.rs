@@ -10,12 +10,14 @@
 //!   POST /api/battlegrounds/puzzles/attempts <- { puzzleId, version, log, clientMs }
 //!        -> { verdict, rated, counted, tooFast, rating, puzzleRating, solved }                  (active or guest)
 //!        an account may send `Idempotency-Key`
-//!   GET  /api/battlegrounds/puzzles/me                -> { rating, rated, solved, dailies, streak }     (active)
+//!   GET  /api/battlegrounds/puzzles/me                -> { rating, rated, solved, dailies, streak, hallSolved }     (active)
 //!   GET  /api/battlegrounds/puzzles/:id/solution      -> { puzzleId, log, told, why }                   (active)
+//!   and the Hall of Fame's three (`hall`)
 //! ```
 
 pub mod daily;
 pub mod e2e;
+pub mod hall;
 pub mod pool;
 pub mod store;
 
@@ -28,6 +30,7 @@ use jackioh_run::battlegrounds::{
 use jackioh_run::config::BG_ACTIONS_MAX;
 use jackioh_run::puzzle::{Tier, band};
 use jackioh_shared::ranked::glicko2::{Glicko, START_GLICKO, rate_game_scored};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -348,6 +351,7 @@ async fn serve(app: &Arc<App>, pick: &mut PickQuery) -> Result<BgPuzzleRow, ApiE
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct OwnAnswer {
     rating: i32,
     rated: i64,
@@ -355,6 +359,8 @@ struct OwnAnswer {
     dailies: TierCounts,
     /// As it stands, 0 once a day was missed.
     streak: i64,
+    /// R9975001: the Hall of Fame's puzzles solved.
+    hall_solved: i64,
 }
 
 /// `GET /api/battlegrounds/puzzles/me` (`active`): the caller's numbers at these puzzles; writes nothing.
@@ -367,6 +373,7 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
         .bg_puzzle_profiles_get(&caller.profile.id)
         .await?
         .unwrap_or_else(|| BgPuzzleProfile::start(&caller.profile.id, now));
+    let hall_solves = tx.bg_puzzle_hall_solves(&caller.profile.id).await?;
     tx.commit().await?;
     ok_of(&OwnAnswer {
         rating: whole(player.glicko.rating),
@@ -374,17 +381,28 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
         solved: player.solved,
         dailies: player.dailies,
         streak: standing_streak(player.streak, player.streak_day.as_deref(), now),
+        hall_solved: i64::try_from(hall_solves.len()).unwrap_or(i64::MAX),
     })
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct AttemptRequest {
-    puzzle_id: uuid::Uuid,
+struct AttemptRequest<Id> {
+    puzzle_id: Id,
     /// The version the puzzle was shown under.
     version: BgPuzzleVersion,
     log: Vec<BgAction>,
     client_ms: i64,
+}
+
+fn read_attempt<Id: DeserializeOwned>(req: &Req) -> Result<AttemptRequest<Id>, ApiError> {
+    let request: AttemptRequest<Id> = serde_json::from_value(req.body.clone())
+        .map_err(|error| bad_request(format!("that is not a puzzle attempt: {error}")))?;
+    if request.client_ms < 0 {
+        return Err(bad_request("\"clientMs\" must be a whole number of 0 or more"));
+    }
+    ensure_log_fits(&request.log, usize::try_from(BG_ACTIONS_MAX).unwrap_or(0))?;
+    Ok(request)
 }
 
 #[derive(Serialize)]
@@ -397,6 +415,21 @@ struct AttemptAnswer {
     rating: Option<RatingMove>,
     puzzle_rating: Option<RatingMove>,
     solved: Option<TierCounts>,
+}
+
+impl AttemptAnswer {
+    /// One that moves and counts nothing.
+    fn unrated(verdict: BgPuzzleVerdict) -> AttemptAnswer {
+        AttemptAnswer {
+            verdict,
+            rated: false,
+            counted: false,
+            too_fast: false,
+            rating: None,
+            puzzle_rating: None,
+            solved: None,
+        }
+    }
 }
 
 /// The route an attempt's `Idempotency-Key` is kept under.
@@ -416,12 +449,7 @@ pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
     let arrived = now_ms();
     let profile_id = req.caller.as_ref().map(|caller| caller.profile.id.clone());
     attempt_allowed(app, &req)?;
-    let request: AttemptRequest = serde_json::from_value(req.body.clone())
-        .map_err(|error| bad_request(format!("that is not a puzzle attempt: {error}")))?;
-    if request.client_ms < 0 {
-        return Err(bad_request("\"clientMs\" must be a whole number of 0 or more"));
-    }
-    ensure_log_fits(&request.log, usize::try_from(BG_ACTIONS_MAX).unwrap_or(0))?;
+    let request: AttemptRequest<uuid::Uuid> = read_attempt(&req)?;
     let request_key = match &profile_id {
         Some(_) => RequestKey::of(app, &req, ATTEMPT_ROUTE)?,
         None => None,
@@ -443,7 +471,7 @@ pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
     if row.puzzle.version != request.version {
         return Err(rules_changed());
     }
-    let verdict = verify(app, &row, &request.log).await?;
+    let verdict = verify(app, &row.id, &row.puzzle, &request.log).await?;
     let now = now_ms();
     let elapsed = profile_id
         .as_deref()
@@ -453,13 +481,8 @@ pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
     let too_fast = elapsed < actions.saturating_mul(PUZZLE_MIN_MS_PER_ACTION);
     let Some(profile_id) = profile_id else {
         return ok_of(&AttemptAnswer {
-            verdict,
-            rated: false,
-            counted: false,
             too_fast,
-            rating: None,
-            puzzle_rating: None,
-            solved: None,
+            ..AttemptAnswer::unrated(verdict)
         });
     };
     let attempt = BgAttemptRow {
@@ -488,19 +511,24 @@ pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
 
 /// The verdict on a player's log, under one of the judge's permits. A log the rules refuse, or that the judge cannot
 /// fold, has none (R9971002): 400, so it is no miss.
-async fn verify(app: &Arc<App>, row: &BgPuzzleRow, log: &[BgAction]) -> Result<BgPuzzleVerdict, ApiError> {
+async fn verify(
+    app: &Arc<App>,
+    id: &str,
+    puzzle: &BgPuzzle,
+    log: &[BgAction],
+) -> Result<BgPuzzleVerdict, ApiError> {
     let _permit = app
         .puzzles
         .verifications
         .acquire()
         .await
         .map_err(|_| ApiError::internal("the puzzle verifications' permits are closed"))?;
-    match judge(app, &row.puzzle, log).await {
+    match judge(app, puzzle, log).await {
         Ok(verdict) => verdict.map_err(bad_request),
         Err(panic) => {
             log_warn(
                 "battlegrounds.puzzles.judge.panicked",
-                json!({ "puzzle": row.id, "panic": panic }),
+                json!({ "puzzle": id, "panic": panic }),
             );
             Err(bad_request("the judge could not play that log"))
         }
@@ -618,15 +646,26 @@ pub async fn get_solution(app: &Arc<App>, req: Req) -> ApiResult {
     }
     tx.commit().await?;
     row.puzzle.version = current_version();
-    let (puzzle, log) = (row.puzzle, row.solution.clone());
+    told(app, row.id, row.puzzle, row.solution, row.why).await
+}
+
+/// A solution sent, its moves in words too.
+async fn told(
+    app: &Arc<App>,
+    puzzle_id: String,
+    puzzle: BgPuzzle,
+    log: Vec<BgAction>,
+    why: String,
+) -> ApiResult {
+    let played = log.clone();
     let told = engine::off_runtime(app.engine_thread, move || {
-        bg_puzzle_told(&puzzle, &log, content())
+        bg_puzzle_told(&puzzle, &played, content())
     })
     .await;
     ok_of(&SolutionAnswer {
         puzzle_id,
-        log: row.solution,
+        log,
         told: told.ok().and_then(Result::ok).unwrap_or_default(),
-        why: row.why,
+        why,
     })
 }

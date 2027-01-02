@@ -27,7 +27,7 @@ export type DailyBgPuzzles = {
   puzzles: { tier: PickedTier; puzzle: BgPuzzleShown | null; state: DailyPuzzleState }[];
 };
 
-export type OwnBgPuzzles = { rating: number; rated: number; solved: TierCounts; dailies: TierCounts; streak: number };
+export type OwnBgPuzzles = { rating: number; rated: number; solved: TierCounts; dailies: TierCounts; streak: number; hallSolved: number };
 
 /** The ratings are null when the attempt moved none. */
 export type BgAttemptAnswer = {
@@ -63,6 +63,23 @@ export function sendBgAttempt(
   const { puzzle, log, clientMs } = attempt;
   const body = { puzzleId: puzzle.id, version: puzzle.puzzle.version, log, clientMs };
   return ask<BgAttemptAnswer>(who, "/attempts", { method: "POST", body, ...(key === null ? {} : { idempotencyKey: key }) });
+}
+
+/** `GET …/hall` (#9975, R9975001): Battlegrounds' Hall of Fame in order, with English titles and hints. `solved` is 0 for a guest. */
+export type BgPuzzleHall = { puzzles: { title: string; hint: string; solved: boolean; puzzle: BgPuzzleShown }[]; solved: number };
+
+export function getBgPuzzleHall(who: Puzzler): Promise<BgPuzzleHall> {
+  return ask<BgPuzzleHall>(who, "/hall");
+}
+
+/** Unrated. 409 as `sendBgAttempt`'s, and no key: a solve is kept once however often it is sent. */
+export function sendBgHallAttempt(who: Puzzler, { puzzle, log, clientMs }: { puzzle: BgPuzzleShown; log: readonly BgAction[]; clientMs: number }): Promise<BgAttemptAnswer> {
+  return ask<BgAttemptAnswer>(who, "/hall/attempts", { method: "POST", body: { puzzleId: puzzle.id, version: puzzle.puzzle.version, log, clientMs } });
+}
+
+/** An account's only: 409 until it has solved that puzzle. */
+export async function getBgHallSolution(puzzleId: string): Promise<BgAction[]> {
+  return (await sessionRequest<{ log: BgAction[] }>(`${BASE}/hall/${encodeURIComponent(puzzleId)}/solution`)).log;
 }
 
 /** An account's only, and only after an attempt (404 before); no later solve of that puzzle counts. */

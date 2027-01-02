@@ -1349,7 +1349,7 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
                          HallScreen.tsx (#8366) the Puzzle Hall of Fame. net/puzzles.ts has
                          the calls and their types.
                          Where Battlegrounds is open (R9974001) Hub.tsx has a side for each game; sources.ts holds
-                         what InfiniteScreen.tsx and DailyScreen.tsx read of either, `?game=battlegrounds` naming
+                         what InfiniteScreen.tsx, DailyScreen.tsx and HallScreen.tsx (R9975002) read of either, `?game=battlegrounds` naming
                          the mode's. BgPuzzleScreen.tsx is one of its puzzles tried and judged, with
                          net/battlegroundsPuzzles.ts's calls, and BgPuzzleBoard.tsx its table (R9974000), a chunk of its own
   /dev/puzzle            routes/dev/puzzle.tsx: a puzzle pasted as JSON, on the practice worker's machine

@@ -4,9 +4,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
+use jackioh_run::battlegrounds::bg_hall_of_fame;
 use jackioh_run::puzzle::{HallPuzzle, Tier};
 use jackioh_server::api::e2e::{E2E_ACCOUNTS, seed_e2e_fixtures};
 use jackioh_server::app::App;
+use jackioh_server::battlegrounds::content;
 use jackioh_server::config::{PUZZLE_BOARD_MIN_RATED, RUSH_BOARD_MIN_BATTLES, RUSH_DURATION_MS};
 use jackioh_server::puzzles::e2e::{E2E_PUZZLES, E2E_PUZZLES_PATH};
 use serde_json::{Value, json};
@@ -180,7 +182,9 @@ async fn the_e2e_stock_serves_a_battlegrounds_puzzle_its_line_solves() {
         let (status, answer) = ask(&app, body.clone()).await;
         assert_eq!(status, 200, "{answer}");
         let lines = answer["lines"].as_object().expect("the lines");
-        assert_eq!(lines.len(), 1);
+        let hall = bg_hall_of_fame(content());
+        assert_eq!(lines.len(), 1 + hall.len());
+        assert!(hall.iter().all(|held| lines[&held.id] == json!(held.solution)));
         let (status, _, next) =
             call(&app, "GET", &format!("{BASE}/next?tier=easy"), Some(&who.token), Value::Null).await;
         assert_eq!(status, 200, "{next}");

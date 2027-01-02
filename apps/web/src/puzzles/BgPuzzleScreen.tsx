@@ -1,4 +1,4 @@
-// One Battlegrounds puzzle played for Infinite or the Daily (R9974000): the board, the try sent to the server, which alone
+// One Battlegrounds puzzle played for Infinite, the Daily or its Hall of Fame (R9974000, R9975002): the board, the try sent to the server, which alone
 // judges it, its result with how many fights met the goal, and the solution once a try was answered.
 
 import { useCallback, useState, type ReactElement } from "react";
@@ -6,7 +6,7 @@ import { useCallback, useState, type ReactElement } from "react";
 import type { BgAction } from "@jackioh/run";
 
 import { formatNumber, t } from "../i18n/i18n.ts";
-import { getBgSolution, sendBgAttempt, type BgAttemptAnswer, type BgPuzzleShown } from "../net/battlegroundsPuzzles.ts";
+import { getBgHallSolution, getBgSolution, sendBgAttempt, sendBgHallAttempt, type BgAttemptAnswer, type BgPuzzleShown } from "../net/battlegroundsPuzzles.ts";
 import { readFailureOf } from "../net/gate.ts";
 import type { BgPlayed } from "./BgPuzzleBoard.tsx";
 import { LazyBgPuzzleBoard } from "./LazyPuzzleBoard.tsx";
@@ -17,8 +17,12 @@ import { bgCountLine, tierName } from "./words.ts";
 
 type Asked = { puzzleId: string } & (Exclude<SolutionRequest, { kind: "idle" }> | { kind: "line"; log: BgAction[] });
 
-export function BgPuzzleScreen({ puzzle, round, who, mode, ratedMode, heading, ownRating, next, onLeave, onAnswered }: PuzzlePlayProps<BgPuzzleShown, BgAttemptAnswer>): ReactElement {
-  const ask = useCallback((_id: string, { log, clientMs }: BgPlayed, key: string | null) => sendBgAttempt(who, { puzzle, log, clientMs }, key), [who, puzzle]);
+export function BgPuzzleScreen({ puzzle, round, who, mode, ratedMode, heading, ownRating, next, onLeave, onAnswered, solvedBefore = false, hint }: PuzzlePlayProps<BgPuzzleShown, BgAttemptAnswer>): ReactElement {
+  const hall = mode === "hall";
+  const ask = useCallback(
+    (_id: string, { log, clientMs }: BgPlayed, key: string | null) => (hall ? sendBgHallAttempt(who, { puzzle, log, clientMs }) : sendBgAttempt(who, { puzzle, log, clientMs }, key)),
+    [who, puzzle, hall],
+  );
   const { tried, send, resend } = useAttempt(who, ask, onAnswered);
   const [asked, setAsked] = useState<Asked | null>(null);
   const puzzleId = puzzle.id;
@@ -28,7 +32,7 @@ export function BgPuzzleScreen({ puzzle, round, who, mode, ratedMode, heading, o
     const settle = (answered: Asked): void => {
       setAsked((current) => (current?.puzzleId === puzzleId ? answered : current));
     };
-    getBgSolution(puzzleId).then(
+    (hall ? getBgHallSolution : getBgSolution)(puzzleId).then(
       (log) => {
         settle({ puzzleId, kind: "line", log });
       },
@@ -43,11 +47,14 @@ export function BgPuzzleScreen({ puzzle, round, who, mode, ratedMode, heading, o
   const answer = sent?.kind === "answered" ? sent.answer : null;
   const mine = answer?.rating?.after ?? ownRating;
   const { goal } = puzzle.puzzle;
+  // As the card game's (R8366002): a Hall of Fame puzzle's only once it is solved.
+  const showsSolution = who === "account" && (!hall || solvedBefore || answer?.verdict.solved === true);
   return (
     <LazyBgPuzzleBoard
       puzzle={puzzle}
       round={round}
       heading={heading}
+      hint={hint}
       tried={triedHere}
       onPlayed={(played) => {
         setAsked((current) => (current?.kind === "failed" ? null : current));
@@ -71,14 +78,18 @@ export function BgPuzzleScreen({ puzzle, round, who, mode, ratedMode, heading, o
             sent={sent}
             solved={answer?.verdict.solved ?? null}
             says={answer === null ? t("No fight has been fought for it yet.") : bgCountLine(goal, answer.verdict.met, answer.verdict.fights)}
-            gone={t("The cards have changed since this puzzle was made, so this try doesn't count. Go on to the next one.")}
+            gone={
+              hall
+                ? t("The cards have changed since this puzzle was opened, so this try doesn't count. Open it again from the list.")
+                : t("The cards have changed since this puzzle was made, so this try doesn't count. Go on to the next one.")
+            }
             who={who}
             mode={mode}
             ratedMode={ratedMode}
             onResend={resend}
             onAgain={reset}
             next={next}
-            onSolution={who === "account" ? onSolution : undefined}
+            onSolution={showsSolution ? onSolution : undefined}
             solution={here === null || here.kind === "line" ? { kind: "idle" } : here}
             onView={view}
           />

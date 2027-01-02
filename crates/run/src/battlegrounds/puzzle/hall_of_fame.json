@@ -1,0 +1,909 @@
+[
+  {
+    "id": "bg-hof-01",
+    "title": "Size Isn't Everything",
+    "hint": "The biggest Unit for sale only helps if it gets to fight.",
+    "idea": "A small Unit that answers every hit beats the big one that sits the fight out.",
+    "turnsOn": "smallBeatsBig",
+    "tier": "easy",
+    "rating": 450,
+    "goal": {"kind": "win"},
+    "position": {
+      "enemy": {
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-plagiarized-crash-test-dummy"}, null, null, null, null],
+        "health": 20,
+        "hero": "bg-hero-ky",
+        "tier": 3
+      },
+      "gold": 4,
+      "round": 7,
+      "shop": {"units": [{"id": "bg-plagiarized-mirror-firewall"}, {"id": "bg-intrepid-initiate"}, {"id": "bg-tubbs"}]},
+      "solver": {
+        "backrow": [null, null, null, null, null],
+        "board": [null, null, null, null, null],
+        "health": 20,
+        "hero": "bg-hero-the-felinors",
+        "tier": 3
+      }
+    },
+    "solution": [{"type": "buy", "uid": 1}, {"lane": 1, "type": "play", "uid": 1}],
+    "tempting": [{"type": "buy", "uid": 3}, {"lane": 1, "type": "play", "uid": 3}]
+  },
+  {
+    "id": "bg-hof-02",
+    "title": "Shrink to Fit",
+    "hint": "You can set more than one Trap. Find the pair that leaves the least of a single attacker.",
+    "idea": "Two Traps that work on the same attacker decide a fight the Unit on the board would lose.",
+    "turnsOn": "trap",
+    "tier": "easy",
+    "rating": 520,
+    "goal": {"kind": "win"},
+    "position": {
+      "enemy": {
+        "backrow": [null, null, null, null, null],
+        "board": [{"health": 4, "id": "bg-jilliax"}, null, null, null, null],
+        "health": 20,
+        "hero": "bg-hero-tempo-timmy",
+        "tier": 4
+      },
+      "gold": 0,
+      "hand": [{"id": "bg-plagiarized-false-positive"}, {"id": "bg-sheepish"}, {"id": "bg-motion-sensor"}],
+      "round": 9,
+      "shop": {"units": [{"id": "bg-neighborhood-watch"}]},
+      "solver": {
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-lane-eater"}, null, null, null, null],
+        "health": 20,
+        "hero": "bg-hero-drake-breeder",
+        "tier": 4
+      }
+    },
+    "solution": [{"lane": 2, "type": "play", "uid": 2}, {"lane": 1, "type": "play", "uid": 3}],
+    "tempting": [{"lane": 2, "type": "play", "uid": 4}, {"lane": 1, "type": "play", "uid": 3}]
+  },
+  {
+    "id": "bg-hof-03",
+    "title": "Leave the Third",
+    "hint": "Fusing turns three bodies into one. Count the Units you need left.",
+    "idea": "A fusion is fewer bodies, so the third copy is left and another Unit bought.",
+    "turnsOn": "tripleHeld",
+    "tier": "easy",
+    "rating": 590,
+    "goal": {"kind": "winWith", "units": 2},
+    "position": {
+      "enemy": {
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-medina-outfitter"}, {"attack": 4, "health": 1, "id": "bg-corpse-eater"}, null, null, null],
+        "health": 20,
+        "hero": "bg-hero-yile",
+        "tier": 3
+      },
+      "gold": 4,
+      "round": 7,
+      "shop": {"units": [{"id": "bg-stratos"}, {"id": "bg-felinor-containment-chamber"}, {"id": "bg-old-timer-catboy"}]},
+      "solver": {
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-stratos"}, {"id": "bg-stratos"}, null, null, null],
+        "health": 20,
+        "hero": "bg-hero-yile",
+        "tier": 3
+      }
+    },
+    "solution": [{"type": "buy", "uid": 5}, {"lane": 3, "type": "play", "uid": 5}],
+    "tempting": [{"type": "buy", "uid": 3}, {"lane": 1, "type": "play", "uid": 6}]
+  },
+  {
+    "id": "bg-hof-04",
+    "title": "One More of the Same",
+    "hint": "Your hero can copy a Unit. Which of yours would you most like to have twice?",
+    "idea": "The hero power copies the Unit that is biggest for its tier, and no other copy wins.",
+    "turnsOn": "heroPower",
+    "tier": "easy",
+    "rating": 650,
+    "goal": {"kind": "win"},
+    "position": {
+      "enemy": {
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-boulder-fist-ogre"}, {"id": "bg-ready-im"}, null, null, null],
+        "health": 20,
+        "hero": "bg-hero-drake-breeder",
+        "tier": 2
+      },
+      "gold": 2,
+      "round": 5,
+      "shop": {"units": [{"id": "bg-anime-armor"}]},
+      "solver": {
+        "backrow": [null, null, null, null, null],
+        "board": [
+          {"id": "bg-plagiarized-patient-machine"},
+          {"id": "bg-more-padding"},
+          {"id": "bg-growing-felinor-super-senior"},
+          null,
+          null
+        ],
+        "health": 20,
+        "hero": "bg-hero-the-felinors",
+        "tier": 2
+      }
+    },
+    "solution": [{"round": 5, "target": 3, "type": "heroPower"}, {"lane": 4, "type": "play", "uid": 5}],
+    "tempting": [{"round": 5, "target": 1, "type": "heroPower"}, {"lane": 4, "type": "play", "uid": 5}]
+  },
+  {
+    "id": "bg-hof-05",
+    "title": "Stand in Front",
+    "hint": "Choose who should take the hits, then choose where they stand.",
+    "idea": "Taunt goes on the Unit that can take the hits, in the lane that attacks second.",
+    "turnsOn": "taunt",
+    "tier": "easy",
+    "rating": 710,
+    "goal": {"kind": "win"},
+    "position": {
+      "enemy": {
+        "backrow": [{"id": "bg-sheepish"}, null, null, null, null],
+        "board": [
+          {"health": 4, "id": "bg-growing-felinor-sr-sr"},
+          {"id": "bg-worker"},
+          {"id": "bg-bad-luck-felinor"},
+          {"id": "bg-ravager"},
+          {"id": "bg-right-hand-felinor"}
+        ],
+        "health": 20,
+        "hero": "bg-hero-big-d-fender",
+        "tier": 3
+      },
+      "gold": 1,
+      "hand": [{"id": "bg-fortify"}],
+      "round": 7,
+      "shop": {"units": [{"id": "bg-personal-trainer"}, {"id": "bg-servo-surge"}, {"id": "bg-felinorsvshumans-084"}]},
+      "solver": {
+        "backrow": [null, null, null, null, null],
+        "board": [
+          {"id": "bg-growing-felinor-super-senior"},
+          {"id": "bg-selfless-protector"},
+          {"id": "bg-hired-shrimp"},
+          null,
+          null
+        ],
+        "health": 20,
+        "hero": "bg-hero-big-d-fender",
+        "tier": 3
+      }
+    },
+    "solution": [{"target": 1, "type": "play", "uid": 4}, {"lane": 2, "type": "move", "uid": 1}],
+    "tempting": [{"target": 2, "type": "play", "uid": 4}, {"lane": 2, "type": "move", "uid": 1}]
+  },
+  {
+    "id": "bg-hof-06",
+    "title": "Read the Small Print",
+    "hint": "Read the keywords before the numbers, your hero's included.",
+    "idea": "A small Unit with Taunt, which the hero strengthens, beats a bigger one without.",
+    "turnsOn": "smallBeatsBig",
+    "tier": "easy",
+    "rating": 770,
+    "goal": {"kind": "win"},
+    "position": {
+      "enemy": {
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-growing-felinor-sr-sr"}, null, null, null, null],
+        "health": 20,
+        "hero": "bg-hero-tempo-timmy",
+        "tier": 2
+      },
+      "gold": 3,
+      "round": 5,
+      "shop": {"units": [{"id": "bg-felinorsvshumans-084"}, {"id": "bg-knife-juggler"}]},
+      "solver": {
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-plagiarized-evolutionary-loop"}, null, null, null, null],
+        "health": 20,
+        "hero": "bg-hero-big-d-fender",
+        "tier": 2
+      }
+    },
+    "solution": [{"type": "buy", "uid": 2}, {"lane": 2, "type": "play", "uid": 2}],
+    "tempting": [{"type": "buy", "uid": 3}, {"lane": 2, "type": "play", "uid": 3}]
+  },
+  {
+    "id": "bg-hof-07",
+    "title": "Small Change",
+    "hint": "You are one gold short of a fusion. Something on your board is worth exactly that.",
+    "idea": "The least of the Units is sold for the gold that completes a fusion.",
+    "turnsOn": "saleForFusion",
+    "tier": "easy",
+    "rating": 830,
+    "goal": {"kind": "win"},
+    "position": {
+      "enemy": {
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-tubbs"}, null, null, null, null],
+        "health": 20,
+        "hero": "bg-hero-tempo-timmy",
+        "tier": 2
+      },
+      "gold": 2,
+      "round": 5,
+      "shop": {"units": [{"id": "bg-medina-outfitter"}, {"id": "bg-old-timer-catboy"}]},
+      "solver": {
+        "backrow": [null, null, null, null, null],
+        "board": [
+          {"id": "bg-medina-outfitter"},
+          {"id": "bg-medina-outfitter"},
+          {"id": "bg-felinor-token"},
+          {"id": "bg-plagiarized-seedling-mind"},
+          {"id": "bg-anime-armor"}
+        ],
+        "health": 20,
+        "hero": "bg-hero-tempo-timmy",
+        "tier": 2
+      }
+    },
+    "solution": [{"type": "sell", "uid": 3}, {"type": "buy", "uid": 6}, {"lane": 1, "type": "play", "uid": 8}],
+    "tempting": [{"type": "sell", "uid": 5}, {"type": "buy", "uid": 6}, {"lane": 1, "type": "play", "uid": 8}]
+  },
+  {
+    "id": "bg-hof-08",
+    "title": "Who Can Go?",
+    "hint": "Any sale pays for the third copy. Which Unit will this fight miss least?",
+    "idea": "Any sale affords the fusion, and only one leaves a warband that wins.",
+    "turnsOn": "saleForFusion",
+    "tier": "easy",
+    "rating": 890,
+    "goal": {"kind": "win"},
+    "position": {
+      "enemy": {
+        "backrow": [null, null, null, null, null],
+        "board": [
+          {"id": "bg-lane-eater"},
+          {"id": "bg-plagiarized-revenant-process"},
+          {"id": "bg-medina-outfitter"},
+          null,
+          null
+        ],
+        "health": 20,
+        "hero": "bg-hero-jlockeed-shredder-10",
+        "tier": 3
+      },
+      "gold": 2,
+      "round": 7,
+      "shop": {"units": [{"id": "bg-anime-armor"}, {"id": "bg-the-trickster"}]},
+      "solver": {
+        "backrow": [null, null, null, null, null],
+        "board": [
+          {"id": "bg-anime-armor"},
+          {"id": "bg-anime-armor"},
+          {"id": "bg-stratos"},
+          {"id": "bg-old-timer-catboy"},
+          null
+        ],
+        "health": 20,
+        "hero": "bg-hero-xxfreshjack",
+        "tier": 3
+      }
+    },
+    "solution": [{"type": "sell", "uid": 3}, {"type": "buy", "uid": 5}, {"lane": 5, "type": "play", "uid": 7}],
+    "tempting": [{"type": "sell", "uid": 4}, {"type": "buy", "uid": 5}, {"lane": 5, "type": "play", "uid": 7}]
+  },
+  {
+    "id": "bg-hof-09",
+    "title": "After You",
+    "hint": "Your Units attack from left to right. Who should meet the enemy first?",
+    "idea": "The Unit that kills anything bigger than itself attacks first.",
+    "turnsOn": "order",
+    "tier": "easy",
+    "rating": 950,
+    "goal": {"kind": "win"},
+    "position": {
+      "enemy": {
+        "backrow": [null, null, null, null, null],
+        "board": [
+          {"id": "bg-paltry-felinor"},
+          {"id": "bg-worker"},
+          {"id": "bg-plagiarized-group-project"},
+          {"id": "bg-old-timer-catboy"},
+          null
+        ],
+        "health": 20,
+        "hero": "bg-hero-mr-vanilla",
+        "tier": 4
+      },
+      "gold": 0,
+      "hand": [{"id": "bg-right-hand-felinor"}, {"id": "bg-hired-shrimp"}, {"id": "bg-lane-eater"}],
+      "round": 9,
+      "shop": {"units": [{"id": "bg-intrepid-initiate"}]},
+      "solver": {
+        "backrow": [null, null, null, null, null],
+        "board": [null, null, null, null, null],
+        "health": 20,
+        "hero": "bg-hero-jlockeed-shredder-10",
+        "tier": 4
+      }
+    },
+    "solution": [
+      {"lane": 1, "type": "play", "uid": 2},
+      {"lane": 2, "type": "play", "uid": 1},
+      {"lane": 3, "type": "play", "uid": 3}
+    ],
+    "tempting": [
+      {"lane": 1, "type": "play", "uid": 1},
+      {"lane": 2, "type": "play", "uid": 2},
+      {"lane": 3, "type": "play", "uid": 3}
+    ]
+  },
+  {
+    "id": "bg-hof-10",
+    "title": "Not That Door",
+    "hint": "One enemy trades places with the Unit across from it. Decide which of yours it gets.",
+    "idea": "Taunt goes beside the lane whose Unit the enemy takes, not in it.",
+    "turnsOn": "taunt",
+    "tier": "medium",
+    "rating": 1050,
+    "goal": {"kind": "win"},
+    "position": {
+      "enemy": {
+        "backrow": [null, null, null, null, null],
+        "board": [
+          {"id": "bg-keymaster-keenus"},
+          {"id": "bg-moths-to-the-flame"},
+          {"id": "bg-plagiarized-social-engineer"},
+          {"id": "bg-bad-luck-felinor"},
+          {"id": "bg-keel-layer"}
+        ],
+        "health": 20,
+        "hero": "bg-hero-tempo-timmy",
+        "tier": 5
+      },
+      "gold": 3,
+      "round": 11,
+      "shop": {"units": [{"id": "bg-jilliax"}, {"id": "bg-plagiarized-ouroboros-engine"}, {"id": "bg-prem-panther"}]},
+      "solver": {
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-hired-shrimp"}, {"id": "bg-plagiarized-revenant-process"}, null, null, null],
+        "health": 20,
+        "hero": "bg-hero-the-felinors",
+        "tier": 5
+      }
+    },
+    "solution": [
+      {"type": "buy", "uid": 3},
+      {"lane": 4, "type": "play", "uid": 3},
+      {"lane": 3, "type": "move", "uid": 1},
+      {"lane": 5, "type": "move", "uid": 2}
+    ],
+    "tempting": [
+      {"type": "buy", "uid": 3},
+      {"lane": 3, "type": "play", "uid": 3},
+      {"lane": 3, "type": "move", "uid": 1},
+      {"lane": 5, "type": "move", "uid": 2}
+    ]
+  },
+  {
+    "id": "bg-hof-11",
+    "title": "Line Them Up",
+    "hint": "Your hand is your whole warband. Think about who dies first, and what that leaves behind.",
+    "idea": "The Unit whose death weakens its killer leads the line.",
+    "turnsOn": "order",
+    "tier": "medium",
+    "rating": 1130,
+    "goal": {"kind": "win"},
+    "position": {
+      "enemy": {
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-hired-shrimp"}, {"id": "bg-personal-trainer"}, {"id": "bg-medina-outfitter"}, null, null],
+        "health": 20,
+        "hero": "bg-hero-jazakus",
+        "tier": 3
+      },
+      "gold": 0,
+      "hand": [
+        {"id": "bg-medina-outfitter"},
+        {"id": "bg-medina-outfitter"},
+        {"id": "bg-plagiarized-seedling-mind"},
+        {"id": "bg-bad-luck-felinor"}
+      ],
+      "round": 7,
+      "shop": {"units": [{"id": "bg-intrepid-initiate"}]},
+      "solver": {
+        "backrow": [null, null, null, null, null],
+        "board": [null, null, null, null, null],
+        "health": 20,
+        "hero": "bg-hero-yile",
+        "tier": 3
+      }
+    },
+    "solution": [
+      {"lane": 2, "type": "play", "uid": 1},
+      {"lane": 3, "type": "play", "uid": 2},
+      {"lane": 4, "type": "play", "uid": 3},
+      {"lane": 1, "type": "play", "uid": 4}
+    ],
+    "tempting": [
+      {"lane": 1, "type": "play", "uid": 1},
+      {"lane": 2, "type": "play", "uid": 2},
+      {"lane": 3, "type": "play", "uid": 3},
+      {"lane": 4, "type": "play", "uid": 4}
+    ]
+  },
+  {
+    "id": "bg-hof-12",
+    "title": "A New Face",
+    "hint": "Another copy of what you have is not what this warband lacks. Then think about who leads.",
+    "idea": "The third copy is left for one strong Unit, and the lanes are set anew around it.",
+    "turnsOn": "tripleHeld",
+    "tier": "medium",
+    "rating": 1210,
+    "goal": {"kind": "win"},
+    "position": {
+      "enemy": {
+        "backrow": [null, null, null, null, null],
+        "board": [{"attack": 3, "id": "bg-space-invader"}, null, null, null, null],
+        "health": 20,
+        "hero": "bg-hero-xxfreshjack",
+        "tier": 3
+      },
+      "gold": 3,
+      "round": 7,
+      "shop": {"units": [{"id": "bg-medina-outfitter"}, {"id": "bg-plagiarized-overparameterized"}]},
+      "solver": {
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-medina-outfitter"}, {"id": "bg-medina-outfitter"}, null, null, {"id": "bg-hired-shrimp"}],
+        "health": 20,
+        "hero": "bg-hero-jlockeed-shredder-10",
+        "tier": 3
+      }
+    },
+    "solution": [
+      {"type": "buy", "uid": 5},
+      {"lane": 3, "type": "play", "uid": 5},
+      {"lane": 3, "type": "move", "uid": 1},
+      {"lane": 1, "type": "move", "uid": 3}
+    ],
+    "tempting": [{"type": "buy", "uid": 4}, {"lane": 1, "type": "play", "uid": 6}]
+  },
+  {
+    "id": "bg-hof-13",
+    "title": "Look Across",
+    "hint": "Some of your Units trade places with whoever stands across from them. Look there before you play them.",
+    "idea": "Each Unit that swaps sides is played across from the enemy worth taking.",
+    "turnsOn": "order",
+    "tier": "medium",
+    "rating": 1300,
+    "goal": {"kind": "winWith", "units": 2},
+    "position": {
+      "enemy": {
+        "backrow": [null, null, null, null, null],
+        "board": [
+          {"id": "bg-plagiarized-scrap-prototype"},
+          {"id": "bg-the-trickster"},
+          {"id": "bg-plagiarized-social-engineer"},
+          {"id": "bg-wrong-house-attacker"},
+          null
+        ],
+        "health": 20,
+        "hero": "bg-hero-ky",
+        "tier": 4
+      },
+      "gold": 0,
+      "hand": [
+        {"id": "bg-plagiarized-social-engineer"},
+        {"id": "bg-arm-of-the-jempire"},
+        {"id": "bg-normalization-module"},
+        {"id": "bg-plagiarized-social-engineer"}
+      ],
+      "round": 9,
+      "shop": {"units": [{"id": "bg-intrepid-initiate"}]},
+      "solver": {
+        "backrow": [null, null, null, null, null],
+        "board": [null, null, null, null, null],
+        "health": 20,
+        "hero": "bg-hero-tempo-timmy",
+        "tier": 4
+      }
+    },
+    "solution": [
+      {"lane": 3, "type": "play", "uid": 1},
+      {"lane": 1, "type": "play", "uid": 2},
+      {"lane": 2, "type": "play", "uid": 3},
+      {"lane": 4, "type": "play", "uid": 4}
+    ],
+    "tempting": [
+      {"lane": 1, "type": "play", "uid": 1},
+      {"lane": 2, "type": "play", "uid": 2},
+      {"lane": 3, "type": "play", "uid": 3},
+      {"lane": 4, "type": "play", "uid": 4}
+    ]
+  },
+  {
+    "id": "bg-hof-14",
+    "title": "Better Apart",
+    "hint": "Two copies are worth more apart here. Spend on what makes them last.",
+    "idea": "The third copy is left, and its gold buys a spell and a Trap for the two.",
+    "turnsOn": "tripleHeld",
+    "tier": "medium",
+    "rating": 1400,
+    "goal": {"kind": "winWith", "units": 3},
+    "position": {
+      "enemy": {
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-bad-luck-felinor"}, {"id": "bg-growing-felinor-sr-sr"}, null, null, null],
+        "health": 20,
+        "hero": "bg-hero-xxfreshjack",
+        "tier": 3
+      },
+      "gold": 6,
+      "round": 7,
+      "shop": {"backrow": "bg-sacked", "spell": "bg-teleport-beans", "units": [{"id": "bg-knife-juggler"}]},
+      "solver": {
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-knife-juggler"}, {"id": "bg-knife-juggler"}, {"id": "bg-spikey-steven"}, null, null],
+        "health": 20,
+        "hero": "bg-hero-big-d-fender",
+        "tier": 3
+      }
+    },
+    "solution": [
+      {"type": "buy", "uid": 5},
+      {"type": "buy", "uid": 6},
+      {"target": 1, "type": "play", "uid": 5},
+      {"lane": 1, "type": "play", "uid": 6},
+      {"lane": 3, "type": "move", "uid": 2}
+    ],
+    "tempting": [{"type": "buy", "uid": 4}, {"lane": 1, "type": "play", "uid": 7}]
+  },
+  {
+    "id": "bg-hof-15",
+    "title": "All on One",
+    "hint": "Your hero makes one Unit much bigger. What else can you turn into gold, and when?",
+    "idea": "The hero power waits until the sales have done what the erased text was good for.",
+    "turnsOn": "heroPower",
+    "tier": "medium",
+    "rating": 1500,
+    "goal": {"kind": "win"},
+    "position": {
+      "enemy": {
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-selfless-protector"}, {"id": "bg-ultralight-chassis"}, null, null, null],
+        "health": 20,
+        "hero": "bg-hero-the-felinors",
+        "tier": 3
+      },
+      "gold": 2,
+      "round": 7,
+      "shop": {"units": [{"id": "bg-old-timer-catboy"}]},
+      "solver": {
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-felinor-token"}, {"id": "bg-felinor-forager"}, null, null, null],
+        "health": 20,
+        "hero": "bg-hero-mr-vanilla",
+        "tier": 3
+      }
+    },
+    "solution": [
+      {"type": "sell", "uid": 1},
+      {"type": "buy", "uid": 3},
+      {"lane": 1, "type": "play", "uid": 3},
+      {"type": "sell", "uid": 2},
+      {"round": 7, "target": 3, "type": "heroPower"}
+    ],
+    "tempting": [
+      {"type": "sell", "uid": 1},
+      {"type": "buy", "uid": 3},
+      {"lane": 1, "type": "play", "uid": 3},
+      {"type": "sell", "uid": 2}
+    ]
+  },
+  {
+    "id": "bg-hof-16",
+    "title": "Stand Well Back",
+    "hint": "A spell you have not seen yet can pay for a Refresh. Let the fight come to you.",
+    "idea": "The Trap clears the small Units, and a Coin from the Refresh affords the Taunt that waits for it.",
+    "turnsOn": "trap",
+    "tier": "hard",
+    "rating": 1640,
+    "goal": {"kind": "winWith", "units": 2},
+    "position": {
+      "enemy": {
+        "armor": 4,
+        "backrow": [null, null, null, null, null],
+        "board": [
+          {"id": "bg-felinor-token"},
+          {"id": "bg-jewelosco-scarab"},
+          {"attack": 1, "health": 1, "id": "bg-a-wee-whelp"},
+          null,
+          null
+        ],
+        "health": 30,
+        "hero": "bg-hero-ky",
+        "tier": 1
+      },
+      "gold": 4,
+      "refreshes": [
+        {
+          "backrow": "bg-explosive-trap",
+          "spell": "bg-the-coin",
+          "units": [{"id": "bg-plagiarized-scrap-prototype"}, {"id": "bg-plagiarized-crash-test-dummy"}]
+        }
+      ],
+      "round": 2,
+      "shop": {
+        "backrow": "bg-explosive-trap",
+        "spell": "bg-freeze-ray",
+        "units": [{"id": "bg-the-trickster"}, {"id": "bg-personal-trainer"}]
+      },
+      "solver": {
+        "armor": 9,
+        "backrow": [null, null, null, null, null],
+        "board": [{"attack": 2, "id": "bg-anime-armor", "keywords": [{"kind": "Divine Shield"}]}, null, null, null, null],
+        "health": 30,
+        "hero": "bg-hero-big-d-fender",
+        "tier": 1
+      },
+      "spellsCast": 1,
+      "tierUpLess": 1
+    },
+    "solution": [
+      {"type": "buy", "uid": 5},
+      {"lane": 1, "type": "play", "uid": 5},
+      {"round": 2, "type": "refresh"},
+      {"type": "buy", "uid": 8},
+      {"type": "play", "uid": 8},
+      {"type": "buy", "uid": 7},
+      {"lane": 2, "type": "play", "uid": 7}
+    ],
+    "tempting": [{"type": "buy", "uid": 3}, {"lane": 2, "type": "play", "uid": 3}]
+  },
+  {
+    "id": "bg-hof-17",
+    "title": "Second in Line",
+    "hint": "What you need is not for sale yet. Once you have it, choose who wears it with care.",
+    "idea": "Taunt goes on the second of two equal Units; on the first it loses the fight.",
+    "turnsOn": "taunt",
+    "tier": "hard",
+    "rating": 1740,
+    "goal": {"kind": "win"},
+    "position": {
+      "enemy": {
+        "armor": 9,
+        "backrow": [{"id": "bg-plagiarized-false-positive"}, null, null, null, null],
+        "board": [{"id": "bg-spikey-steven"}, {"id": "bg-plagiarized-crash-test-dummy"}, null, null, null],
+        "health": 30,
+        "hero": "bg-hero-zoomerbin",
+        "tier": 1
+      },
+      "gold": 4,
+      "refreshes": [
+        {
+          "backrow": "bg-intern-stimmy",
+          "spell": "bg-fortify",
+          "units": [{"id": "bg-plagiarized-scrap-prototype"}, {"id": "bg-plagiarized-patient-machine"}]
+        }
+      ],
+      "round": 2,
+      "shop": {
+        "backrow": "bg-intern-stimmy",
+        "spell": "bg-the-coin",
+        "units": [{"id": "bg-felinor-forager"}, {"id": "bg-ultralight-chassis"}]
+      },
+      "solver": {
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-ultralight-chassis"}, null, null, null, null],
+        "health": 30,
+        "hero": "bg-hero-xxfreshjack",
+        "tier": 1
+      },
+      "tierUpLess": 1
+    },
+    "solution": [
+      {"type": "buy", "uid": 3},
+      {"type": "buy", "uid": 4},
+      {"lane": 2, "type": "play", "uid": 3},
+      {"type": "play", "uid": 4},
+      {"round": 2, "type": "refresh"},
+      {"type": "buy", "uid": 8},
+      {"target": 3, "type": "play", "uid": 8}
+    ],
+    "tempting": [
+      {"type": "buy", "uid": 3},
+      {"type": "buy", "uid": 4},
+      {"lane": 2, "type": "play", "uid": 3},
+      {"type": "play", "uid": 4},
+      {"round": 2, "type": "refresh"},
+      {"type": "buy", "uid": 8},
+      {"target": 1, "type": "play", "uid": 8}
+    ]
+  },
+  {
+    "id": "bg-hof-18",
+    "title": "One Big Plate",
+    "hint": "One Unit can carry this fight if everything goes to it. Mind the order you feed it in.",
+    "idea": "Everything goes to one Unit and the Trap beside it, and the hero power on top makes it big enough.",
+    "turnsOn": "heroPower",
+    "tier": "hard",
+    "rating": 1850,
+    "goal": {"kind": "win"},
+    "position": {
+      "enemy": {
+        "backrow": [null, null, null, null, null],
+        "board": [
+          {"attack": 2, "id": "bg-intrepid-initiate", "keywords": [{"kind": "Divine Shield"}]},
+          {"id": "bg-plagiarized-crash-test-dummy"},
+          null,
+          null,
+          null
+        ],
+        "health": 28,
+        "hero": "bg-hero-xxfreshjack",
+        "tier": 1
+      },
+      "gold": 4,
+      "hand": [{"id": "bg-normal-grape"}],
+      "refreshes": [
+        {
+          "backrow": "bg-explosive-trap",
+          "spell": "bg-the-coin",
+          "units": [{"id": "bg-felinorsvshumans-084"}, {"id": "bg-plagiarized-patient-machine"}]
+        }
+      ],
+      "round": 2,
+      "shop": {
+        "backrow": "bg-intern-stimmy",
+        "spell": "bg-fortify",
+        "units": [{"id": "bg-sheeople"}, {"id": "bg-plagiarized-scrap-prototype"}]
+      },
+      "solver": {
+        "armor": 3,
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-felinor-forager"}, null, null, null, null],
+        "health": 30,
+        "hero": "bg-hero-mr-vanilla",
+        "tier": 1
+      },
+      "streak": -1,
+      "tierUpLess": 1
+    },
+    "solution": [
+      {"type": "buy", "uid": 5},
+      {"target": 1, "type": "play", "uid": 2},
+      {"target": 1, "type": "play", "uid": 5},
+      {"round": 2, "type": "refresh"},
+      {"type": "buy", "uid": 10},
+      {"lane": 1, "type": "play", "uid": 10},
+      {"round": 2, "target": 1, "type": "heroPower"}
+    ],
+    "tempting": [
+      {"type": "buy", "uid": 5},
+      {"target": 1, "type": "play", "uid": 2},
+      {"target": 1, "type": "play", "uid": 5},
+      {"round": 2, "type": "refresh"},
+      {"type": "buy", "uid": 10},
+      {"lane": 1, "type": "play", "uid": 10}
+    ]
+  },
+  {
+    "id": "bg-hof-19",
+    "title": "In the Way",
+    "hint": "You need bodies, and one of them has to stand in the way. Look past the first shop.",
+    "idea": "The Taunt found by the Refresh stands between the others; at the end of the line it saves too few.",
+    "turnsOn": "taunt",
+    "tier": "hard",
+    "rating": 1980,
+    "goal": {"kind": "winWith", "units": 3},
+    "position": {
+      "enemy": {
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-intrepid-initiate"}, {"id": "bg-more-padding"}, {"id": "bg-more-padding"}, null, null],
+        "health": 30,
+        "hero": "bg-hero-zephrys",
+        "tier": 1
+      },
+      "gold": 4,
+      "refreshes": [
+        {
+          "backrow": "bg-intern-stimmy",
+          "spell": "bg-the-coin",
+          "units": [{"id": "bg-intrepid-initiate"}, {"id": "bg-felinorsvshumans-084"}]
+        }
+      ],
+      "round": 2,
+      "shop": {
+        "backrow": "bg-intern-stimmy",
+        "spell": "bg-adorable-infestation",
+        "units": [{"id": "bg-personal-trainer"}, {"id": "bg-sheeople"}]
+      },
+      "solver": {
+        "armor": 5,
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-more-padding"}, null, null, null, null],
+        "health": 30,
+        "hero": "bg-hero-big-d-fender",
+        "tier": 1
+      },
+      "streak": 1,
+      "tierUpLess": 1,
+      "wins": 1
+    },
+    "solution": [
+      {"type": "buy", "uid": 4},
+      {"target": 1, "type": "play", "uid": 4},
+      {"lane": 3, "type": "play", "uid": 6},
+      {"round": 2, "type": "refresh"},
+      {"type": "buy", "uid": 9},
+      {"type": "play", "uid": 9},
+      {"type": "buy", "uid": 8},
+      {"lane": 2, "type": "play", "uid": 8}
+    ],
+    "tempting": [
+      {"type": "buy", "uid": 4},
+      {"target": 1, "type": "play", "uid": 4},
+      {"lane": 3, "type": "play", "uid": 6},
+      {"round": 2, "type": "refresh"},
+      {"type": "buy", "uid": 9},
+      {"type": "play", "uid": 9},
+      {"type": "buy", "uid": 8},
+      {"lane": 4, "type": "play", "uid": 8}
+    ]
+  },
+  {
+    "id": "bg-hof-20",
+    "title": "The Long Way Round",
+    "hint": "Every coin counts, even the ones your own Units are worth. Nothing you start with has to stay.",
+    "idea": "Two sales and a Refresh leave just the gold for the Trap that decides the fight.",
+    "turnsOn": "trap",
+    "tier": "hard",
+    "rating": 2120,
+    "goal": {"kind": "win"},
+    "position": {
+      "enemy": {
+        "armor": 10,
+        "backrow": [null, null, null, null, null],
+        "board": [
+          {"attack": 1, "health": 2, "id": "bg-felinor-forager"},
+          {"id": "bg-a-wee-whelp"},
+          {"id": "bg-plagiarized-crash-test-dummy"},
+          null,
+          null
+        ],
+        "health": 30,
+        "hero": "bg-hero-silly-silas",
+        "tier": 1
+      },
+      "gold": 4,
+      "refreshes": [
+        {
+          "backrow": "bg-explosive-trap",
+          "spell": "bg-rain-check",
+          "units": [{"id": "bg-sheeople"}, {"id": "bg-a-wee-whelp"}]
+        }
+      ],
+      "round": 2,
+      "shop": {
+        "backrow": "bg-explosive-trap",
+        "spell": "bg-adorable-infestation",
+        "units": [{"id": "bg-intrepid-initiate"}, {"id": "bg-felinor-forager"}]
+      },
+      "solver": {
+        "armor": 2,
+        "backrow": [null, null, null, null, null],
+        "board": [{"id": "bg-more-padding"}, null, null, null, null],
+        "health": 30,
+        "hero": "bg-hero-ky",
+        "tier": 1
+      },
+      "streak": -1,
+      "tierUpLess": 1
+    },
+    "solution": [
+      {"type": "buy", "uid": 4},
+      {"type": "sell", "uid": 1},
+      {"round": 2, "type": "refresh"},
+      {"type": "buy", "uid": 7},
+      {"lane": 1, "type": "play", "uid": 7},
+      {"target": 7, "type": "play", "uid": 4},
+      {"type": "sell", "uid": 10},
+      {"type": "buy", "uid": 9},
+      {"lane": 1, "type": "play", "uid": 9}
+    ],
+    "tempting": [{"type": "buy", "uid": 3}, {"lane": 2, "type": "play", "uid": 3}]
+  }
+]

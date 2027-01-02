@@ -1,13 +1,13 @@
 // One puzzle played for Infinite, the Daily or the Hall of Fame (#8360, #8366): the board, the try sent to the server, its result, and the
 // solution once a try was answered (R8356001: asking for it ends what that puzzle can count for).
 
-import { useCallback, useState, type ReactElement, type ReactNode } from "react";
+import { useCallback, useState, type ReactElement } from "react";
 
 import type { Action } from "@jackioh/shared";
 
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { readFailureOf } from "../net/gate.ts";
-import { getSolution, sendAttempt, type AttemptAnswer, type AttemptMode } from "../net/puzzles.ts";
+import { getSolution, sendAttempt, type AttemptAnswer } from "../net/puzzles.ts";
 import type { Puzzle } from "../wire/generated/Puzzle.ts";
 import type { PuzzlePlayed } from "./game.ts";
 import { LazyPuzzleBoard } from "./LazyPuzzleBoard.tsx";
@@ -16,18 +16,10 @@ import type { PuzzlePlayProps } from "./sources.ts";
 import { useAttempt } from "./useAttempt.ts";
 import { tierName } from "./words.ts";
 
-export type PuzzleScreenProps = Omit<PuzzlePlayProps<Puzzle, AttemptAnswer>, "mode"> & {
-  mode: AttemptMode;
-  /** R8366002: a Hall of Fame puzzle solved before, whose solution is shown again. */
-  solvedBefore?: boolean;
-  /** What an answered try earned, under its result. */
-  earned?: (answer: AttemptAnswer) => ReactNode;
-};
-
 /** The solution one puzzle was asked for: the request, or the line it answered. */
 type Asked = { puzzleId: string } & (Exclude<SolutionRequest, { kind: "idle" }> | { kind: "line"; log: Action[] });
 
-export function PuzzleScreen({ puzzle, round, who, mode, ratedMode, heading, ownRating, next, onLeave, onAnswered, solvedBefore = false, earned, hostFactory }: PuzzleScreenProps): ReactElement {
+export function PuzzleScreen({ puzzle, round, who, mode, ratedMode, heading, ownRating, next, onLeave, onAnswered, solvedBefore = false, earned, hostFactory }: PuzzlePlayProps<Puzzle, AttemptAnswer>): ReactElement {
   const ask = useCallback(
     (puzzleId: string, { log, clientMs }: PuzzlePlayed, key: string | null) => sendAttempt(who, { puzzleId, mode, log, clientMs }, key),
     [who, mode],

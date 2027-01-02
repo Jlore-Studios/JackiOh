@@ -1160,6 +1160,25 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::battlegrounds::puzzles::get_solution),
     ),
+    // R9975001
+    (
+        "GET",
+        "/api/battlegrounds/puzzles/hall",
+        AuthLevel::ActiveOrGuest,
+        h!(crate::battlegrounds::puzzles::hall::get_hall),
+    ),
+    (
+        "POST",
+        "/api/battlegrounds/puzzles/hall/attempts",
+        AuthLevel::ActiveOrGuest,
+        h!(crate::battlegrounds::puzzles::hall::post_attempt),
+    ),
+    (
+        "GET",
+        "/api/battlegrounds/puzzles/hall/:id/solution",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::puzzles::hall::get_solution),
+    ),
     (
         "GET",
         "/api/puzzles/next",

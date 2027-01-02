@@ -9,6 +9,7 @@ import type { BgAction } from "@jackioh/run";
 import BattlegroundsScreen from "../battlegrounds/BattlegroundsScreen.tsx";
 import { BattlegroundsContext, PuzzleTableContext, WayOutContext, type PuzzleTable } from "../battlegrounds/store.ts";
 import { useMarkBoardShown } from "../game/boardShown.ts";
+import { Dialog } from "../game/Dialog.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import type { BgAttemptAnswer, BgPuzzleShown } from "../net/battlegroundsPuzzles.ts";
 import { claimUpdateReload, reloadPage } from "../net/update.ts";
@@ -41,6 +42,8 @@ export type BgPuzzleBoardProps = {
   onSolutionDone?: () => void;
   matchStatus?: ReactNode;
   turnClock?: ReactNode;
+  /** R9975002: behind a button, and closed again for the next puzzle. */
+  hint?: string;
 };
 
 export default function BgPuzzleBoard(props: BgPuzzleBoardProps): ReactElement {
@@ -73,7 +76,7 @@ function Newer({ heading, onLeave }: { heading: string; onLeave: () => void }): 
   return <NewerPuzzle reloading={reloading} heading={heading} onLeave={onLeave} />;
 }
 
-function Tools({ store, idle, onLeave, onResult }: { store: BgPuzzleStore; idle: boolean; onLeave: () => void; onResult: (() => void) | null }): ReactElement {
+function Tools({ store, idle, onLeave, onResult, onHint }: { store: BgPuzzleStore; idle: boolean; onLeave: () => void; onResult: (() => void) | null; onHint: (() => void) | null }): ReactElement {
   return (
     <>
       <button type="button" className="button-secondary" data-testid={puzzlesTestid.undo} disabled={idle} onClick={store.undo}>
@@ -82,6 +85,11 @@ function Tools({ store, idle, onLeave, onResult }: { store: BgPuzzleStore; idle:
       <button type="button" className="button-secondary" data-testid={puzzlesTestid.reset} disabled={idle} onClick={store.reset}>
         {t("Reset")}
       </button>
+      {onHint !== null && (
+        <button type="button" className="button-secondary" aria-haspopup="dialog" data-testid={puzzlesTestid.hint} onClick={onHint}>
+          {t("Hint")}
+        </button>
+      )}
       <button type="button" className="button-secondary" data-testid={puzzlesTestid.leave} onClick={onLeave}>
         {t("Leave")}
       </button>
@@ -112,7 +120,7 @@ function PlaybackBar({ playback, onStep, onDone }: { playback: Playback; onStep:
   );
 }
 
-function Table({ puzzle, heading, onPlayed, tried, onLeave, result, solution = null, onSolutionDone, matchStatus }: BgPuzzleBoardProps): ReactElement {
+function Table({ puzzle, heading, onPlayed, tried, onLeave, result, solution = null, onSolutionDone, matchStatus, hint }: BgPuzzleBoardProps): ReactElement {
   useLocale();
   useMarkBoardShown();
   const [store] = useState(() => createBgPuzzleStore(puzzle.puzzle));
@@ -144,6 +152,11 @@ function Table({ puzzle, heading, onPlayed, tried, onLeave, result, solution = n
     if (solution !== null) store.play(solution);
   }, [solution, store]);
 
+  const [hinted, setHinted] = useState(false);
+  const closeHint = (): void => {
+    setHinted(false);
+  };
+
   const waits = sent?.kind === "sending" || (sent?.kind === "answered" && watched !== sent);
   const locked = waits || solution !== null;
   const ended = sent !== null && !locked && (put?.sent === sent ? put.as : "told");
@@ -167,6 +180,13 @@ function Table({ puzzle, heading, onPlayed, tried, onLeave, result, solution = n
         store={store}
         idle={locked || log.length === 0}
         onLeave={onLeave}
+        onHint={
+          hint === undefined
+            ? null
+            : () => {
+                setHinted(true);
+              }
+        }
         onResult={
           ended === "folded"
             ? () => {
@@ -214,6 +234,16 @@ function Table({ puzzle, heading, onPlayed, tried, onLeave, result, solution = n
           </PuzzleTableContext.Provider>
         </BattlegroundsContext.Provider>
       </WayOutContext.Provider>
+      {hinted && hint !== undefined && (
+        <Dialog
+          role="dialog"
+          testid={puzzlesTestid.hintText}
+          title={t("Hint")}
+          description={hint}
+          onClose={closeHint}
+          actions={[{ label: t("Close"), kind: "primary", onClick: closeHint, testid: puzzlesTestid.hintClose }]}
+        />
+      )}
       {ended === "told" && fight === null && sent !== null
         ? result({
             reset: () => {

@@ -30,6 +30,10 @@ export const puzzlesTestid = {
   undo: "puzzle-undo",
   reset: "puzzle-reset",
   leave: "puzzle-leave",
+  /** R9975002: the button, and the dialog it opens. */
+  hint: "puzzle-hint",
+  hintText: "puzzle-hint-text",
+  hintClose: "puzzle-hint-close",
   solution: "puzzle-solution",
   solutionStep: "puzzle-solution-step",
   solutionDone: "puzzle-solution-done",
