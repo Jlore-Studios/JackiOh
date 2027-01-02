@@ -28966,6 +28966,13 @@
     "10956": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T10:59:33Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "CLAUDE.md rule 11: only crates/run call sites, no engine/AI/migration/40-file change, so medium."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
