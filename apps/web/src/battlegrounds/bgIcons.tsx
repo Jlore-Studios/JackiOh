@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 
 import type { BgAugmentTier, BgHero, WarbandPerk } from "@jackioh/run";
 
+import { readerComma } from "../cards/chinese.ts";
 import { INSPECT_KEY_SHORTCUT, isInspectKey } from "../cards/inspect/keys.ts";
 import { OVERLAY_ROOT_PROPS, closeHoverFor, openInspect, useModalOverlay } from "../cards/inspect/store.ts";
 import { placePreview, rectOf } from "../cards/inspect/placement.ts";
@@ -16,7 +17,7 @@ import { DialogClose } from "../game/Dialog.tsx";
 import { powerUsesLeftWord } from "../game/countWords.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Coin } from "./Coin.tsx";
-import { goldWords } from "./gold.ts";
+import { powerPriceWords } from "./gold.ts";
 import { augmentText } from "./augmentText.ts";
 import { bgContent } from "./content.ts";
 import { AugmentFrame, PowerArt } from "./iconArt.tsx";
@@ -196,7 +197,7 @@ export function AugmentIcon({
         data-lit={lit ? "true" : undefined}
         role="img"
         tabIndex={0}
-        aria-label={[t(augment.name), augmentTierWord(augment.tier)].join(", ")}
+        aria-label={[t(augment.name), augmentTierWord(augment.tier)].join(readerComma())}
         aria-keyshortcuts={INSPECT_KEY_SHORTCUT}
         style={style}
         onClick={(event) => {
@@ -217,25 +218,27 @@ function isSpent({ refusal, usesLeft }: { refusal?: string; usesLeft?: number | 
   return usesLeft === 0 && refusal !== undefined;
 }
 
+/** What is left of a hero power: its uses, unless it is spent, then when it returns, while it recharges. */
+function powerLeftLines(showing: { refusal?: string; usesLeft?: number | null; roundsLeft?: number } | undefined): string[] {
+  const lines: string[] = [];
+  if (showing?.usesLeft !== undefined && showing.usesLeft !== null && !isSpent(showing)) {
+    lines.push(powerUsesLeftWord(showing.usesLeft));
+  }
+  const roundsLeft = showing?.roundsLeft ?? 0;
+  if (roundsLeft === 1) lines.push(t("Usable again next round"));
+  else if (roundsLeft > 1) lines.push(t("Usable again in {count} rounds", { count: formatNumber(roundsLeft) }));
+  return lines;
+}
+
 /** What the viewer hears and reads of their hero power: its price in words, and, in the shop, whether it can
  * be used now and what is left of it. */
 export function powerWords(heroId: string, showing?: { refusal?: string; usesLeft?: number | null; roundsLeft?: number }): string {
   const entry = bgContent().heroes[heroId];
   if (entry === undefined) return heroId;
-  const price = entry.power.price === undefined ? t("Passive") : goldWords(entry.power.price);
-  const parts = [t(entry.power.name), price];
+  const parts = [t(entry.power.name), powerPriceWords(entry.power.price)];
   if (showing?.refusal !== undefined) parts.push(t(showing.refusal));
-  if (showing?.usesLeft !== undefined && showing.usesLeft !== null && !isSpent(showing)) {
-    parts.push(powerUsesLeftWord(showing.usesLeft));
-  }
-  if ((showing?.roundsLeft ?? 0) > 0) {
-    parts.push(
-      showing?.roundsLeft === 1
-        ? t("Usable again next round")
-        : t("Usable again in {count} rounds", { count: formatNumber(showing?.roundsLeft ?? 0) }),
-    );
-  }
-  return parts.join(", ");
+  parts.push(...powerLeftLines(showing));
+  return parts.join(readerComma());
 }
 
 /** The viewer's hero power as the shop sees it: why it refuses, and what is left of it. */
@@ -290,19 +293,11 @@ function powerOverlay(
   showing: { refusal?: string; usesLeft?: number | null; roundsLeft?: number } | undefined,
 ): IconOverlay | null {
   if (entry === undefined) return null;
-  const price = entry.power.price === undefined ? t("Passive") : goldWords(entry.power.price);
-  const extra = [
-    showing?.usesLeft === undefined || showing.usesLeft === null || isSpent(showing) ? "" : powerUsesLeftWord(showing.usesLeft),
-    (showing?.roundsLeft ?? 0) <= 0
-      ? ""
-      : showing?.roundsLeft === 1
-        ? t("Usable again next round")
-        : t("Usable again in {count} rounds", { count: formatNumber(showing?.roundsLeft ?? 0) }),
-    showing?.refusal === undefined ? "" : t(showing.refusal),
-  ].filter((line) => line !== "");
+  const extra = powerLeftLines(showing);
+  if (showing?.refusal !== undefined) extra.push(t(showing.refusal));
   return {
     title: t(entry.power.name),
-    sub: price,
+    sub: powerPriceWords(entry.power.price),
     text: t(entry.power.text),
     extra: extra.length === 0 ? undefined : extra.join("\n"),
     frame: <PowerBadge icon={entry.power.icon} price={entry.power.price} state={entry.power.price === undefined ? "passive" : showing?.refusal === undefined ? "usable" : "unusable"} />,

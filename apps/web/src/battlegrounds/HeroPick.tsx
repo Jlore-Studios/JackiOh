@@ -6,7 +6,7 @@ import type { BgHero } from "@jackioh/run";
 
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
-import { goldWords } from "./gold.ts";
+import { powerPriceWords } from "./gold.ts";
 import { HeroPowerIcon } from "./bgIcons.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
 import { armorWords } from "./heroState.ts";
@@ -21,7 +21,7 @@ import { bgTestid } from "./testids.ts";
 
 /** What a hero power costs, in words: a price, or none for one that always holds. */
 export function powerPrice(hero: BgHero): string {
-  return hero.power.price === undefined ? t("Passive") : goldWords(hero.power.price);
+  return powerPriceWords(hero.power.price);
 }
 
 export function HeroPick(): ReactElement {
