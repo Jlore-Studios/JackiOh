@@ -731,6 +731,7 @@ pub(crate) async fn prepare_daily(
         // R6370000: the format both seats were dealt in.
         format,
         automated: (false, false),
+        jlards_complexity: None,
     };
     let Prepared { match_row, state, .. } = prepare_match(app, &input, now).await?;
     let clock = daily_sync(&DailyClock::new(per_move_days), &state, now);

@@ -1,7 +1,7 @@
 //! Buying (§19.3): one check for `legal_actions`, the reducer and the view, and the purchase.
 
 use crate::config::{JLARDS_RADIANT_PRICE_MULTIPLIER, JLARDS_RADIANT_PRICE_STEP};
-use crate::jlards::{BoughtCard, NextBuy, Pile, PileKind, report_buys, side_mut, side_of};
+use crate::jlards::{BoughtCard, NextBuy, Pile, PileKind, report_buys, rules_in, side_mut, side_of};
 use crate::script::EngineSink;
 use crate::state::{CardInstance, EngineError, GameState, new_instance};
 use crate::wire::{GameEvent, PlayerId, Zone};
@@ -45,6 +45,9 @@ pub fn why_buy_refused(
     let Some(pile) = pile_by_id(state, pile) else {
         return Err(EngineError::new(format!("the shop has no pile \"{pile}\"")));
     };
+    if radiant && !rules_in(state).radiant {
+        return Err(EngineError::new(format!("the shop has no pile \"{}\"", pile.id)));
+    }
     if pile.left <= 0 {
         return Err(EngineError::new("this pile is empty"));
     }

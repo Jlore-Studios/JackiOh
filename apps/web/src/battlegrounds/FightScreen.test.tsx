@@ -105,7 +105,7 @@ describe("the fight on screen", () => {
     const watched = fightWhere((fight) => fight.result.attacks > 5);
     const store = testStore(watched.view, watched.fight);
     const given = 3000;
-    store.set({ deadline: Date.now() + given });
+    store.set({ deadline: performance.now() + given });
     render(
       <BattlegroundsContext.Provider value={store}>
         <BattlegroundsScreen />

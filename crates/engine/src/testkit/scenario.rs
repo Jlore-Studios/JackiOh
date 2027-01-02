@@ -1135,7 +1135,12 @@ impl Scenario {
     /// §19: a game of Jlore Jlards from here; what was set up stays, but a hero at HERO_HEALTH takes the mode's
     /// (R10379000).
     pub fn jlards(&mut self) -> &mut Scenario {
-        crate::jlards::open(&mut self.current, crate::jlards::JlardsSetup::default());
+        self.jlards_at(crate::config::JLARDS_COMPLEXITY_DEFAULT)
+    }
+
+    /// `jlards` at a complexity level (§19.9).
+    pub fn jlards_at(&mut self, complexity: u8) -> &mut Scenario {
+        crate::jlards::open(&mut self.current, crate::jlards::JlardsSetup::at(complexity));
         for player in PLAYER_IDS {
             let side = &mut self.current.players[player];
             if side.hero.health == crate::config::HERO_HEALTH {

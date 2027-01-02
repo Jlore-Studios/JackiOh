@@ -23,6 +23,7 @@ import { augmentTierWord } from "./bgIcons.tsx";
 import { AugmentIcon, HeroPowerIcon } from "./bgIcons.tsx";
 import { powerPrice } from "./HeroPick.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
+import { armorWords } from "./heroState.ts";
 import { Filters, tierWord } from "./TierTribeFilters.tsx";
 import YourStatistics from "./YourStatistics.tsx";
 import { augmentText } from "./augmentText.ts";
@@ -112,7 +113,7 @@ function About({ line, onClose }: { line: StatLine; onClose: () => void }): Reac
     <Dialog role="dialog" title={line.name} onClose={onClose} actions={[]} testid={bgTestid.statsAbout} className="bg-dialog">
       {hero !== undefined && (
         <section className="bg-owned">
-          <p className="bg-owned__note">{t("{armor} Armor", { armor: formatNumber(hero.armor) })}</p>
+          <p className="bg-owned__note">{armorWords(hero.armor)}</p>
           <HeroPowerIcon hero={id} size="sm" />
           <h3>{t(hero.power.name)}</h3>
           <p className="bg-owned__note">{powerPrice(hero)}</p>

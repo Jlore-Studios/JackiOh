@@ -104,7 +104,9 @@ function ShopPanel({ view, jlards, legal, onAction, onClose }: ShopProps & { onC
   const queuing = premoves?.queuing === true;
   // The switch is for the turn it was thrown on, so a Radiant price never waits for the next turn's first click.
   const [radiantOn, setRadiantOn] = useState<number | null>(null);
-  const radiant = radiantOn === view.turn;
+  // R10807000: a level without Radiant copies prices none, so it has no switch.
+  const sellsRadiant = jlards.piles.some((pile) => pile.radiantPrice !== undefined);
+  const radiant = sellsRadiant && radiantOn === view.turn;
   // The refusal last pressed, and the view it was the engine's word for: the next view drops it.
   const [refused, setRefused] = useState<{ reason: string; view: PlayerView } | null>(null);
   const reason = refused !== null && refused.view === view ? refused.reason : null;
@@ -128,21 +130,23 @@ function ShopPanel({ view, jlards, legal, onAction, onClose }: ShopProps & { onC
         <p className="jl-shop-note" data-testid={jlardsTestid.note} data-refused={reason === null ? undefined : "true"} role="status">
           {reason === null ? null : openingCapital(t(reason))}
         </p>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={radiant}
-          className="jl-radiant"
-          data-testid={jlardsTestid.radiant}
-          title={t("Show and buy the Radiant copies")}
-          onClick={() => {
-            setRadiantOn(radiant ? null : view.turn);
-          }}
-        >
-          <Icon name="spark" size="sm" />
-          <span>{t("Radiant")}</span>
-          <span className="jl-radiant-knob" aria-hidden="true" />
-        </button>
+        {sellsRadiant ? (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={radiant}
+            className="jl-radiant"
+            data-testid={jlardsTestid.radiant}
+            title={t("Show and buy the Radiant copies")}
+            onClick={() => {
+              setRadiantOn(radiant ? null : view.turn);
+            }}
+          >
+            <Icon name="spark" size="sm" />
+            <span>{t("Radiant")}</span>
+            <span className="jl-radiant-knob" aria-hidden="true" />
+          </button>
+        ) : null}
         {onClose === undefined ? null : (
           <button type="button" className="jl-shop-close" data-testid={jlardsTestid.close} aria-label={t("Close")} onClick={onClose}>
             <Icon name="close" size="md" />

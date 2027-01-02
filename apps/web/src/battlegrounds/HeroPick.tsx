@@ -9,6 +9,7 @@ import { PageTitle } from "../routes/PageTitle.tsx";
 import { goldWords } from "./gold.ts";
 import { HeroPowerIcon } from "./bgIcons.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
+import { armorWords } from "./heroState.ts";
 import { ShopAlarm } from "./ShopAlarm.tsx";
 import { ShopClock } from "./ShopClock.tsx";
 import { bgContent } from "./content.ts";
@@ -51,7 +52,7 @@ export function HeroPick(): ReactElement {
                 <HeroPortrait hero={id} moving />
                 <span className="bg-own__armor">
                   <span aria-hidden="true">{formatNumber(hero.armor)}</span>
-                  <span className="bg-heard">{t("{armor} Armor", { armor: formatNumber(hero.armor) })}</span>
+                  <span className="bg-heard">{armorWords(hero.armor)}</span>
                 </span>
               </span>
               <h2>{name}</h2>

@@ -8,6 +8,10 @@ import type { Pile } from "./Pile";
  */
 export type Jlards = { edition: number, 
 /**
+ * `JlardsSetup.complexity`.
+ */
+complexity?: number, 
+/**
  * In the order they were dealt: Resource, Valor, draft (by price), Prophet. An empty pile stays.
  */
 piles: Array<Pile>, sides: PerPlayer<JlardsSide>, };

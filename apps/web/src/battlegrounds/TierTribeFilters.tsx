@@ -2,14 +2,14 @@
 
 import type { ReactElement } from "react";
 
-import { formatNumber, t } from "../i18n/i18n.ts";
-import { augmentTierWord } from "./bgIcons.tsx";
+import { t } from "../i18n/i18n.ts";
+import { augmentTierWord, tierWords } from "./bgIcons.tsx";
 import { tribeWord } from "./face.ts";
 import { NO_TRIBE, tiersIn, tribesIn, type SaidLine, type StatFilter, type StatTier } from "./statsRows.ts";
 import { bgTestid } from "./testids.ts";
 
 export function tierWord(tier: StatTier): string {
-  return typeof tier === "number" ? t("Tier {tier}", { tier: formatNumber(tier) }) : augmentTierWord(tier);
+  return typeof tier === "number" ? tierWords(tier) : augmentTierWord(tier);
 }
 
 /** Only the menus its lines have something for. */

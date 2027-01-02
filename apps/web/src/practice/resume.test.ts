@@ -63,6 +63,12 @@ describe("R668 the practice game to resume, on the device", () => {
     const jlards: PracticeStartConfig = { ...CONFIG, deck: { kind: "jlards" } };
     writePracticeResume(jlards);
     expect(readPracticeResumeState()?.config ?? null).toEqual(jlards);
+    // R10807001: at its level; one no engine has is no save.
+    const basic: PracticeStartConfig = { ...CONFIG, deck: { kind: "jlards", complexity: 1 } };
+    writePracticeResume(basic);
+    expect(readPracticeResumeState()?.config ?? null).toEqual(basic);
+    writePracticeResume({ ...CONFIG, deck: { kind: "jlards", complexity: 9 } });
+    expect(readPracticeResumeState()).toBeNull();
   });
 
   it("R924000 a random deck's pick is kept, a game kept before the picker reads as it was, and a bad pick is malformed", () => {

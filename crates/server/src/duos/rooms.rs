@@ -131,7 +131,7 @@ pub(crate) fn duos_choice_of(frozen: FrozenChoice, catalog_version: &str) -> Res
             catalog_version: catalog_version.to_string(),
         }),
         FrozenChoice::Random { lean, .. } => Ok(DuosChoice::Random { lean }),
-        FrozenChoice::Bo3 { .. } | FrozenChoice::Jlards => {
+        FrozenChoice::Bo3 { .. } | FrozenChoice::Jlards { .. } => {
             Err(ApiError::internal("a 1v1 mode's choice reached a co-op room"))
         }
     }

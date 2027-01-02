@@ -17,12 +17,17 @@ import { puzzlesTestid } from "../puzzles/testids.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { files } from "../test/sourceFiles.ts";
 import { MS_PER_SECOND } from "./clockConstants.ts";
+import { anchorDeadline } from "./net.ts";
+import { DeadlineCountdown } from "./DeadlineCountdown.tsx";
 
 const NOW = 1_700_000_000_000;
-/** The server's clock is an hour ahead of the device's. */
-const SKEW = 3_600_000;
+
+/** The monotonic reading the tests hold still while the wall clock steps. */
+let monoNow = 1_000_000;
+const monotonic = (): number => monoNow;
 
 beforeEach(() => {
+  monoNow = 1_000_000;
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
   vi.setSystemTime(NOW);
 });
@@ -33,12 +38,12 @@ afterEach(() => {
   resetVisibility();
 });
 
-/** Both clocks with `left` ms to go, the Rush's deadline on the server's clock. */
+/** Both clocks with `left` ms to go, anchored to the monotonic clock. */
 function both(left: number): { shop: HTMLElement; rush: HTMLElement } {
   render(
     <>
-      <ShopClock deadline={NOW + left} />
-      <RushClock deadline={NOW + SKEW + left} skew={SKEW} />
+      <ShopClock deadline={monoNow + left} monotonic={monotonic} />
+      <RushClock deadline={monoNow + left} monotonic={monotonic} />
     </>,
   );
   return { shop: screen.getByTestId(bgTestid.clock), rush: screen.getByTestId(puzzlesTestid.rushClock) };
@@ -90,6 +95,7 @@ describe("the deadline countdown", () => {
     const { shop, rush } = both(60_000);
     act(() => {
       setVisibility("hidden");
+      monoNow += 5_000;
       vi.advanceTimersByTime(5_000);
     });
     expect([shop.textContent, rush.textContent]).toEqual(["Time left 1:00", "Time left 1:00"]);
@@ -97,5 +103,48 @@ describe("the deadline countdown", () => {
       setVisibility("visible");
     });
     expect([shop.textContent, rush.textContent]).toEqual(["Time left 0:55", "Time left 0:55"]);
+  });
+
+  it("a wall-clock step moves neither clock", () => {
+    const { shop, rush } = both(60_000);
+    expect([shop.textContent, rush.textContent]).toEqual(["Time left 1:00", "Time left 1:00"]);
+    act(() => {
+      vi.setSystemTime(NOW + 30_000);
+      vi.advanceTimersByTime(1_000);
+    });
+    expect([shop.textContent, rush.textContent]).toEqual(["Time left 1:00", "Time left 1:00"]);
+    act(() => {
+      vi.setSystemTime(NOW - 30_000);
+      vi.advanceTimersByTime(1_000);
+    });
+    expect([shop.textContent, rush.textContent]).toEqual(["Time left 1:00", "Time left 1:00"]);
+  });
+
+  it("a server deadline anchored at receipt survives a wall-clock step", () => {
+    // 20 s left on a server whose clock is an hour ahead of this device's.
+    const serverNow = NOW + 3_600_000;
+    const anchored = anchorDeadline(serverNow + 20_000, serverNow, monotonic);
+    expect(anchored).toBe(monoNow + 20_000);
+    render(
+      <DeadlineCountdown
+        deadline={anchored}
+        tickMs={MS_PER_SECOND}
+        urgentMs={10_000}
+        className="puzzle-clock"
+        testid="anchored"
+        monotonic={monotonic}
+      />,
+    );
+    expect(screen.getByTestId("anchored").textContent).toContain("0:20");
+    act(() => {
+      vi.setSystemTime(NOW + 60_000);
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(screen.getByTestId("anchored").textContent).toContain("0:20");
+    act(() => {
+      vi.setSystemTime(NOW - 60_000);
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(screen.getByTestId("anchored").textContent).toContain("0:20");
   });
 });

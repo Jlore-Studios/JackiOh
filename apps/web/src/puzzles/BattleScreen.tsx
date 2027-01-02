@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState, type ReactElement } from "react";
 import { RUSH_BATTLE_POLL_MS } from "@jackioh/server-config";
 
 import { LoadFailed } from "../failed/LoadFailed.tsx";
-import { pollWhileVisible } from "../game/net.ts";
+import { anchorDeadline, defaultMonotonic, pollWhileVisible } from "../game/net.ts";
 import { secondsLeft } from "../game/clockUrgency.ts";
 import { DeadlineAlarm } from "../game/DeadlineAlarm.tsx";
 import { useScreenAwake } from "../game/screenAwake.ts";
@@ -257,17 +257,32 @@ function Result({ battle, onFindAnother }: { battle: RushBattle; onFindAnother: 
   );
 }
 
-function Countdown({ battle, skew }: { battle: RushBattle; skew: number }): ReactElement {
-  const now = useVisibleNow(RUSH_TICK_MS) + skew;
+function Countdown({ battle, startsAtMono, monotonic = defaultMonotonic }: { battle: RushBattle; startsAtMono: number; monotonic?: () => number }): ReactElement {
+  // For its repaint alone; the countdown ticks from the monotonic anchor.
+  useVisibleNow(RUSH_TICK_MS);
+  const mono = monotonic ?? defaultMonotonic;
   return (
     <div data-testid={puzzlesTestid.battleCountdown}>
       <p>{t("You against {name}.", { name: nameOf(battle.opponent) })}</p>
-      <p role="timer">{t("Starts in {seconds}", { seconds: formatNumber(secondsLeft(battle.startsAt - now)) })}</p>
+      <p role="timer">{t("Starts in {seconds}", { seconds: formatNumber(secondsLeft(startsAtMono - mono())) })}</p>
     </div>
   );
 }
 
-function Playing({ battle, skew, onAnswered, hostFactory }: { battle: RushBattle; skew: number; onAnswered: () => void; hostFactory?: () => PracticeHost }): ReactElement {
+function Playing({
+  battle,
+  startsAtMono,
+  monotonic = defaultMonotonic,
+  onAnswered,
+  hostFactory,
+}: {
+  battle: RushBattle;
+  /** The battle's start on the monotonic clock, anchored at receipt. */
+  startsAtMono: number;
+  monotonic?: () => number;
+  onAnswered: () => void;
+  hostFactory?: () => PracticeHost;
+}): ReactElement {
   const play = useRushRun(battle.you.runId, null, onAnswered);
   const { run } = play;
   // R9110000: until the player's own run is over; a run not read yet is one of a battle already on.
@@ -289,7 +304,7 @@ function Playing({ battle, skew, onAnswered, hostFactory }: { battle: RushBattle
         {play.failure !== null ? (
           <LoadFailed what={t("The battle didn't load.")} failure={play.failure} onRetry={play.retry} retryTestId={puzzlesTestid.retry} />
         ) : run === null || run.now < run.startedAt ? (
-          <Countdown battle={battle} skew={skew} />
+          <Countdown battle={battle} startsAtMono={startsAtMono} monotonic={monotonic} />
         ) : (
           <div data-testid={puzzlesTestid.battleWait}>
             <Scores battle={battle} />
@@ -305,22 +320,26 @@ function Playing({ battle, skew, onAnswered, hostFactory }: { battle: RushBattle
     <>
       {screen}
       {/* Above the board, which each puzzle dealt remounts, so one run warns once. */}
-      {run !== null && running ? <DeadlineAlarm until={run.deadline - play.skew} from={RUSH_URGENT_MS} /> : null}
+      {run !== null && running && play.deadlineMono !== null ? (
+        <DeadlineAlarm until={play.deadlineMono} from={RUSH_URGENT_MS} monotonic={play.monotonic} />
+      ) : null}
       <LeaveQuestion leaving={leaving} setLeaving={setLeaving} title={t("Leave this battle?")} body={t("It goes on without you. What you solved so far still counts.")} />
     </>
   );
 }
 
 function Battle({ id, onFindAnother, hostFactory }: { id: string; onFindAnother: () => void; hostFactory?: () => PracticeHost }): ReactElement {
-  const [held, setHeld] = useState<{ battle: RushBattle; skew: number } | null>(null);
+  const [held, setHeld] = useState<{ battle: RushBattle; startsAtMono: number } | null>(null);
   const [failure, setFailure] = useState<ReadFailure | null>(null);
   const read = useCallback(
     (): Promise<void> =>
       getRushBattle(id).then(
         (battle) => {
           setFailure(null);
+          // Anchored to the monotonic clock at receipt, so a wall-clock step moves neither countdown.
+          const startsAtMono = anchorDeadline(battle.startsAt, battle.now) ?? defaultMonotonic();
           // A settled battle stays settled, whatever an older read still out answers.
-          setHeld((before) => (before?.battle.state === "over" ? before : { battle, skew: battle.now - Date.now() }));
+          setHeld((before) => (before?.battle.state === "over" ? before : { battle, startsAtMono }));
         },
         (cause: unknown) => {
           setFailure(readFailureOf(cause));
@@ -358,7 +377,7 @@ function Battle({ id, onFindAnother, hostFactory }: { id: string; onFindAnother:
       </Page>
     );
   }
-  return <Playing battle={held.battle} skew={held.skew} onAnswered={() => void read()} hostFactory={hostFactory} />;
+  return <Playing battle={held.battle} startsAtMono={held.startsAtMono} onAnswered={() => void read()} hostFactory={hostFactory} />;
 }
 
 export function BattleScreen({ who, search, hostFactory }: { who: Puzzler; search: string; hostFactory?: () => PracticeHost }): ReactElement {

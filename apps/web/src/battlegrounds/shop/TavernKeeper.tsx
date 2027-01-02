@@ -3,7 +3,8 @@
 
 import type { ReactElement } from "react";
 
-import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
+import { useLocale } from "../../i18n/i18n.ts";
+import { tierWords } from "../bgIcons.tsx";
 import { TierStars } from "../TierStars.tsx";
 import { Bartender } from "../bartender/Bartender.tsx";
 import { bgTestid } from "../testids.ts";
@@ -12,7 +13,7 @@ export function TavernKeeper({ tier }: { tier: number }): ReactElement {
   useLocale();
   return (
     <div className="bg-keeper" data-testid={bgTestid.tier} data-tier={tier}>
-      <span className="bg-heard">{t("Tier {tier}", { tier: formatNumber(tier) })}</span>
+      <span className="bg-heard">{tierWords(tier)}</span>
       <Bartender />
       <div className="bg-keeper__sign">
         <svg viewBox="0 0 220 72" preserveAspectRatio="none" aria-hidden="true">

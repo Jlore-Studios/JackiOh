@@ -12,7 +12,11 @@ id: string, kind: PileKind, defId: string, left: number,
 /**
  * What a copy costs the viewer now, discounted: mana, or Prophet at a `prophet` pile.
  */
-price: number, radiantPrice: number, 
+price: number, 
+/**
+ * Absent at a level without Radiant copies, as `radiant_reason` is.
+ */
+radiantPrice?: number, 
 /**
  * Locked through this turn; absent on an open pile.
  */

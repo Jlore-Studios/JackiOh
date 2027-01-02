@@ -13,6 +13,8 @@ import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { forgetInvites, noteInvite, useInvites } from "../inbox/invites.ts";
 import { API_UNREACHABLE_MESSAGE } from "../net/api.ts";
 import { forgetGuest, keepGuest } from "../net/guest.ts";
+import { COMPLEXITY_KEY } from "../jlards/complexity.ts";
+import { jlardsTestid } from "../jlards/testids.ts";
 import { noteJlardsOpen } from "../net/jlardsOpen.ts";
 import { readRoomLink } from "../net/roomLink.ts";
 import { clearSession } from "../net/session.ts";
@@ -1875,6 +1877,43 @@ describe("R6371000 an All random lobby's Format pick", () => {
     expect(server.to("POST", `/api/lobbies/${CODE}/pick`)[0]?.body).toEqual({ mode: "random" });
     // The lean the device kept is still there for All sets.
     expect(window.localStorage.getItem("jackioh.play.leanSet")).toBe("Stinkyscape");
+  });
+});
+
+describe("R10807001 a Jlore Jlards lobby's level", () => {
+  const atLevel = (complexity: number, over: Partial<LobbyView> = {}): LobbyView =>
+    lobby({ settings: { format: "duel", mode: "jlards", complexity }, ...over });
+
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("R10807001 the host picks it and the device keeps it; the whole mode names none", async () => {
+    const server = serve([atLevel(2)]);
+    show();
+    expect(await screen.findByTestId(jlardsTestid.complexityLevel(2), undefined, SLOW)).toBeChecked();
+    fireEvent.click(screen.getByTestId(jlardsTestid.complexityLevel(1)));
+    await waitFor(() => {
+      expect(server.to("POST", `/api/lobbies/${CODE}/settings`)[0]?.body).toEqual({ mode: "jlards", complexity: 1 });
+    }, SLOW);
+    expect(window.localStorage.getItem(COMPLEXITY_KEY)).toBe("1");
+    fireEvent.click(screen.getByTestId(jlardsTestid.complexityLevel(4)));
+    await waitFor(() => {
+      expect(server.to("POST", `/api/lobbies/${CODE}/settings`)[1]?.body).toEqual({ mode: "jlards" });
+    }, SLOW);
+  });
+
+  it("R10807001 a guest reads it before Ready and cannot change it, and a room's card says it before the join", async () => {
+    serve([atLevel(1, { you: "guest" })]);
+    show();
+    expect(await screen.findByTestId(jlardsTestid.complexityLine, undefined, SLOW)).toHaveTextContent("Complexity: Level 1");
+    expect(screen.queryByTestId(jlardsTestid.complexity)).toBeNull();
+    cleanup();
+
+    serve([{ kind: "room", code: CODE, mode: "jlards", host: { profileId: "p-ana", username: "Ana#1" }, complexity: 3 }]);
+    show();
+    const card = await screen.findByTestId(lobbyTestid.joinCard, undefined, SLOW);
+    expect(within(card).getByTestId(jlardsTestid.complexityLine)).toHaveAttribute("data-value", "3");
   });
 });
 

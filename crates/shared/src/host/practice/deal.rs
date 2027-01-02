@@ -83,7 +83,7 @@ fn human_deck(
         }
         | PracticeDeckChoice::Saved { cards, .. } => Ok(cards.clone()),
         PracticeDeckChoice::Preset { id, cards: None } => Err(format!("unknown preset deck \"{id}\"")),
-        PracticeDeckChoice::Jlards => Err("a Jlore Jlards game deals its own decks".to_string()),
+        PracticeDeckChoice::Jlards { .. } => Err("a Jlore Jlards game deals its own decks".to_string()),
     }
 }
 
@@ -187,8 +187,8 @@ pub fn deal(asked: &PracticeConfig) -> Result<Opening, String> {
     if let Some(assault) = &asked.assault {
         config.seed = assault.seed.clone();
     }
-    if config.is_jlards() {
-        return deal_jlards(config);
+    if let Some(complexity) = config.jlards_complexity() {
+        return deal_jlards(config, complexity);
     }
     let human = config.human_seat;
     let format = format_of(&config);
@@ -253,10 +253,10 @@ pub fn deal(asked: &PracticeConfig) -> Result<Opening, String> {
 
 /// R10376000: a game of Jlore Jlards (§19.1): the engine deals the decks and the shop from the seed, and
 /// neither seat has a handicap or a last board, so the tier is the AI's play alone.
-fn deal_jlards(config: PracticeConfig) -> Result<Opening, String> {
+fn deal_jlards(config: PracticeConfig, complexity: u8) -> Result<Opening, String> {
     let options = CreateGameOptions {
         seed: config.seed.clone(),
-        jlards: Some(JlardsSetup::default()),
+        jlards: Some(JlardsSetup::at(complexity)),
         ..CreateGameOptions::default()
     };
     checked(options, config)

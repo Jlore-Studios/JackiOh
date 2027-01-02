@@ -1967,9 +1967,10 @@ pub fn glitch_or_not<'a>(rng: &mut Rng, def: &'a CardDef, glitch: &GlitchOdds) -
     find_def(None, GLITCH_DEF_ID).unwrap_or(def)
 }
 
-/// R8190000: only under a catalog holding Cosmic Jade.
+/// R8190000: only under a catalog holding Cosmic Jade, and in Jlore Jlards at a level that has them (R10807000).
 pub fn rare_rolls_open(state: &GameState) -> bool {
-    find_def(Some(state), crate::config::COSMIC_JADE_DEF_ID).is_some()
+    crate::jlards::rules_in(state).rare_rolls
+        && find_def(Some(state), crate::config::COSMIC_JADE_DEF_ID).is_some()
 }
 
 // R1846000: card metrics (Stinkyscape #109, #111).

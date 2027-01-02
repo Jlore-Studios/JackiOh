@@ -20,6 +20,7 @@ use std::time::Duration;
 use indexmap::IndexMap;
 use tokio::sync::{mpsc, oneshot};
 
+use jackioh_engine::config::JLARDS_COMPLEXITY_DEFAULT;
 use jackioh_engine::jlards::JlardsSetup;
 use jackioh_engine::{
     Action, ActionBody, EmoteId, GameOverReason, PLAYER_IDS, PerPlayer, Pilot, PlayerId, PlayerView,
@@ -116,8 +117,11 @@ pub fn last_boards_of(match_row: &MatchRow) -> (Option<LastBoards>, Option<LastB
 pub fn setup_of(match_row: &MatchRow, dealt: Option<Vec<PlayerId>>) -> CreateGameArgs {
     let (last_boards, glitch_boards) = last_boards_of(match_row);
     CreateGameArgs {
-        // R10375001: the edition a Jlore Jlards match froze.
-        jlards: match_row.jlards_edition.map(|edition| JlardsSetup { edition }),
+        // R10375001, R10807001: the edition and the level a Jlore Jlards match froze.
+        jlards: match_row.jlards_edition.map(|edition| JlardsSetup {
+            edition,
+            complexity: match_row.jlards_complexity.unwrap_or(JLARDS_COMPLEXITY_DEFAULT),
+        }),
         ..engine::create_game_args(
             &match_row.seed,
             &match_row.decks,

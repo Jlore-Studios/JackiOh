@@ -9,6 +9,7 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 
 use jackioh_run::battlegrounds::BgPace;
+use jackioh_run::battlegrounds::bot::is_strength;
 use jackioh_run::config::{BG_BOT_NOISE, BG_SEATS_MAX, BG_SEATS_MIN};
 use jackioh_shared::host::battlegrounds::{BgLobbySeatView, BgLobbyView};
 
@@ -59,10 +60,6 @@ pub(super) fn written(outcome: BgLobbyWrite) -> Result<(), ApiError> {
 
 fn link_of(code: &str) -> String {
     format!("{BG_LOBBY_PATH}{code}")
-}
-
-fn is_strength(strength: usize) -> bool {
-    (1..=BG_BOT_NOISE.len()).contains(&strength)
 }
 
 /// A whole number of the body, absent and `null` alike none.

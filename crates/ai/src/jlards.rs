@@ -9,9 +9,9 @@ use jackioh_engine::catalog::TRAP_TYPES;
 use jackioh_engine::config::{
     COIN_DEF_ID, Difficulty, JLARDS_GLORY_THRESHOLDS, JLARDS_GOAL, JLARDS_HAND, TURN_CAP_PLAYER_TURNS,
 };
-use jackioh_engine::jlards::pool::DRAFT_POOL;
+use jackioh_engine::jlards::levels::draft_pool;
 use jackioh_engine::jlards::shop::{is_locked, price_for};
-use jackioh_engine::jlards::{Pile, PileKind, deal::starting_deck, owned_cards_of, side_of};
+use jackioh_engine::jlards::{Pile, PileKind, deal::starting_deck, owned_cards_of, rules_in, side_of};
 use jackioh_engine::{
     ActionBody, CardDef, CardInstance, CardType, GameEvent, GameState, KeywordKind, PLAYER_IDS, PerPlayer,
     Phase, PlayerId, Rng, active_units_of, find_def, has_keyword, play_cost, query_cost, scripts_for,
@@ -494,10 +494,16 @@ impl JlardsPrices {
     /// strays, as a share of a purchase's worth (`buy_error`), and `mind` what else is its own.
     pub fn root(world: &GameState, seat: PlayerId, error: f64, mind: &JlardsMind) -> Option<JlardsPrices> {
         let jlards = world.jlards.as_ref()?;
+        let rules = rules_in(world);
         let left = (TURN_CAP_PLAYER_TURNS - world.turn).clamp(0, CAP_NEARS);
         let near = 1.0 - f64::from(left) / f64::from(CAP_NEARS);
         let w = &JlardsWeights {
             valor: mind.weights.valor + mind.weights.valor_cap * near * near,
+            glory: if rules.glory {
+                mind.weights.glory
+            } else {
+                Default::default()
+            },
             ..mind.weights
         };
         let mut reads: IndexMap<(String, bool), CardRead> = IndexMap::new();
@@ -554,6 +560,9 @@ impl JlardsPrices {
         let mut piles: Vec<PileWorth> = Vec::new();
         for pile in jlards.piles.iter().filter(sold) {
             for radiant in [false, true] {
+                if radiant && !rules.radiant {
+                    continue;
+                }
                 let card = read(&pile.def_id, radiant);
                 let gain = added(seat, card, prophet[seat].0);
                 let mistake = if error > 0.0 {
@@ -926,7 +935,7 @@ pub(crate) type Owned = (String, bool);
 /// purchase, less the cards `seat` can see.
 pub(crate) fn unseen_deck(public: &GameState, player: PlayerId) -> Option<Vec<Owned>> {
     let side = side_of(public, player)?;
-    let mut deck: Vec<Owned> = starting_deck()
+    let mut deck: Vec<Owned> = starting_deck(rules_in(public).complexity)
         .into_iter()
         .map(|def_id| (def_id, false))
         .collect();
@@ -956,9 +965,12 @@ pub(crate) fn unseen_deck(public: &GameState, player: PlayerId) -> Option<Vec<Ow
     Some(deck)
 }
 
-/// The draft pool, which a hidden card the count cannot explain (a Glory reward, one an effect made) is drawn from.
-pub(crate) fn draft_ids() -> Vec<String> {
-    DRAFT_POOL.iter().map(|id| (*id).to_string()).collect()
+/// The draft pool of this game's level, which a hidden card the count cannot explain (a Glory reward, one an effect made) is drawn from.
+pub(crate) fn draft_ids(public: &GameState) -> Vec<String> {
+    draft_pool(rules_in(public).complexity)
+        .into_iter()
+        .map(str::to_string)
+        .collect()
 }
 
 /// The Traps a face-down card of `player`'s may be: those of their unseen deck, or of the draft pool.
@@ -975,7 +987,7 @@ pub(crate) fn trap_ids(public: &GameState, unseen: &[Owned]) -> Vec<String> {
         }
     }
     if ids.is_empty() {
-        ids = draft_ids().into_iter().filter(|id| is_trap(id)).collect();
+        ids = draft_ids(public).into_iter().filter(|id| is_trap(id)).collect();
     }
     ids
 }
@@ -987,7 +999,7 @@ pub(crate) fn deal_hidden(next: &mut GameState, player: PlayerId, unseen: &[Owne
     let (cast, held): (Vec<Owned>, Vec<Owned>) =
         unseen.iter().cloned().partition(|(def_id, _)| on_draw(def_id));
     let mut held = rng.shuffle(&held);
-    let draft = draft_ids();
+    let draft = draft_ids(next);
     let spare = |rng: &mut Rng| {
         let at = rng.int(draft.len() as i32) as usize;
         (draft.get(at).cloned().unwrap_or_default(), false)

@@ -246,6 +246,7 @@ async fn start(
                 win_rates: None,
                 format: None,
                 automated,
+                jlards_complexity: None,
             },
         )
         .await

@@ -5,6 +5,7 @@
 import type { BgAction, BgCall, BgEntry, BgFightView, BgState, BgStep, BgView } from "@jackioh/run";
 
 import type { SeatLoadout } from "../cards/loadouts.ts";
+import { defaultMonotonic } from "../game/net.ts";
 import { battlegrounds } from "../wasm/index.ts";
 import { LOCAL_BOT_STRENGTHS, WATCH_ROUND_MS } from "./config.ts";
 import { bgConstants } from "./content.ts";
@@ -25,6 +26,8 @@ export type LocalGameOptions = {
   loadouts?: readonly SeatLoadout[] | null;
   /** Each phase waits for the person, its clock shown all the same: for a test that measures a screen for longer. */
   waits?: boolean;
+  /** Ticks the phase clock from this source, so a wall-clock step moves neither readout nor end. */
+  monotonic?: () => number;
 };
 
 function stateOf(call: BgCall): BgState {
@@ -49,7 +52,7 @@ function allReady(state: BgState): boolean {
   return answer.answer === "allReady" && answer.ready;
 }
 
-export function createLocalGame({ seed, salt, names, skip, loadouts = null, waits = false }: LocalGameOptions): BgStore {
+export function createLocalGame({ seed, salt, names, skip, loadouts = null, waits = false, monotonic = defaultMonotonic }: LocalGameOptions): BgStore {
   const listeners = new Set<() => void>();
   let timer: ReturnType<typeof setTimeout> | null = null;
   let deadline: number | null = null;
@@ -98,12 +101,12 @@ export function createLocalGame({ seed, salt, names, skip, loadouts = null, wait
     if (listeners.size === 0) return;
     if (isOut(state)) {
       if (state.phase !== "over") timer = setTimeout(() => publish(playRound(state)), WATCH_ROUND_MS);
-    } else if (deadline !== null && !waits) timer = setTimeout(endPhase, Math.max(0, deadline - Date.now()));
+    } else if (deadline !== null && !waits) timer = setTimeout(endPhase, Math.max(0, deadline - monotonic()));
   }
 
-  /** Starts the clock of the phase the state is in. */
+  /** Starts the clock of the phase the state is in, anchored to the monotonic clock. */
   function startClock(view: BgView): void {
-    deadline = view.seconds <= 0 || isOut(state) ? null : Date.now() + view.seconds * 1000;
+    deadline = view.seconds <= 0 || isOut(state) ? null : monotonic() + view.seconds * 1000;
     arm();
   }
 

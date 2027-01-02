@@ -334,6 +334,9 @@ pub(crate) async fn prepare_match(
         win_rates: None,
         format: input.format,
         jlards_edition: (derived_mode == Some(QueueMode::Jlards)).then_some(JLARDS_EDITION),
+        jlards_complexity: input
+            .jlards_complexity
+            .filter(|_| derived_mode == Some(QueueMode::Jlards)),
     };
     let dealt = dealt_for(derived_mode);
     // R388, R767000: pinned to the catalog the row froze. A version this build neither is nor carries is

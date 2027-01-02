@@ -35,7 +35,7 @@ use jackioh_ai::{
     JlardsHooks, JlardsPolicy, JlardsRecord, JlardsTimeContext, JlardsTurnRow, decide_jlards_at,
     play_jlards_on, play_jlards_on_with_hook,
 };
-use jackioh_engine::config::TURN_CAP_PLAYER_TURNS;
+use jackioh_engine::config::{JLARDS_COMPLEXITY_DEFAULT, TURN_CAP_PLAYER_TURNS};
 use jackioh_engine::jlards::{BoughtCard, JlardsSetup, Pile, PileKind};
 use jackioh_engine::{
     Action, ActionBody, CreateGameOptions, GameOverReason, GameResult, GameState, PLAYER_IDS, PerPlayer,
@@ -91,6 +91,10 @@ pub struct Args {
     /// the `--from` run: the forced screen for a change confined to one card's shop behavior.
     #[arg(long, value_name = "IDS", value_delimiter = ',', conflicts_with_all = ["from", "join"])]
     cards: Vec<String>,
+    /// §19.9: the complexity level the games are played at. `--cards` reads the shops of the whole mode.
+    #[arg(long, default_value_t = JLARDS_COMPLEXITY_DEFAULT, conflicts_with = "cards",
+        value_parser = clap::value_parser!(u8).range(1..=i64::from(JLARDS_COMPLEXITY_DEFAULT)))]
+    complexity: u8,
     /// How many games are played at once: every core's worth when left out.
     #[arg(long)]
     threads: Option<usize>,
@@ -414,7 +418,7 @@ fn play_planned(args: &Args, game: &PlannedGame) -> JlardsRecord {
         PlayerId::P1 => PerPlayer::new(*args.a, *args.b),
         PlayerId::P2 => PerPlayer::new(*args.b, *args.a),
     };
-    jackioh_ai::play_jlards(&game.seed, &policies)
+    jackioh_ai::play_jlards_at(&game.seed, args.complexity, None, &policies)
 }
 
 /// R10836000: the slowest Hard decision's replay data, the one the limit judges. Never serialized.
@@ -512,7 +516,7 @@ fn play_timed(args: &Args, game: &PlannedGame) -> TimedGame {
             watch.saw((&game.seed, policies[seat]), state, seat, context, elapsed);
         })),
     };
-    let record = play_jlards_on_with_hook(&game.seed, None, &policies, &mut hooks);
+    let record = play_jlards_on_with_hook(&game.seed, args.complexity, None, &policies, &mut hooks);
     drop(hooks);
     TimedGame {
         record,
@@ -662,6 +666,15 @@ pub(crate) fn check_perf_record(record: &JlardsRecord, seed: &str, index: u32) -
     }
 }
 
+/// Nothing at the whole mode, so that its commands read as they did before there were levels.
+fn level_flag(args: &Args) -> String {
+    if args.complexity == JLARDS_COMPLEXITY_DEFAULT {
+        String::new()
+    } else {
+        format!(" --complexity {}", args.complexity)
+    }
+}
+
 /// The flags that play game `game` of this run again.
 fn again_flags(args: &Args, game: usize) -> String {
     let join = if args.join == DEFAULT_JOIN {
@@ -669,7 +682,11 @@ fn again_flags(args: &Args, game: usize) -> String {
     } else {
         format!(" --join {}", args.join)
     };
-    format!("--seed {} --from {game} --games 1{join}", args.seed)
+    format!(
+        "--seed {} --from {game} --games 1{join}{}",
+        args.seed,
+        level_flag(args)
+    )
 }
 
 fn card_rows(records: &[(usize, JlardsRecord)]) -> Vec<CardRow> {
@@ -1050,10 +1067,11 @@ fn save_header(args: &Args) -> anyhow::Result<SaveHeader> {
         v: FORK_SAVE_VERSION,
         screen: "jlards".to_string(),
         set: format!(
-            "jlards|join={}|from={}|cards={}",
+            "jlards|join={}|from={}|cards={}{}",
             args.join,
             args.from,
-            args.cards.join(",")
+            args.cards.join(","),
+            level_flag(args)
         ),
         seed: args.seed.clone(),
         games: i32::try_from(args.games)?,
@@ -1414,6 +1432,7 @@ pub fn run(args: Args) -> anyhow::Result<()> {
 mod tests {
     use super::*;
     use crate::paired_save::TestSaves;
+    use jackioh_ai::play_jlards;
     use jackioh_engine::GameResult;
     use jackioh_engine::jlards::BoughtCard;
     use std::sync::Mutex;
@@ -1426,6 +1445,7 @@ mod tests {
             seed: "jlards-sim-test".to_string(),
             from: 0,
             cards: Vec::new(),
+            complexity: JLARDS_COMPLEXITY_DEFAULT,
             join: DEFAULT_JOIN.to_string(),
             threads: None,
             json: false,
@@ -1458,7 +1478,7 @@ mod tests {
     fn a_broken_perf_game_is_an_error() {
         jackioh_cards::register_all();
         let quick = JlardsPolicy::parse("quick").expect("quick parses");
-        let record = jackioh_ai::play_jlards("jlards-sim-perf:9", &PerPlayer::new(quick, quick));
+        let record = play_jlards("jlards-sim-perf:9", &PerPlayer::new(quick, quick));
         assert_eq!(
             check_perf_record(&record, "jlards-sim-perf", 9),
             Ok(()),
@@ -1684,6 +1704,29 @@ mod tests {
     }
 
     #[test]
+    fn r10807000_a_level_is_in_the_replay_and_the_save_of_its_games() {
+        let mut level = args(1);
+        let whole = save_header(&level).expect("a header").set;
+        level.complexity = 1;
+        assert_eq!(
+            again_flags(&level, 3),
+            "--seed jlards-sim-test --from 3 --games 1 --complexity 1"
+        );
+        assert_ne!(save_header(&level).expect("a header").set, whole);
+        // The path the command plays, timed (R10836000).
+        let played = records_of(&play_all_timed(&level, &planned(&level)));
+        let piles = &played[0].1.piles;
+        let pool = jackioh_engine::jlards::levels::draft_pool(1);
+        assert!(
+            piles.iter().all(|pile| match pile.kind {
+                PileKind::Draft => pool.contains(&pile.def_id.as_str()),
+                kind => kind != PileKind::Prophet,
+            }),
+            "a level 1 game sells {piles:?}"
+        );
+    }
+
+    #[test]
     fn card_fault_replay_swaps_policies_only_when_parity_differs() {
         let mut carded = args(2);
         carded.cards = vec!["jlorejlards-001".to_string()];
@@ -1747,7 +1790,7 @@ mod tests {
         let played = play_all(&carded, std::slice::from_ref(&game));
         // The printed replay seats by `seat_of_a(2)` with `a`/`b` swapped, which seats both
         // policies back where the card run sat them.
-        let replayed = jackioh_ai::play_jlards(&game.seed, &PerPlayer::new(*carded.b, *carded.a));
+        let replayed = play_jlards(&game.seed, &PerPlayer::new(*carded.b, *carded.a));
         assert_eq!(played.len(), 1);
         assert_eq!(
             played[0].1, replayed,

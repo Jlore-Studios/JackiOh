@@ -26,7 +26,7 @@ export function RushPlay({
 }): ReactElement | null {
   useLocale();
   const { run } = play;
-  if (run === null || run.puzzle === null) return null;
+  if (run === null || run.puzzle === null || play.deadlineMono === null) return null;
   return (
     <LazyPuzzleBoard
       puzzle={run.puzzle}
@@ -35,7 +35,7 @@ export function RushPlay({
       onPlayed={play.send}
       onLeave={onLeave}
       hostFactory={hostFactory}
-      turnClock={<RushClock deadline={run.deadline} skew={play.skew} />}
+      turnClock={<RushClock deadline={play.deadlineMono} monotonic={play.monotonic} />}
       matchStatus={
         <span className="puzzle-status puzzle-status--rush">
           <strong data-testid={puzzlesTestid.rushScore}>{t("Solved: {score}", { score: formatNumber(run.score) })}</strong>

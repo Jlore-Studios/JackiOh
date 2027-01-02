@@ -389,8 +389,9 @@ One more card shifts every random draw from the pool (R380), so tests and games 
   whole event window (#106), `determinize` put a Siphon Squad in a hidden slot the seat's own view rules out (#107), and a deeply nested
   fusion resumed Final Gambit's step against the wrong ingredient (#105). If a wave fails at a seed that has nothing to do with
   your card, print the failing game's state, find which card the panic or the diff names, and file it rather than editing the test. A failure you fix or file gets a record in `crates/tools/fuzz-corpus/` in the same change (its README), so its deal survives the next card.
-- **The perf corpus** (`crates/tools/perf-corpus/`, #4924) pins its games' decks, its Battlegrounds lobbies' content ids and its
-  Jlards shops, so a new card re-deals none of them. A removed or renamed id of any of them fails `cargo jackioh perf` and the
+- **The perf corpus** (`crates/tools/perf-corpus/`, #4924) pins its games' decks, its Battlegrounds lobbies' content ids, its
+  Jlards shops, its Assault attempt and its dungeon run's whole content, so a new card re-deals none of them. A removed or renamed id of
+  any of them but the dungeon run, which reads no live card, fails `cargo jackioh perf` and the
   per-pull-request `tests/perf.rs`, naming the record: add its `retired` marker and run `cargo jackioh perf --pin` (its README).
   A new card joins none of them; a new set's release fails `perf.rs`'s set-coverage test until a `PERF_*` range is widened and
   `perf --pin` run, so one record holds a card of it.

@@ -1462,13 +1462,14 @@ export function isQueueMode(value: unknown): value is QueueMode {
  * What a queue ticket or a room is made with. `leanSet` is the "More cards from" pick for the dealt
  * deck (R1372, R924000), sent only when there is one: the server resolves "newest" and deals.
  * `format` (R6371000) is the Format pick (R6368000), sent only when it is not "all" and only on an All
- * random choice: a format on Best of 1 or Conquest is a 400.
+ * random choice: a format on Best of 1 or Conquest is a 400. `complexity` (R10807001) is a Jlore Jlards room's level, sent
+ * only below the whole mode; the queue takes none.
  */
 export type ModeChoice =
   | { mode: "bo1"; deckId: string }
   | { mode: "bo3"; trioId: string }
   | { mode: "random"; leanSet?: LeanPick; format?: FormatPick }
-  | { mode: "jlards" };
+  | { mode: "jlards"; complexity?: number };
 
 /** `POST /api/queue`. `matchId` for a paired Best-of-1 or All random game, `seriesId` for Conquest. */
 export type EnqueueResponse = {

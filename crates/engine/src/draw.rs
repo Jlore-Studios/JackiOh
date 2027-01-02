@@ -88,9 +88,12 @@ pub fn add_to_hand(sink: &mut EngineSink, instance: &mut CardInstance) -> AddToH
     add_to_hand_at(sink, instance, None)
 }
 
-/// R8190000: `instance` may become `rare`, off its side stream; a catalog without `rare` rolls nothing.
+/// R8190000: `instance` may become `rare`, off its side stream; a catalog without `rare` rolls nothing,
+/// nor does a level of Jlore Jlards without rare rolls (R10807000).
 fn swap_for_rare(sink: &mut EngineSink, instance: &mut CardInstance, rare: &str, stream: &str, odds: i32) {
-    if crate::catalog::find_def(Some(&*sink.state), rare).is_none() {
+    if !crate::jlards::rules_in(sink.state).rare_rolls
+        || crate::catalog::find_def(Some(&*sink.state), rare).is_none()
+    {
         return;
     }
     let key = format!("{}:{}", instance.id, sink.rng.cursor());

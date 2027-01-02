@@ -90,10 +90,13 @@ function ChallengeRow({
 }): ReactElement {
   const { challenge } = item;
   const { busy, refused, answer, onClose } = panel;
-  const choice = rememberedChoice(challenge.mode, saved === "failed" ? null : saved);
+  // R10807001: a game of Jlore Jlards is accepted where its level is said, its room's card in the lobby.
+  const jlards = challenge.mode === "jlards";
+  const picks = challenge.mode === "bo1" || challenge.mode === "bo3";
+  const choice = jlards ? null : rememberedChoice(challenge.mode, saved === "failed" ? null : saved);
   const waiting = busy !== null;
   // Nothing to join with (no deck or trio saved, or the decks would not read), or the join was refused: the room's lobby.
-  const lobby = refused === item.key || (challenge.mode !== "random" && saved !== null && choice === null);
+  const lobby = refused === item.key || jlards || (picks && saved !== null && choice === null);
   return (
     <Row item={item}>
       <span className="inbox-row__text">
@@ -107,8 +110,8 @@ function ChallengeRow({
             {challengeLeftText(item.expiresAt - now)}
           </span>
         ) : null}
-        {challenge.mode !== "random" && saved === null ? <span className="inbox-row__meta">{t("Loading your decks…")}</span> : null}
-        {challenge.mode !== "random" && saved === "failed" && decksFailure !== null ? (
+        {picks && saved === null ? <span className="inbox-row__meta">{t("Loading your decks…")}</span> : null}
+        {picks && saved === "failed" && decksFailure !== null ? (
           <span className="inbox-row__meta" data-testid={inboxTestid.decksFailed} role="alert">
             {t("Your decks didn't load: {message}", { message: t(decksFailure.message) })}
           </span>
@@ -138,7 +141,7 @@ function ChallengeRow({
             {t("Accept")}
           </button>
         )}
-        {challenge.mode !== "random" && saved === "failed" && decksFailure !== null ? (
+        {picks && saved === "failed" && decksFailure !== null ? (
           <TryAgainButton retryAfterMs={decksFailure.retryAfterMs} onRetry={onRetryDecks} testId={inboxTestid.decksRetry} />
         ) : null}
         {lobby ? (
@@ -447,7 +450,7 @@ export function InboxPanel({ id, items, now, status, onClose }: InboxPanelProps)
   const [decksFailure, setDecksFailure] = useState<ReadFailure | null>(null);
 
   const shown = items.filter((item) => !gone.has(item.key));
-  const needsDecks = shown.some((item) => item.kind === "challenge" && item.challenge.mode !== "random");
+  const needsDecks = shown.some((item) => item.kind === "challenge" && item.challenge.mode !== "random" && item.challenge.mode !== "jlards");
   const replayKeys = shown.filter((item) => item.kind === "replay").map((item) => item.key);
   const seen = replayKeys.join("\n");
 

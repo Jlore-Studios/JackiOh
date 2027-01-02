@@ -428,6 +428,20 @@ describe("R3729002 a live challenge in the inbox", () => {
   );
 
   it(
+    "R10807001 a Jlore Jlards challenge is answered in the lobby, which says its level",
+    async () => {
+      signIn("tok-inbox");
+      serve(world({ incoming: [challenge("ch-1", { mode: "jlards" })] }));
+      shell();
+      const panel = await openPanel();
+      const line = row(panel, "challenge");
+      expect(within(line).getByTestId(inboxTestid.lobby)).toBeEnabled();
+      expect(within(line).queryByTestId(inboxTestid.accept)).toBeNull();
+    },
+    TEST_MS,
+  );
+
+  it(
     "R3729002 a Best of 1 challenge joins with the remembered deck, once the decks are read",
     async () => {
       signIn("tok-inbox");
