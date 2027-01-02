@@ -71794,6 +71794,10 @@
       "10906": {
         "at": "2027-01-02T05:06:53Z",
         "why": "Confirmed ShopBar.tsx:43,67 read Buy/Sell ({price}) while TavernBar.tsx:31, HeroPick.tsx:22, BgCard.tsx:71 and Purse.tsx:21 name gold; tiny wording fix, plan checks upright-phone width."
+      },
+      "10907": {
+        "at": "2027-01-02T05:06:58Z",
+        "why": "Confirmed Marketplace.tsx:306 and MarketPrompt.tsx:173-174 duplicate the .market-empty line styled once in market.css:119; shared piece keeps every word and the testid unchanged."
       }
     },
     "auto_approved": [
