@@ -72934,7 +72934,9 @@
     "readings": [
       "2027-01-02T01:29:18Z,claude-8,ping,before,53229485851,13,2027-01-02T04:30:00Z,,,allowed,85,,"
     ],
-    "runs": []
+    "runs": [
+      "2027-01-02T01:34:09Z,53229485851,claude-8,sonnet+opus,review,10871,medium,approved,,4.7,6,1753,102725,0.2777,13,13,,,0.9,,none,,1,,,"
+    ]
   },
   "version": 1
 }
