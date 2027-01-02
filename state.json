@@ -43921,15 +43921,11 @@
     "what": "review #10871 on claude-8"
   },
   "last_sweep": {
-    "at": "2027-01-02T01:11:55Z",
+    "at": "2027-01-02T01:23:20Z",
     "notes": [
-      "#10859: approved and green, so its strikes are cleared",
-      "delivered build #10864 on muse-2 (run 53227389479): planned",
-      "started build #10864 on claude-8 (run 53228200480)",
-      "started suggest on muse-2 (run 53228270108)",
-      "nothing more to start: nothing is queued",
-      "#10866: typed it Task",
-      "#10864: typed it Feature"
+      "delivered build #10866 on claude-8 (run 53227474581): built",
+      "started review #10871 on claude-8 (run 53229485851)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -44648,7 +44644,7 @@
     "53229181028": "2027-01-02T01:24:53Z",
     "53229485851": "2027-01-02T01:27:46Z"
   },
-  "loop_tick": "2027-01-02T01:11:55Z",
+  "loop_tick": "2027-01-02T01:23:20Z",
   "machine_disk": {
     "issue": null,
     "reading": {
