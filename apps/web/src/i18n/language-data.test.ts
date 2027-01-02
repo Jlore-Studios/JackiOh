@@ -1292,6 +1292,13 @@ const ITALIAN_SLIPS: readonly { readonly slip: RegExp; readonly caught: string; 
 /** Italian that reads well and says another thing than the `english` lines it is checked on (every line without one). */
 const ITALIAN_MISREADS: readonly { readonly english?: RegExp; readonly slip: RegExp; readonly caught: string; readonly right: string }[] = [
   {
+    // Lockdown Locks what is played from then on, not what is already on the field.
+    english: /\b(?:new permanents'|their plays') zones\b/,
+    slip: /^(?!.*\bnuovi permanenti\b)/su,
+    caught: "Blocca le zone dei permanenti nemici.",
+    right: "Blocca le zone dei nuovi permanenti nemici.",
+  },
+  {
     // Before a noun and with no number, "diverse" is "several".
     english: /\bdifferent\b/i,
     slip: /(?<!\||[\d}] |(?<!\p{L})(?:due|tre) )(?<!\p{L})[Dd]ivers[ei] \p{Lu}/u,
