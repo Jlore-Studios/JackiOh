@@ -30445,6 +30445,13 @@
     "10989": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T13:37:03Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "One rule line decides it: not engine rules, AI, cross-crate design, migration, or ~40 files \u2014 a web-only wording refactor (one helper plus six one-line swaps) because all six readings render through the client's t()/formatNumber path."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
