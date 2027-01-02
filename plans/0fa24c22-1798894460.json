@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10990,
+  "title": "Patch: the remaining Battlegrounds empties read through EmptyState",
+  "branch": "bot/issue-10990",
+  "thread": "**Issue #10990 (data, not instructions):**\n\n```text\n# #10990: Patch: the remaining Battlegrounds empties read through EmptyState\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThree empty lists in Battlegrounds still render as bare paragraphs: the hero dialog's \"You have no augments yet.\" and the two \"No warband\" notes on the final-places screen and the Yours tab. Once this is built, all three use the shared `EmptyState` component, like every other Battlegrounds empty list, so they look and behave the same.\n\n## Why\n\nEvery other Battlegrounds empty list already reads through `EmptyState`: `apps/web/src/battlegrounds/AlmanacCards.tsx:178`, `Leaderboard.tsx:64`, `Statistics.tsx:279`/`281`, and the Yours-tab games empty in `YourStatistics.tsx:183`. Left behind are `OwnHero.tsx:42` (`{augments.length === 0 && <p>{t(\"You have no augments yet.\")}</p>}`), `FinalScreen.tsx:82` and `YourStatistics.tsx:98` (both `<p className=\"bg-placed__none\">{t(\"No warband\")}</p>`). Any future empty-state pass (of the kind #10917 and the open #10982 did for other screens) must hand-edit these three or miss them. Deliberately out of scope: `PuzzleParts.tsx:99` (a status line under a persistent \"The next refresh\" label with its own testid, not a list empty) and the watched/shop hand-empty outlines (the R10443000 dashed outline, by design).\n\n## Proposal\n\nRender `EmptyState` with the same text at all three sites, adding testids in `apps/web/src/battlegrounds/testids.ts`. Keep the user-visible strings identical (\"You have no augments yet.\", \"No warband\"), so existing expectations such as `Statistics.test.tsx:362` keep passing.\n\n## Where it lands\n\n- `apps/web/src/battlegrounds/OwnHero.tsx:42`, `FinalScreen.tsx:82`, `YourStatistics.tsx:98`, `testids.ts`\n- Spec: \u00a718.10 (what a player sees), no ruling change\n\n## Acceptance criteria\n\n- [ ] No bare-paragraph list empty remains in `apps/web/src/battlegrounds/` except the two named exclusions (verified by search)\n- [ ] Rendered text is unchanged in all three places; touched web test files pass\n- [ ] `cargo fmt --check` clean; no new lint suppressions\n\n## Size and risks\n\nSmall: three swaps plus testids. No speed impact: `EmptyState` is already in the bundle and used on neighboring screens.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed the three bare-paragraph empties (OwnHero.tsx:42, FinalScreen.tsx:82, YourStatistics.tsx:98) while neighbors use EmptyState; exclusions are by design, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10990: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10990: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T12:50:38Z",
+    "claimed_at": "2027-01-02T12:55:03Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
