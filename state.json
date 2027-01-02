@@ -30287,7 +30287,8 @@
     "10987": {
       "owner": "muse-3",
       "owner_since": "2027-01-02T12:30:55Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8519": {
       "action": "build",
@@ -75960,13 +75961,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:49:55Z",
-        "number": 7148,
-        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:36:13Z",
         "number": 7145,
         "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
@@ -77356,6 +77350,13 @@
         "at": "2027-01-02T12:31:04Z",
         "number": 10986,
         "title": "Patch: failures.py files the changed-Jlards rotation's quick-AI faults",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-02T12:31:13Z",
+        "number": 10987,
+        "title": "Patch: a Jlards pool change plays its added and dropped cards in Jlards games",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
