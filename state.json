@@ -45491,9 +45491,17 @@
     "what": "build #10607 on claude-1"
   },
   "last_sweep": {
-    "at": "2027-01-02T04:58:54Z",
+    "at": "2027-01-02T05:06:58Z",
     "notes": [
-      "delivered review #10867 on claude-1 (run 53247370776): approved"
+      "#10908 approved itself",
+      "#10867: approved and green, so its strikes are cleared",
+      "delivered review #10899 on claude-1 (run 53252280654): reviewed",
+      "delivered build #10607 on claude-7 (run 53247442264): interrupted",
+      "started build #10607 on claude-1 (run 53252785330)",
+      "nothing more to start: nothing is queued",
+      "#10908: typed it Task",
+      "#10907: typed it Task",
+      "#10906: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -46214,7 +46222,7 @@
     "53252476615": "2027-01-02T05:11:00Z",
     "53252785330": "2027-01-02T05:14:00Z"
   },
-  "loop_tick": "2027-01-02T04:58:54Z",
+  "loop_tick": "2027-01-02T05:06:58Z",
   "machine_disk": {
     "issue": null,
     "reading": {
