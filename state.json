@@ -75862,6 +75862,10 @@
       "10986": {
         "at": "2027-01-02T12:30:52Z",
         "why": "Confirmed on main: fuzz.rs prints jlards AI faults with a jlards-sim replay (fuzz.rs:710-712) but failures.py BLOCK_STARTS/changed_failure match no such line (failures.py:161,206), so the failure is dropped."
+      },
+      "10987": {
+        "at": "2027-01-02T12:30:58Z",
+        "why": "Confirmed on main: changed.rs reads scripts, catalog and BG content but never pool.rs (changed.rs:244-345) while DRAFT_POOL mixes Jlards and card-game cards (pool.rs:49-82), so pool-only PRs play no Jlards game before the merge queue."
       }
     },
     "auto_approved": [
