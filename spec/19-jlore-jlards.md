@@ -118,24 +118,25 @@ A game is at one of four complexity levels, picked as it is made. Each level hol
 | Level | Starting deck | What it adds | Draft cards |
 | --- | --- | --- | --- |
 | 1 | 7 Copper, 3 Cult Recruiter | The board, both ways to win, and every way to build a deck | 79, and Prophesized Jlore |
-| 2 | The same | Traps, Field Spells and Glory, and more keywords | 187, and Prophesized Jlore |
+| 2 | The same | Traps, Field Spells and Glory, and more keywords | 186, and Prophesized Jlore |
 | 3 | The same | Radiant copies, and the cards that need them | 194, and Prophesized Jlore |
 | 4 | 7 Copper, 3 Novice Acolyte | Invoke, the Prophet piles, the Calls to Chaos and the rest | 241 |
 
 | Mechanic | From level |
 | --- | --- |
-| Units, Spells, combat, Taunt, Rush, First Strike, Divine Shield; Cry, Death, Start and End of turn; draw, damage, heal, summon, destroy, transform, discard, Replenish, "Choose one" | 1 |
+| Units, Spells, combat, switching a Unit to Defense Position, Taunt, Rush, First Strike, Divine Shield; Cry, Death, Start and End of turn; draw, damage, heal, summon, destroy, transform, discard, Replenish, "Choose one" | 1 |
 | Resources, and turning one into a better one; Valor, and stealing it; extra Buys; the next purchase cheaper, or to hand; exiling your own cards; putting cards into a graveyard or on top of a library; taking copies from a pile; Locked piles; Cursed Pigs | 1 |
 | Traps, Field Spells, Reveals, Counter, Durability, Brittle, Activate, Aura | 2 |
 | Glory: the three rewards, with the printed prizes at 50 and again at 75 | 2 |
-| Evasive, Flying, Ranged, Pierce, Cleave, Trample, Charge, Windfury, Armor, Lifesteal, Reborn, Poisonous, Frenzy, Crit, Deft, Animated, Cloaked, Can't attack, Can't Defend, positions, Redirect | 2 |
-| Tribute, Recruit, Freeze, Burn, Allure, Stack, Float, Dormant, Tradable, Spell Damage, a Locked zone, Buff, Nerf | 2 |
-| Radiant copies in the shop, cards that make or read Radiant, and the Radiant prizes at 75; Indestructible, Immutable, Lucky, Echo, Flashback | 3 |
+| Evasive, Flying, Ranged, Pierce, Cleave, Trample, Charge, Windfury, Armor, Lifesteal, Reborn, Poisonous, Frenzy, Crit, Deft, Animated, Cloaked, Can't attack, Can't Defend, cards that read or change a position, Redirect | 2 |
+| Tribute, Recruit, Freeze, Burn, Allure, Stack, Float, Dormant, Tradable, Spell Damage, a Locked zone, Nerf and Fragile | 2 |
+| Radiant copies in the shop, cards that make or read Radiant, and the Radiant prizes at 75; Buff, Indestructible, Immutable, Lucky, Echo, Flashback | 3 |
 | Invoke, Prophet and the Prophet piles; the Calls to Chaos at 75 | 4 |
 | Cards picked at random from the whole game | 4 |
 | Equip, Flexible, Two-Man, Crater, Fuse, Toxic, Overload, Unlucky, Dash, Alt-Attack, GIGA, Embiggened, Immune | 4 |
 
-- **A card's level** is the lowest at which everything it needs is there: what its base face prints, its type, and the same of every card it can make. From level 3, where a Radiant copy can be had, its Radiant face counts too. `docs/jlore-jlards.md` JJ18 lists each with its reason.
+- **A card's level** is the lowest at which everything it needs is there: what its base face prints, its type, every keyword its text can give (a random one, or what a Buff or Nerf may add), and the same of every card it can make. From level 3, where a Radiant copy can be had, its Radiant face counts too. `docs/jlore-jlards.md` JJ18 lists each with its reason.
+- **The board's own rules** are the same at every level. A Unit in Defense Position has Taunt and Armor 1 ([[§4.1]]) at level 1 too, where no card gives Armor.
 - **Below level 2** nobody is owed a Glory reward, and the shop owes no Trap or Field Spell.
 - **Below level 3** no pile sells a Radiant copy, and the reward at 75 Valor is the one at 50 again.
 - **Below level 4** there is no Prophet pile and no count of Prophet. Prophesized Jlore may be dealt as a draft pile of 3 copies for 10 mana, as no other Mythic card could be, and a copy bought goes to the graveyard.

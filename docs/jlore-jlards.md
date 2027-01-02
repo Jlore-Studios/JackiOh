@@ -415,13 +415,13 @@ the table above, which its games still play. A line in bold is missed.
 |  | Target | Level 1 | Level 2 | Level 3 | Level 4 |
 | --- | --- | --- | --- | --- | --- |
 | Games, Hard on both sides |  | 200 | 120 | 120 | 200 |
-| Won on Valor | 30% to 70% | 43.0% ±6.9 | 58.3% ±8.8 | 37.5% ±8.7 | 45.5% ±6.9 |
-| Player 1 wins | 45% to 55% | **67.5% ±6.5** | over, not settled: 60.0% ±8.8 | over, not settled: 58.3% ±8.8 | 47.0% ±6.9 |
-| Within 9 to 15 turns each | at least 50% | 78.5% ±5.7 | 83.3% ±6.7 | 75.8% ±7.7 | 81.0% ±5.4 |
+| Won on Valor | 30% to 70% | 43.0% ±6.9 | 59.2% ±8.8 | 37.5% ±8.7 | 45.5% ±6.9 |
+| Player 1 wins | 45% to 55% | **67.5% ±6.5** | 48.3% ±8.9 | over, not settled: 58.3% ±8.8 | 47.0% ±6.9 |
+| Within 9 to 15 turns each | at least 50% | 78.5% ±5.7 | 87.5% ±5.9 | 75.8% ±7.7 | 81.0% ±5.4 |
 | At the turn limit | under 3% | none | none | none | none |
-| Hard beats Resources and Valor alone | at least 60% | 90.0% ±7.6 | **48.3% ±12.6** | 65.0% ±12.1 | 61.5% ±6.7 |
-| Hard beats a plan that never buys Valor | at least 60% | **28.3% ±11.4** | 65.0% ±12.1 | **50.0% ±12.7** | 66.5% ±6.5 |
-| No draft card in over 75% of the winners' decks | none | **9 of 80** | **11 of 187** | **15 of 193** | **18 of 241** |
+| Hard beats Resources and Valor alone | at least 60% | 90.0% ±7.6 | **53.3% ±12.6** | 65.0% ±12.1 | 61.5% ±6.7 |
+| Hard beats a plan that never buys Valor | at least 60% | **28.3% ±11.4** | 63.3% ±12.2 | **50.0% ±12.7** | 66.5% ±6.5 |
+| No draft card in over 75% of the winners' decks | none | **9 of 80** | **14 of 185** | **15 of 193** | **18 of 241** |
 
 **What is missed.**
 
@@ -429,12 +429,12 @@ the table above, which its games still play. A line in bold is missed.
   remove a Unit, the side that fills its board first probably keeps it; no game was played to show that is why.
 - **Level 1, a plan that never buys Valor** beats Hard in 72% of its games. The board decides more at this level than Hard allows for: the
   worth it gives Valor was set on level 4's shops (R10379001).
-- **Levels 2 and 3, Player 1's share** is over in the Hard games, by less than they can tell. 400 `quick` games say 58.5% ±4.8 at level 2 and
-  55.2% ±4.9 at level 3, which does not settle either.
-- **Level 2, Resources and Valor alone** holds Hard to about half.
+- **Level 3, Player 1's share** is over in the Hard games, by less than they can tell, and 400 `quick` games say 55.2% ±4.9, which does not
+  settle it. Level 2's Hard games meet the target, but 400 `quick` ones say 56.5% ±4.9, a little over.
+- **Level 2, Resources and Valor alone** holds Hard to a little over half.
 - **Level 3, a plan that never buys Valor** holds Hard to half too.
 - **The cards most winners hold** are the good bodies for their price, as at level 4. Levels 2 and 3 offered each of theirs in nine games at
-  most, and 400 `quick` games in 23 and 27 at most (10 of 188 cards over, and 17 of 195), which names no card. In the 400 at level 1 they are Boulder Fist Ogre, Mr. Vanilla, Midrange Menace, Big Game Hunter, MC Tech, Tempo Timmy, Personal Trainer, Chosen by the Sun,
+  most, and 400 `quick` games in 17 and 27 at most (10 of 187 cards over, and 17 of 195), which names no card. In the 400 at level 1 they are Boulder Fist Ogre, Mr. Vanilla, Midrange Menace, Big Game Hunter, MC Tech, Tempo Timmy, Personal Trainer, Chosen by the Sun,
   Twisted Sorcerer and Prem Panther, and their buyers win 51% to 67%.
 
 Nothing was changed for these: each would be a rule or a weight of one level's own, and the mode's prices, Health and AI weights are shared
@@ -623,7 +623,6 @@ The lists are `crates/engine/src/jlards/levels.rs`. A test reads every card's fa
 | `meditative-013` | Gatling Pea | 2 | Armor |
 | `meditative-024` | Polymorph | 2 | Tribute (on Sheep Token) |
 | `meditative-056` | House Party | 2 | Brittle, Reborn, Can't attack (on Right-house defender) |
-| `meditative-061` | Joon Juicer | 2 | Buff |
 | `meditative-064` | Traitorous Blood | 2 | a Trap, Reveals, Redirect |
 | `meditative-066` | Fiery Waraxe | 2 | a Field Spell, Animated |
 | `meditative-092` | Unan | 2 | Armor, Aura |
@@ -658,7 +657,7 @@ The lists are `crates/engine/src/jlards/levels.rs`. A test reads every card's fa
 | `stinkyscapeplus-119` | Eclipse | 2 | Tribute, Flying, Ranged |
 | `stinkyscapeplus-123` | Oct | 2 | Tribute, Can't attack, Can't Defend |
 | `stinkyscapeplus-125` | Omura | 2 | Tribute, Ranged, Armor |
-| `felinorsvshumans-001` | NGMI Joe | 2 | Nerf |
+| `felinorsvshumans-001` | NGMI Joe | 2 | Nerf, which may give it Fragile |
 | `felinorsvshumans-006` | Overpaid Intern | 2 | Tradable, the backrow |
 | `felinorsvshumans-014` | Direwolf | 2 | Frenzy |
 | `felinorsvshumans-053` | Jay Sharpshooter | 2 | Activate, Pierce |
@@ -694,6 +693,7 @@ The lists are `crates/engine/src/jlards/levels.rs`. A test reads every card's fa
 | `core-028` | Knockoff Temu Glowy Jelly Bean | 3 | Radiant |
 | `core-066` | The Rock | 3 | Indestructible |
 | `core-081` | Radiant Saintess | 3 | Radiant |
+| `meditative-061` | Joon Juicer | 3 | Buff, which may give Flashback |
 | `meditative-074` | Montaña Giant | 3 | Radiant |
 | `traininggrounds-027` | Hopeful Jelly Bean | 3 | Radiant |
 | `traininggrounds-031` | Level Up! | 3 | Radiant |

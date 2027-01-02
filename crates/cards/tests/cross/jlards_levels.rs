@@ -4,17 +4,22 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use jackioh_cards::CATALOG;
+use jackioh_engine::catalog::is_luck_based;
 use jackioh_engine::config::{
     JLARDS_COPPER_DEF_ID, JLARDS_DRAFT_MYTHIC_DEF_ID, JLARDS_DRAFT_MYTHIC_PRICE, JLARDS_DRAFT_OWN_MIN,
     JLARDS_DRAFT_PERMANENT_MIN, JLARDS_DRAFT_PILES, JLARDS_DRAFT_SPELL_MIN, JLARDS_DRAFT_UNIT_MIN,
     JLARDS_GLORY_PRIZES, JLARDS_PROPHET_PILES, JLARDS_STARTING_COPPERS, JLARDS_STARTING_OTHERS,
+    RANDOM_KEYWORD_POOL, TUNE_BUFF_ANY_KEYWORDS, TUNE_BUFF_HAND_KEYWORDS, TUNE_DAMAGE_KEYWORDS,
+    TUNE_FIELD_SPELL_KEYWORDS, TUNE_NERF_HAND_KEYWORDS, TUNE_NERF_UNIT_KEYWORDS,
 };
 use jackioh_engine::jlards::deal::{Band, band_of, draft_price_of, is_backrow_type, starting_deck};
 use jackioh_engine::jlards::levels::{LEVELS, LevelRules, draft_level_of, draft_pool, rules_of};
 use jackioh_engine::jlards::pool::{DRAFT_POOL, PROPHET_POOL, RESOURCE_PILES, VALOR_PILES};
 use jackioh_engine::jlards::shop::why_buy_refused;
 use jackioh_engine::jlards::{PileKind, owned_cards_of, prophet_of};
+use jackioh_engine::layers::{card_keywords, unit_view};
 use jackioh_engine::testkit::*;
+use jackioh_engine::zones::in_units_row_or_standing;
 use jackioh_engine::{GameState, PlayerId, create_game, legal_actions, view_for};
 
 use super::jlards::{options_at, piles, played_at};
@@ -24,6 +29,8 @@ const P1: PlayerId = PlayerId::P1;
 const COIN: &str = "core-t-coin";
 const PIG: &str = "jlorejlards-013";
 const TIX: &str = "jlorejlards-005";
+const JOON_JUICER: &str = "meditative-061";
+const NGMI_JOE: &str = "felinorsvshumans-001";
 const SPELL: &str = "stand-in (1) Spell";
 const LEVEL_RADIANT: u8 = 3;
 const LEVEL_MOST: u8 = 4;
@@ -83,8 +90,8 @@ const MECHANICS: &[(u8, &[&str])] = &[
             "Burns",
             "Allure",
             "Allured",
-            "Buff",
             "Nerf",
+            "Fragile",
             "Dormant",
             "Crit",
             "Float",
@@ -122,7 +129,7 @@ const MECHANICS: &[(u8, &[&str])] = &[
             "Ignores Taunt",
         ],
     ),
-    (3, &["Radiant", "Immutable", "Indestructible", "Lucky", "Echo", "Flashback"]),
+    (3, &["Radiant", "Buff", "Immutable", "Indestructible", "Lucky", "Echo", "Flashback"]),
     (
         4,
         &[
@@ -341,11 +348,42 @@ fn picks_from_the_catalog(sentence: &str) -> bool {
     picked && !text.contains("from your")
 }
 
+fn level_of(word: &str) -> Option<u8> {
+    MECHANICS.iter().find(|(_, words)| words.contains(&word)).map(|(complexity, _)| *complexity)
+}
+
+/// The keywords `text` can give that it does not name: a random one's pool, and what the engine's Buff and Nerf
+/// draw from. A card that Nerfs "this" is a Unit on the field, where Crater is not live (R3888000) and Unlucky
+/// needs a luck roll (R5236021); any other Buff or Nerf is taken to reach every kind of card in every zone.
+fn given_by(card: &CardDef, text: &str) -> Vec<&'static str> {
+    let has = |phrase: &str| take_out(&mut text.to_string(), phrase);
+    let mut given: Vec<&str> = Vec::new();
+    let mut add = |kinds: &[KeywordKind]| given.extend(kinds.iter().map(|kind| kind.as_str()));
+    if has("Buff") {
+        add(TUNE_BUFF_ANY_KEYWORDS);
+        add(TUNE_BUFF_HAND_KEYWORDS);
+        add(TUNE_FIELD_SPELL_KEYWORDS);
+        add(TUNE_DAMAGE_KEYWORDS);
+    }
+    if has("Nerf") {
+        let itself = card.type_ == CardType::Unit
+            && text.matches("Nerf").count() == text.matches("of turn: Nerf this.").count();
+        add(TUNE_NERF_UNIT_KEYWORDS);
+        if !itself {
+            add(TUNE_NERF_HAND_KEYWORDS);
+        }
+        if !itself || is_luck_based(card) {
+            add(&[KeywordKind::Unlucky]);
+        }
+    }
+    if has("Buff") || text.contains("random combat keyword") {
+        given.extend(RANDOM_KEYWORD_POOL);
+    }
+    given
+}
+
 /// What one face of `card` needs: each mechanic with its level. A word or keyword with no level is an `Err`.
 fn face_needs(card: &CardDef, radiant: bool) -> Result<BTreeMap<String, u8>, String> {
-    let level_of = |word: &str| {
-        MECHANICS.iter().find(|(_, words)| words.contains(&word)).map(|(complexity, _)| *complexity)
-    };
     let face = if radiant { &card.radiant } else { &card.base };
     let mut needs = BTreeMap::new();
     for keyword in &face.keywords {
@@ -356,6 +394,11 @@ fn face_needs(card: &CardDef, radiant: bool) -> Result<BTreeMap<String, u8>, Str
         needs.insert(name, complexity);
     }
     let mut text = worded(&face.text);
+    for name in given_by(card, &text) {
+        let complexity =
+            level_of(name).ok_or_else(|| format!("{} ({}): gives {name}", card.name, card.id))?;
+        needs.insert(name.to_string(), complexity);
+    }
     if text.split(['.', '\n']).any(picks_from_the_catalog) {
         needs.insert(FROM_THE_CATALOG.to_string(), LEVEL_MOST);
     }
@@ -448,8 +491,59 @@ fn r10807000_a_card_on_too_low_a_level_is_caught() {
     let mut made = def("jlorejlards-030").clone();
     made.base.text = "Cry: Add a random Spell to your hand.".to_string();
     assert_eq!(face_needs(&made, false).expect("placed")[FROM_THE_CATALOG], LEVEL_MOST);
+    made.base.text = "Cry: Nerf a card in your hand.".to_string();
+    let nerfed = face_needs(&made, false).expect("placed");
+    assert_eq!([nerfed["Fragile"], nerfed["Crater"], nerfed["Unlucky"]], [2, LEVEL_MOST, LEVEL_MOST]);
     made.base.text = "Cry: Zorble a Unit.".to_string();
     assert!(face_needs(&made, false).expect_err("no level").contains("Zorble"));
+    // What its Buff can give, and not only the word.
+    let juicer = left_out_by(rules_of(2), JOON_JUICER).expect("every word is placed");
+    assert!(juicer.iter().any(|found| found.contains("Flashback")), "{juicer:?}");
+}
+
+/// The keywords `card` has now that `rules` leaves out, or that no level has. What Defense Position gives is the
+/// board's own at every level (§4.1), so a Unit is read as it stands in Attack Position.
+fn keywords_left_out(state: &GameState, rules: &LevelRules, card: &CardInstance) -> Vec<&'static str> {
+    let held = if in_units_row_or_standing(state, card) {
+        unit_view(state, &CardInstance { position: Some(Position::Atk), ..card.clone() }).keywords
+    } else {
+        card_keywords(state, card)
+    };
+    let names = held.iter().map(|keyword| keyword.kind().as_str());
+    names.filter(|name| level_of(name).is_none_or(|least| least > rules.complexity)).collect()
+}
+
+/// Enough for each keyword a Buff or a Nerf can give to come up.
+const TUNES: usize = 300;
+
+/// `def_id` beside a plain Unit, each of `TUNES` seeds ending a turn: what both boards were given that `rules`
+/// leaves out, and every keyword seen.
+fn given_in_play(rules: &LevelRules, def_id: &str) -> (BTreeSet<&'static str>, BTreeSet<&'static str>) {
+    let (mut wrong, mut seen) = (BTreeSet::new(), BTreeSet::new());
+    for seed in 0..TUNES {
+        let mut s = scenario(json!({
+            "seed": format!("tune-{seed}"),
+            "p1": { "field": [def_id, "core-011"] },
+        }));
+        s.jlards_at(rules.complexity);
+        s.end_turn();
+        for card in s.state().players[P1].units.iter().flatten().flatten() {
+            wrong.extend(keywords_left_out(s.state(), rules, card));
+            seen.extend(unit_view(s.state(), card).keywords.iter().map(|keyword| keyword.kind().as_str()));
+        }
+    }
+    (wrong, seen)
+}
+
+#[test]
+fn r10807000_a_buff_or_nerf_gives_only_its_levels_keywords() {
+    let (wrong, seen) = given_in_play(rules_of(2), NGMI_JOE);
+    assert!(wrong.is_empty() && seen.contains("Fragile"), "NGMI Joe: {wrong:?} of {seen:?}");
+    let (wrong, seen) = given_in_play(rules_of(LEVEL_RADIANT), JOON_JUICER);
+    assert!(wrong.is_empty() && seen.contains("Flashback"), "Joon Juicer: {wrong:?} of {seen:?}");
+    // And so it is no card of level 2.
+    assert!(given_in_play(rules_of(2), JOON_JUICER).0.contains("Flashback"));
+    assert_eq!([draft_level_of(NGMI_JOE), draft_level_of(JOON_JUICER)], [2, LEVEL_RADIANT]);
 }
 
 #[test]
@@ -679,6 +773,8 @@ fn check_cards(state: &GameState, rules: &LevelRules, held: &BTreeSet<&str>) {
             let level = rules.complexity;
             assert!(held.contains(card.def_id.as_str()), "level {level} holds {}", card.def_id);
             assert!(rules.radiant || !card.radiant, "level {level} holds a Radiant {}", card.def_id);
+            let gained = keywords_left_out(state, rules, card);
+            assert!(gained.is_empty(), "level {level}: {} has {gained:?}", card.def_id);
         }
         assert!(rules.prophet || prophet_of(state, seat) == 0);
     }
