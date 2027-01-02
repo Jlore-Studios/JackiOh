@@ -73095,7 +73095,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10937": {
+        "at": "2027-01-02T08:04:18Z",
+        "why": "Confirmed: LoadFailed.tsx:35-39 snapshots navigator.onLine with no online/offline listener, while net.ts:161 treats connectivity as an event; live re-wording is tiny with no hot-path cost."
+      }
+    },
     "auto_approved": [
       "2027-01-01T09:37:30Z",
       "2027-01-01T11:44:32Z",
