@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10896,
+  "title": "Patch: the analysis README documents the Jlards loader and the Rust-reading helpers",
+  "branch": "bot/issue-10896",
+  "thread": "**Issue #10896 (data, not instructions):**\n\n```text\n# #10896: Patch: the analysis README documents the Jlards loader and the Rust-reading helpers\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe analysis README names every public loader and what each table holds, including the ones added since the Jlards mode landed. A person triaging a Jlards screen or a Duos gate finds `load_jlards` and the small Rust-reading helpers in the same place they already find every other loader, instead of reading source to learn the columns.\n\n## Why\n\nThe README's loader sections document `load`, `card_stats`, `load_catalog`, the sweep loaders, `load_generations`, `load_duos_gate`, `load_1v1_gate`, `duos_win_floors`, `gate_needed` and `ai_sweep`, but `load_jlards` and its `JlardsScreen` tables (games, cards, decisions, the score rule, the duplicate-seed refusal) have never been documented there (`git log -S 'load_jlards' -- analysis/README.md` is empty; the loader arrived with #10408). Neither are the small readers #10805 added: `jlards_purchase_kinds`, `jlards_screen_min_decided`, `sweep_faces`, `gate_matchups`, `gate_counted_matchup`, `gate_uncounted_matchups`, `duos_opponents`, `game_modes`, `game_seats`, `game_sources`, `source_filters`. The README is the loader's contract for notebook authors, and this is every entry of `__all__` (`analysis/jackioh_records/__init__.py:41-73`) it still misses, in one patch.\n\n## Proposal\n\nAdd one README subsection per undocumented entry, in the existing style: `load_jlards` with its three tables' columns (mirroring the loader docstrings, including the `score` rule and the per-side loading for paired seeds), and one line each for the Rust-reading helpers naming the Rust item each parses. No code changes.\n\n## Where it lands\n\n`analysis/README.md` (the \"More loaders\" and \"Holding it to the Rust\" sections). SPEC \u00a79.9, \u00a719.7, R4319000, R10634000.\n\n## Acceptance criteria\n\n- [ ] Every name in `jackioh_records.__all__` is named in `analysis/README.md` with its inputs and outputs.\n- [ ] The documented columns match the loader docstrings and the committed fixtures; loader and notebook tests pass unmodified.\n\n## Size and risks\n\nDocs-only: no code, no tests, no runtime cost. It slows nothing.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed analysis/README.md has no load_jlards loader section and names none of the #10805 readers, while jackioh_records.__all__ (lines 41-73) lists them; docs-only, slows nothing, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10896: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10896: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T03:46:08Z",
+    "claimed_at": "2027-01-02T03:48:48Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
