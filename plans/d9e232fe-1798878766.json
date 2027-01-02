@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10944,
+  "title": "Patch: one shared vitals-words helper behind the hero Health/Armor readings",
+  "branch": "bot/issue-10944",
+  "thread": "**Issue #10944 (data, not instructions):**\n\n```text\n# #10944: Patch: one shared vitals-words helper behind the hero Health/Armor readings\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe three places that say a hero's Health and Armor in words (the standings list, your hero seat, and a fight result) would share one phrasing helper, so the line reads the same everywhere and changes once. Players see the same sentence.\n\n## Why\n\n`Standings.tsx:54`, `shop/HeroSeat.tsx:43`, and `FightResult.tsx:96-97` each spell `t({health} Health, {armor} Armor)` with `readHealth(health)` and `formatNumber(armor)` independently. `readHealth` itself already lives once in `heroState.ts:14` (R10354000); the sentence around it is the copy left behind, and these are all three of its copies.\n\n## Proposal\n\nAdd `vitalsWords(health, armor)` in `heroState.ts` beside `readHealth` and use it at all three call sites, keeping the `hitWords` seat-name prefix in `FightResult`.\n\n## Where it lands\n\n- `apps/web/src/battlegrounds/heroState.ts`, `apps/web/src/battlegrounds/Standings.tsx`, `apps/web/src/battlegrounds/shop/HeroSeat.tsx`, `apps/web/src/battlegrounds/FightResult.tsx`\n- SPEC \u00a718\n\n## Acceptance criteria\n\n- [ ] All three Health/Armor sentences read through the one helper; a search shows a single `{health} Health, {armor} Armor` source\n- [ ] Standings, hero-seat, and fight-result tests pass with identical rendered words, including 0-health clamping\n\n## Size and risks\n\nTiny: one pure function, three one-line call sites. No behaviour or perf change; nothing from Speed already won is touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Standings.tsx:54, HeroSeat.tsx:43 and FightResult.tsx:97 spell the same Health/Armor sentence around readHealth, so one vitalsWords helper removes only duplication, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10944: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10944: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T08:30:22Z",
+    "claimed_at": "2027-01-02T08:33:12Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
