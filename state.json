@@ -75033,7 +75033,8 @@
       "2027-01-02T05:03:45Z,claude-8,stream,call,53248966447,10,2027-01-02T09:30:00Z,,,allowed,85,,"
     ],
     "runs": [
-      "2027-01-02T05:25:42Z,53248895696,claude-8,sonnet+opus,build,10903,medium,built,,31.8,54,34391,2579289,2.2116,0,11,,,3.5,,none,other,2,,,"
+      "2027-01-02T05:25:42Z,53248895696,claude-8,sonnet+opus,build,10903,medium,built,,31.8,54,34391,2579289,2.2116,0,11,,,3.5,,none,other,2,,,",
+      "2027-01-02T05:28:18Z,53248966447,claude-8,sonnet+opus,build,10904,medium,built,,29.3,30,14754,784530,1.0031,2,10,,,4.1,,none,other,2,,,"
     ]
   },
   "version": 1
