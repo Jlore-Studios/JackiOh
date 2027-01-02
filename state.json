@@ -28949,6 +28949,8 @@
     "10961": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -28956,15 +28958,42 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10938,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The pre-battle countdown's wall-step acceptance item has no test: the test that claims it never renders BattleScreen's countdown, so the BattleScreen change could be reverted with every test green.",
+          "evidence": "The test 'a server deadline anchored at receipt survives a wall-clock step, like the pre-battle countdown' renders a bare <DeadlineCountdown testid=\"pre-battle\">. The product's countdown is a different component, the private `Countdown` in puzzles/BattleScreen.tsx:260, which does its own `secondsLeft(startsAtMono - mono())` and never uses DeadlineCountdown. The anchoring in `Battle.read` (BattleScreen.tsx:340) is not exercised either. The only tests that reach `puzzlesTestid.battleCountdown` are in Rush.test.tsx (lines 670, 707, 827, 960, 967); they check the opponent's name or presence, never the seconds, and never step the wall clock. CLAUDE.md rule 2 says a task is done when its acceptance items are green tests. Fix: in Rush.test.tsx open /puzzles/battle?id=b-1 with startsAt = serverNow() + 20_000, assert 'Starts in 20', step vi.setSystemTime forward and back with performance.now held or advanced separately, let one RUSH_TICK_MS repaint pass but no new battle poll land, and assert that the seconds did not jump.",
+          "severity": "blocking",
+          "where": "apps/web/src/game/DeadlineCountdown.test.tsx:123"
+        },
+        {
+          "claim": "The shop alarm's wall-step test is vacuous: by reading, it also passes on the unchanged wall-clock code, so it does not prove the first acceptance item for ShopAlarm.",
+          "evidence": "The test freezes `mono` at 1_000_000 with a deadline 35 s away, while ShopAlarm only beats in its last CLOCK_URGENT_SECONDS (10 s), so no beat can ever be planned and `beats()` is [] throughout. On the base code the extra `monotonic` prop is ignored and 1_035_000 - Date.now() is hugely negative: the alarm is done at once (no beats) and the clock reads 0:00 before and after each step. The test compares the text only with itself and never asserts 0:35, so every expectation still holds. Fix: put the deadline inside the warning (for example 8 s left, as DeadlineAlarm.test.tsx's new test does with 12 s of 30), assert the literal clock text and a non-zero beat count first, step the wall both ways and assert neither changes, then advance `mono` and assert the remaining ticks sound exactly once.",
+          "severity": "blocking",
+          "where": "apps/web/src/battlegrounds/ShopAlarm.test.tsx:147"
+        },
+        {
+          "claim": "No test distinguishes the new monotonic anchor in online.ts from the old wall-clock one, so the online shop clock's actual fix is unproven.",
+          "evidence": "The harness passes `now: () => time` and `monotonic: () => time`, the same variable. Changing online.ts:193 back to `now() + frame.deadline - frame.now` gives the same NOW + 20_000 and NOW + 4_000 that lines 138, 240 and 242 expect. The component tests inject a ready-made deadline and never go through the clock frame. Fix: give the harness a monotonic reading with a different origin from `now` (for example a separate `mono` variable advanced by `later`), expect deadlines on that one, and add a case where `now` steps and the stored deadline is still told from `mono`.",
+          "severity": "blocking",
+          "where": "apps/web/src/battlegrounds/online.test.ts:50"
+        },
+        {
+          "claim": "A caller of the changed `BgTable.deadline` contract was missed: the spectator layout spec still sets a wall-clock deadline, which the shop clock now reads as about 30 million minutes.",
+          "evidence": "The line is `store.set({ ...table, deadline: Date.now() + 3_600_000 })`. store.ts now documents `deadline` as monotonic, and DeadlineCountdown computes `deadline - performance.now()`, roughly 1.8e12 ms, so WatchedShop's ShopClock draws an eight-digit minute count instead of 60:00. The spec measures this screen's layout at every menu size and on phones from 320 px, and `.bg-clock` is `white-space: nowrap`, so it now measures and photographs a state no player can see. e2e/scripts/spec-map.json:1204 maps this spec to apps/web/src/battlegrounds/. I did not run it, so I do not claim it goes red. Every vitest fixture was migrated and this one was not. Fix: use `performance.now() + 3_600_000`, or defaultMonotonic().",
+          "severity": "blocking",
+          "where": "e2e/cypress/component/battlegrounds-spectator.cy.tsx:74"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-8",
-      "queued_at": "2027-01-02T10:25:05Z",
+      "queued_at": "2027-01-02T10:36:24Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "53284513571",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2027-01-02T10:26:30Z",
       "stop_requested": false,
       "taken_asks": [],
