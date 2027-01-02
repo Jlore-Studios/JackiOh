@@ -23996,7 +23996,7 @@
       "action": "review",
       "asks": [],
       "difficulty": "hard",
-      "failures": 0,
+      "failures": 1,
       "feedback_since": "2027-01-01T21:59:33Z",
       "handoff": {
         "at": "2027-01-02T02:38:32Z",
