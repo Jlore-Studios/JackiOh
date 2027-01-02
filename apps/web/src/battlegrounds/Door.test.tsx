@@ -472,7 +472,7 @@ describe("how to play", () => {
     render(<App />);
     fireEvent.click(await found(bgTestid.howTo));
     const page = await found(bgTestid.rules);
-    const { fuseCopies, unitPrice, sellPrice, damageUncappedAlive, augmentRounds, heroHealth, topPlaces } = bgConstants();
+    const { fuseCopies, unitPrice, sellPrice, damageCaps, damageCapLate, damageUncappedAlive, augmentRounds, heroHealth, topPlaces } = bgConstants();
     expect([...page.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual(["A round", "Heroes", "The shop", "Triples", "The backrow", "Augments", "Damage", "Tribes", "Words on the cards", "Ranked games"]);
     // #10318: on a panel, never on the room's picture.
     expect(page.querySelectorAll(".panel h2")).toHaveLength(page.querySelectorAll("h2").length);
@@ -480,6 +480,9 @@ describe("how to play", () => {
     expect(page).toHaveTextContent(`Most Units cost ${String(unitPrice)} gold`);
     expect(page).toHaveTextContent(`rounds ${formatList(augmentRounds.map(String))}`);
     expect(page).toHaveTextContent(`until ${String(damageUncappedAlive)} players are left`);
+    expect(page).toHaveTextContent(
+      `at most ${String(damageCaps[0]?.[1])} through round ${String(damageCaps[0]?.[0])}, at most ${String(damageCaps[1]?.[1])} through round ${String(damageCaps[1]?.[0])}, and ${String(damageCapLate)} after that`,
+    );
     expect(page).toHaveTextContent(`start with ${String(heroHealth)} Health`);
     expect(page).toHaveTextContent(`the top ${String(topPlaces)} pay more`);
     // R9945000: the meanings a card shows, word for word.
