@@ -73821,17 +73821,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2027-01-02T03:26:08Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "53241894515",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2027-01-02T03:26:08Z",
     "taken_asks": []
   },
