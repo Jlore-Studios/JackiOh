@@ -24,12 +24,12 @@ use super::{
 };
 use crate::config::{
     BG_AUGMENT_OPTIONS, BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_BACKROW_UNITS,
-    BG_BOT_NOISE, BG_COMBAT_SECONDS_MAX, BG_DAMAGE_UNCAPPED_ALIVE, BG_FIND_OPTIONS, BG_FUSE_COPIES,
-    BG_GOLD_MAX, BG_GOLD_START, BG_HAND_MAX, BG_HERO_HEALTH, BG_HERO_OPTIONS, BG_HERO_SECONDS, BG_LANES,
-    BG_POOL_COPIES, BG_RADIANT_FACTOR, BG_REFRESH_PRICE, BG_RIVAL_RESULTS, BG_ROUNDS_MAX, BG_SEATS_MAX,
-    BG_SEATS_MIN, BG_SELL_PRICE, BG_SHOP_FAST_PERCENT, BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX,
-    BG_SHOP_SECONDS_STEP, BG_SHOP_SLOW_PERCENT, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX, BG_TOP_PLACES,
-    BG_UNIT_PRICE,
+    BG_BOT_NOISE, BG_COMBAT_SECONDS_MAX, BG_DAMAGE_CAP_LATE, BG_DAMAGE_CAPS, BG_DAMAGE_UNCAPPED_ALIVE,
+    BG_FIND_OPTIONS, BG_FUSE_COPIES, BG_GOLD_MAX, BG_GOLD_START, BG_HAND_MAX, BG_HERO_HEALTH,
+    BG_HERO_OPTIONS, BG_HERO_SECONDS, BG_LANES, BG_POOL_COPIES, BG_RADIANT_FACTOR, BG_REFRESH_PRICE,
+    BG_RIVAL_RESULTS, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN, BG_SELL_PRICE, BG_SHOP_FAST_PERCENT,
+    BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX, BG_SHOP_SECONDS_STEP, BG_SHOP_SLOW_PERCENT, BG_SHOP_UNITS,
+    BG_TIER_COST, BG_TIER_MAX, BG_TOP_PLACES, BG_UNIT_PRICE,
 };
 
 /// A card as its own player sees it. Its name, art and text are its entry's, by `id`.
@@ -728,6 +728,10 @@ pub struct BgConstants {
     pub fuse_copies: usize,
     pub find_options: usize,
     pub augment_options: usize,
+    /// The most damage a combat deals, by the last round it holds for.
+    pub damage_caps: Vec<(i32, i32)>,
+    /// The most damage after `damage_caps`' rounds.
+    pub damage_cap_late: i32,
     pub damage_uncapped_alive: usize,
     pub starship_pieces: usize,
     /// The places a ranked game counts and pays as a win.
@@ -766,6 +770,8 @@ pub fn bg_constants() -> BgConstants {
         fuse_copies: BG_FUSE_COPIES,
         find_options: BG_FIND_OPTIONS,
         augment_options: BG_AUGMENT_OPTIONS,
+        damage_caps: BG_DAMAGE_CAPS.to_vec(),
+        damage_cap_late: BG_DAMAGE_CAP_LATE,
         damage_uncapped_alive: BG_DAMAGE_UNCAPPED_ALIVE,
         starship_pieces: SKIRMISH_PIECES_LEAST,
         top_places: BG_TOP_PLACES,
