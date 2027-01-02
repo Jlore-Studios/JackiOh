@@ -24244,7 +24244,8 @@
         "reviews": [],
         "sha": "bccc353f4f989fe351348196486e6c69e87fe078",
         "tiers": {}
-      }
+      },
+      "waiting_comment": 8297131225
     },
     "10863": {
       "action": "review",
