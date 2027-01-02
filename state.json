@@ -25325,6 +25325,8 @@
       }
     },
     "10883": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T01:34:50Z",
@@ -25338,8 +25340,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; wc -l crates/server/src/battlegrounds/queue.rs crates/server/tests/api/battlegrounds_ranked.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10874/crates/server/src/battlegrounds/queue.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10874/crates/server/tests/api/battlegrounds_ranked.rs\"}\n- Grep: {\"pattern\": \"profile_reads|before_call|take_counts|fn profiles_get_many|begin_count\", \"path\": \"crates/server\", \"output_mode\": \"content\", \"head_limit\": 60}\n- Bash: {\"command\": \"sed -n 690,715p crates/server/src/api/ranked.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/api/battlegrounds_ranked.rs'\\ns=open(p).read()\\nanchor='''#[tokio::test(start_paused = true)]\\nasync fn r9257000_no_bot_fills_a_lobby_while_ladd\u2026\n- Bash: {\"command\": \"sed -n 285,345p crates/server/src/db/fake.rs; sed -n 500,520p crates/server/tests/api/battlegrounds_lobbies.rs\"}\n- Bash: {\"command\": \"f=crates/server/tests/api/battlegrounds_ranked.rs\\npython3 - <<'EOF'\\np='crates/server/tests/api/battlegrounds_ranked.rs'\\ns=open(p).read()\\ns=s.replace(''' tables.profiles.retain(|profi\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/battlegrounds/queue.rs'\\ns=open(p).read()\\ndef sub(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nsub('''/// The ladder bots a pass\u2026\n- said: The change is in. All 104 Battlegrounds server tests pass, including both new ones, and clippy is clean. The comments and spec checks are still building the release tool in the background.\n- Bash: {\"command\": \"timeout 590 bash -c 'while pgrep -f \\\"jackioh comments check|jackioh spec check|release -p jackioh-tools\\\" >/dev/null; do sleep 10; done'; cat /tmp/claude-1001/-home-runner-work--temp-wo\u2026\n- Bash: {\"command\": \"git status --porcelain; git diff crates/server/src; echo \\\"- log: tests 104 ok, clippy/fmt/comments/spec green; done\\\" >> .bot-notes.md; printf '\\\\n## State\\\\nDone per plan: memo `names`\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds sweep reads bot usernames once per sweep, not once per filled lobby\"} --> A Battlegrounds sweep now reads bot usernames once, however many lobbies it fills with bots. Before, each filled lobby opened its own transaction for names. Seat\u2026"
       },
       "issue": 10874,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T02:30:44Z",
         "from_run": "53230251813",
         "gates": [
           {
@@ -25458,7 +25463,14 @@
         "source": "build",
         "until": "2027-01-02T02:59:22Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2027-01-02T02:29:22Z",
+      "run_id": "pending:304c8b0c-1798857007",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T02:30:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44569,9 +44581,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T02:26:00Z",
+    "at": "2027-01-02T02:30:44Z",
     "url": "",
-    "what": "review #10882 on muse-2"
+    "what": "review #10883 on claude-1"
   },
   "last_sweep": {
     "at": "2027-01-02T02:11:26Z",
