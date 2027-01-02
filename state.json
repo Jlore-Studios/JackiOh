@@ -24211,9 +24211,17 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "10866": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
       "owner": "muse-2",
       "owner_since": "2027-01-02T01:06:54Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "pending_request": false,
+      "queued_at": "2027-01-02T01:07:15Z",
+      "requested_by": "jgoetzmann-bot",
+      "stop_requested": false,
       "suggestion": true
     },
     "8519": {
