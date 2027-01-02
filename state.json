@@ -26174,6 +26174,13 @@
     "10902": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T05:17:59Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard line holds: two-file change inside crates/server only, no engine rules, AI, migration, or cross-crate design, far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
