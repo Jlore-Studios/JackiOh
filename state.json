@@ -24977,6 +24977,13 @@
     "10880": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T02:42:33Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "No hard line holds: a presentation-only swap to an existing shared component in apps/web, four files with tests, no engine, AI, cross-crate or migration work."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
