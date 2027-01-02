@@ -73132,20 +73132,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10937": {
-        "at": "2027-01-02T08:04:18Z",
-        "why": "Confirmed: LoadFailed.tsx:35-39 snapshots navigator.onLine with no online/offline listener, while net.ts:161 treats connectivity as an event; live re-wording is tiny with no hot-path cost."
-      },
-      "10938": {
-        "at": "2027-01-02T08:04:23Z",
-        "why": "Confirmed leftover of merged #10886: DeadlineAlarm.tsx:27,41 and visibleNow.ts:16,29 use Date.now while Clock/PromptCountdown use the monotonic clock; one pass over all sites with wall-step tests."
-      },
-      "10939": {
-        "at": "2027-01-02T08:04:27Z",
-        "why": "Confirmed: importOrFetch.ts:12-16 keeps any valid JSON via bare JSON.parse while storage.ts:47-75 validates; shape-checking before keeping is a small fix on the R9564000 retry path."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2027-01-01T09:37:30Z",
       "2027-01-01T11:44:32Z",
@@ -73205,7 +73192,10 @@
       "2027-01-02T06:22:53Z",
       "2027-01-02T06:25:07Z",
       "2027-01-02T07:32:55Z",
-      "2027-01-02T07:32:55Z"
+      "2027-01-02T07:32:55Z",
+      "2027-01-02T08:04:29Z",
+      "2027-01-02T08:04:29Z",
+      "2027-01-02T08:04:29Z"
     ],
     "decided": [
       {
