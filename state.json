@@ -43296,8 +43296,11 @@
     "what": "review #10863 on claude-4"
   },
   "last_sweep": {
-    "at": "2027-01-02T00:56:54Z",
-    "notes": [],
+    "at": "2027-01-02T01:03:45Z",
+    "notes": [
+      "#10735: `web (unit 2/6)`, `web` red in CI run 53225204512; its other early jobs have until 2027-01-02T01:04:57Z to report",
+      "delivered review #10859 on claude-8 (run 53225009773): approved"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -44011,7 +44014,7 @@
     "53226024445": "2027-01-02T00:55:50Z",
     "53226710367": "2027-01-02T01:02:18Z"
   },
-  "loop_tick": "2027-01-02T00:56:54Z",
+  "loop_tick": "2027-01-02T01:03:45Z",
   "machine_disk": {
     "issue": null,
     "reading": {
