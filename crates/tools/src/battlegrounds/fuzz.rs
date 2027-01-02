@@ -1,8 +1,8 @@
 //! `cargo jackioh battlegrounds fuzz --seeds N [--from M] [--seed X] [--units IDS] [--heroes IDS]`
 //! `[--augments IDS] [--backrow IDS] [--spells IDS]`: lobbies of bots mixed with forged shop actions,
 //! holding every applied step to the log's fold (R9249000), the pool's wholeness (R9249001), singly
-//! awarded places (§18.9), rival-view secrecy (R9249009), every seat to its caps (§§18.1–18.4) and its
-//! recorded results to the fights they came from (§18.9),
+//! awarded places (§18.9), rival-view secrecy (R9249009), every fight's damage to its parts (R9261001),
+//! every seat to its caps (§§18.1–18.4) and its recorded results to the fights they came from (§18.9),
 //! and every refusal to the mode's known
 //! wording. A fight the engine refused and an offer of the wrong augments are faults too, as in
 //! `battlegrounds sim`. A lobby not over at its step bound is a fault. A failure prints a
@@ -888,9 +888,9 @@ fn act(seat: usize, action: BgAction) -> BgStep {
     BgStep::Act { seat, action }
 }
 
-/// The pool whole, no fight refused, every open augment offer right, every place awarded once, one
-/// rival view leaking nothing, every seat inside its caps and its results its fights', after step `at`,
-/// which took `before` to `state`.
+/// The pool whole, no fight refused, every open augment offer right, every fight's damage its parts under
+/// the round's cap, every place awarded once, one rival view leaking nothing, every seat inside its caps
+/// and its results its fights', after step `at`, which took `before` to `state`.
 fn check_after(
     before: &BgState,
     state: &BgState,
@@ -914,6 +914,9 @@ fn check_after(
     check_places(state, at)?;
     check_view(state, content, view, at)?;
     check_caps(state, content, at)?;
+    if let Some(fault) = super::damage_fault(state, content) {
+        return Err(format!("step {at}: {fault}"));
+    }
     if let Some(fault) = super::result_fault(before, state, step) {
         return Err(format!("step {at}: {fault}"));
     }

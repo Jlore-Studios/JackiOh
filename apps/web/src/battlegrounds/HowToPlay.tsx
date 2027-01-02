@@ -111,6 +111,15 @@ export default function HowToPlay(): ReactElement {
                 alive: number(rules.damageUncappedAlive),
               })}
             </p>
+            <p>
+              {t("Damage of one fight is at most {first} through round {firstRound}, at most {second} through round {secondRound}, and {late} after that.", {
+                first: number(rules.damageCaps[0]?.[1]),
+                firstRound: number(rules.damageCaps[0]?.[0]),
+                second: number(rules.damageCaps[1]?.[1]),
+                secondRound: number(rules.damageCaps[1]?.[0]),
+                late: number(rules.damageCapLate),
+              })}
+            </p>
             <p>{t("With an odd number of players left, one of you fights a ghost: a copy of a warband. It can hurt you, but you can't hurt it.")}</p>
             <p>{t("Your Units are back for the next round, whatever happened in the fight.")}</p>
           </Part>

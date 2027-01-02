@@ -13,7 +13,7 @@ import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
 import { DamageCount } from "./DamageCount.tsx";
 import { HeroPortrait } from "./HeroPortrait.tsx";
-import { readHealth } from "./heroState.ts";
+import { readHealth, vitalsWords } from "./heroState.ts";
 import { Standings, seatName } from "./Standings.tsx";
 import { PuzzleTableContext, SpectatorContext, useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
@@ -94,7 +94,7 @@ type Left = NonNullable<BgDamageParts["left"]>;
 
 /** Whom it left with what, for a reader; a portrait shows the same. */
 export const hitWords = (view: BgView, seat: number, viewer: number | null, { health, armor }: Left): string =>
-  `${seatName(view, seat, viewer)}. ${t("{health} Health, {armor} Armor", { health: readHealth(health), armor: formatNumber(armor) })}`;
+  `${seatName(view, seat, viewer)}. ${vitalsWords(health, armor)}`;
 
 /** The hero who takes it, before and after. */
 function Hit({ view, seat, viewer, left, at }: { view: BgView; seat: number; viewer: number | null; left: Left; at: number }): ReactElement {

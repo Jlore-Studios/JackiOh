@@ -6007,6 +6007,7 @@
   "At the start of rounds {rounds} you pick 1 of {options} augments. It lasts for the rest of the game. You can swap each one offered once, for free.": "在第{rounds}轮开始时，从{options}个增强中选择1个，效果持续到对局结束。每个选项可免费更换一次。",
   "The loser of a fight takes damage: the winner's tavern tier, plus the tier of each of their Units still standing. A tie hurts nobody.": "战斗的败方受到伤害：胜方的酒馆等阶，加上其每个存活单位的等阶。平局时无人受伤。",
   "There is a limit on the damage of one fight until {alive} players are left. At 0 Health you're out, and the later you go out, the better your place.": "在只剩{alive}名玩家之前，单场战斗的伤害有上限。生命值降到0时你就出局，出局越晚，名次越好。",
+  "Damage of one fight is at most {first} through round {firstRound}, at most {second} through round {secondRound}, and {late} after that.": "单场战斗的伤害：第{firstRound}轮及以前至多{first}点，第{secondRound}轮及以前至多{second}点，之后至多{late}点。",
   "You start with {health} Health and your hero's Armor. Damage takes the Armor first.": "你开始时拥有{health}点生命值和英雄自带的护甲。受到伤害时先扣除护甲。",
   "Each hero has a power. Some work by themselves. The others you use in the shop, once a round unless the power says otherwise.": "每位英雄都有一项英雄技能。有些会自动生效，其余的在商店中使用；除非技能另有说明，每轮只能使用一次。",
   "Each shop has Units, one Tavern Spell and one backrow card, of your tavern's tier or lower. A Tavern Spell you've bought is free to cast.": "每个商店都有单位、一张酒馆法术和一张后场牌，等阶不高于你的酒馆。买下的酒馆法术可以免费施放。",

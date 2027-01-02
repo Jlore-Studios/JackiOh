@@ -479,6 +479,14 @@ describe("R9596000 every language's sentences meet the checks", () => {
       ["trio name|free trio (?:slot|slots)", "trio-(?:name|pl[aä]tz)"],
       ["^show .*", "anzeigen"],
       ["(?:keeps|is) your score", "punktzahl"],
+      ["removal", "vernichtung"],
+      ["preset decks?", "vorgefertigt"],
+      // The label reads like a card's own "Zu Kampfbeginn:".
+      ["start of combat", "zu kampfbeginn"],
+      // "Vollbild" is the art, so the button that fills the screen is "Vollbildmodus".
+      ["full[- ]art", "vollbild(?!-artwork)"],
+      ["full screen", "vollbildmodus"],
+      ["majors?", "hauptpatch"],
     ];
     // Names and art, where the English word is not the term.
     const names =
@@ -531,6 +539,12 @@ describe("R9596000 every language's sentences meet the checks", () => {
       ["Trio name", "Trioname"],
       ["Show older games", "Ältere Partien zeigen"],
       ["Puzzle Rush keeps your score", "Der Rätsel-Sprint speichert deinen Punktestand"],
+      ["Removal", "Removal"],
+      ["Preset decks", "Fertige Decks"],
+      ["Start of combat", "Kampfbeginn"],
+      ["Full art, animated", "Vollbild-Artwork, animiert"],
+      ["Full screen", "Vollbild"],
+      ["over this major's patches", "über die Patches dieser Hauptversion"],
     ];
     expect(differ(bad), "a second word is caught").toHaveLength(bad.length);
     expect(differ(germanLines())).toEqual([]);
@@ -640,8 +654,8 @@ describe("R9596000 every language's sentences meet the checks", () => {
   it("#10604 German names a card, a zone and a ghost so that the sentence around them holds", () => {
     const wrong = (lines: Array<[string, string]>): string[] =>
       lines.flatMap(([key, text]) => {
-        // foeName() fills "your ghost" in after "gegen": a masculine article or possessive would change its ending.
-        const ghost = key === "your ghost" && /^(?:der|ein|kein|mein|dein|sein|ihr)(?!\p{L})/iu.test(text);
+        // foeName() fills these in after "gegen": a masculine article or possessive would change its ending.
+        const ghost = ["your ghost", "The enemy"].includes(key) && /^(?:der|ein|kein|mein|dein|sein|ihr)(?!\p{L})/iu.test(text);
         // A zone reads "Bahn 2" or "Hinterreihe, Bahn 2": no preposition reads before both.
         const zone = /(?<!\p{L})(?:auf|in|an|nach|zu|von|aus) \{zone\}/iu.test(text);
         // A lone "diese" names the last noun, not the card the text is on.
@@ -654,6 +668,7 @@ describe("R9596000 every language's sentences meet the checks", () => {
       });
     const bad: Array<[string, string]> = [
       ["your ghost", "dein Geist"],
+      ["The enemy", "Der Gegner"],
       ["{card} came back in {whose} {zone}", "{card}: zurück auf {zone} {whose}"],
       ["resummon this.", "rufe diese erneut herbei."],
       ["Stand to the Unit's left", "Stelle dich links neben die Einheit"],
@@ -674,7 +689,7 @@ describe("R9596000 every language's sentences meet the checks", () => {
         // quoted inside one. A label that is only names is not a sentence.
         const named =
           !["Map to the Ancient Fleet", "Chosen by the Sun", "State of the Game", "State of the Game and The Rock"].includes(key) &&
-          /(?<!„)(?:Karte zur uralten Flotte|Von der Sonne erwählt|Lage der Partie)/u.test(text);
+          /(?<!„)(?:Karte zur uralten Flotte|Von der Sonne erwählt|Lage der Partie|Bereit… ich bin)/u.test(text);
         // A card's stats are its Attack and Health, not statistics.
         const stats = key === "Stats" && /statisti/iu.test(text);
         return refill || map || named || stats ? [text] : [];
@@ -685,6 +700,7 @@ describe("R9596000 every language's sentences meet the checks", () => {
       ["add a Map to the Ancient Fleet to your hand", "Füge deiner Hand eine Karte zur uralten Flotte hinzu"],
       ["Stats", "Statistiken"],
       ["Summon State of the Game.", "Rufe Lage der Partie herbei."],
+      ["Summon a Ready… I'm.", "Rufe die Karte Bereit… ich bin herbei."],
     ];
     expect(wrong(bad), "each is caught").toEqual(bad.map(([, text]) => text));
     expect(wrong(germanLines())).toEqual([]);
