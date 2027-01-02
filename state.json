@@ -75754,7 +75754,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10982": {
+        "at": "2027-01-02T12:09:43Z",
+        "why": "Confirmed bare <p> empties at routes/leaderboard.tsx:165,186 and bots/ArenaPage.tsx:75 while battlegrounds/Leaderboard.tsx:64 uses EmptyState per #10889; covers all three remaining ranked empties with same words."
+      }
+    },
     "auto_approved": [
       "2027-01-01T11:44:32Z",
       "2027-01-01T13:39:54Z",
