@@ -70397,24 +70397,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10877": {
-        "at": "2027-01-02T02:10:19Z",
-        "why": "Confirmed ShopBar.tsx:19 squeezes the hint via shop.css:259/274 while stacking lives only under landscape (306/448), so extend the grid to narrow portrait keeping to one stylesheet block plus a viewport test."
-      },
-      "10878": {
-        "at": "2027-01-02T02:10:26Z",
-        "why": "Confirmed Leaderboard.tsx:62 is a bare paragraph while Statistics.tsx:276, YourStatistics.tsx:183 and AlmanacCards.tsx:176 use shared EmptyState per EmptyState.tsx:1, so swap it with identical wording in one branch plus a test."
-      },
-      "10879": {
-        "at": "2027-01-02T02:10:31Z",
-        "why": "Confirmed Statistics.tsx:111 passes no className while PickDialog.tsx:38 and OwnHero.tsx:31 pass bg-dialog (picks.css:126) and BattlegroundsRoute.tsx:270 stays a narrow alertdialog, so pass bg-dialog to the About sheet only."
-      },
-      "10880": {
-        "at": "2027-01-02T02:10:36Z",
-        "why": "Confirmed FightResult.tsx:58 hand-rolls Icon star plus number while TierStar.tsx:10 is shared via Standings.tsx:94, FightScreen.tsx:149 and Finale.tsx:190 with the test reading both selectors, so swap keeping the told-delay layout."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2027-01-01T02:12:48Z",
       "2027-01-01T02:12:48Z",
@@ -70466,7 +70449,11 @@
       "2027-01-02T01:06:59Z",
       "2027-01-02T01:32:27Z",
       "2027-01-02T01:32:27Z",
-      "2027-01-02T02:01:48Z"
+      "2027-01-02T02:01:48Z",
+      "2027-01-02T02:10:39Z",
+      "2027-01-02T02:10:39Z",
+      "2027-01-02T02:10:39Z",
+      "2027-01-02T02:10:39Z"
     ],
     "decided": [
       {
