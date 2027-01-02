@@ -68359,41 +68359,6 @@
           "provider": "claude-8"
         },
         "difficulty": "medium",
-        "done_at": "2026-12-25T13:56:06Z",
-        "every": 5,
-        "findings": 0,
-        "head": "40e98db66d2b977c0032bfec29e86fc645d4b116",
-        "issue": 9226,
-        "merged_at": "2026-12-25T13:42:06Z",
-        "n": 1545,
-        "pr": 9244,
-        "queued_at": "2026-12-25T13:42:06Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51795158281",
-        "sha": "5268c0ad6c611677b9552331046dd9ba1b3873c4",
-        "started_at": "2026-12-25T13:51:03Z",
-        "status": "done",
-        "title": "Patch: a pull request's browser check plays the specs that name what it changed first",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-8"
-        },
-        "difficulty": "medium",
         "done_at": "2026-12-25T17:05:58Z",
         "every": 5,
         "findings": 0,
@@ -71871,7 +71836,9 @@
           "provider": "claude-6"
         },
         "difficulty": "medium",
+        "done_at": "2027-01-02T05:12:06Z",
         "every": 5,
+        "findings": 0,
         "head": "f3f21264aaea94ee968a56c3e286a5280d5d45b5",
         "issue": 10896,
         "merged_at": "2027-01-02T05:08:30Z",
@@ -71884,12 +71851,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:8572a097-1798866516",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53252280654",
         "sha": "bff8df7bfd712c862fc071f275d89822fe7ac138",
         "started_at": "2027-01-02T05:09:01Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the analysis README documents the Jlards loader and the Rust-reading helpers",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 2045
