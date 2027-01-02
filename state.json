@@ -27063,6 +27063,13 @@
     "10932": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T07:43:38Z",
+        "difficulty": "hard",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Rule 2 - The AI: its decisions or its search (crates/ai/src/): tunes radiant_face_share in crates/ai/src/config.rs used by evaluate.rs pricing"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
