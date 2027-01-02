@@ -29645,6 +29645,8 @@
       }
     },
     "10969": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T10:02:17Z",
@@ -29658,8 +29660,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared fight-counter check behind the run and Assault refusals\"} -->\n- ## What changed\n- The four fight-counter refusals (`damage_dealt`, `healing_done`, `cards_drawn`, `turns` below zero) now live in one helper, `check_fight_counters` in [crates/run/src/fight.rs](/home/runner/work/_temp/work/item-10956/crates/run/src/fight.rs), beside `fight_report`. The five call sites just call it:\n- - `run_reduce`'s `FightOver` arm ([lib.rs](/home/runner/work/_temp/work/item-10956/crates/run/src/lib.rs)) returns the helper error unchanged.\n- - `check_lost_step` and `check_won_step` ([invariants.rs](/home/runner/work/_temp/work/item-10956/crates/run/src/invariants.rs)) map it with the existing `walk: ` prefix.\n- - `assault_reduce` ([assault/attempt.rs](/home/runner/work/_temp/work/item-10956/crates/run/src/assault/attempt.rs)) and `check_assault_step` ([assault/invariants.rs](/home/runner/work/_temp/work/item-10956/crates/run/src/assault/invariants.rs)) call it as `(0, 0, 0, *turns)`, since Assault reports\u2026\n- No message, refusal set, or accepted set changed, and no spec text changed (SPEC \u00a7\u00a715.6\u201315.7, 16.6 own the rule, so no ruling note).\n- ## How I tested it\n- - `cargo test -p jackioh-run`: 942 passed, 0 failed \u2014 including the existing negative-counter tests, with no test edits.\n- - `grep -rn \"no fewer than 0\" crates/run/src`: the message strings now appear only in `fight.rs`; remaining hits are test expectations and `contains` assertions.\n- - `cargo fmt --check`: clean (after one auto-format of a long line).\n- - `cargo clippy --workspace --all-targets -- -D warnings`: clean.\n- - `cargo jackioh spec check`: ok (4939 rulings, 11037 proofs).\n- ## Decisions\n- I followed the plan in `.bot-notes.md` as written, so there were no extra judgment calls: one four-argument helper rather than a second turns-only one, callers keeping their own `walk: ` prefix, checks staying first in each arm in damage \u2192 healing \u2192 cards \u2192 turns order. No alternatives were left op\u2026\n- ## One thing for the reviewer\n- Bare `cargo clippy -p jackioh-run --all-targets` fails on dead code in the engine (`chooser_options` in `crates/engine/src/view_for.rs`, only referenced from testkit-gated code). That file is untouched by this change and the failure is independent of it; the workspace-wide clippy gate, which unifie\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10956 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10956/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10956,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T11:04:02Z",
         "from_run": "53281948786",
         "gates": [
           {
@@ -29783,7 +29788,14 @@
         "source": "build",
         "until": "2027-01-02T11:29:59Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2027-01-02T10:59:59Z",
+      "run_id": "pending:19318929-1798887787",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T11:04:02Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48926,9 +48938,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T10:56:02Z",
+    "at": "2027-01-02T11:04:02Z",
     "url": "",
-    "what": "review #10968 on muse-2"
+    "what": "review #10969 on muse-3"
   },
   "last_sweep": {
     "at": "2027-01-02T10:42:11Z",
