@@ -72232,41 +72232,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "",
-          "provider": ""
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-26T00:48:50Z",
-        "every": 5,
-        "findings": 0,
-        "head": "ecbe27cfc041ff5c872a10a713a12e146455039e",
-        "issue": 9304,
-        "merged_at": "2026-12-26T00:45:25Z",
-        "n": 1570,
-        "pr": 9325,
-        "queued_at": "2026-12-26T00:45:25Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51872844193",
-        "sha": "9081700e2fd3cf4030e2e651fefac3f187cf8444",
-        "started_at": "2026-12-26T00:45:39Z",
-        "status": "done",
-        "title": "Patch: a two-zone GIGA Unit no longer costs Mimicked Bloodreaver or Everything You've Ever Played a Unit, and Silvernail's tripwire Locks both its zones",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-3",
           "tier": "strong"
         },
@@ -75754,7 +75719,9 @@
           "provider": "claude-3"
         },
         "difficulty": "medium",
+        "done_at": "2027-01-02T12:08:43Z",
         "every": 5,
+        "findings": 0,
         "head": "d9835d0e6add77ecfd765163afb82a3cb7e32e14",
         "issue": 10959,
         "merged_at": "2027-01-02T11:53:49Z",
@@ -75767,12 +75734,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:aebe2392-1798891031",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53294065913",
         "sha": "1b46c838bccc92cd4ea0794811840c69c7278675",
         "started_at": "2027-01-02T11:57:54Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: one shared bot-strength check behind the lobby route and the engine fold",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 2072
