@@ -70344,7 +70344,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10877": {
+        "at": "2027-01-02T02:10:19Z",
+        "why": "Confirmed ShopBar.tsx:19 squeezes the hint via shop.css:259/274 while stacking lives only under landscape (306/448), so extend the grid to narrow portrait keeping to one stylesheet block plus a viewport test."
+      }
+    },
     "auto_approved": [
       "2027-01-01T02:12:48Z",
       "2027-01-01T02:12:48Z",
