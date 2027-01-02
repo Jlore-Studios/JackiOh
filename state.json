@@ -44130,6 +44130,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-01T09:16:37Z",
       "stop_requested": false,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 2
     },
