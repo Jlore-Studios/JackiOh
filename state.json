@@ -29343,6 +29343,7 @@
     "10966": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2027-01-02T11:31:04Z",
         "difficulty": "medium",
