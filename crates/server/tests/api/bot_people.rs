@@ -5,7 +5,7 @@
 //! (R8774000), a token's challenge its token can no longer play (R9208000), whose requests keep a token's
 //! ticket queued (R9028000), who Recently played lists after these games (R8805000), whose last board they save (R8924000),
 //! what the owner's client is told while its bot plays (R8982000) and a token's seat that never connects
-//! (R9413000). The pure rules are
+//! (R9413000), and the one Jlore Jlards level a token queues at (R10807001). The pure rules are
 //! `crates/shared/tests/bot_people.rs`'; the seat check's (R7862009),
 //! `bot_api::seat`'s unit tests.
 
@@ -300,6 +300,28 @@ async fn r7862000_a_token_below_the_entry_bar_is_refused_both_queues_and_one_abo
     let bound = q!(app, bot_people_seats_of_match(&match_id));
     assert_eq!(bound.len(), 1);
     assert_eq!((bound[0].token_id.as_str(), bound[0].kind), (bot.token_id.as_str(), PeopleSeatKind::Ranked));
+}
+
+/// A token's two queues play the whole of Jlore Jlards, as a person's do.
+#[tokio::test]
+async fn r10807001_a_tokens_queues_take_level_4_alone() {
+    let (app, owner) = bot_app().await;
+    let bot = bot_of(&app, owner).await;
+    admit(&app, &bot).await;
+    for queue in ["ranked", "casual"] {
+        let path = format!("/api/bot/v1/{queue}/queue");
+        for complexity in [1, 2, 3] {
+            let asked = json!({ "mode": "jlards", "complexity": complexity });
+            let (status, _, body) = bot_call(&app, "POST", &path, &bot.token, asked, None).await;
+            assert_eq!(status, 400, "{queue}, level {complexity}: {body}");
+        }
+        assert!(q!(app, tickets_list_open()).is_empty(), "{queue}: a refused ticket is not queued");
+        let asked = json!({ "mode": "jlards", "complexity": 4 });
+        let (status, _, body) = bot_call(&app, "POST", &path, &bot.token, asked, None).await;
+        assert_eq!((status, &body["status"]), (200, &json!("open")), "{queue}: {body}");
+        let (status, _, body) = bot_call(&app, "DELETE", &path, &bot.token, Value::Null, None).await;
+        assert_eq!(status, 200, "{queue}: {body}");
+    }
 }
 
 #[tokio::test]

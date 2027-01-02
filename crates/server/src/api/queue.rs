@@ -428,6 +428,15 @@ pub(crate) async fn enqueue_ticket(
     seat: Option<jackioh_engine::PlayerId>,
     terms: &TicketTerms,
 ) -> Result<Ticket, ApiError> {
+    // R10807001: a queue pairs strangers, so it plays the one game, the whole mode.
+    if matches!(
+        choice,
+        TicketChoice::Mode(ModeChoiceInput::Jlards { complexity: Some(_) })
+    ) {
+        return Err(bad_request(
+            "the queue plays the whole of Jlore Jlards: a lower \"complexity\" is for a lobby or a challenge",
+        ));
+    }
     // §9.5's "not in a match or a series": a 1v1 match, a series not over (R264) or a live co-op match
     // (R1065000). `AuthLevel::Active` did the account half (§9.4's gate).
     assert_free_to_play(app, &profile.id).await?;
@@ -1937,15 +1946,6 @@ async fn enqueue_route(app: &Arc<App>, req: Req) -> ApiResult {
         assert_visitor_agreed(app, &profile).await?;
     }
     let choice = read_ticket_choice(app, &req.body, ranked)?;
-    // R10807001: a queue pairs strangers, so it plays the one game, the whole mode.
-    if matches!(
-        choice,
-        TicketChoice::Mode(ModeChoiceInput::Jlards { complexity: Some(_) })
-    ) {
-        return Err(bad_request(
-            "the queue plays the whole of Jlore Jlards: a lower \"complexity\" is for a lobby or a challenge",
-        ));
-    }
     let seed = seed_override_of(app, &req.body)?;
     let seat = seat_override_of(app, &req.body)?;
     if !ranked && !casual_open(app) {
