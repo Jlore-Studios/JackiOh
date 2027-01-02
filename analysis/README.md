@@ -33,13 +33,16 @@ committed.
 ```python
 from jackioh_records import card_stats, load, load_catalog
 
-records = load(["analysis/data/live.jsonl", "analysis/data/dev.jsonl"])
+records = load(["analysis/data/live.jsonl", "analysis/data/dev.jsonl"])  # a `Records` of the three tables below
 records.games  # one row per record: id, source, mode, patch, first, winner, reason, turns, commit, ai_generation
-records.seats  # game × seat: pilot, went_first, result (win, draw or loss)
+records.seats  # game × seat: pilot, went_first, result (win, draw or loss) and R1256000's six counts (below)
 records.seat_cards  # game × seat × distinct card in the deck: in_opening, drawn, played, first_played_turn
 stats = card_stats(records, source="all", mode="random", patch="v0.3.1", pilot="ai")
-catalog = load_catalog()  # id → name, set, rarity, cost, type, tags, off crates/cards/catalog.json
+catalog = load_catalog()  # id → name, set, rarity, cost, type, tags, off `CATALOG_PATH` (crates/cards/catalog.json)
 ```
+
+R1256000's counts on `records.seats` are `fatigue_draws`, `fatigue_damage`, `traps_set`, `traps_fired`,
+`position_switches` and `radiant_upgrades`, NA on a record written before them.
 
 `card_stats` is R377 and takes `stats-cards`' flags with its defaults: live games unless `source` is `dev` or
 `all` (R378), every mode and patch unless named, and unless `pilot` names `human`, `ai` or `unified`, every
@@ -52,8 +55,8 @@ drawn but not played together) minus the never-drawn win rate in percentage poin
 cast or summoned from the deck or the hand (a record's `castOrSummoned`) counts as played, on the turn it went
 in (R4279000). It returns
 one row per card with `<breakdown>_games`, `_wins`, `_draws` and `_rate` for `in_deck`, `opening_hand`,
-`going_first`, `going_second`, `played`, `drawn_not_played` and `not_drawn`, and `played_delta` and
-`drawn_delta`; the frame's `attrs` hold `games` and `decks`.
+`going_first`, `going_second`, `played`, `drawn_not_played` and `not_drawn` (`BREAKDOWNS`, in that column
+order), and `played_delta` and `drawn_delta`; the frame's `attrs` hold `games` and `decks`.
 
 `load` reads the fields it names and ignores the rest, names a bad line by file and line, and refuses a record id
 it has already read (`stats report` would count the game twice), so files that overlap are trimmed first.
@@ -61,12 +64,14 @@ it has already read (`stats report` would count the game twice), so files that o
 More loaders read what is not a record file:
 
 ```python
-from jackioh_records import load_duos_gate, load_generations, load_sweep, load_sweep_pass2, load_sweep_suspects
+from jackioh_records import load_duos_gate, load_generations, load_jlards, load_sweep
+from jackioh_records import load_sweep_pass2, load_sweep_suspects
 
 sweep = load_sweep(["sweep-1.jsonl", "sweep-2.jsonl"])  # cargo jackioh sweep --json's lines
 verdicts = load_sweep_pass2(["sweep-1.jsonl", "sweep-2.jsonl", "pass2.jsonl"])  # cargo jackioh sweep --pass2's
 generations = load_generations(".")  # a repository root
 duos = load_duos_gate("duos-gate.jsonl")  # cargo jackioh gate --duos's output
+jlards = load_jlards("jlards.json")  # cargo jackioh jlards-sim --json's report
 ```
 
 `load_sweep` is one row per card, tier and face (`card`, `tier`, `face` (`base` or `radiant`; `base` when a line
@@ -125,13 +130,17 @@ R5679005). It skips pass-1 lines, so the files of a whole sweep may be named tog
 `ValueError` naming file and line, and no input line at all is the empty table with its columns.
 
 `load_generations` is one row per
-generation, oldest first, from `training/history/*.jsonl` and `crates/ai/generation.json` under the root (the
+generation (`generation`, `lane`, `date`, `parent` (the commit it was built from, missing on the first),
+`tree`, `vs_random_wins`, `vs_random_games`, `vs_parent_wins`, `vs_parent_games`, `shadow_ban` and
+`parent_shadow_ban` (the cards kept out of the AI's decks at promotion, R186; NA where the line does not say)),
+oldest first, from `training/history/*.jsonl` and `crates/ai/generation.json` under the root (the
 history's line for a generation wins over `generation.json`'s, which holds the newest again and generation 0);
 `vs_random_wins` and `vs_random_games`, `vs_parent_wins` and `vs_parent_games` are the gate's `"93/100"` split in two;
 `tree` is the line's source tree hash as stored, missing on a line without one.
 
 `load_duos_gate` reads the Duos gate's output (`cargo jackioh gate --duos`, SPEC §13.7, R6382000), each line with
-its `[gate duos] ` prefix or without, into two tables. `duos.games` is one row per game (`seed`, `opponent`,
+its `[gate duos] ` prefix or without, into two tables (a `DuosGate`). `duos.games` is one row per game
+(`seed`, `opponent`,
 `subject` (the AI team), `won`, `drawn`, `reason` ("" unfinished), `actions`, `rejected`, `ai_rejected`, `fallbacks`,
 `sim_panics`, `decisions_cut`, the AI team's decisions past the cap the line leaves out, and `first_panic_seat` and
 `first_panic_message`, the game's first caught search panic as the line writes it, "" for both when there is none,
@@ -157,7 +166,8 @@ row per AI-team decision the line keeps, joined to the game by `seed`: `at` (the
 games in the file.
 
 `load_1v1_gate` reads the 1v1 gate's output (`cargo jackioh gate`, SPEC §9.9, R7024000), each game line with
-its `[gate <matchup> game] ` prefix or without, into two tables. `games` is one row per game (`seed`,
+its `[gate <matchup> game] ` prefix or without, into two tables (a `OneVOneGate`). `games` is one row per
+game (`seed`,
 `matchup` (`ai-vs-random`, `ai-vs-greedy`, `hard-vs-easy`), `subject_seat` (`p1` or `p2`), `won`,
 `decisions`, `fallbacks`, `sim_panics`, `decision_rows_cut` (the subject's decisions past the cap its line
 leaves out, 0 for a line that predates it), `replay_hash` and `replay_errors` (two of the counts the
@@ -165,6 +175,7 @@ gate's verdict fails on, "" and 0 on a line that predates them), `rejected` (the
 verdict fails on, 0 on a line that predates it), `first_rejected_seat`, `first_rejected_action` and
 `first_rejected_error` (the first refused action, "" on a game with none and on a line that predates it),
 `first_panic_seat` and `first_panic_message` (the first caught search panic, likewise),
+`thrown` (1 for a game a thrown error stopped, which the verdict fails on; 0 on a line that predates it),
 `first_thrown_seat` and `first_thrown_message` (the first thrown error, likewise), `drawn`, `reason` ("" on
 a game that never ended) and `actions` (False, "" and 0 on a line that predates them), and
 `slowest_decision_ms`, `slowest_decision_at` and `slowest_decision_ordinal`, the game's slowest subject
@@ -182,6 +193,36 @@ and slowest lines and refuses a seed it has already read.
 95% Wilson interval reaches in 1 - `false_alarm` of runs of that size (R8719000); `ai-vs-greedy` passes when its
 wins (a draw counts for nothing) reach it. It is `None` for `hard-vs-easy`, and for the `ai-vs-random` of an
 older file: neither counts wins (R10153000).
+
+`load_jlards` reads one side of a Jlards screen (`cargo jackioh jlards-sim --json`'s report,
+training/improve.md's Jlards screen, R4319000), one path or several, into the three tables of a `JlardsScreen`:
+`games`, `cards` and `decisions`, each starting with `file`, the path as named. It decides nothing:
+`jlards-compare` stays the verdict of record, and no verdict reads the decision rows (R10634000).
+
+- `games` is one row per game of the report's `gameRows`: `file`, `game`, `seed`, `a_seat` (policy `a`'s
+  seat), `winner`, `reason`, `actions` and `score`, the game's score for policy `a` (its win 1, a draw 0.5,
+  anything else 0, `unfinished` included, as `jlards-compare` scores it). The rest are the whole file's
+  figures, repeated on each of its rows, so summing or averaging them over rows is wrong: `a_won` of `a_of`
+  (policy `a`'s share), `draws`, `turns_each` (the turns each player took), `final_valor` (the Valor a side
+  ends on), `nodes` (a decision's mean nodes), `most_nodes`, `decisions` (a count, not the table), `faults`
+  and one `purchases_<kind>` per `jlards_purchase_kinds()` (a side's mean buys of that pile kind).
+- `cards` is one row per card row of the report: `file`, `id`, `name`, `kind`, `offered` (the games its pile
+  was on offer), `bought`, `radiant` (the Radiant copies among them), `bought_by_won` of `bought_by_of` (the
+  sides that bought one, and how they did), `in_winners` (the winners' decks that held one, of the games it was
+  on offer), `alone_won` of `alone_of` (its buyers' wins where the other side bought none), `first_turn` (a
+  side's mean own turn of its first copy) and `played` (plays for each copy bought).
+- `decisions` is one row per decision of either policy, in the order made: `file`, `game`, `seed`, `policy`
+  (`a` or `b`), `seat`, `turn` (the game's, which counts both players'), `type` (the action chosen, refused or
+  not; "" when the policy answered nothing), `pile` (the card id a `buy` names, else ""), `radiant` (a bought
+  card's face), `reason` ("" for random play, an End turn the runner made and a policy that answered nothing),
+  `nodes`, `determinizations`, `fallback`, `sim_panics` and `action`, the whole action. A report from before
+  those rows gives none.
+
+`file` joins `cards` to `games`, and `seed` joins `decisions` to `games`. The screen's before and after runs
+share seeds on purpose (training/improve.md), and a seed read twice, within one file or across files, is
+refused with both rows named: load each run with its own call and pair them on `seed`. A blank file reads as
+no games. A file that is not JSON or holds no `gameRows` asks for a rerun with `--json`, and a row, card or
+decision that cannot be read, or a pile kind it does not know, raises a `ValueError` naming the file.
 
 ## The notebooks
 
@@ -280,3 +321,23 @@ cargo jackioh jlards-sim --a quick --b quick --seed jlards --games 4 --json > an
 
 The fixture is a snapshot: it is a file, so a later change to the engine, the cards or the AI leaves it as it is,
 and it is remade only for the reasons above.
+
+The other words and numbers the loader and notebooks take from the Rust have a reader each. A reader takes an
+optional `path`, defaulting to its Rust file, and raises a `ValueError` naming that file when the item it
+parses is gone. Each returns a tuple of strings unless the table says otherwise.
+
+| Reader | Returns | Parsed from |
+|---|---|---|
+| `game_seats()` | the seats | `PlayerId`, `crates/engine/src/wire/catalog_types.rs` |
+| `game_sources()` | the record sources | `GameSource`, `crates/engine/src/wire/stats.rs` |
+| `source_filters()` | the source filters, `all` included | `SourceFilter`, `crates/engine/src/wire/stats.rs` |
+| `game_modes()` | the game modes | `GameMode`, `crates/engine/src/wire/stats.rs` |
+| `ai_sweep()` | a dict of the sweep's limits, name to number | `AI_SWEEP`, `crates/ai/src/sweep.rs` |
+| `sweep_faces()` | the faces a sweep deals its forced card on | `SweepFace::as_str`, `crates/ai/src/sweep.rs` |
+| `ai_held_cards()` | a frozenset of the card ids the AI holds back | `AI_LAST_RESORT`, `AI_HELD_WHILE_DOOMED` and `AI_HELD_UNSUPPORTED`, `crates/ai/src/config.rs` |
+| `duos_opponents()` | the Duos gate's opponents | `DuosOpponent`'s `Display`, `crates/ai/src/duos.rs` |
+| `gate_matchups()` | the 1v1 gate's matchups | `Matchup::as_str`, `crates/ai/src/gate.rs` |
+| `gate_counted_matchup()` | one string: the matchup whose wins count (R10153000) | `gate_needed`, `crates/ai/src/gate.rs` |
+| `gate_uncounted_matchups()` | every other matchup, for which `gate_needed` returns `None` | `crates/ai/src/gate.rs` |
+| `jlards_purchase_kinds()` | the pile kinds of a Jlards report's buys | `kind_name`, `crates/tools/src/jlards_sim.rs` |
+| `jlards_screen_min_decided()` | an int: the decided games a screen needs before it keeps or drops a change (R4319000) | `SCREEN_MIN_DECIDED`, `crates/tools/src/arena.rs` |
