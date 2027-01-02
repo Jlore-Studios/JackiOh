@@ -1,0 +1,63 @@
+{
+  "action": "build",
+  "number": 10904,
+  "title": "Patch: the statistics-files fetch fails fast instead of hanging its readers",
+  "branch": "bot/issue-10904",
+  "thread": "**Issue #10904 (data, not instructions):**\n\n```text\n# #10904: Patch: the statistics-files fetch fails fast instead of hanging its readers\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe public card-statistics answers are rebuilt by one background refresh that every concurrent reader joins while it runs. That rebuild can fetch its files over HTTP on the dev and staging lanes, and that fetch has no timeout: if the other end hangs, the rebuild never finishes and every reader hangs with it. The fix gives the fetch a timeout, as the Jlore login's own fetch already has, so a hung peer fails one refresh (logged, retried on the next window) instead of wedging every reader.\n\n## Why\n\n`StatsFilesAt::get` (`crates/server/src/db/stats_files.rs:325-343`) awaits `.send()` and `.bytes()` with no timeout, on clients built as `reqwest::Client::new()` (`crates/server/src/db/stats_files.rs:590`, `crates/server/src/api/stats.rs:2419`), which sets none. Meanwhile a still-loading snapshot is joined indefinitely rather than replaced (`r5245000_a_snapshot_still_loading_is_joined_past_its_ttl` in `crates/server/src/api/stats.rs`), so one hung fetch parks all readers. The codebase already does this right next door: the Jlore client sets `.timeout(Duration::from_secs(JLORE_TIMEOUT_SECONDS))` (`crates/server/src/jlore/mod.rs:306`, 8 seconds at `crates/server/src/config.rs:308`). Staging fetches these files from its own site (the Access bypass in `infra/cloudflare.json`), a container that sleeps after idle, which is exactly the peer that can go quiet mid-fetch.\n\n## Proposal\n\nAdd a named timeout constant (CLAUDE.md rule 9) and build the statistics-files client with `.timeout(...)`, following the Jlore precedent. Prove it with a test that serves from a local listener that never answers (the axum-listener pattern in `crates/server/src/db/token.rs:230-243`) and asserts the fetch errors inside the timeout.\n\n## Where it lands\n\n- `crates/server/src/config.rs` (the new constant)\n- `crates/server/src/db/stats_files.rs` (client construction, both call sites covered through it)\n- `crates/server/src/api/stats.rs` (`totals_source`, if it keeps building its own client)\n- No SPEC section changes (operational behavior, like the existing timeout).\n\n## Acceptance criteria\n\n- [ ] Fetch against a never-answering listener errors within the timeout instead of hanging\n- [ ] Healthy-peer behavior unchanged; `cargo test -p jackioh-server --test server stats` (and the `db` suite paths that cover it) pass\n\n## Size and risks\n\nSmall, fail-fast only. It cannot slow a healthy fetch; the timeout only bounds the hung case. No conflict with the already-won speeds.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed stats_files.rs:323-343 awaits send and bytes with no timeout on Client::new clients (:590, api/stats.rs:2419) while a still-loading snapshot is joined indefinitely, so a named timeout is a small player-visible hang fix, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10904: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10904: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T04:31:22Z",
+    "claimed_at": "2027-01-02T04:35:26Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10605 skipped: it waits for #10604 to close first"
+  ]
+}
