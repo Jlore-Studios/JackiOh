@@ -23691,13 +23691,24 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-1",
         "rejections": [],
-        "reviews": [],
-        "sha": "257d714996b7c399b95d81a95115c996d353bf54",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-1",
+            "run": "53273210374",
+            "tier": "strong"
+          }
+        ],
+        "sha": "4c74be54f2a54aec33ec8f7789fc075603f42c81",
+        "tiers": {
+          "claude": "strong"
+        }
       },
       "waiting_comment": 8297131225
     },
