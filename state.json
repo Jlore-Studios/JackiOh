@@ -78680,7 +78680,8 @@
     "runs": [
       "2027-01-02T12:39:54Z,53298423961,claude-7,opus,review,10980,medium,reviewed,,0.6,8,3597,220211,0.5894,37,38,,,7.8,muse-2,none,,1,,,",
       "2027-01-02T12:28:08Z,53297114105,claude-3,opus,review,10978,hard,reviewed,,0.5,8,3124,370963,0.9929,13,15,,,,,none,,1,,,",
-      "2027-01-02T12:31:47Z,53296901802,claude-7,sonnet+opus,review,10985,medium,approved,,6.4,6,3012,143958,0.4697,35,35,,,1.5,,none,,1,,,"
+      "2027-01-02T12:31:47Z,53296901802,claude-7,sonnet+opus,review,10985,medium,approved,,6.4,6,3012,143958,0.4697,35,35,,,1.5,,none,,1,,,",
+      "2027-01-02T12:40:05Z,53295994426,claude-1,sonnet+opus,build,10982,medium,built,,18,32,11808,969990,1.1708,1,5,,,5.3,,none,other,2,,,"
     ]
   },
   "version": 1
