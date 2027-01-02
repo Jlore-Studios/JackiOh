@@ -1412,6 +1412,22 @@ fn check_lost_step(prior: &RunState, action: &RunAction, next: &RunState) -> Res
     else {
         return Err("walk: a lost fight step holds no lost report".into());
     };
+    if *damage_dealt < 0 {
+        return Err(format!(
+            "walk: a fight deals no fewer than 0 damage, not {damage_dealt}"
+        ));
+    }
+    if *healing_done < 0 {
+        return Err(format!("walk: a fight heals no fewer than 0, not {healing_done}"));
+    }
+    if *cards_drawn < 0 {
+        return Err(format!(
+            "walk: a fight draws no fewer than 0 cards, not {cards_drawn}"
+        ));
+    }
+    if *turns < 0 {
+        return Err(format!("walk: a fight lasts no fewer than 0 turns, not {turns}"));
+    }
     let (was, now) = (&prior.stats, &next.stats);
     for (name, got, had, delta) in [
         ("damage taken", now.damage_taken, was.damage_taken, prior.hp),
@@ -1483,6 +1499,22 @@ fn check_won_step(
     };
     let (hp, damage_dealt, healing_done, cards_drawn, turns) =
         (*hp, *damage_dealt, *healing_done, *cards_drawn, *turns);
+    if damage_dealt < 0 {
+        return Err(format!(
+            "walk: a fight deals no fewer than 0 damage, not {damage_dealt}"
+        ));
+    }
+    if healing_done < 0 {
+        return Err(format!("walk: a fight heals no fewer than 0, not {healing_done}"));
+    }
+    if cards_drawn < 0 {
+        return Err(format!(
+            "walk: a fight draws no fewer than 0 cards, not {cards_drawn}"
+        ));
+    }
+    if turns < 0 {
+        return Err(format!("walk: a fight lasts no fewer than 0 turns, not {turns}"));
+    }
     let kind = match run_node(prior) {
         Some(node) if node.kind.is_fight() => node.kind,
         _ => return Err("walk: a won fight stands on no fight node".into()),
@@ -1782,6 +1814,80 @@ mod tests {
         assert!(err.contains("lost fight"), "{err}");
     }
 
+    #[test]
+    fn step_a_lost_fight_with_a_negative_counter_fails() {
+        let (prior, content, base) = lost_fight_setup();
+        let RunAction::FightOver {
+            hp,
+            damage_dealt,
+            healing_done,
+            cards_drawn,
+            turns,
+            ..
+        } = base
+        else {
+            unreachable!("lost setup holds a lost report");
+        };
+        for (name, action) in [
+            (
+                "damage",
+                RunAction::FightOver {
+                    won: false,
+                    hp,
+                    damage_dealt: -1,
+                    healing_done,
+                    cards_drawn,
+                    turns,
+                },
+            ),
+            (
+                "heals",
+                RunAction::FightOver {
+                    won: false,
+                    hp,
+                    damage_dealt,
+                    healing_done: -1,
+                    cards_drawn,
+                    turns,
+                },
+            ),
+            (
+                "cards",
+                RunAction::FightOver {
+                    won: false,
+                    hp,
+                    damage_dealt,
+                    healing_done,
+                    cards_drawn: -1,
+                    turns,
+                },
+            ),
+            (
+                "turns",
+                RunAction::FightOver {
+                    won: false,
+                    hp,
+                    damage_dealt,
+                    healing_done,
+                    cards_drawn,
+                    turns: -1,
+                },
+            ),
+        ] {
+            let err = run_reduce(&prior, &content, &action).unwrap_err();
+            assert!(err.contains("no fewer than 0"), "{name}: {err}");
+            assert!(err.contains(name), "{name}: {err}");
+            let next = RunState {
+                phase: RunPhase::Dead,
+                hp: 0,
+                ..prior.clone()
+            };
+            let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+            assert!(err.contains("no fewer than 0"), "{name}: {err}");
+            assert!(err.contains(name), "{name}: {err}");
+        }
+    }
+
     /// A won fight's prior: standing on a fight node of `kind` in `Fight` phase, the way `tests.rs`
     /// builds one (`fighting_on`).
     fn won_fight_setup(kind: RunNodeKind) -> (RunState, RunContent, RunAction) {
@@ -1813,6 +1919,94 @@ mod tests {
             let (prior, content, action) = won_fight_setup(kind);
             let next = run_reduce(&prior, &content, &action).unwrap();
             check_run_step(&prior, &content, &action, &next).unwrap_or_else(|e| panic!("{kind:?}: {e}"));
+        }
+    }
+
+    #[test]
+    fn step_a_won_fight_with_a_negative_counter_fails() {
+        for kind in [
+            RunNodeKind::Fight,
+            RunNodeKind::Elite,
+            RunNodeKind::Ghost,
+            RunNodeKind::MiniBoss,
+            RunNodeKind::Boss,
+        ] {
+            let (prior, content, base) = won_fight_setup(kind);
+            let RunAction::FightOver {
+                hp,
+                damage_dealt,
+                healing_done,
+                cards_drawn,
+                turns,
+                ..
+            } = base
+            else {
+                unreachable!("won setup holds a won report");
+            };
+            for (name, action) in [
+                (
+                    "damage",
+                    RunAction::FightOver {
+                        won: true,
+                        hp,
+                        damage_dealt: -1,
+                        healing_done,
+                        cards_drawn,
+                        turns,
+                    },
+                ),
+                (
+                    "heals",
+                    RunAction::FightOver {
+                        won: true,
+                        hp,
+                        damage_dealt,
+                        healing_done: -1,
+                        cards_drawn,
+                        turns,
+                    },
+                ),
+                (
+                    "cards",
+                    RunAction::FightOver {
+                        won: true,
+                        hp,
+                        damage_dealt,
+                        healing_done,
+                        cards_drawn: -1,
+                        turns,
+                    },
+                ),
+                (
+                    "turns",
+                    RunAction::FightOver {
+                        won: true,
+                        hp,
+                        damage_dealt,
+                        healing_done,
+                        cards_drawn,
+                        turns: -1,
+                    },
+                ),
+            ] {
+                let err = run_reduce(&prior, &content, &action).unwrap_err();
+                assert!(err.contains("no fewer than 0"), "{kind:?} {name}: {err}");
+                assert!(err.contains(name), "{kind:?} {name}: {err}");
+                let err = check_run_step(&prior, &content, &action, &prior).unwrap_err();
+                assert!(err.contains("no fewer than 0"), "{kind:?} {name}: {err}");
+                assert!(err.contains(name), "{kind:?} {name}: {err}");
+            }
+            let zero = RunAction::FightOver {
+                won: true,
+                hp,
+                damage_dealt,
+                healing_done,
+                cards_drawn,
+                turns: 0,
+            };
+            let next = run_reduce(&prior, &content, &zero).unwrap();
+            check_run_step(&prior, &content, &zero, &next)
+                .unwrap_or_else(|e| panic!("{kind:?} zero turns: {e}"));
         }
     }
 
