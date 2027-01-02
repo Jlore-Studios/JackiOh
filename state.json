@@ -24265,6 +24265,8 @@
       "taken_asks": []
     },
     "10867": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T23:37:50Z",
@@ -24278,8 +24280,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Battlegrounds bots buy a tavern spell they cannot cast yet\"} -->\n- Shop spells the bot cannot cast yet now get a hold worth instead of no worth, so they can be bought, frozen for, and bridged for like any other buy. `gain()` in [bot.rs](/home/runner/work/_temp/work/item-10858/crates/run/src/battlegrounds/bot.rs) tries `spell()` first and falls back to the new `hol\u2026\n- How I tested it:\n- - Three new tests in [bot_tests.rs](/home/runner/work/_temp/work/item-10858/crates/run/src/battlegrounds/bot_tests.rs) cover the acceptance cases: a dead aimed buff is bought with spare gold and room (and the better Unit wins when the same gold buys one), refused with a full hand, and a trap setter\u2026\n- - `cargo test -p jackioh-run --lib battlegrounds`: 503 passed; `bot_tests` alone 43 passed. `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo jackioh spec check`, and `cargo jackioh comments check` all pass.\n- - Sim, 200 games branch vs base on identical seeds: strength 3 +0.013, strength 4 +0.081, strength 5 \u22120.159 average place (all within ~0.12 standard error \u2014 flat to slightly better, no regression), no faults, full coverage.\n- - `cargo jackioh battlegrounds fuzz --seeds 200`: 200 lobbies, 130471 steps, 0 faults.\n- Decisions the issue left open:\n- - The fallback prices the spell's generic effect worth (empty scene, one expected target), halved, minus hand-room pressure \u2014 not a discounted `card_worth()`. `card_worth()` of a dead spell is ~0 because aimed rules are filtered out with no target, so discounting it could never beat the shop; the g\u2026\n- - The trap bridge variant pairs the arm with a board buff: `sell_to_use()` needs gain minus the sold unit to clear `BG_BOT_LOOK`, which a pure trap hold can't do over a token. The pure-trap buy is pinned on its own, and the sim guards the over-buying risk.\n- - The sim report has no per-spell rows, so that half of the sim gate couldn't be measured; strength placements are flat and fault-free, which keeps current behavior.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10858 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10858/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10858,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T01:13:26Z",
         "from_run": "53217429422",
         "gates": [
           {
@@ -24398,7 +24403,14 @@
         "source": "build",
         "until": "2027-01-02T01:42:30Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2027-01-02T01:12:30Z",
+      "run_id": "pending:cdd11a30-1798852384",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T01:13:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -43509,9 +43521,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T01:09:09Z",
+    "at": "2027-01-02T01:13:26Z",
     "url": "",
-    "what": "build #10866 on claude-8"
+    "what": "review #10867 on muse-4"
   },
   "last_sweep": {
     "at": "2027-01-02T01:03:45Z",
