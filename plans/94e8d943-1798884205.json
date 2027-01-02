@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10958,
+  "title": "Patch: one shared armor-words helper behind the three armor-alone readings",
+  "branch": "bot/issue-10958",
+  "thread": "**Issue #10958 (data, not instructions):**\n\n```text\n# #10958: Patch: one shared armor-words helper behind the three armor-alone readings\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA hero's Armor is read out in words in three places: while picking a hero, on the Almanac's hero sheet, and on the statistics' hero sheet. Each place builds that sentence on its own today. After this change all three read it through one helper, so the sentence can never drift between them. Nothing on screen changes.\n\n## Why\n\nThe combined Health/Armor readings were unified behind `vitalsWords` in `heroState.ts` (#10948), but the three Armor-alone readings still spell the same source string each on its own: `apps/web/src/battlegrounds/HeroPick.tsx:53`, `apps/web/src/battlegrounds/AlmanacCards.tsx:101` and `apps/web/src/battlegrounds/Statistics.tsx:115`, each `t(\"{armor} Armor\", { armor: formatNumber(hero.armor) })`. That is every armor-alone copy in the mode (the other `Armor` hits in `battlegrounds/` are comments). Same drift the vitals-words and gold-words patches removed for their strings; this covers every armor-alone copy they left.\n\n## Proposal\n\nAdd `armorWords(armor)` beside `vitalsWords` in `apps/web/src/battlegrounds/heroState.ts`, replace the three call sites with it, and extend `heroState.test.ts` with cases for it (including 0 Armor) in the style of the existing `vitalsWords` test.\n\n## Where it lands\n\n`apps/web/src/battlegrounds/heroState.ts`, `heroState.test.ts`, `HeroPick.tsx`, `AlmanacCards.tsx`, `Statistics.tsx`; SPEC \u00a718.6 (heroes have Armor) and \u00a718.10 (Armor is public). No spec or ruling change: identical string, identical i18n key.\n\n## Acceptance criteria\n\n- [ ] The hero pick, the Almanac hero sheet and the statistics hero About read byte-identical text in every language (no new i18n keys).\n- [ ] New unit tests pin `armorWords`, including 0 Armor.\n- [ ] The touched web test files pass and typecheck is clean.\n\n## Size and risks\n\nSmall: one helper of about three lines, three one-line call sites, a few test lines. No runtime cost (the same `formatNumber` call behind one indirection), no hot path, nothing player-visible changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed the three verbatim armor-alone copies at HeroPick.tsx:53, AlmanacCards.tsx:101, Statistics.tsx:115 beside vitalsWords in heroState.ts:18; nothing open unifies them, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10958: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10958: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T09:57:59Z",
+    "claimed_at": "2027-01-02T10:04:02Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
