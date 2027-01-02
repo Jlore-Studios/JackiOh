@@ -20146,7 +20146,7 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "10733": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -20176,7 +20176,7 @@
       "issue": 10604,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
@@ -20186,10 +20186,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "",
-      "run_id": "53221671417",
+      "run_id": "pending:2de203c3-1798849746",
       "runs_on": "ubuntu-latest",
       "source": "ci",
-      "started_at": "2027-01-02T00:16:17Z",
+      "started_at": "2027-01-02T00:36:30Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -42952,9 +42952,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T00:23:46Z",
+    "at": "2027-01-02T00:36:30Z",
     "url": "",
-    "what": "build #10861 on muse-1"
+    "what": "revise #10733 on claude-8"
   },
   "last_sweep": {
     "at": "2027-01-02T00:31:49Z",
