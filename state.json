@@ -29452,7 +29452,7 @@
       "started_at": "2027-01-02T12:35:26Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [],
         "builder": "claude",
