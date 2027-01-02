@@ -1,6 +1,10 @@
 // Battlegrounds' statistics (#9263), opened at their old address, which `/stats` answers (R10561000), with a stubbed server: the tabs, sorting, filters, a patch's switch, few games and none,
 // signed out, and the Yours tab.
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -222,6 +226,27 @@ describe("the statistics", () => {
     expect(within(row).getByTestId(bgTestid.augmentIcon(AUGMENT)).getAttribute("aria-label")).toContain(augments[AUGMENT]?.name ?? "");
     fireEvent.click(screen.getByRole("button", { name: augments[AUGMENT]?.name }));
     expect(within(screen.getByTestId(bgTestid.statsAbout)).getByTestId(bgTestid.augmentIcon(AUGMENT))).toBeInTheDocument();
+  });
+
+  it("#10879 the About sheet takes the Battlegrounds dialog width, and the page loads its sheet", async () => {
+    open();
+    await found(bgTestid.statsTable);
+    for (const [name, title] of [
+      ["heroes", heroes[HERO]?.name ?? ""],
+      ["augments", augments[AUGMENT]?.name ?? ""],
+    ] as const) {
+      tab(name);
+      fireEvent.click(screen.getByRole("button", { name: title }));
+      const about = screen.getByTestId(bgTestid.statsAbout);
+      expect(about).toHaveClass("bg-dialog");
+      expect(within(about).getByRole("heading", { level: 2 })).toHaveTextContent(title);
+      fireEvent.click(within(about).getByRole("button", { name: "Close" }));
+      expect(screen.queryByTestId(bgTestid.statsAbout)).toBeNull();
+    }
+    // jsdom stubs CSS imports, so the class alone would pass with its sheet missing: a player who opens `/stats`
+    // has loaded no other screen that brings it.
+    const page = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "Statistics.tsx"), "utf8");
+    expect(page).toMatch(/^import "\.\/picks\.css";$/mu);
   });
 
   it("a tribe has no pick rate, and no tab names a gather lane", async () => {
