@@ -312,7 +312,7 @@ it("R9337000 no Puzzles menu reaches the board or game/Game.tsx through static i
   for (const menu of ["puzzles/Hub.tsx", "puzzles/RushScreen.tsx", "puzzles/BattleScreen.tsx", "puzzles/LazyPuzzleBoard.tsx"]) {
     expect(reachable).toContain(menu);
   }
-  for (const lazy of ["puzzles/PuzzleBoard.tsx", "game/Game.tsx"]) {
+  for (const lazy of ["puzzles/PuzzleBoard.tsx", "puzzles/BgPuzzleBoard.tsx", "battlegrounds/BattlegroundsScreen.tsx", "game/Game.tsx"]) {
     expect(reachable.has(lazy), lazy).toBe(false);
   }
 });

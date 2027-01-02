@@ -3830,7 +3830,7 @@ pub async fn post_refresh(app: &Arc<App>, req: Req) -> ApiResult {
     tx.stats_answers_clear().await?;
     tx.commit().await?;
     app.card_stats.let_go();
-    crate::battlegrounds::registry::registry(app).stats.let_go().await;
+    crate::battlegrounds::registry::registry(app).stats.let_go();
     tracing::info!(event = "stats.let_go");
     ok_of(&app.card_stats.loading(now_ms()))
 }

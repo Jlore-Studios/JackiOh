@@ -25,8 +25,13 @@ pub use judge::{BgPuzzleVerdict, bg_puzzle_judge};
 pub use lessons::{BgLessonKind, BgPuzzleLesson, bg_puzzle_told};
 pub use solve::{BgSolveAnswer, BgSolveBudget, BgSolveEnd, BgSolveReport, bg_puzzle_solve};
 
+use super::combat::CombatInput;
 use super::rules::Table;
-use super::{BgAction, BgContent, BgSeat, BgState, bg_content_version, is_zero};
+use super::shop::refresh_price;
+use super::{
+    BgAction, BgContent, BgOwnView, BgPair, BgPhase, BgSeat, BgShopView, BgState, BgView, bg_content_version,
+    bg_view, is_zero,
+};
 use crate::config::{BG_ACTIONS_MAX, BG_BACKROW_UNITS, BG_LANES, BG_PUZZLE_FIGHTS};
 use crate::puzzle::under_version;
 
@@ -279,6 +284,77 @@ pub fn bg_puzzle_turn(puzzle: &BgPuzzle, log: &[BgAction], content: &BgContent) 
     })
 }
 
+/// R9974000: all that a puzzle's screen draws after a log. The solver may see the enemy whole.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BgPuzzleTable {
+    pub view: BgView,
+    /// The enemy's own side, its warband, backrow and augments.
+    pub enemy: BgOwnView,
+    /// The shop the next Refresh shows, whatever gold is left; absent when there is none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub next: Option<BgShopView>,
+}
+
+/// R9974000: `puzzle`'s table after `log`; an error as `bg_puzzle_turn`'s.
+pub fn bg_puzzle_table(
+    puzzle: &BgPuzzle,
+    log: &[BgAction],
+    content: &BgContent,
+) -> Result<BgPuzzleTable, String> {
+    judged_under(puzzle, content, || {
+        let mut turn = Turn::open(puzzle, content)?;
+        turn.play(log)?;
+        Ok(BgPuzzleTable {
+            view: bg_view(&turn.state, content, SOLVER),
+            enemy: bg_view(&turn.state, content, ENEMY).own,
+            next: turn.next_shop(),
+        })
+    })
+}
+
+/// R9974000: `puzzle` submitted after `log`, in its combat: the one fight of the puzzle's `seed`, for `bg_view` and
+/// `BgFightView::of` to show to seat 0.
+pub fn bg_puzzle_fight(
+    puzzle: &BgPuzzle,
+    log: &[BgAction],
+    seed: &str,
+    content: &BgContent,
+) -> Result<BgState, String> {
+    judged_under(puzzle, content, || {
+        if !puzzle.seeds.iter().any(|listed| listed == seed) {
+            return Err("That is none of this puzzle's fights.".into());
+        }
+        let mut turn = Turn::open(puzzle, content)?;
+        turn.play(log)?;
+        turn.close()?;
+        let input = CombatInput {
+            seed: seed.to_string(),
+            ..turn.fielded()
+        };
+        let pair = BgPair {
+            a: SOLVER,
+            b: ENEMY,
+            ghost: false,
+        };
+        let seats = &turn.state.seats;
+        let tiers = [seats[SOLVER].tier, seats[ENEMY].tier];
+        let table = Table::new(&turn.state, content, turn.state.steps, "");
+        let fight = table.fought(pair, tiers, input, seats.len());
+        Ok(BgState {
+            phase: BgPhase::Combat,
+            fights: vec![fight],
+            ..turn.state
+        })
+    })
+}
+
 /// R9971003: `run` under `puzzle`'s own catalog, refused where this build cannot answer as the one it was made on.
 fn judged_under<T>(
     puzzle: &BgPuzzle,
@@ -385,6 +461,28 @@ impl Turn<'_> {
         let (out, after) = self.after(run)?;
         *self = after;
         Ok(out)
+    }
+
+    /// The shop a Refresh made now would show, as if there were gold for it.
+    fn next_shop(&self) -> Option<BgShopView> {
+        let mut after = self.clone();
+        let refreshed = after.step(|table| {
+            let price = refresh_price(table.content, table.seat(SOLVER));
+            let own = table.seat_mut(SOLVER);
+            own.gold = own.gold.max(price);
+            table.refresh(SOLVER)
+        });
+        refreshed.ok()?;
+        let shop = bg_view(&after.state, self.content, SOLVER).own.shop;
+        (!shop.closed).then_some(shop)
+    }
+
+    /// Submit's first half: the shop closes as a round's does.
+    fn close(&mut self) -> Result<(), String> {
+        self.step(|table| {
+            table.close_shop(SOLVER);
+            Ok(())
+        })
     }
 
     fn play(&mut self, log: &[BgAction]) -> Result<(), String> {

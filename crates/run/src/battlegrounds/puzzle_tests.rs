@@ -8,9 +8,9 @@ use super::puzzle::{SOLVER, Turn};
 use super::shop::{price_of, stats_of, tier_up_price};
 use super::testing::assert_whole;
 use super::{
-    BgAction, BgPhase, BgPuzzle, BgPuzzleCard, BgPuzzleFind, BgPuzzleGoal, BgPuzzleOffer, BgPuzzlePosition,
-    BgPuzzleShop, BgPuzzleSide, BgPuzzleVerdict, BgState, bg_puzzle_judge, bg_puzzle_seeds, bg_puzzle_turn,
-    bg_puzzle_version, bg_view,
+    BgAction, BgFightView, BgPhase, BgPuzzle, BgPuzzleCard, BgPuzzleFind, BgPuzzleGoal, BgPuzzleOffer,
+    BgPuzzlePosition, BgPuzzleShop, BgPuzzleSide, BgPuzzleVerdict, BgState, bg_puzzle_fight, bg_puzzle_judge,
+    bg_puzzle_seeds, bg_puzzle_table, bg_puzzle_turn, bg_puzzle_version, bg_view,
 };
 use crate::config::{
     BG_ACTIONS_MAX, BG_HAND_MAX, BG_HERO_HEALTH, BG_LANES, BG_PUZZLE_FIGHTS, BG_PUZZLE_NUMBER_MAX,
@@ -1117,4 +1117,79 @@ fn r9971003_another_version_is_refused() {
     let puzzle = puzzle_on(&content, position(), BgPuzzleGoal::Win);
     assert!(bg_puzzle_judge(&puzzle, &[], &content).is_ok());
     assert!(bg_puzzle_judge(&puzzle, &[], &reworded).is_err());
+}
+
+#[test]
+fn r9974000_a_puzzle_shows_the_enemy_and_what_the_next_refresh_shows() {
+    let content = content();
+    let at = |gold| BgPuzzlePosition {
+        gold,
+        enemy: BgPuzzleSide {
+            backrow: row(&[TRAP]),
+            ..side(1, &[WHELP])
+        },
+        refreshes: vec![shop(&[OGRE, WHELP]), shop(&[WHELP])],
+        ..position()
+    };
+    let table = |gold, log: &[BgAction]| {
+        let puzzle = puzzle_on(&content, at(gold), BgPuzzleGoal::Win);
+        bg_puzzle_table(&puzzle, log, &content).expect("a table")
+    };
+    let refresh = BgAction::Refresh { round: 6 };
+
+    let start = table(10, &[]);
+    assert_eq!(
+        start.view,
+        bg_view(&turn(&content, &at(10), &[]).expect("a turn"), &content, SOLVER)
+    );
+    let seen = |card: &Option<super::BgCardView>| card.as_ref().and_then(|card| card.id.clone());
+    assert_eq!(seen(&start.enemy.board[0]).as_deref(), Some(WHELP));
+    assert_eq!(seen(&start.enemy.backrow[0]).as_deref(), Some(TRAP));
+
+    let once = table(10, std::slice::from_ref(&refresh));
+    assert_eq!(start.next.expect("a shop to come"), once.view.own.shop);
+    let twice = table(10, &[refresh.clone(), refresh]);
+    assert_eq!(once.next.expect("another"), twice.view.own.shop);
+    assert_eq!(twice.next, None);
+
+    // No gold for it: it is shown all the same, and nothing is spent.
+    let poor = table(0, &[]);
+    let ids = |shop: super::BgShopView| -> Vec<_> { shop.units.into_iter().map(|card| card.id).collect() };
+    assert_eq!(
+        ids(poor.next.expect("a shop to come")),
+        [OGRE, WHELP].map(|id| Some(id.to_string()))
+    );
+    assert_eq!(poor.view.own.gold, 0);
+}
+
+#[test]
+fn r9974000_the_fight_watched_is_the_judges() {
+    let content = content();
+    let (mut won, mut lost) = (0, 0);
+    for enemy in [side(3, &[WHELP]), side(3, &[GARGANTUAR, OGRE])] {
+        let at = BgPuzzlePosition { enemy, ..position() };
+        let puzzle = puzzle_on(&content, at, BgPuzzleGoal::Win);
+        let verdict = bg_puzzle_judge(&puzzle, &[], &content).expect("a verdict");
+        let state = bg_puzzle_fight(&puzzle, &[], &verdict.watch.seed, &content).expect("a fight");
+        assert_eq!(state.phase, BgPhase::Combat);
+        let fight = BgFightView::of(&state, SOLVER).expect("its fight");
+        assert_eq!(fight.input, verdict.watch);
+        assert_eq!(fight.result, run_combat(&verdict.watch).expect("a combat"));
+        let parts = fight.parts.expect("no tie");
+        let (tier, hero) = if verdict.solved { (2, 1) } else { (3, 0) };
+        assert_eq!(parts.tier, tier);
+        // Two players are left, so the whole of it lands.
+        assert_eq!(parts.cap, None);
+        assert_eq!(fight.damage, tier + parts.survivors.iter().sum::<i32>());
+        assert_eq!(
+            parts.left.expect("no ghost").health,
+            state.seats[hero].health - fight.damage
+        );
+        if verdict.solved { won += 1 } else { lost += 1 }
+    }
+    assert_eq!((won, lost), (1, 1));
+
+    let puzzle = puzzle_on(&content, position(), BgPuzzleGoal::Win);
+    let error = bg_puzzle_fight(&puzzle, &[], "another", &content).expect_err("no fight of its");
+    assert_eq!(error, "That is none of this puzzle's fights.");
 }
