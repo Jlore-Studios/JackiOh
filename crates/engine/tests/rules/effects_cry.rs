@@ -20,7 +20,7 @@ use super::fixtures::prompt_harness::{
 use super::fixtures::prompts::{
     aimer, asker, crier, field_crier, grave_rewind, moder, quickdraw_of, rewind, spark, tribute_crier,
 };
-use crate::rules::fixtures::harness::{act, act_logged, json_of, live};
+use crate::rules::fixtures::harness::{act, act_logged, json_of, live, live_mut};
 
 /// Rewind resolving with its declared target (R81), as a play hands it.
 fn rewind_on(state: &mut GameState, target: &CardInstance, player: PlayerId, radiant: bool) -> Vec<String> {
@@ -234,6 +234,24 @@ mod e13_trigger_a_cry {
         answer_keys(&mut heal, &["mode:heal"]);
         assert!(heal.pending.is_none());
         assert_eq!(heal.players.p1.hero.health, HERO_HEALTH + 4 + 1);
+    }
+
+    #[test]
+    fn r10803000_a_triggered_crys_choice_names_the_card_to_its_chooser_alone() {
+        for radiant in [false, true] {
+            let mut state = board("cry-mode-source");
+            let unit = put_at(&mut state, &moder().id, slot(P1, Units, 1));
+            live_mut(&mut state, &unit).radiant = radiant;
+            rewind_on(&mut state, &unit, P1, false);
+            open_as(&state, PromptKind::Mode, P1);
+            let own = json_of(&view_for(&state, P1).pending);
+            assert_eq!(
+                (&own["sourceDefId"], &own["sourceRadiant"]),
+                (&json!(moder().id), &json!(radiant))
+            );
+            let other = json_of(&view_for(&state, P2).pending);
+            assert!(other.get("sourceDefId").is_none() && other.get("sourceRadiant").is_none());
+        }
     }
 
     #[test]

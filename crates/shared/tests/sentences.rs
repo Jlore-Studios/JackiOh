@@ -4,11 +4,13 @@
 //! lookup (`Words::said`) in Chinese, whose table every other language that is on must match
 //! (`crates/scans/tests/acceptance.rs`, which also reads the literals no game gets to).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::OnceLock;
 
+use jackioh_cards::KEPT_SCRIPTS;
 use jackioh_cards::ky_last_exam_bank::KY_LAST_EXAM_BANK;
 use jackioh_cards::ky_test_bank::{KY_TEST_BANK, KY_TEST_BANK_V0_5_2};
-use jackioh_engine::catalog::{code_block_of, past_ids_of, registered_catalog};
+use jackioh_engine::catalog::{code_block_of, past_card_of, past_ids_of, registered_catalog};
 use jackioh_engine::config::{FIELD_CRAFT_COSTS, UNIT_ZONES};
 use jackioh_engine::script::{CardScripts, Script};
 use jackioh_engine::scripts::scripts_ref;
@@ -16,7 +18,7 @@ use jackioh_engine::subsystems::field_craft::{compile_field_scripts, field_recip
 use jackioh_engine::subsystems::hero_power::{PowerEdition, power_abilities};
 use jackioh_engine::testkit::scenario;
 use jackioh_engine::wire::{
-    Action, ActionBody, CardDef, CardType, CraftFieldOption, FaceKind, PlayerId, fill_text,
+    Action, ActionBody, CardDef, CardType, CraftFieldOption, FaceKind, PlayerId, PromptKind, fill_text,
 };
 use jackioh_engine::{GameState, legal_actions, reduce, view_for};
 use jackioh_shared::face::{Language, Locale, Words};
@@ -44,6 +46,7 @@ const CODES: &[&str] = &[
     ".createdBy",
     ".defId",
     ".element",
+    ".enchantments.from",
     ".enchantments.group",
     ".enchantments.kind",
     ".events.anomaly",
@@ -133,6 +136,44 @@ fn strings(value: &Value, path: &str, out: &mut BTreeMap<String, String>) {
             fields.iter().for_each(|(name, item)| strings(item, &format!("{path}.{name}"), out))
         }
         _ => {}
+    }
+}
+
+/// R10803000: the Choose one options each card's scripts declare, today's and the kept ones.
+fn declared_options() -> &'static BTreeMap<String, BTreeSet<String>> {
+    static OPTIONS: OnceLock<BTreeMap<String, BTreeSet<String>>> = OnceLock::new();
+    OPTIONS.get_or_init(|| {
+        let mut options: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        let kept = KEPT_SCRIPTS.iter().map(|(id, _, script)| ((*id).to_string(), script()));
+        for (id, scripts) in jackioh_cards::scripts_of().into_iter().chain(kept) {
+            let of_card = options.entry(id).or_default();
+            for script in [&scripts.base, &scripts.radiant] {
+                let activated = script.activations.iter().flat_map(|activation| &activation.modes);
+                for decl in script.modes.iter().chain(activated) {
+                    if decl.kind == PromptKind::Mode {
+                        of_card.extend(decl.options.iter().cloned());
+                    }
+                }
+            }
+        }
+        options
+    })
+}
+
+/// R10803000: drops the label of each option that is its own key and that the asking card declares: the client
+/// shows that card's words for it (`modeText.test.ts` holds them), never the label.
+fn drop_declared_keys(view: &mut Value) {
+    let pending = &mut view["pending"];
+    let Some(declared) =
+        pending["sourceDefId"].as_str().and_then(|id| declared_options().get(past_card_of(id)))
+    else {
+        return;
+    };
+    for option in pending["options"].as_array_mut().into_iter().flatten() {
+        let key = option["key"].as_str().and_then(|key| key.strip_prefix("mode:"));
+        if key.is_some_and(|key| option["label"] == key && declared.contains(key)) {
+            option.as_object_mut().expect("an option").remove("label");
+        }
     }
 }
 
@@ -235,7 +276,8 @@ fn play(id: &str, def: &CardDef, radiant: bool, out: &mut BTreeMap<String, Strin
     let mut state: GameState = s.state_mut().clone();
     for step in 0..STEPS {
         for seat in [PlayerId::P1, PlayerId::P2] {
-            let view = serde_json::to_value(view_for(&state, seat)).expect("a view");
+            let mut view = serde_json::to_value(view_for(&state, seat)).expect("a view");
+            drop_declared_keys(&mut view);
             strings(&view, "", out);
         }
         let seat = state.pending.as_ref().map_or(state.active, |pending| pending.player_id);
@@ -282,6 +324,38 @@ fn r10100000_every_sentence_a_card_shows_in_play_has_words_c() {
 #[test]
 fn r10100000_every_sentence_a_card_shows_in_play_has_words_d() {
     sweep(3);
+}
+
+#[test]
+fn r10803000_only_a_declared_mode_key_is_exempt() {
+    ready();
+    let read = |source: Value, key: &str, label: &str| {
+        let mut view = json!({
+            "pending": { "sourceDefId": source, "options": [{ "key": key, "label": label }] },
+        });
+        drop_declared_keys(&mut view);
+        let mut out = BTreeMap::new();
+        strings(&view, "", &mut out);
+        out.into_keys().collect::<Vec<String>>()
+    };
+    // Profe Yates's kept script declares it, today's does not.
+    let yates = || json!("stinkyscapeplus-004");
+    assert!(read(yates(), "mode:ironMandate", "ironMandate").is_empty());
+    assert!(read(json!("stinkyscapeplus-004@v0.6.6h"), "mode:ironMandate", "ironMandate").is_empty());
+    assert!(read(json!("core-087"), "mode:health", "health").is_empty(), "a script of today");
+    // What the client draws as the engine wrote it still owes words.
+    for (source, key, label) in [
+        (yates(), "mode:noSuchOption", "noSuchOption"),
+        (yates(), "mode:ironMandate", "Iron Mandate (2)"),
+        (yates(), "ironMandate", "ironMandate"),
+        (json!("core-087"), "mode:ironMandate", "ironMandate"),
+        (Value::Null, "mode:ironMandate", "ironMandate"),
+    ] {
+        assert_eq!(read(source, key, label), [label], "{key} {label}");
+    }
+    let mut elsewhere = json!({ "pending": { "sourceDefId": yates(), "prompt": "ironMandate" } });
+    drop_declared_keys(&mut elsewhere);
+    assert_eq!(elsewhere["pending"]["prompt"], "ironMandate");
 }
 
 // ---- what a script declares

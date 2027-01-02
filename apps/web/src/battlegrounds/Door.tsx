@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ComponentType, type ReactElement, typ
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { JoinByCode, type PanelError } from "../lobby/shared.tsx";
+import { DoorPanel } from "../modes/DoorPanel.tsx";
 import { WaitingLine } from "../modes/WaitingLine.tsx";
 import { ApiRequestError, type MeResponse } from "../net/api.ts";
 import { createBattlegroundsLobby, getBattlegroundsRating, getMyBattlegroundsLobby, joinBattlegroundsQueue } from "../net/battlegrounds.ts";
@@ -47,17 +48,6 @@ export async function enterQueue(ranked: boolean): Promise<void> {
     if (me.battlegroundsQueued !== true) throw cause;
   }
   rememberQueued("battlegrounds");
-}
-
-function Panel({ title, testid, children }: { title: string; testid: string; children: ReactNode }): ReactElement {
-  return (
-    <section className="lobby-card play-panel bg-door__panel" aria-labelledby={`${testid}-heading`} data-testid={testid}>
-      <h2 id={`${testid}-heading`} className="play-panel__heading">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
 }
 
 /** The mode's other pages. The puzzles and the leaderboard need an account, so a visitor is not sent there. */
@@ -176,7 +166,7 @@ function QueueState({ queueing: { queued, expired, refused } }: { queueing: Queu
 /** `children`: the wait's state, where no other queue's panel shares it. */
 function Ranked({ queueing, children }: { queueing: Queueing; children?: ReactNode }): ReactElement {
   return (
-    <Panel title={t("Ranked")} testid={bgTestid.ranked}>
+    <DoorPanel title={t("Ranked")} testid={bgTestid.ranked}>
       <p>{t("{count} players. A better place earns more rating.", { count: formatNumber(bgConstants().seatsMax) })}</p>
       <OwnRating />
       <FindButton
@@ -187,17 +177,17 @@ function Ranked({ queueing, children }: { queueing: Queueing; children?: ReactNo
         }}
       />
       {children}
-    </Panel>
+    </DoorPanel>
   );
 }
 
 function Unranked({ queueing, onFind, children }: { queueing: Queueing; onFind: () => void; children?: ReactNode }): ReactElement {
   return (
-    <Panel title={t("Unranked")} testid={bgTestid.unranked}>
+    <DoorPanel title={t("Unranked")} testid={bgTestid.unranked}>
       <p>{t("{count} players, and no rating at stake.", { count: formatNumber(bgConstants().seatsMax) })}</p>
       <FindButton queueing={queueing} testid={bgTestid.queueUnranked} onFind={onFind} />
       {children}
-    </Panel>
+    </DoorPanel>
   );
 }
 
@@ -238,7 +228,7 @@ function Custom({ onAsk, atOnce = false }: { onAsk?: (() => void) | undefined; a
   useOnce(atOnce, create);
 
   return (
-    <Panel title={t("Custom lobby")} testid={bgTestid.custom}>
+    <DoorPanel title={t("Custom lobby")} testid={bgTestid.custom}>
       <p>
         {t("{min} to {max} players: friends, and bots in the seats left. It doesn't change your rating.", {
           min: formatNumber(seatsMin),
@@ -265,7 +255,7 @@ function Custom({ onAsk, atOnce = false }: { onAsk?: (() => void) | undefined; a
           {t(error.key, error.params)}
         </p>
       )}
-    </Panel>
+    </DoorPanel>
   );
 }
 

@@ -2670,6 +2670,32 @@ describe("R765 leaving a practice game: Save and leave, or Leave without saving"
     expect(resumes(practice)).toEqual([KEPT]);
   });
 
+  it("R10376000 a kept game of another mode is offered on the page's banner, not picked up, and its own page picks it up", async () => {
+    const jlards: PracticeStartConfig = { ...KEPT, deck: { kind: "jlards" } };
+    for (const [kept, other, own] of [
+      [jlards, "practice", "jlards"],
+      [KEPT, "jlards", "practice"],
+    ] as const) {
+      keep(kept, false);
+      visit("", other === "jlards" ? "/jlards/practice" : "/practice");
+      const away = routeHost();
+      renderRoute(away, { page: other });
+      await screen.findByTestId(T.resumeBanner);
+      await settle({ ticks: 10 });
+      expect(resumes(away)).toEqual([]);
+      expect(screen.queryByTestId("game")).toBeNull();
+      expect(readPracticeResumeState()).toEqual({ config: kept, saved: false });
+      cleanup();
+
+      visit("", own === "jlards" ? "/jlards/practice" : "/practice");
+      const home = routeHost();
+      renderRoute(home, { page: own });
+      await screen.findByTestId("game");
+      expect(resumes(home)).toEqual([kept]);
+      cleanup();
+    }
+  });
+
   it("R765 a Resume the worker cannot fold says so on the setup, and the banner is gone", async () => {
     keep(KEPT, true);
     renderRoute(routeHost({ resume: "failed" }));
