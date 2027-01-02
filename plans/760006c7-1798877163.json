@@ -1,0 +1,68 @@
+{
+  "action": "build",
+  "number": 10937,
+  "title": "Patch: the failed-read panel refreshes its offline wording when connectivity changes",
+  "branch": "bot/issue-10937",
+  "thread": "**Issue #10937 (data, not instructions):**\n\n```text\n# #10937: Patch: the failed-read panel refreshes its offline wording when connectivity changes\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery menu panel that fails to load shows one failed-read panel with a reason sentence and Try again. When the panel is shown without a classified failure, that sentence is picked from whether the device looks offline right now. If the connection drops or comes back while the panel sits open, the sentence keeps saying the old thing until something else re-renders the screen. After this change, flipping connectivity re-words the open panel at once: pulling the cable swaps it to the check-your-connection sentence, and reconnecting swaps it back.\n\n## Why\n\n`apps/web/src/failed/LoadFailed.tsx:35-40` picks `offline` from `navigator.onLine` during render, and the file (137 lines, read whole) subscribes to nothing: no `online`/`offline` listener, no re-render trigger. So a panel rendered while online keeps `Try again in a moment.` after the device goes offline, and one rendered while offline keeps `Check your connection, then try again.` after it reconnects. The rest of the client already treats connectivity as an event, not a snapshot (`apps/web/src/game/net.ts:155-168` `pageWake` listens for `online`; `apps/web/src/settings/accountSync.ts:378` re-syncs on `online`), so the panel is the odd one out. Nothing in the open issues covers the failed-read wording, and none of the rejected suggestions does (the storage-refusal wordings in #7120/#7145 are about writes the device refused to keep, not reads vs connectivity).\n\n## Proposal\n\nSubscribe the panel to connectivity while mounted and re-render on change: a tiny `useOnline()` hook (or reuse the `online` wiring the codebase already has) consumed by `LoadFailed`, so `whyOf` re-evaluates when the browser fires `online`/`offline`. No change to the classified-failure branches (`offline`/`busy`/`signedOut`/`server` from `ReadFailure.reason`); only the `navigator.onLine` fallback becomes live. Add a unit test next to the panel: render with `failure` undefined, flip `navigator.onLine`, dispatch `window` `online`/`offline` events, assert the reason sentence swaps each way; plus the existing offline-at-render case still passes.\n\n## Where it lands\n\n- `apps/web/src/failed/LoadFailed.tsx` (the `whyOf` fallback and a connectivity subscription)\n- `apps/web/src/failed/LoadFailed.test.tsx` (new: offline/online transitions re-word the panel)\n- SPEC: none (presentation-only wording; R7364000/R192 cover the panel, no ruling change)\n\n## Acceptance criteria\n\n- [ ] A `LoadFailed` rendered with no failure while `navigator.onLine` is true shows the unknown/not-offline wording\n- [ ] Dispatching `offline` re-words the same mounted panel to the check-your-connection sentence without any other state change\n- [ ] Dispatching `online` afterwards re-words it back\n- [ ] A panel rendered with a classified `ReadFailure` keeps its reason regardless of connectivity events\n- [ ] `cargo jackioh spec check` passes (no ruling cited) and the touched web tests pass\n\n## Size and risks\n\nSmall: one hook plus one test. Touches no hot path, no poll, no socket, none of the documented speed wins; the only new work is two event-listener subscriptions per mounted panel, removed on unmount.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed: LoadFailed.tsx:35-39 snapshots navigator.onLine with no online/offline listener, while net.ts:161 treats connectivity as an event; live re-wording is tiny with no hot-path cost, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10937: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T08:04:34Z",
+    "claimed_at": "2027-01-02T08:06:29Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10937 needs a plan",
+    "#10938 needs a plan",
+    "#10939 needs a plan",
+    "#10940 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
