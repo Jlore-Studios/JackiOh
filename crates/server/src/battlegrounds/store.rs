@@ -205,6 +205,10 @@ pub fn remove_rows(tables: &mut BgTables, profile_id: &str) {
     tables.heroes.retain(|row| row.profile_id != profile_id);
     tables.puzzles.attempts.retain(|row| row.profile_id != profile_id);
     tables.puzzles.profiles.retain(|row| row.profile_id != profile_id);
+    tables
+        .puzzles
+        .hall_solves
+        .retain(|(profile, _, _)| profile != profile_id);
     for seat in tables.games.iter_mut().flat_map(|row| &mut row.seats) {
         if seat.profile_id.as_deref() == Some(profile_id) {
             seat.profile_id = None;

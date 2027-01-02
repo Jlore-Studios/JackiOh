@@ -414,6 +414,7 @@ pub const TRUNCATE: &str = "truncate
   public.puzzle_attempts, public.puzzle_profiles, public.puzzles, public.rush_runs,
   public.rush_battles, public.rush_battle_challenges,
   public.battlegrounds_puzzle_attempts, public.battlegrounds_puzzle_profiles, public.battlegrounds_puzzles,
+  public.battlegrounds_puzzle_hall_solves,
   public.tutorial_progress, public.player_settings,
   public.rated_games, public.bot_ratings, public.season_ranks, public.seasons,
   public.series, public.results, public.match_checkpoints, public.match_actions, public.tickets,
@@ -19294,12 +19295,31 @@ mod r9973000_battlegrounds_puzzles {
         assert!(q!(harness, bg_puzzles_get(&row.id)).is_some(), "{name}: the puzzle stays");
     }
 
+    async fn r9975001_a_hall_solve_is_kept_once_and_goes_with_its_account(harness: &StoreHarness) {
+        let name = harness.name;
+        let [gone, stays] = active_profiles::<2>(harness).await;
+        assert!(q!(harness, bg_puzzle_hall_solves(&gone.id)).is_empty(), "{name}");
+        for (who, puzzle, new) in [
+            (&gone, "bg-hof-02", true),
+            (&gone, "bg-hof-01", true),
+            (&gone, "bg-hof-02", false),
+            (&stays, "bg-hof-02", true),
+        ] {
+            assert_eq!(q!(harness, bg_puzzle_hall_solved(&who.id, puzzle, 10)), new, "{name}: {puzzle}");
+        }
+        assert_eq!(q!(harness, bg_puzzle_hall_solves(&gone.id)), ["bg-hof-01", "bg-hof-02"], "{name}");
+        assert!(q!(harness, profiles_remove(&gone.id)));
+        assert!(q!(harness, bg_puzzle_hall_solves(&gone.id)).is_empty(), "{name}");
+        assert_eq!(q!(harness, bg_puzzle_hall_solves(&stays.id)), ["bg-hof-02"], "{name}");
+    }
+
     both_stores!(
         r9973000_the_pick_and_the_stock,
         r9973000_a_slot_holds_one_unretired_daily,
         r9973001_stale_puzzles_are_listed_and_stamped,
         r9973002_attempts_and_the_players_row,
         r9973002_the_purge_empties_old_logs_and_a_deletion_takes_the_rows,
+        r9975001_a_hall_solve_is_kept_once_and_goes_with_its_account,
     );
 }
 

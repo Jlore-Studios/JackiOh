@@ -60,10 +60,14 @@ const PARTS: Record<string, string> = {
   hand: ts(bgTestid.hand),
   Undo: ts(puzzlesTestid.undo),
   Reset: ts(puzzlesTestid.reset),
+  Hint: ts(puzzlesTestid.hint),
   Leave: ts(puzzlesTestid.leave),
   Submit: ts(puzzlesTestid.submit),
   words: ".bg-bar",
 };
+
+/** As long as a Hall of Fame hint gets. */
+const HINT = "The strongest Unit for sale is not the one that wins here. Read what each of them does before you count its numbers.";
 
 /** Subpixel rounding. */
 const SLACK_PX = 1;
@@ -89,12 +93,13 @@ describe("R9974000 a Battlegrounds puzzle's table", () => {
   });
 
   for (const { name, width, height } of SIZES) {
-    it(`R9974000 fits a ${name} (${String(width)}x${String(height)}), and no part lies over another`, () => {
+    it(`R9974000 R9975002 fits a ${name} (${String(width)}x${String(height)}), and no part lies over another`, () => {
       cy.viewport(width, height);
       cy.mount(
         <BgPuzzleBoard
           puzzle={{ id: "puzzle", tier: "medium", rating: 1240, puzzle: crowded() }}
           heading="Battlegrounds: Medium puzzle"
+          hint={HINT}
           onPlayed={() => undefined}
           tried={null}
           onLeave={() => undefined}
@@ -130,6 +135,13 @@ describe("R9974000 a Battlegrounds puzzle's table", () => {
 
       cy.get(`${ts(bgTestid.puzzleEnemyCard("units", 2))} button`).click();
       cy.get('[role="dialog"]').should("be.visible").and("contain.text", "Gargantuar");
+      cy.get("body").type("{esc}");
+
+      // R9975002: the hint is asked for, and its words have all of a dialog.
+      cy.get(ts(puzzlesTestid.hint)).click();
+      cy.get(ts(puzzlesTestid.hintText)).should("be.visible").and("contain.text", HINT);
+      cy.get(ts(puzzlesTestid.hintClose)).click();
+      cy.get(ts(puzzlesTestid.hintText)).should("not.exist");
     });
   }
 });

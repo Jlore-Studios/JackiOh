@@ -67,6 +67,11 @@ const COVERED_ELSEWHERE: readonly { file: string; draws: readonly string[]; why:
     why: "as Infinite's",
   },
   {
+    file: "puzzles/HallScreen.tsx",
+    draws: ["source.Screen"],
+    why: "as Infinite's",
+  },
+  {
     file: "puzzles/boardChunk.ts",
     draws: ["chunk.Screen"],
     why: "a board is drawn only once its code has arrived (`BoardPart.arrived`)",

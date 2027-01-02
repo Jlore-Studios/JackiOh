@@ -2,6 +2,7 @@
 //! judged by a goal. The turn is the mode's own (`Table`), with everything it would draw written down (`Fixed`).
 
 mod generate;
+mod hall;
 mod judge;
 mod lessons;
 mod luck;
@@ -10,6 +11,8 @@ mod solve;
 
 #[cfg(test)]
 mod generate_tests;
+#[cfg(test)]
+mod hall_tests;
 #[cfg(test)]
 mod solve_tests;
 
@@ -21,6 +24,7 @@ use jackioh_engine::wire::Keyword;
 use serde::{Deserialize, Serialize};
 
 pub use generate::{BgGenerated, BgPuzzleProof, BgPuzzleRefused, bg_puzzle_generate};
+pub use hall::{BgHallIdea, BgHallPuzzle, bg_hall_of_fame};
 pub use judge::{BgPuzzleVerdict, bg_puzzle_judge};
 pub use lessons::{BgLessonKind, BgPuzzleLesson, bg_puzzle_told};
 pub use solve::{BgSolveAnswer, BgSolveBudget, BgSolveEnd, BgSolveReport, bg_puzzle_solve};

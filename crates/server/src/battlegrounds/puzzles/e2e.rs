@@ -14,7 +14,7 @@ use jackioh_run::puzzle::{Tier, band};
 use jackioh_shared::ranked::glicko2::{Glicko, START_GLICKO};
 use serde::Serialize;
 
-use super::{BgPuzzleRow, content, current_version};
+use super::{BgPuzzleRow, content, current_version, hall};
 use crate::api::http::{ApiError, ApiResult, lock, ok_of};
 use crate::app::{App, now_ms};
 use crate::config::PUZZLE_START_DEVIATION;
@@ -25,7 +25,7 @@ const WHELP: &str = "bg-a-wee-whelp";
 
 #[derive(Serialize)]
 struct Stocked {
-    /// The winning line of the puzzle, by its id.
+    /// The winning line of the puzzle and of each of the Hall of Fame's, by its id.
     lines: IndexMap<String, Vec<BgAction>>,
 }
 
@@ -122,6 +122,6 @@ pub async fn post_stock(app: &Arc<App>) -> ApiResult {
     tx.bg_puzzles_insert(&row).await?;
     tx.commit().await?;
     ok_of(&Stocked {
-        lines: IndexMap::from([(id, solution)]),
+        lines: std::iter::once((id, solution)).chain(hall::lines()).collect(),
     })
 }

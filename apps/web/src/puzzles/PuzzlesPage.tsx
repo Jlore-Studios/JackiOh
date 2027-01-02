@@ -64,7 +64,7 @@ export default function PuzzlesPage({ hostFactory }: { hostFactory?: () => Pract
     );
   }
   const who = puzzlerOf(account);
-  if (path === paths.puzzlesInfinite || path === paths.puzzlesDaily) {
+  if (path === paths.puzzlesInfinite || path === paths.puzzlesDaily || path === paths.puzzlesHall) {
     if (named === "battlegrounds" && mode.open === null) {
       if (mode.failure === null) return <Loading what="Loading your puzzles…" slow testId={puzzlesTestid.loading} skeleton="panel" />;
       return (
@@ -81,6 +81,10 @@ export default function PuzzlesPage({ hostFactory }: { hostFactory?: () => Pract
       const daily = { who, search, hostFactory };
       return battlegrounds ? <DailyScreen key={of} source={bgSource} {...daily} /> : <DailyScreen key={of} source={cardSource} {...daily} />;
     }
+    if (path === paths.puzzlesHall) {
+      const hall = { who, search, hostFactory };
+      return battlegrounds ? <HallScreen key={of} source={bgSource} {...hall} /> : <HallScreen key={of} source={cardSource} {...hall} />;
+    }
     const tier = tierOf(search);
     const infinite = { who, tier, hostFactory };
     const key = `${of} ${tier}`;
@@ -88,7 +92,6 @@ export default function PuzzlesPage({ hostFactory }: { hostFactory?: () => Pract
   }
   if (path === paths.puzzlesRush) return <RushScreen key={who} who={who} search={search} hostFactory={hostFactory} />;
   if (path === paths.puzzlesBattle) return <BattleScreen key={who} who={who} search={search} hostFactory={hostFactory} />;
-  if (path === paths.puzzlesHall) return <HallScreen key={who} who={who} search={search} hostFactory={hostFactory} />;
   if (path === paths.puzzlesLeaderboards) return <LeaderboardsScreen key={who} who={who} search={search} />;
   return <Hub who={who} battlegrounds={mode.open === true} named={named} />;
 }

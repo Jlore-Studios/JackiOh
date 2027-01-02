@@ -1407,7 +1407,7 @@ describe("R9308000 a puzzle newer than the page", () => {
 
 describe("R9974001 Battlegrounds' puzzles beside the card game's", () => {
   const BASE = "/api/battlegrounds/puzzles";
-  const OWN_BG: OwnBgPuzzles = { rating: 1210, rated: 4, solved: OWN.solved, dailies: OWN.dailies, streak: 5 };
+  const OWN_BG: OwnBgPuzzles = { rating: 1210, rated: 4, solved: OWN.solved, dailies: OWN.dailies, streak: 5, hallSolved: 7 };
   const here = (): string => window.location.pathname + window.location.search;
   const bgSlot = (tier: PickedTier, state: string): unknown => ({ tier, state, puzzle: { id: `bg-${tier}`, tier, rating: 900, puzzle: {} } });
   const opened = (own: Parameters<typeof serve>[0] = {}): StubServer =>
@@ -1442,7 +1442,7 @@ describe("R9974001 Battlegrounds' puzzles beside the card game's", () => {
     fireEvent.click(side("battlegrounds"));
     expect(side("battlegrounds")).toHaveAttribute("aria-pressed", "true");
     expect(side("cards")).toHaveAttribute("aria-pressed", "false");
-    for (const only of [puzzlesTestid.rush, puzzlesTestid.hall, puzzlesTestid.leaderboards]) expect(screen.queryByTestId(only), only).toBeNull();
+    for (const only of [puzzlesTestid.rush, puzzlesTestid.leaderboards]) expect(screen.queryByTestId(only), only).toBeNull();
     expect(screen.getByTestId(puzzlesTestid.rating)).toHaveTextContent("1,210");
     expect(JSON.parse(window.localStorage.getItem(PUZZLE_GAME_KEY) ?? "")).toEqual({ game: "battlegrounds" });
     cleanup();
@@ -1451,6 +1451,21 @@ describe("R9974001 Battlegrounds' puzzles beside the card game's", () => {
     expect(await screen.findByTestId(puzzlesTestid.side("battlegrounds"))).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByTestId(puzzlesTestid.infinite));
     expect(here()).toBe("/puzzles/infinite?game=battlegrounds&tier=easy");
+  });
+
+  it("R9975002 each side's Hall of Fame says how many of its own puzzles are solved, and opens them", async () => {
+    opened();
+    open("/puzzles");
+    await screen.findByTestId(puzzlesTestid.side("battlegrounds"));
+    await waitFor(() => {
+      expect(screen.getByTestId(puzzlesTestid.hall)).toHaveTextContent(`Solved: ${String(OWN.hallSolved)}`);
+    });
+    fireEvent.click(side("battlegrounds"));
+    await waitFor(() => {
+      expect(screen.getByTestId(puzzlesTestid.hall)).toHaveTextContent("Solved: 7");
+    });
+    fireEvent.click(screen.getByTestId(puzzlesTestid.hall));
+    expect(here()).toBe("/puzzles/hall-of-fame?game=battlegrounds");
   });
 
   it("R9974001 an address that names Battlegrounds opens its side, and Back from its puzzles names it again", async () => {

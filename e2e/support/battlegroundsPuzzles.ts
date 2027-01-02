@@ -12,7 +12,8 @@ import { puzzlesTestid } from "../../apps/web/src/puzzles/testids.ts";
 import type { BgAction } from "../../apps/web/src/wire/run.ts";
 import { PUZZLE_MIN_MS_PER_ACTION } from "../../apps/web/src/wire/serverConfig.ts";
 
-/** Stocks one Easy Battlegrounds puzzle no player has tried, the only one of its pool; yields its winning line, by its id. */
+/** Stocks one Easy Battlegrounds puzzle no player has tried, the only one of its pool; yields its winning line by its id, with each of
+ * the Hall of Fame's (R9975001). */
 export function stockBgPuzzle(account: E2EAccount): Cypress.Chainable<Record<string, BgAction[]>> {
   return profileOf(account).then(({ id }) =>
     cy

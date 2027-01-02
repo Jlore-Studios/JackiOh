@@ -40,6 +40,7 @@ import { COSMETIC_NAMES } from "../wire/generated/cosmeticNames.ts";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import chineseJson from "../../../../crates/cards/chinese.json";
 import chineseTerms from "../../../../crates/cards/chinese-terms.json";
+import bgHallOfFame from "../../../../crates/run/src/battlegrounds/puzzle/hall_of_fame.json";
 import hallOfFame from "../../../../crates/run/src/puzzle/hall_of_fame.json";
 import chaosNames from "../../../../crates/shared/data/chaos-names.json";
 import {
@@ -1052,6 +1053,8 @@ describe("R711000 internationalisation and reader language", () => {
     for (const commander of assault.commanders) fed.push({ table: "assaultContent", value: commander.name });
     // R8366000: the Hall of Fame's titles, which the server sends (`HallScreen.tsx`).
     for (const { title } of hallOfFame as { title: string }[]) fed.push({ table: "hall_of_fame.json", value: title });
+    // R9975000: and Battlegrounds', each with its hint.
+    for (const { title, hint } of bgHallOfFame as { title: string; hint: string }[]) fed.push(...[title, hint].map((value) => ({ table: "Battlegrounds' hall_of_fame.json", value })));
     // #9260: Battlegrounds' content and the sentences its crate refuses with. A name or a text that is the catalog card's
     // own is drawn from the card's Chinese; a backrow card's name has an entry too, since a refusal quotes it.
     const { units, spells, backrow, heroes, augments } = bgContent();

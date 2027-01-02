@@ -1,4 +1,4 @@
-//! `cargo jackioh puzzle bg-solve` and `puzzle bg-gen` (§18.15, R9972000 to R9972003).
+//! `cargo jackioh puzzle bg-solve`, `puzzle bg-gen` (§18.15, R9972000 to R9972003) and `puzzle bg-hall` (R9975000).
 
 use std::fmt::Write as _;
 use std::fs;
@@ -6,8 +6,9 @@ use std::path::PathBuf;
 
 use anyhow::{Context as _, Result, bail};
 use jackioh_run::battlegrounds::{
-    BgContent, BgGenerated, BgPuzzle, BgPuzzleCard, BgPuzzleGoal, BgPuzzleRefused, BgPuzzleShop,
-    BgPuzzleSide, BgSolveBudget, BgSolveReport, bg_content, bg_puzzle_generate, bg_puzzle_solve,
+    BgContent, BgGenerated, BgHallPuzzle, BgPuzzle, BgPuzzleCard, BgPuzzleGoal, BgPuzzleRefused,
+    BgPuzzleShop, BgPuzzleSide, BgSolveBudget, BgSolveReport, bg_content, bg_hall_of_fame,
+    bg_puzzle_generate, bg_puzzle_judge, bg_puzzle_solve, bg_puzzle_told,
 };
 use jackioh_run::config::{BG_PUZZLE_SOLVE_FIGHTS, BG_PUZZLE_SOLVE_MOVES, BG_PUZZLE_SOLVE_STEPS};
 use jackioh_run::puzzle::Tier;
@@ -95,6 +96,50 @@ pub fn generate(args: &GenArgs) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// The Hall of Fame, a row a puzzle, each solved on the cards as they are.
+pub fn hall() -> Result<()> {
+    jackioh_cards::register_all();
+    let content = bg_content();
+    let hall = bg_hall_of_fame(&content);
+    let rows: Vec<(String, bool)> = hall
+        .par_iter()
+        .with_max_len(1)
+        .enumerate()
+        .map(|(at, held)| hall_row(at + 1, held, &content))
+        .collect();
+    println!("| # | Name | Idea | Answer | Tier | Answers found |\n| --- | --- | --- | --- | --- | --- |");
+    for (row, _) in &rows {
+        println!("{row}");
+    }
+    let broken = rows.iter().filter(|(_, holds)| !holds).count();
+    if broken > 0 {
+        bail!("{broken} of them no longer hold");
+    }
+    Ok(())
+}
+
+/// `held` as the table's row, and whether its answer is still a shortest one.
+fn hall_row(number: usize, held: &BgHallPuzzle, content: &BgContent) -> (String, bool) {
+    let solved = bg_puzzle_judge(&held.puzzle, &held.solution, content);
+    let solved = solved.is_ok_and(|verdict| verdict.solved);
+    let report = bg_puzzle_solve(&held.puzzle, content, BgSolveBudget::default());
+    let found = report
+        .ok()
+        .filter(|report| report.moves == Some(held.solution.len()));
+    let answers = match &found {
+        Some(report) if solved => report.warbands.to_string(),
+        _ => "**broken**".into(),
+    };
+    let told = bg_puzzle_told(&held.puzzle, &held.solution, content);
+    let told = told.map_or_else(|refused| refused, |told| told.join("; "));
+    let tier = format!("{:?}", held.tier);
+    let row = format!(
+        "| {number} | {} | {} | {told} | {tier} | {answers} |",
+        held.title, held.idea
+    );
+    (row, solved && found.is_some())
 }
 
 fn tier_of(text: &str) -> Result<Tier> {
@@ -231,6 +276,25 @@ fn shop(shop: &BgPuzzleShop, content: &BgContent) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn r9975000_puzzle_bg_hall_tells_a_puzzle_and_marks_a_broken_one() {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let hall = bg_hall_of_fame(&content);
+        let held = &hall[0];
+        let (row, holds) = hall_row(1, held, &content);
+        let told = bg_puzzle_told(&held.puzzle, &held.solution, &content).expect("a legal answer");
+        assert!(
+            holds && row.contains(&held.title) && row.contains(&held.idea) && row.contains(&told.join("; "))
+        );
+        let broken = BgHallPuzzle {
+            solution: held.tempting.clone(),
+            ..held.clone()
+        };
+        let (row, holds) = hall_row(1, &broken, &content);
+        assert!(!holds && row.contains("**broken**"), "{row}");
+    }
 
     #[test]
     fn puzzle_bg_commands_solve_and_make_puzzles() {
