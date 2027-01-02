@@ -30158,6 +30158,13 @@
     "10984": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T12:59:23Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "none of the five lines holds: one presentation-only helper in apps/web, three files in all, with no engine rules, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
