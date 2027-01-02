@@ -71183,16 +71183,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10895": {
-        "at": "2027-01-02T03:45:47Z",
-        "why": "Confirmed notebook 03 cell 39 restates Z95/share/interval/signed (line 974) with a hardcoded buys tuple (line 1025), and the loader's math.comb tail raises OverflowError at 2000 games where the Rust DP loop answers."
-      },
-      "10896": {
-        "at": "2027-01-02T03:45:52Z",
-        "why": "Confirmed analysis/README.md has no load_jlards loader section and names none of the #10805 readers, while jackioh_records.__all__ (lines 41-73) lists them; docs-only, slows nothing."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2027-01-01T04:28:06Z",
       "2027-01-01T04:28:06Z",
@@ -71246,7 +71237,9 @@
       "2027-01-02T03:18:34Z",
       "2027-01-02T03:31:52Z",
       "2027-01-02T03:31:52Z",
-      "2027-01-02T03:35:52Z"
+      "2027-01-02T03:35:52Z",
+      "2027-01-02T03:45:54Z",
+      "2027-01-02T03:45:54Z"
     ],
     "decided": [
       {
