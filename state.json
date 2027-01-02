@@ -26509,9 +26509,17 @@
       }
     },
     "10902": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
       "owner": "muse-2",
       "owner_since": "2027-01-02T04:30:46Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "pending_request": false,
+      "queued_at": "2027-01-02T04:31:06Z",
+      "requested_by": "jgoetzmann-bot",
+      "stop_requested": false,
       "suggestion": true
     },
     "10903": {
