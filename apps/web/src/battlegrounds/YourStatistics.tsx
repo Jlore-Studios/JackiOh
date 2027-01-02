@@ -22,7 +22,7 @@ import { BEST_HEROES_SHOWN } from "./config.ts";
 import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
 import { bgTestid } from "./testids.ts";
-import { placeText, rateText } from "./words.ts";
+import { placeText, placeWords, rateText } from "./words.ts";
 
 function heroName(id: string): string {
   const hero = bgContent().heroes[id];
@@ -81,7 +81,7 @@ function Game({ game }: { game: BgHistoryGame }): ReactElement {
   return (
     <li className="bg-placed" data-testid={key} tabIndex={-1}>
       <span className="bg-placed__place">
-        <span className="bg-heard">{t("Place {place}", { place: formatNumber(place) })}</span>
+        <span className="bg-heard">{placeWords(place)}</span>
         <span aria-hidden="true">{formatNumber(place)}</span>
       </span>
       <HeroPortrait hero={hero ?? undefined} />

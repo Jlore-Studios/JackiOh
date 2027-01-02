@@ -8,7 +8,7 @@ import { useContext, useEffect, useMemo, useRef, type ReactElement, type RefObje
 import { t, useLocale } from "../i18n/i18n.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { FightScreen } from "./FightScreen.tsx";
-import { Ways, placeWords, type FinalScreenProps } from "./FinalScreen.tsx";
+import { Ways, viewPlaceWords, type FinalScreenProps } from "./FinalScreen.tsx";
 import { WatchedShop } from "./WatchedShop.tsx";
 import { BattlegroundsContext, NO_SEAT, SpectatorContext, useBattlegrounds, watchedStore, type BgStore } from "./store.ts";
 import { bgTestid } from "./testids.ts";
@@ -84,7 +84,7 @@ export function Spectator({ result, seatless = false, ...ways }: SpectatorProps)
       </div>
       <section ref={panel} className="bg-watch" aria-label={seatless ? t("Watching") : t("You're out")} data-testid={bgTestid.watchPanel}>
         <div className="bg-watch__place">
-          {seatless ? null : <h2>{placeWords(view)}</h2>}
+          {seatless ? null : <h2>{viewPlaceWords(view)}</h2>}
           {result}
         </div>
         <div className="bg-watch__who">
