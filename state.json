@@ -74356,12 +74356,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10952": {
-        "at": "2027-01-02T09:21:49Z",
-        "why": "Confirmed on main: e2e/README.md:45 lists bare 56, 69 and 70 beside annotated 73 while 69-effect-chains, 70-engine-not-loaded and 56-board-notices-overlay are serverless, and resolveSpec in e2e/scripts/flake-hunt.mjs:37 matches every spec by numeric prefix."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2027-01-01T09:37:30Z",
       "2027-01-01T11:44:32Z",
@@ -74428,7 +74423,8 @@
       "2027-01-02T08:05:35Z",
       "2027-01-02T08:30:02Z",
       "2027-01-02T08:30:02Z",
-      "2027-01-02T08:30:02Z"
+      "2027-01-02T08:30:02Z",
+      "2027-01-02T09:21:52Z"
     ],
     "decided": [
       {
