@@ -26972,7 +26972,9 @@
       },
       "issue": 9975,
       "kind": "revise",
-      "queued_at": "2027-01-02T07:23:47Z",
+      "queued_at": "2027-01-02T07:25:36Z",
+      "source": "conflict",
+      "stop_requested": false,
       "votes": {
         "approvals": [],
         "builder": "claude",
