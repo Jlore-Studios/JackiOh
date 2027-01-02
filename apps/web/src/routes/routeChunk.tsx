@@ -14,26 +14,52 @@ import { readSession } from "../net/session.ts";
 type ScreenModule<P> = { default: ComponentType<P> };
 
 export type RouteChunk<P extends object> = {
-  /** One import, shared; a failed one is forgotten, so the next call asks again. */
+  /** One import, shared; a failed or stalled one is forgotten, so the next call asks again. */
   load: () => Promise<ScreenModule<P>>;
   /** Drawn at once when its code is in, else through `lazy()`. */
   Screen: (props: P) => ReactElement;
 };
 
+/**
+ * #10972: a chunk `import()` not done this long after it started fails like one that rejected. A total,
+ * since an `import()` reports no progress, so as long as `ENGINE_LOAD_TIMEOUT_MS`: a short one would
+ * fail a slow, steady download (R9520000), and a route screen's failure offers only a page reload.
+ */
+export const ROUTE_CHUNK_LOAD_TIMEOUT_MS = 120_000;
+
 export function routeChunk<P extends object>(importScreen: () => Promise<ScreenModule<P>>): RouteChunk<P> {
   let pending: Promise<ScreenModule<P>> | null = null;
   let arrived: ComponentType<P> | null = null;
   const load = (): Promise<ScreenModule<P>> => {
-    pending ??= importScreen().then(
-      (module) => {
-        arrived = module.default;
-        return module;
-      },
-      (cause: unknown) => {
+    if (pending !== null) return pending;
+    // Called before the timer starts, as before: a synchronous throw leaves nothing behind.
+    const screen = importScreen();
+    let settled = false;
+    pending = new Promise<ScreenModule<P>>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        settled = true;
         pending = null;
-        throw cause;
-      },
-    );
+        reject(new Error(`Loading chunk screen failed: not done after ${String(ROUTE_CHUNK_LOAD_TIMEOUT_MS)} ms`));
+      }, ROUTE_CHUNK_LOAD_TIMEOUT_MS);
+      screen.then(
+        (module) => {
+          // A chunk that lands after the timeout is dropped, as `loadWithin` drops one (#10972).
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          arrived = module.default;
+          resolve(module);
+        },
+        (cause: unknown) => {
+          // Swallowed after the timeout: the attempt already rejected, and nothing awaits it.
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          pending = null;
+          reject(cause);
+        },
+      );
+    });
     return pending;
   };
   const Lazy = lazy(load);
