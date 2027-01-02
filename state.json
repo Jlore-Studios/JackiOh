@@ -26648,6 +26648,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-02T06:01:09Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-8` (claude, opus) rejected it: `crates/tools/src/perf.rs:1872`: The pinned dungeon run is replayed on the live card pool, so the next change that adds, removes or un-ships any deckable card wi"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
