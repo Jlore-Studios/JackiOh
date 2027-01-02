@@ -48127,13 +48127,13 @@
     "what": "spot-check #10949 on claude-8"
   },
   "last_sweep": {
-    "at": "2027-01-02T09:38:11Z",
+    "at": "2027-01-02T09:50:51Z",
     "notes": [
-      "delivered review #10949 on claude-7 (run 53279243469): reviewed",
-      "delivered review #10950 on claude-7 (run 53279146952): reviewed",
-      "delivered build #10605 on claude-6 (run 53265508222): built",
-      "started review #10954 on claude-6 (run 53280017475)",
-      "nothing more to start: nothing is queued"
+      "delivered build #10952 on muse-4 (run 53278433563): built",
+      "started review #10955 on muse-4 (run 53281087181)",
+      "started review #10949 on claude-8 (run 53281167143)",
+      "nothing more to start: nothing is queued",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -48851,7 +48851,7 @@
     "53281087181": "2027-01-02T09:54:00Z",
     "53281167143": "2027-01-02T09:54:49Z"
   },
-  "loop_tick": "2027-01-02T09:38:11Z",
+  "loop_tick": "2027-01-02T09:50:51Z",
   "machine_disk": {
     "issue": null,
     "reading": {
