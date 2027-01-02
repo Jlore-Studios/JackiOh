@@ -25617,6 +25617,8 @@
     "10897": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -25624,15 +25626,24 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10891,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The reworded comment says 'the table below lists' the fixtures, but the table is above this line and no table follows it, so the one line this change delivers points the reader the wrong way. Fix: change 'below' to 'above', e.g. `# every pinned fixture the table above lists`, or name the row without a direction: `# every pinned fixture its table row lists`.",
+          "evidence": "`grep -n '^|' crates/tools/README.md` shows the file's only pipe table runs from line 13 to line 76, with the `golden check` row at line 64. The quick-start block is lines 143-165, and lines 166-219 (end of file) are prose and one bot-play code block with no table. The issue and plan used the word 'below' as example wording and were wrong about the layout; the builder copied it without checking.",
+          "severity": "blocking",
+          "where": "crates/tools/README.md:154"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-1",
-      "queued_at": "2027-01-02T04:08:56Z",
+      "queued_at": "2027-01-02T04:13:02Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "53246333261",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2027-01-02T04:09:52Z",
       "stop_requested": false,
       "taken_asks": [],
