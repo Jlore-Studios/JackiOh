@@ -74586,7 +74586,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10958": {
+        "at": "2027-01-02T09:57:39Z",
+        "why": "Confirmed the three verbatim armor-alone copies at HeroPick.tsx:53, AlmanacCards.tsx:101, Statistics.tsx:115 beside vitalsWords in heroState.ts:18; nothing open unifies them."
+      }
+    },
     "auto_approved": [
       "2027-01-01T11:44:32Z",
       "2027-01-01T13:39:54Z",
