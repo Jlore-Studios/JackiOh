@@ -20252,7 +20252,7 @@
     "10735": {
       "action": "review",
       "asks": [],
-      "audit_tier": "",
+      "audit_tier": "strong",
       "cleared": {
         "approver": {
           "family": "muse",
@@ -20265,7 +20265,7 @@
         "by": "`muse` (medium)",
         "sha": "70475ad82a69b4097858e0b3633b06e387bb80f4"
       },
-      "cross_rounds": 0,
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -20273,20 +20273,27 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10606,
-      "kind": "review",
-      "last_findings": [],
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The change re-indents the whole body of the existing test \"R9600000 a failed, slow or unreadable answer offers nothing\", which has nothing to do with Italian, and leaves it mis-indented. Restore that test exactly as it is on the base and keep only the new 7-line Italy and San Marino test.",
+          "evidence": "`git diff --stat` shows about 85 changed lines in this file, but `git diff -w` shows only 7 insertions, which are the new test. The body at lines 241-282 moved two columns left, so it sits level with its own `it(` and closes with `});` at column 0 inside the `describe`. On the base the body is indented four spaces. No task item or recorded decision asks for this, and the bot's rules forbid reformatting code the task does not need.",
+          "severity": "blocking",
+          "where": "apps/web/src/net/languageOffer.test.ts:240"
+        }
+      ],
       "live": "reviewing",
       "merge_owner": "muse-2",
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
-      "queued_at": "2027-01-02T00:48:25Z",
+      "queued_at": "2027-01-02T00:54:32Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
       "run_id": "53225347874",
       "runs_on": "ubuntu-latest",
-      "source": "",
+      "source": "cross-review",
       "started_at": "2027-01-02T00:49:32Z",
       "stop_requested": false,
       "taken_asks": [],
