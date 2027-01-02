@@ -911,6 +911,20 @@ describe("what the shop says", () => {
     expect(at(bgTestid.gold).textContent).toContain("gold");
   });
 
+  it("the buy button names its gold", () => {
+    const wanted = card(STEVEN, { gold: 3 });
+    show(shopView({ shop: { ...shopView().own.shop, units: [wanted] } }));
+    tap(bgTestid.card(wanted.uid));
+    expect(at(bgTestid.buy).textContent).toBe("Buy (3 gold)");
+  });
+
+  it("the sell button names its gold", () => {
+    const own = card(STEVEN, { sells: true, gold: 2 });
+    show(shopView({ board: lanes(own) }));
+    tap(bgTestid.card(own.uid));
+    expect(at(bgTestid.sell).textContent).toBe("Sell (2 gold)");
+  });
+
   it("the clock shows what is left, urgent at the end", () => {
     vi.useFakeTimers();
     const store = show(shopView());

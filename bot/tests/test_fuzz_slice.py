@@ -20,11 +20,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = REPO_ROOT / "scripts" / "fuzz-slice.sh"
 CI_YML = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 
-#: The stand-in: `jackioh fuzz [--handicap|--duos|--jlards] --from F --seeds N [--json]`, logged to
-#: $FAKE_LOG; it fails each seed in F..F+N-1 that $FAKE_FAILS (JSON: {wave: [seeds]}) names, as
+#: The stand-in: `jackioh fuzz [--handicap|--duos|--jlards] --from F --seeds N [--json]`, or
+#: `jackioh battlegrounds fuzz` with the same numbers, logged to $FAKE_LOG; it fails each seed in F..F+N-1 that $FAKE_FAILS (JSON: {wave: [seeds]}) names, as
 #: jackioh does: exit 1, and with --json the failures in its report. $FAKE_CRASH set: exit 101, no report.
 #: $FAKE_GARBAGE set: prints a report that is not JSON and exits 1. $FAKE_WRONG_SEED set: exits 1 with
-#: a report that fails only the seed after the one asked.
+#: a report that fails only the seed after the one asked. $FAKE_SIGNATURE set: each failure's `signature`.
 FAKE = r"""#!/usr/bin/env python3
 import json, os, sys
 args = sys.argv[1:]
@@ -35,16 +35,20 @@ if os.environ.get("FAKE_CRASH"):
 if os.environ.get("FAKE_GARBAGE"):
     print("not json")
     sys.exit(1)
-assert args[0] == "fuzz", args
-wave = next((w for w in ("handicap", "duos", "jlards") if f"--{w}" in args), "plain")
+if args[:2] == ["battlegrounds", "fuzz"]:
+    wave = "battlegrounds"
+else:
+    assert args[0] == "fuzz", args
+    wave = next((w for w in ("handicap", "duos", "jlards") if f"--{w}" in args), "plain")
 first = int(args[args.index("--from") + 1])
 count = int(args[args.index("--seeds") + 1])
 fails = [s for s in json.loads(os.environ.get("FAKE_FAILS", "{}")).get(wave, []) if first <= s < first + count]
 if os.environ.get("FAKE_WRONG_SEED"):
     fails = [first + count]
+signed = {"signature": os.environ["FAKE_SIGNATURE"]} if os.environ.get("FAKE_SIGNATURE") else {}
 if "--json" in args:
     print(json.dumps({"from": first, "ran": count, "passed": count - len(fails),
-                      "failures": [{"seed": s, "message": f"I21 on seed {s}"} for s in fails]}, indent=2))
+                      "failures": [{"seed": s, "message": f"I21 on seed {s}", **signed} for s in fails]}, indent=2))
 sys.exit(1 if fails else 0)
 """
 
@@ -61,7 +65,7 @@ class FuzzSlice(unittest.TestCase):
             path.chmod(0o755)
 
     def run_script(self, *args, fails=None, name="head", crash=False, garbage=False, wrong_seed=False,
-                   seeds=1600, duos=200):
+                   signature=None, seeds=1600, duos=200, bg=200):
         env = dict(os.environ)
         env.update({
             "JACKIOH": str(self.dir / "head"),
@@ -69,6 +73,7 @@ class FuzzSlice(unittest.TestCase):
             "GITHUB_OUTPUT": str(self.dir / "github_output"),
             "SEEDS": str(seeds),
             "DUOS_SEEDS": str(duos),
+            "BG_SEEDS": str(bg),
             "FAKE_LOG": str(self.log),
             "FAKE_NAME": name,
             "FAKE_FAILS": json.dumps(fails or {}),
@@ -79,6 +84,8 @@ class FuzzSlice(unittest.TestCase):
             env["FAKE_GARBAGE"] = "1"
         if wrong_seed:
             env["FAKE_WRONG_SEED"] = "1"
+        if signature:
+            env["FAKE_SIGNATURE"] = signature
         return subprocess.run(["bash", str(SCRIPT), *args], env=env, capture_output=True, text=True)
 
     def played(self, who="head"):
@@ -88,7 +95,8 @@ class FuzzSlice(unittest.TestCase):
             parts = line.split()
             if parts[0] != who:
                 continue
-            wave = next((w for w in ("handicap", "duos", "jlards") if f"--{w}" in parts), "plain")
+            wave = "battlegrounds" if parts[1:3] == ["battlegrounds", "fuzz"] else next(
+                (w for w in ("handicap", "duos", "jlards") if f"--{w}" in parts), "plain")
             out.append((wave, int(parts[parts.index("--from") + 1]), int(parts[parts.index("--seeds") + 1])))
         return out
 
@@ -96,9 +104,10 @@ class FuzzSlice(unittest.TestCase):
         for total in (1, 2, 3, 4, 7, 8):
             self.log.write_text("", encoding="utf-8")
             for k in range(1, total + 1):
-                r = self.run_script("play", str(k), str(total), seeds=1601, duos=203)
+                r = self.run_script("play", str(k), str(total), seeds=1601, duos=203, bg=167)
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            for wave, n in (("plain", 1601), ("handicap", 1601), ("duos", 203), ("jlards", 203)):
+            for wave, n in (("plain", 1601), ("handicap", 1601), ("duos", 203), ("jlards", 203),
+                            ("battlegrounds", 167)):
                 seeds = [s for w, first, count in self.played() if w == wave for s in range(first, first + count)]
                 self.assertEqual(seeds, list(range(1, n + 1)), f"{wave} over {total} shard(s)")
 
@@ -106,7 +115,7 @@ class FuzzSlice(unittest.TestCase):
         r = self.run_script("play", "2", "4")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.played(), [("plain", 401, 400), ("handicap", 401, 400), ("duos", 51, 50),
-                                         ("jlards", 51, 50)])
+                                         ("jlards", 51, 50), ("battlegrounds", 51, 50)])
         self.assertIn("failed=false", (self.dir / "github_output").read_text(encoding="utf-8"))
         self.assertIn("plain wave, seeds 401..800: every seed passed", r.stdout)
         judged = self.run_script("judge", str(self.dir / "base"))
@@ -162,6 +171,44 @@ class FuzzSlice(unittest.TestCase):
         self.assertIn("::warning::the jlards wave's seed 9 fails on the base too", r.stdout)
         self.assertIn("0 seed(s) this change broke, 1 main's already", r.stdout)
 
+    def test_a_battlegrounds_lobby_the_change_broke_fails_it_and_replays_with_its_own_command(self):
+        r = self.run_script("play", "1", "4", fails={"battlegrounds": [9]})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual((self.dir / "out" / "failed.txt").read_text(encoding="utf-8"), "battlegrounds 9\n")
+        self.assertIn("  seed 9: I21 on seed 9", r.stdout)
+        r = self.run_script("judge", str(self.dir / "base"), name="base")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(self.played("base"), [("battlegrounds", 9, 1)])
+        self.assertIn("::error::the battlegrounds wave's seed 9 fails on this build and passes on its base", r.stdout)
+        self.assertIn("Replay it: cargo jackioh battlegrounds fuzz --from 9 --seeds 1\n", r.stdout)
+        self.assertIn("1 seed(s) this change broke, 0 main's already", r.stdout)
+
+    def test_a_battlegrounds_lobby_that_fails_on_the_base_too_is_mains_only_with_the_same_signature(self):
+        for theirs, code, said in (
+                ("[bg] the pool is not whole", 0, "::warning::the battlegrounds wave's seed 9 fails on the base too"),
+                ("[bg] place N awarded twice", 1, "::error::the battlegrounds wave's seed 9 fails on this build and on "
+                                                  "its base with a different signature")):
+            self.run_script("play", "1", "4", fails={"battlegrounds": [9]}, signature="[bg] the pool is not whole")
+            r = self.run_script("judge", str(self.dir / "base"), name="base", fails={"battlegrounds": [9]},
+                                signature=theirs)
+            self.assertEqual(r.returncode, code, r.stdout + r.stderr)
+            self.assertIn(said, r.stdout)
+
+    def test_a_battlegrounds_base_that_crashes_fails_the_change(self):
+        self.run_script("play", "1", "4", fails={"battlegrounds": [9]})
+        r = self.run_script("judge", str(self.dir / "base"), name="base", crash=True)
+        self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("::error::the battlegrounds wave's seed 9 fails on this build and the base produced no readable "
+                      "report for it", r.stdout)
+        self.assertIn("Replay it: cargo jackioh battlegrounds fuzz --from 9 --seeds 1", r.stdout)
+
+    def test_it_refuses_a_battlegrounds_count_that_plays_nothing(self):
+        for bad in ("", "0", "abc"):
+            r = self.run_script("play", "1", "4", bg=bad)
+            self.assertNotEqual(r.returncode, 0, bad)
+            self.assertIn("BG_SEEDS", r.stderr, bad)
+            self.assertEqual(self.played(), [], bad)
+
     def assert_base_unreadable_fails(self, r):
         """#7704: a failed seed the base gave no readable report for is this change's, never main's."""
         self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -208,6 +255,10 @@ class FuzzSlice(unittest.TestCase):
         body = job.group(1)
         self.assertIn("bash scripts/fuzz-slice.sh play", body)
         self.assertIn("bash scripts/fuzz-slice.sh judge", body)
+        for name in ("SEEDS", "DUOS_SEEDS", "BG_SEEDS"):
+            total = name.replace("SEEDS", "FUZZ_SLICE_SEEDS")
+            self.assertRegex(body, rf"(?m)^      {total}: ")
+            self.assertIn(f"          {name}: ${{{{ env.{total} }}}}\n", body)
         self.assertIn("needs.changes.outputs.fuzz_slice_shards", body)
         # Never on a pull request: the queue is the gate (the owner's call of 2026-11-25).
         self.assertIn("github.event_name != 'pull_request'", body)
