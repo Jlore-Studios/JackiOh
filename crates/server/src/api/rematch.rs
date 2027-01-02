@@ -304,6 +304,7 @@ async fn create_rematch(
                 win_rates: None,
                 format: finished.format,
                 automated: (false, false),
+                jlards_complexity: finished.jlards_complexity,
             },
         )
         .await;

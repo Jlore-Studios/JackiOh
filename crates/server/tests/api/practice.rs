@@ -480,11 +480,34 @@ async fn r10376000_a_jlards_game_pays_as_a_random_deck_does_and_keeps_no_board()
     assert_eq!(body["lastBoard"], json!([]));
     let seed = body["seed"].as_str().expect("a seed").to_string();
     let setup = kept_setup(&app, &seed).await;
-    assert_eq!(setup.deck, PracticeDeck::Jlards);
+    assert_eq!(setup.deck, PracticeDeck::Jlards { complexity: None });
     let (log, _, _) = play(&seed, &setup, Human::Concede);
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
     assert_eq!(claim(&app, &token, &seed, "loss", &log).await, first_paid(JLORE_PRACTICE_LOSS, xp, false));
     assert_eq!(store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)), None);
+}
+
+/// R10807001: the claim's log is one of a level 1 game, which folds at no other level, and pays as the whole mode's does.
+#[tokio::test]
+async fn r10807001_a_level_1_claim_folds_and_pays_the_same() {
+    let (app, token) = authed().await;
+    let asked = |complexity: Value| {
+        json!({
+            "difficulty": "hard", "humanSeat": "p2", "deck": { "kind": "jlards", "complexity": complexity },
+            "catalog": catalog_version(),
+        })
+    };
+    for bad in [json!(0), json!(5), json!(1.5), json!("1")] {
+        api_expect(400, &app, "POST", "/api/practice/seeds", &token, asked(bad)).await;
+    }
+    let body = api_expect(201, &app, "POST", "/api/practice/seeds", &token, asked(json!(1))).await;
+    let seed = body["seed"].as_str().expect("a seed").to_string();
+    let setup = kept_setup(&app, &seed).await;
+    assert_eq!(setup.deck, PracticeDeck::Jlards { complexity: Some(1) });
+    let (log, _, state) = play(&seed, &setup, Human::Concede);
+    assert_eq!(state.jlards.expect("a game of the mode").complexity, 1);
+    let xp = game_xp(GameMode::Practice, human_actions(&log), false);
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, first_paid(JLORE_PRACTICE_LOSS, xp, false));
 }
 
 #[tokio::test]

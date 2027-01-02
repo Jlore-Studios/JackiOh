@@ -25,11 +25,13 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 
 use crate::actor::contracts::one_tx;
-use crate::actor::rooms::{CodeScript, ScriptedRoomCodes, mint_room, script_codes_in, start_lobby_room};
+use crate::actor::rooms::{
+    CodeScript, ScriptedRoomCodes, mint_room, script_codes_in, start_lobby_room, with_complexity, with_format,
+};
 use crate::api::collection::caller_profile;
 use crate::api::decks::{
-    FrozenChoice, TicketChoice, already_in_match, assert_free_to_play, format_at, freeze_ticket,
-    read_ticket_choice, seat_refusal,
+    FrozenChoice, TicketChoice, already_in_match, assert_free_to_play, complexity_of, format_at,
+    freeze_ticket, read_ticket_choice, refuse_complexity, seat_refusal,
 };
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json as json_response, ok, str};
 use crate::api::queue::{new_seed, new_uuid, open_to_visitors, seat_coin_p1_first, seed_override_of};
@@ -222,15 +224,23 @@ fn read_settings(app: &App, body: &Value) -> Result<LobbySettings, ApiError> {
 }
 
 /// R3730003, R6370000: a 1v1 lobby's `{mode, cardFormat?}`: the card format is All Random's (absent or
-/// `null` is `"all"`), so one on another mode is a 400, even `"all"`.
+/// `null` is `"all"`), so one on another mode is a 400, even `"all"`. R10807001: `complexity?` is Jlore Jlards'
+/// in the same way.
 fn read_duel(app: &App, body: &Value) -> Result<LobbySettings, ApiError> {
     let mode = read_mode(app, body)?;
     if mode != QueueMode::Random {
         no_card_format(body)?;
     }
+    let complexity = if mode == QueueMode::Jlards {
+        complexity_of(body)?
+    } else {
+        refuse_complexity(app, body)?;
+        None
+    };
     Ok(LobbySettings::Duel {
         mode,
         card_format: format_at(body, "cardFormat")?,
+        complexity,
     })
 }
 
@@ -543,7 +553,7 @@ fn pick_name(pick: &LobbyPick) -> Option<&str> {
     match &pick.frozen {
         FrozenChoice::Bo1 { deck } => Some(deck.name.as_str()),
         FrozenChoice::Bo3 { trio } => Some(trio.name.as_str()),
-        FrozenChoice::Random { .. } | FrozenChoice::Jlards => None,
+        FrozenChoice::Random { .. } | FrozenChoice::Jlards { .. } => None,
     }
 }
 
@@ -614,9 +624,12 @@ async fn classic_room(app: &App, code: &str, caller: &str) -> Result<Value, ApiE
             .await
             .map_err(|_| not_open())?;
         if let Some(host) = host_ref(app, &room.host_profile_id, caller).await? {
-            return Ok(crate::actor::rooms::with_format(
-                json!({ "kind": "room", "code": room.code, "mode": room.mode, "host": host }),
-                room.host_format,
+            return Ok(with_complexity(
+                with_format(
+                    json!({ "kind": "room", "code": room.code, "mode": room.mode, "host": host }),
+                    room.host_format,
+                ),
+                room.host_complexity,
             ));
         }
     }
@@ -874,9 +887,9 @@ pub async fn remove(app: &Arc<App>, req: Req) -> ApiResult {
     Ok(no_content())
 }
 
-/// `POST /api/lobbies/:code/settings` (R3730003): the host's `{mode, cardFormat?}` or `{difficulty}`. A
-/// change takes every Ready off; a new mode takes the picks off too, a new card format only the Readies
-/// (R6370000). A 2v2 has nothing to set (R3731000).
+/// `POST /api/lobbies/:code/settings` (R3730003): the host's `{mode, cardFormat?, complexity?}` or `{difficulty}`. A
+/// change takes every Ready off; a new mode takes the picks off too, a new card format or level only the
+/// Readies (R6370000, R10807001). A 2v2 has nothing to set (R3731000).
 pub async fn settings(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let lobby = load_open(app, &req, &profile.id).await?;
@@ -1217,10 +1230,11 @@ pub(crate) fn refuse_shut_out(app: &App, seated: &[Profile]) -> Result<(), ApiEr
     Ok(())
 }
 
-/// R6370000: the host's All Random pick with the lobby's card format in place of its own; another mode's
-/// pick as it is.
-fn in_card_format(frozen: &FrozenChoice, card_format: FormatPick) -> FrozenChoice {
+/// R6370000, R10807001: the host's pick with the lobby's card format, or its Jlore Jlards level, in place of its
+/// own; another mode's pick as it is.
+fn as_set(frozen: &FrozenChoice, card_format: FormatPick, complexity: Option<u8>) -> FrozenChoice {
     match frozen {
+        FrozenChoice::Jlards { .. } => FrozenChoice::Jlards { complexity },
         FrozenChoice::Random { lean, .. } => FrozenChoice::Random {
             lean: *lean,
             format: card_format,
@@ -1258,11 +1272,15 @@ async fn begin_game(
         }
     };
     let began: Result<(Option<String>, Option<String>), ApiError> = match lobby.settings {
-        LobbySettings::Duel { card_format, .. } => Box::pin(start_lobby_room(
+        LobbySettings::Duel {
+            card_format,
+            complexity,
+            ..
+        } => Box::pin(start_lobby_room(
             app,
             &lobby.code,
             &seated[0].0,
-            &in_card_format(&seated[0].1.frozen, card_format),
+            &as_set(&seated[0].1.frozen, card_format, complexity),
             &seated[1].0,
             &seated[1].1.frozen,
             refusal,

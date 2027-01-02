@@ -401,6 +401,7 @@ async fn r10638001_a_match_socket_says_which_network_its_player_is_on() {
         stake: None,
         win_rates: None,
         format: None,
+        jlards_complexity: None,
         automated: (false, false),
     };
     app.matches.start(&app, input).await.expect("the match starts");

@@ -16,6 +16,7 @@ import { at, signIn, stubServer, type StubServer } from "../test/stubServer.ts";
 import { CHALLENGE_CHOICE_KEY } from "../together/challengeChoice.ts";
 import { ChallengeDialog } from "../together/ChallengeDialog.tsx";
 import { challengeModeTestid, togetherTestid } from "../together/testids.ts";
+import { jlardsTestid } from "./testids.ts";
 
 const TOKEN = "tok-around";
 const CODE = "K7Q2XM";
@@ -165,9 +166,11 @@ describe("R10378000 playing a friend", () => {
     expect(screen.getByTestId(challengeModeTestid("bo1"))).toBeChecked();
     nowOpen();
     expect(screen.getByTestId(challengeModeTestid("jlards"))).toBeChecked();
+    // R10807001: at the level picked.
+    fireEvent.click(screen.getByTestId(jlardsTestid.complexityLevel(1)));
     fireEvent.click(screen.getByTestId(togetherTestid.challengeSend));
     await waitFor(() => {
-      expect(server.to("POST", "/api/challenges")[0]?.body).toMatchObject({ mode: "jlards" });
+      expect(server.to("POST", "/api/challenges")[0]?.body).toMatchObject({ mode: "jlards", complexity: 1 });
     }, SLOW);
   });
 });

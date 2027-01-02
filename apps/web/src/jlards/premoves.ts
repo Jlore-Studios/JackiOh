@@ -217,7 +217,7 @@ export function costOf(view: PlayerView, body: ActionBody): Purse {
   if (body.type !== "buy") return NOTHING;
   const pile = view.jlards?.piles.find(({ id }) => id === body.pile);
   if (pile === undefined) return NOTHING;
-  const price = body.radiant === true ? pile.radiantPrice : pile.price;
+  const price = body.radiant === true ? (pile.radiantPrice ?? pile.price) : pile.price;
   return pile.kind === "prophet" ? { ...NOTHING, prophet: price } : { mana: price, buys: 1, prophet: 0 };
 }
 
@@ -254,7 +254,7 @@ export function withLeft(view: PlayerView, left: Purse): PlayerView {
   return {
     ...view,
     you: { ...view.you, mana: { ...view.you.mana, current: left.mana } },
-    jlards: { ...view.jlards, you: { ...view.jlards.you, buys: left.buys, prophet: left.prophet } },
+    jlards: { ...view.jlards, you: { ...view.jlards.you, buys: left.buys, ...(view.jlards.you.prophet === undefined ? {} : { prophet: left.prophet }) } },
   };
 }
 

@@ -244,8 +244,8 @@ impl PracticeHost {
         if kept_config.is_run() != asked.is_run()
             || kept_config.is_assault() != asked.is_assault()
             || kept_config.is_puzzle()
-            // R10376000
-            || kept_config.is_jlards() != asked.is_jlards()
+            // R10376000, R10807001: nor at another level of it.
+            || kept_config.jlards_complexity() != asked.jlards_complexity()
         {
             return Err("the saved practice game is not the one the page remembers".to_string());
         }

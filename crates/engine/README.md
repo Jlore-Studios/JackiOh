@@ -417,6 +417,9 @@ s.jlards()                              // from here on it is a game of the mode
     .buy("jlorejlards-002", false);     // the active player buys one (`true`: a Radiant one)
 ```
 
+`s.jlards_at(1)` starts it at a complexity level below the whole mode's (§19.9): `jlards/levels.rs` is the one place that says what a
+level has, and everything else reads its row (`rules_in(state)`). A new draft card is level 4's until a list there names it.
+
 What `scenario()` set up as mana counts as what the hand gave. `end_turn()` runs the mode's turn end, so to test
 "Cast on draw" put the card in the library, end the turn, and read the state: the hand is drawn already.
 A script's verbs are in `effects/jlards.rs` and its reads in `jlards/mod.rs` (`valor_of`, `prophet_of`,

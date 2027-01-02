@@ -12,9 +12,9 @@ use crate::config::{
 use crate::draw::add_to_hand;
 use crate::effects::cast::{CastRandomArgs, cast_random};
 use crate::effects::choose::chosen_options;
-use crate::jlards::pool::DRAFT_POOL;
+use crate::jlards::levels::draft_pool;
 use crate::jlards::shop::made_card;
-use crate::jlards::side_mut;
+use crate::jlards::{rules_in, side_mut};
 use crate::prompts::{OpenPromptArgs, ResumeOptions, open_prompt, resume_self, run_resume};
 use crate::resolve::CastAfterward;
 use crate::script::{Effect, EffectContext, EngineSink, Hook, hook};
@@ -124,9 +124,8 @@ fn offer(ctx: &mut EffectContext<'_>, place: i64) {
 }
 
 fn discover_options(ctx: &mut EffectContext<'_>) -> Vec<PromptOption> {
-    let pool: Vec<&str> = DRAFT_POOL
-        .iter()
-        .copied()
+    let pool: Vec<&str> = draft_pool(rules_in(ctx.state).complexity)
+        .into_iter()
         .filter(|id| {
             find_def(Some(&*ctx.state), id).is_some_and(|def| query_cost(def) == JLARDS_GLORY_DISCOVER_COST)
         })
@@ -140,11 +139,12 @@ fn discover_options(ctx: &mut EffectContext<'_>) -> Vec<PromptOption> {
 }
 
 fn prize_options(state: &GameState, last: bool) -> Vec<PromptOption> {
+    let rules = rules_in(state);
     let mut options: Vec<PromptOption> = JLARDS_GLORY_PRIZES
         .iter()
-        .map(|id| card_option(state, id, last))
+        .map(|id| card_option(state, id, last && rules.radiant))
         .collect();
-    if last {
+    if last && rules.chaos {
         options.push(PromptOption {
             key: format!("mode:{CHAOS_OPTION}"),
             label: GLORY_CHAOS_LABEL.to_string(),
@@ -175,7 +175,8 @@ fn take(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
             afterward: Some(CastAfterward::Exile),
         })];
     }
-    let radiant = ctx.data.get(PLACE_KEY).and_then(Value::as_i64) == Some(LAST_PLACE);
+    let last = ctx.data.get(PLACE_KEY).and_then(Value::as_i64) == Some(LAST_PLACE);
+    let radiant = last && rules_in(ctx.state).radiant;
     vec![Effect::new("gloryCard", move |ctx| {
         let player = ctx.controller;
         let mut card = made_card(ctx.sink.state, &option, player, radiant);

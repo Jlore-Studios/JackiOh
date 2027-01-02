@@ -23,6 +23,7 @@ import { InboxBell } from "../inbox/InboxBell.tsx";
 import { inboxPanelChunk } from "../inbox/inboxPanelChunk.ts";
 import { inboxTestid } from "../inbox/testids.ts";
 import { resetInboxForTests } from "../inbox/store.ts";
+import { jlardsTestid } from "../jlards/testids.ts";
 import { ChallengeToast } from "./ChallengeToast.tsx";
 import { SOCIAL_POLL_MS } from "./config.ts";
 import { challengeToastTestid } from "./testids.ts";
@@ -624,6 +625,40 @@ describe("R2031000 an All random challenge's more cards from", () => {
         expect(window.location.pathname).toBe(`/match/${JOINED_MATCH}`);
       }, SOON);
       expect(server.to("POST", `/api/rooms/${INCOMING.roomCode}/join`)[0]?.body).toEqual({ mode: "bo1", deckId: "d-aggro" });
+    },
+    TEST_MS,
+  );
+});
+
+describe("R10807001 a Jlore Jlards challenge's level", () => {
+  const challenges: Challenges = { incoming: [{ ...INCOMING, mode: "jlards" }], outgoing: [] };
+  const answered = (reply: Reply) => (call: Call): Reply | undefined =>
+    call.method === "GET" && call.path === `/api/lobbies/${INCOMING.roomCode}` ? reply : undefined;
+
+  it(
+    "R10807001 the toast says it beside Accept, which names no level of its own",
+    async () => {
+      signIn("tok-toast");
+      const server = serve(challenges, answered({ status: 200, body: { kind: "room", code: INCOMING.roomCode, mode: "jlards", host: ANN, complexity: 2 } }));
+      render(<ChallengeToast />);
+      const accept = await screen.findByTestId(challengeToastTestid.accept, undefined, SOON);
+      expect(screen.getByTestId(jlardsTestid.complexityLine)).toHaveTextContent("Complexity: Level 2");
+      fireEvent.click(accept);
+      await waitFor(() => {
+        expect(server.to("POST", `/api/rooms/${INCOMING.roomCode}/join`)[0]?.body).toEqual({ mode: "jlards" });
+      }, SOON);
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R10807001 a room that will not say its level is answered in its lobby",
+    async () => {
+      signIn("tok-toast");
+      serve(challenges, answered({ status: 500, body: { error: { code: "internal", message: "no" } } }));
+      render(<ChallengeToast />);
+      expect(await screen.findByTestId(challengeToastTestid.lobby, undefined, SOON)).toBeInTheDocument();
+      expect(screen.queryByTestId(challengeToastTestid.accept)).toBeNull();
     },
     TEST_MS,
   );

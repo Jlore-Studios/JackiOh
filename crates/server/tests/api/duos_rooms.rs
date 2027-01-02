@@ -380,6 +380,7 @@ mod b33_rooms {
             host_trio: None,
             host_lean: None,
             host_format: FormatPick::All,
+            host_complexity: None,
             catalog_version: t.app.catalog.version.clone(),
             created_at: now,
             expires_at: now + 600_000,

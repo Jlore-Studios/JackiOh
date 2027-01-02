@@ -17,13 +17,15 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import { DIFFICULTIES, type Difficulty } from "@jackioh/engine/config";
+import { DIFFICULTIES, JLARDS_COMPLEXITY_DEFAULT, type Difficulty } from "@jackioh/engine/config";
 import { LOBBY_START_COUNTDOWN_SECONDS } from "@jackioh/server-config";
 import { FORMAT_ALL, leanInFormat, type FormatPick, type LeanPick } from "@jackioh/shared";
 
 import { FormatPicker } from "../game/FormatPicker.tsx";
 import { LeanSetPicker, readPlayLean, writePlayLean } from "../game/LeanNewest.tsx";
-import { readPlayFormat, writePlayFormat } from "../game/playFormat.ts";
+import { writePlayFormat } from "../game/playFormat.ts";
+import { complexityField, writeComplexity } from "../jlards/complexity.ts";
+import { ComplexityLine, ComplexityPicker } from "../jlards/ComplexityPicker.tsx";
 import { Icon } from "../icons/Icon.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { dropInvite } from "../inbox/invites.ts";
@@ -69,6 +71,7 @@ import {
   type LobbyView,
   type RoomView,
 } from "./api.ts";
+import { duelStart } from "./duelStart.ts";
 import { LOBBY_COUNTDOWN_TICK_MS } from "./config.ts";
 import { takeInviteRefusal } from "./inviteRefusal.ts";
 import { canStart, deckWords, lobbyTeamOf, moveTargetOf, otherTeamHasRoom, seatsOf, type SeatShown } from "./seats.ts";
@@ -555,8 +558,7 @@ function Settings({
               disabled={disabled}
               onChange={(event) => {
                 const picked = pickedMode(event.currentTarget.value);
-                // R6371000: All random starts on the device's Format pick; the other modes take none.
-                if (picked !== null) onChange({ mode: picked, ...(picked === "random" ? cardFormatField(readPlayFormat()) : {}) });
+                if (picked !== null) onChange(duelStart(picked));
               }}
             >
               {QUEUE_MODES.filter((each) => each === mode || offered.includes(each)).map((each) => (
@@ -584,6 +586,18 @@ function Settings({
             }}
           />
         ) : null}
+        {mode !== "jlards" ? null : host ? (
+          <ComplexityPicker
+            value={complexityOf(view.settings)}
+            disabled={disabled}
+            onChange={(complexity) => {
+              writeComplexity(complexity);
+              onChange({ mode, ...complexityField(complexity) });
+            }}
+          />
+        ) : (
+          <ComplexityLine complexity={complexityOf(view.settings)} />
+        )}
       </>
     );
   }
@@ -616,6 +630,11 @@ function Settings({
       )}
     </div>
   );
+}
+
+/** R10807001: a Jlore Jlards lobby's or room's level, its host's (the whole mode when absent). */
+function complexityOf(held: { complexity?: number }): number {
+  return held.complexity ?? JLARDS_COMPLEXITY_DEFAULT;
 }
 
 /** R6371000: the lobby's Format pick, the host's `cardFormat` ("all" when absent). */
@@ -973,6 +992,7 @@ function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoo
       {room.kind === "room" && mode === "random" && roomFormat !== FORMAT_ALL ? (
         <FormatPicker testid={lobbyTestid.cardFormat} label={t("Card format")} value={roomFormat} disabled onChange={() => undefined} />
       ) : null}
+      {room.kind === "room" && mode === "jlards" ? <ComplexityLine complexity={complexityOf(room)} /> : null}
       {random ? <LeanSetPicker testid={lobbyTestid.lean} value={lean} format={roomFormat} disabled={busy} onChange={(pick) => {
         setLean(pick);
         writePlayLean(pick);

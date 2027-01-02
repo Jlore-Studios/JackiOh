@@ -78,7 +78,7 @@ export function ShopPile({
   const inspect = useInspectTrigger({ key: jlardsTestid.pile(pile.id), face }, { showLoc: false, keyHint: SHORTCUTS.inspect, clearOf: ".jl-dock" });
   const printed = readerNameOf(pile.defId, info.name, info.def);
   const name = radiant ? t("Radiant {name}", { name: printed }) : printed;
-  const price = radiant ? pile.radiantPrice : pile.price;
+  const price = radiant ? (pile.radiantPrice ?? pile.price) : pile.price;
   const reason = radiant ? pile.radiantReason : pile.reason;
   return (
     <li className="jl-pile" data-kind={pile.kind}>
