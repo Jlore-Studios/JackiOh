@@ -20250,7 +20250,7 @@
       "stop_requested": false
     },
     "10735": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cleared": {
@@ -20282,7 +20282,7 @@
           "where": "apps/web/src/net/languageOffer.test.ts:240"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "merge_owner": "muse-2",
       "pending_request": false,
       "provider": "claude-7",
@@ -20291,10 +20291,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "53225347874",
+      "run_id": "pending:d23996f4-1798851305",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2027-01-02T00:49:32Z",
+      "started_at": "2027-01-02T00:55:40Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -43229,9 +43229,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T00:50:15Z",
+    "at": "2027-01-02T00:55:40Z",
     "url": "",
-    "what": "suggestions (ai) on muse-2"
+    "what": "revise #10735 on claude-7"
   },
   "last_sweep": {
     "at": "2027-01-02T00:43:29Z",
