@@ -23877,6 +23877,13 @@
     "10861": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T01:23:08Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Rule 1-5 test: single-crate guard in crates/run (not engine/AI/cross-crate/migration/big), so medium."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
