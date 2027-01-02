@@ -27,7 +27,9 @@ fn illegal_action(state: &RunState, content: &RunContent, rng: &mut Rng) -> RunA
             let col = (0..width).find(|col| !next.contains(col)).unwrap_or(width);
             RunAction::Go { col }
         }
-        RunPhase::Fight => match rng.int(5) {
+        // A fork's draw: the walk's own stream stays put, so `MAP_FUZZ_CATALOG_SEEDS` keep what they were
+        // scanned for.
+        RunPhase::Fight => match rng.clone().int(5) {
             0 => RunAction::Leave,
             1 => RunAction::FightOver {
                 won: true,
