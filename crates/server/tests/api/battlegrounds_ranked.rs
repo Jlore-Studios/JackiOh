@@ -510,6 +510,32 @@ async fn r9257000_two_sweeps_start_a_ticket_once() {
     assert_eq!((games(&app).await.len(), waiting(&app).await.len()), (1, 9));
 }
 
+/// The tickets were read before one of their owners left, so the start finds it gone.
+#[tokio::test(start_paused = true)]
+async fn r9257000_a_leave_during_a_start_keeps_the_others_tickets() {
+    let app = open_app().await;
+    let people = people(&app, 8).await;
+    for who in &people {
+        ticket(&app, &who.id, 1000.0, 0).await;
+    }
+    let held = hold_after(&app, "battlegrounds.tickets", 1).await;
+    let sweeping = tokio::spawn({
+        let app = Arc::clone(&app);
+        async move { sweep(&app).await }
+    });
+    held.reached.notified().await;
+    let left = ask(&app, "DELETE", QUEUE, &people[3]).await;
+    assert_eq!(left, (200, json!({ "cancelled": true })));
+    held.go.notify_one();
+    sweeping.await.expect("the sweep").expect("a sweep");
+
+    assert!(games(&app).await.is_empty());
+    let still: BTreeSet<String> = waiting(&app).await.into_iter().collect();
+    let others = people.iter().filter(|who| who.id != people[3].id);
+    assert_eq!(still, others.map(|who| who.id.clone()).collect());
+    assert!(people.iter().all(|who| app.seats.of(&who.id).is_none()), "no seat outlives it");
+}
+
 #[tokio::test(start_paused = true)]
 async fn r9257000_a_silent_busy_or_banned_players_ticket_starts_nothing() {
     let app = open_app().await;
@@ -795,6 +821,52 @@ async fn r9257002_no_career_game_while_closed_or_a_person_waits() {
     assert_eq!(ask(&app, "DELETE", QUEUE, who).await.0, 200);
     q!(app, bots_set_retired(&ids[0], Some(now_ms())));
     assert!(!careers::play(&app, now_ms()).await.expect("no game"), "seven are left");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9257002_a_sweep_pass_does_not_draft_bots_in_a_career_game() {
+    let app = open_app().await;
+    let who = &people(&app, 1).await[0];
+    let ids = bots(&app, 8).await;
+    ticket(&app, &who.id, 1000.0, PAST_FALLBACK).await;
+
+    // One bot is mid career game: the sweep seats the other seven around the ticket.
+    let career = careers::mark_career_bots(&app, &ids[..1]);
+    sweep(&app).await.expect("a sweep");
+    let game = games(&app).await.pop().expect("a game");
+    let seated: BTreeSet<&str> =
+        game.seats.iter().filter_map(|seat| seat.bot_profile_id.as_deref()).collect();
+    assert_eq!(seated.len(), 7, "seven of the ladder's bots: {:?}", game.seats);
+    assert!(!seated.contains(ids[0].as_str()), "the marked bot sits out");
+    assert!(waiting(&app).await.is_empty());
+    drop(career);
+
+    // All eight are mid career game: the next ticket waits the game out.
+    let other = &people_from(&app, 2, 1).await[0];
+    ticket(&app, &other.id, 1000.0, PAST_FALLBACK).await;
+    let _career = careers::mark_career_bots(&app, &ids);
+    sweep(&app).await.expect("a sweep");
+    assert_eq!(games(&app).await.len(), 1, "no new game starts");
+    assert_eq!(waiting(&app).await, std::slice::from_ref(&other.id));
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9257002_career_bots_are_free_again_after_the_game_ends() {
+    let app = open_app().await;
+    let who = &people(&app, 1).await[0];
+    let ids = bots(&app, 8).await;
+    ticket(&app, &who.id, 1000.0, PAST_FALLBACK).await;
+
+    let career = careers::mark_career_bots(&app, &ids);
+    sweep(&app).await.expect("a sweep");
+    assert!(games(&app).await.is_empty(), "every bot is mid career game");
+    assert_eq!(waiting(&app).await, std::slice::from_ref(&who.id));
+    drop(career);
+
+    sweep(&app).await.expect("a sweep");
+    let game = games(&app).await.pop().expect("a game");
+    assert_eq!(game.seats.iter().filter(|seat| seat.bot).count(), 7);
+    assert!(waiting(&app).await.is_empty());
 }
 
 async fn board(app: &Arc<App>, who: &Account, after: Option<&str>) -> Value {

@@ -19,7 +19,7 @@ from pathlib import Path
 import nbformat
 import pytest
 from helpers import record, seat, write_records
-from jackioh_records import ai_sweep, gate_needed, load_1v1_gate
+from jackioh_records import ai_sweep, gate_needed, jlards_purchase_kinds, load_1v1_gate, share_text
 from nbconvert.preprocessors import ExecutePreprocessor
 from test_1v1_gate import game as gate_game
 from test_1v1_gate import row as gate_row
@@ -1270,19 +1270,14 @@ def test_the_sweep_notebook_renders_the_jlards_section_off_the_fixture(monkeypat
     assert "No game in these Jlards files" not in text
     fixture = json.loads((ANALYSIS / "fixtures" / "jlards-small.json").read_text(encoding="utf-8"))
     won, games = fixture["a"]["won"], fixture["gameRows"]
-    rate = won / len(games)
-    margin = 1.96 * math.sqrt(rate * (1.0 - rate) / len(games))
-    assert f"jlards-small.json: policy a wins {100.0 * rate:.1f}% ±{100.0 * margin:.1f} over {len(games)} games" in text
+    assert f"jlards-small.json: policy a wins {share_text(won, len(games))} over {len(games)} games" in text
     decided = [row for row in games if row["winner"] not in ("draw", "unfinished")]
     a_wins = sum(row["winner"] == row["aSeat"] for row in decided)
     drawn = sum(row["winner"] == "draw" for row in games)
     assert f"{len(decided)} decided ({a_wins} policy-a wins, {len(decided) - a_wins} other-side wins), {drawn} drawn" in text
     purchases = fixture["purchases"]
-    assert (
-        f"a side buys: draft {purchases['draft']:.1f}, prophet {purchases['prophet']:.1f}, "
-        f"resource {purchases['resource']:.1f}, valor {purchases['valor']:.1f}; "
-        f"it ends on {fixture['finalValor']:.1f} Valor"
-    ) in text
+    buys = ", ".join(f"{kind} {purchases[kind]:.1f}" for kind in jlards_purchase_kinds())
+    assert f"a side buys: {buys}; it ends on {fixture['finalValor']:.1f} Valor" in text
     assert f"{fixture['faults']} fault(s)" in text
     assert "bought_by" in text and "in_winners" in text and "alone" in text
     # One file: policy a's buys against policy b's, a game.
@@ -1425,6 +1420,45 @@ def test_the_sweep_notebook_does_not_call_a_jlards_file_clean_on_faults_no_decis
         "  no decision fell back or panicked",
         "  its 1 fault(s) are on no decision row: jlards-sim names them on stderr",
     ]
+
+
+def test_the_sweep_notebook_triages_the_jlards_slowest_decisions_on_the_fixture(monkeypatch):
+    executed = run(NOTEBOOKS[2], monkeypatch)
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = streams(executed)
+    fixture = json.loads((ANALYSIS / "fixtures" / "jlards-small.json").read_text(encoding="utf-8"))
+    games = fixture["gameRows"]
+    timed = [row for row in games if row["slowestDecisionMs"] is not None]
+    assert timed, "the fixture's jlards-sim timed an AI decision"
+    assert f"jlards-small.json: {len(timed)} of {len(games)} games carry a decision time" in text
+    slowest = max(timed, key=lambda row: row["slowestDecisionMs"])
+    assert slowest["seed"] in text
+    assert "The slowest decisions' rows (what each decided, why, and its search cost):" in text
+    assert f"mean over every timed decision: {fixture['meanDecisionMs']:.1f} ms" in text
+
+
+def test_the_sweep_notebook_says_so_when_a_jlards_file_timed_no_decision(monkeypatch, tmp_path):
+    rows = [
+        {
+            **jlards_row(0, "jlards:0"),
+            "slowestDecisionMs": None,
+            "slowestDecisionSeat": None,
+            "slowestDecisionAt": None,
+            "decisions": [jlards_buy("jlorejlards-003")],
+        }
+    ]
+    untimed = write_report(
+        tmp_path / "untimed.json",
+        jlards_report(
+            rows, slowestDecisionMs=None, slowestDecisionSeed=None, meanDecisionMs=None
+        ),
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_JLARDS": untimed})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    assert (
+        "untimed.json: no game line carries a decision time: "
+        "the jlards-sim that wrote it timed no AI decision" in streams(executed)
+    )
 
 
 def test_the_sweep_notebook_says_so_when_the_jlards_files_hold_no_game(monkeypatch, tmp_path):

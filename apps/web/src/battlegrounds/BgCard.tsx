@@ -11,7 +11,7 @@ import { useInspectTrigger } from "../cards/inspect/index.ts";
 import { TheirCopy } from "../cards/loadouts.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { BgFace } from "./BgFace.tsx";
-import { Coin } from "./Coin.tsx";
+import { BgShopPrice } from "./BgShopPrice.tsx";
 import { bgFace, shipWords } from "./face.ts";
 import type { Pieces } from "./shop/pieces.ts";
 import { useBattlegrounds } from "./store.ts";
@@ -103,11 +103,7 @@ export function BgCard({ card, table = false, sold = false, own = false, selecte
         <span className="bg-card__face" aria-hidden="true">
           <BgFace card={card} face={face} table={table} sold={sold} back={wear.seat.cardBack} />
         </span>
-        {sold && (
-          <span className="bg-price">
-            <Coin amount={card.gold} />
-          </span>
-        )}
+        {sold && <BgShopPrice amount={card.gold} />}
         {kept && (
           <span className="bg-kept" aria-hidden="true">
             {t("Kept")}

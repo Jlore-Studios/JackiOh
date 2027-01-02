@@ -492,6 +492,53 @@ describe("Puzzle Rush", () => {
       expect(result.current.run?.finishedAt).not.toBeNull();
     });
 
+    it("R10637004 a next puzzle that comes after the deadline is not dealt: the run ends, its answer counted", async () => {
+      let come: (reply: Reply) => void = () => undefined;
+      const server = serve({ [NEXT]: () => new Promise<Reply>((resolve) => (come = resolve)) });
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const { result } = renderHook(() => useGuestRush(newGuestRun("easy", puzzleFixture("g-0"))));
+      const played = { log: [], clientMs: 1, heroFell: false, verdict: { solved: true } } as unknown as Parameters<typeof result.current.send>[0];
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(RUSH_DURATION_MS - 1);
+      });
+      act(() => {
+        result.current.send(played);
+        // Pressed again while the next one is on its way.
+        result.current.send(played);
+      });
+      expect(result.current).toMatchObject({ sending: "sending", last: "solved", run: { k: 1, score: 1, finishedAt: null } });
+      await waitFor(() => {
+        expect(server.to("GET", "/api/puzzles/next")).toHaveLength(1);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2);
+        come({ status: 200, body: { puzzle: puzzleFixture("g-1"), rating: null } });
+      });
+      await waitFor(() => {
+        expect(result.current.sending).toBe("no");
+      });
+      expect(result.current.run).toMatchObject({ k: 1, score: 1, puzzle: null });
+      expect(result.current.run?.finishedAt).not.toBeNull();
+    });
+
+    it("R10637004 the clock ends a run whose next puzzle never came, its answer counted", async () => {
+      serve({ [NEXT]: () => refusal(503, "unavailable", "later") });
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const { result } = renderHook(() => useGuestRush(newGuestRun("easy", puzzleFixture("g-0"))));
+      const played = { log: [], clientMs: 1, heroFell: false, verdict: { solved: true } } as unknown as Parameters<typeof result.current.send>[0];
+      act(() => {
+        result.current.send(played);
+      });
+      await waitFor(() => {
+        expect(result.current.sending).toBe("undealt");
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(RUSH_DURATION_MS + RUSH_GRACE_MS);
+      });
+      expect(result.current.run).toMatchObject({ k: 1, score: 1, puzzle: null });
+      expect(result.current.run?.finishedAt).not.toBeNull();
+    });
+
     it("R10637004 leaving a live one asks first, and says the score is not kept", async () => {
       serveGuest();
       open("/puzzles/rush");

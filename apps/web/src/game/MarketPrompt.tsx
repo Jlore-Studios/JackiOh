@@ -9,6 +9,7 @@ import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { answerAction } from "./actions.ts";
 import { useCardInfo } from "./catalog.ts";
 import { useFaceModel } from "./faces.ts";
+import { MarketEmpty } from "./MarketEmpty.tsx";
 import { PromptCountdown } from "./PromptCountdown.tsx";
 import "./market.css";
 
@@ -170,9 +171,7 @@ export default function MarketPrompt(props: MarketProps) {
           </p>
         </header>
         {lots.length === 0 ? (
-          <p className="market-empty" data-testid="market-empty">
-            {money === "gold" ? t("Item shop empty") : t("Night market empty")}
-          </p>
+          <MarketEmpty text={money === "gold" ? t("Item shop empty") : t("Night market empty")} testId="market-empty" />
         ) : (
           <ul className="market-stall" aria-label={t("The stall")}>
             {lots.map((option) => (

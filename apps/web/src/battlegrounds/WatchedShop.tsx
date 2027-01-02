@@ -15,6 +15,7 @@ import { PageTitle } from "../routes/PageTitle.tsx";
 import { Backdrop } from "./shop/Backdrop.tsx";
 import { faceWords } from "./BgCard.tsx";
 import { BgFace } from "./BgFace.tsx";
+import { BgShopPrice } from "./BgShopPrice.tsx";
 import { Coin } from "./Coin.tsx";
 import { ShopClock } from "./ShopClock.tsx";
 import { Standings, seatName } from "./Standings.tsx";
@@ -52,11 +53,7 @@ function WatchedCard({ card, table = false, sold = false }: { card: BgCardView; 
         <span className="bg-card__face" aria-hidden="true">
           <BgFace card={card} face={face} table={table} sold={sold} back={wear.seat.cardBack} />
         </span>
-        {sold && (
-          <span className="bg-price" aria-hidden="true">
-            <Coin amount={card.gold} />
-          </span>
-        )}
+        {sold && <BgShopPrice amount={card.gold} />}
       </span>
       {inspect.overlay}
     </TheirCopy>

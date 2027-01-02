@@ -15,8 +15,8 @@ use jackioh_server::actor::clock::initial_clocks;
 use jackioh_server::actor::ws_server::Socket;
 use jackioh_server::auth::Auth;
 use jackioh_server::config::{
-    BOT_API_LIVE, NOTIFICATIONS_KEEP, PACK_PRICE_JLORE, PACKS_BUY_MAX, POOL_PING_AFTER_IDLE_MS,
-    POOL_ROUND_TRIP_PINGS,
+    BOT_API_LIVE, BOT_FALLBACK_MAX_SECONDS, MS_PER_SECOND, NOTIFICATIONS_KEEP, PACK_PRICE_JLORE,
+    PACKS_BUY_MAX, POOL_PING_AFTER_IDLE_MS, POOL_ROUND_TRIP_PINGS,
 };
 use jackioh_server::db::pg;
 use jackioh_server::db::store::{ChallengeRow, ChallengeState, Db, MatchActionRow, QueueMode};
@@ -26,6 +26,7 @@ use jackioh_server::puzzles::battles::{Battle, BattleKind, Rival};
 use jackioh_server::puzzles::rush::{RushKind, RushRun};
 use jackioh_server::puzzles::{PuzzleKind, PuzzleRow};
 use jackioh_shared::config::MS_PER_DAY;
+use jackioh_shared::ranked::glicko2::START_GLICKO;
 use serde_json::Value;
 use sqlx::Row;
 use sqlx::postgres::{PgConnectOptions, PgPool, PgSslMode};
@@ -1743,6 +1744,88 @@ async fn pins_a_replay_page_open() {
     assert_eq!(body["error"]["details"]["reason"], "earlier_patch", "{body}");
     settle(&pool).await;
     assert_eq!(proxy.ready() - ready, REPLAY_PAGE_OPEN_ROUND_TRIPS);
+    pool.close().await;
+    admin.close().await;
+}
+
+/// #10903: a Battlegrounds queue sweep that starts nothing: the queue's six reads in one transaction (9),
+/// then the idle bots' four in another (7), each with `BEGIN`, `COMMIT` and the release ping. A
+/// transaction for each read would make it 40.
+const BATTLEGROUNDS_QUEUE_SWEEP_ROUND_TRIPS: usize = 16;
+
+#[tokio::test]
+async fn pins_a_battlegrounds_queue_sweep() {
+    use jackioh_server::battlegrounds::queue::sweep;
+    use jackioh_server::battlegrounds::ranked_store::BgTicketRow;
+    use jackioh_server::db::store::NewBot;
+
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let env = ["BATTLEGROUNDS", "LADDER_BOTS"].map(|name| (name.to_string(), "on".to_string()));
+    let app = test_app_with(TestAppOptions {
+        db: Some(Db::Pg(pool.clone(), super::test_only_engine_keys())),
+        env: env.to_vec(),
+        ..TestAppOptions::default()
+    })
+    .await;
+
+    // Fewer than a lobby, even with the bots, so no sweep starts a game.
+    let now = jackioh_server::app::now_ms();
+    let mut waiting = Vec::new();
+    for _ in 0..5 {
+        waiting.push(active_user(&admin, &app).await.0);
+    }
+    let bots: [String; 2] = std::array::from_fn(|_| uuid::Uuid::new_v4().to_string());
+    let mut tx = app.db.begin(None).await.expect("a transaction");
+    for (n, profile_id) in waiting.iter().enumerate() {
+        // The first is past its fallback time, so the sweep reads the idle bots.
+        let waited = if n == 0 { BOT_FALLBACK_MAX_SECONDS * MS_PER_SECOND } else { 0 };
+        let ticket = BgTicketRow {
+            id: uuid::Uuid::new_v4().to_string(),
+            profile_id: profile_id.clone(),
+            rating: START_GLICKO.rating,
+            enqueued_at: now - waited,
+            ranked: true,
+        };
+        assert!(tx.battlegrounds_ticket_insert(&ticket).await.expect("a ticket"));
+    }
+    for profile_id in &bots {
+        let bot: NewBot = serde_json::from_value(serde_json::json!({
+            "profileId": profile_id, "strength": 0, "speed": 1.0, "persona": "balanced",
+            "activeFromHour": 0, "activeHours": 24, "decks": [], "decksCatalogVersion": null,
+            "createdAt": now, "seedRating": 1000.0,
+        }))
+        .expect("a bot");
+        tx.bots_create(&bot).await.expect("a ladder bot");
+    }
+    tx.commit().await.expect("commit");
+
+    // The first sweep prepares the statements, uncounted.
+    let mut counted = Vec::new();
+    for _ in 0..3 {
+        // Heard from just now, so no sweep sets a ticket aside as silent.
+        for profile_id in &waiting {
+            app.queue_presence.touch(profile_id, jackioh_server::app::now_ms());
+        }
+        settle(&pool).await;
+        let ready = proxy.ready();
+        sweep(&app).await.expect("a sweep");
+        settle(&pool).await;
+        counted.push(proxy.ready() - ready);
+    }
+    let mut tx = app.db.begin(None).await.expect("a transaction");
+    let left = tx.battlegrounds_tickets_drop(&waiting).await.expect("the tickets");
+    tx.commit().await.expect("commit");
+    // Nobody else's test finds the bots.
+    sqlx::query("delete from public.profiles where id = any($1::text[]::uuid[])")
+        .bind(bots.to_vec())
+        .execute(&admin)
+        .await
+        .expect("the bots are gone");
+    assert_eq!(left, waiting.len() as u64, "premise: nobody was seated or dropped");
+    assert_eq!(counted[1..], [BATTLEGROUNDS_QUEUE_SWEEP_ROUND_TRIPS; 2]);
     pool.close().await;
     admin.close().await;
 }

@@ -474,6 +474,31 @@ describe("R9974000 a Battlegrounds puzzle", () => {
     expect(screen.getByTestId(puzzlesTestid.submit)).toBeEnabled();
   });
 
+  it("R9974000 a solution that comes in during another try's fight waits for that fight, and leaves the board playable", async () => {
+    const { puzzle, log } = puzzleOf(0);
+    let solution: (reply: Reply) => void = () => undefined;
+    await open(puzzle, { [`GET ${BASE}/${ID}/solution`]: () => new Promise<Reply>((resolve) => (solution = resolve)) });
+    await submitAndSkip();
+    press(puzzlesTestid.solution);
+    press(puzzlesTestid.resultView);
+    buy(3);
+    press(puzzlesTestid.submit);
+    await screen.findByTestId(bgTestid.skip);
+    solution({ status: 200, body: { puzzleId: ID, log, told: [], why: "" } });
+    await settle();
+    fireEvent.click(screen.getByTestId(bgTestid.skip));
+    fireEvent.click(await screen.findByTestId(bgTestid.next));
+    expect(await screen.findByTestId(puzzlesTestid.solution)).toHaveTextContent(`The solution: move 0 of ${String(log.length)}`);
+    expect(offered(), "from the opening").toEqual(["bg-boulder-fist-ogre"]);
+    press(puzzlesTestid.solutionStep);
+    expect(screen.getByTestId(puzzlesTestid.solution)).toHaveTextContent(`The solution: move 1 of ${String(log.length)}`);
+    press(puzzlesTestid.solutionDone);
+    expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+    expect(screen.getByTestId(puzzlesTestid.submit)).toBeEnabled();
+    buy(3);
+    expect(screen.getByTestId(puzzlesTestid.undo)).toBeEnabled();
+  });
+
   it("R9974000 a puzzle whose rules have changed says so and offers the next", async () => {
     await open(puzzleOf(1).puzzle, { [`POST ${BASE}/attempts`]: () => refusal(409, "conflict", "The rules have changed.") });
     press(puzzlesTestid.submit);

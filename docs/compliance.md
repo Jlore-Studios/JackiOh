@@ -211,7 +211,7 @@ their connection comes from. The Privacy Policy says so under "Why".
 
 ## 12. What is kept for a device account (#10417, SPEC §9.4)
 
-A device account (guest play, on for staging, off in production; R10417000) is a profile, that its age check passed, its agreement to
+A device account (guest play, on for both sites; R10417000) is a profile, that its age check passed, its agreement to
 the terms and, in `device_accounts`, its key's SHA-256 and the times it was made and last used, deleted together
 `DEVICE_ACCOUNT_UNUSED_DAYS` (30) after its last use (R10417004). The check sends Cloudflare the token and no
 address. While a visitor (a device account, or a signed-up account not active yet) is in a game, `guest_places` keeps a
