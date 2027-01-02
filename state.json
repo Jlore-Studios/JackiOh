@@ -58981,10 +58981,6 @@
       "refused_until": "2026-12-31T01:30:00Z",
       "spent": [
         {
-          "at": "2026-12-27T21:12:01Z",
-          "minutes": 26.2
-        },
-        {
           "at": "2026-12-27T21:20:57Z",
           "minutes": 1.5
         },
@@ -59779,16 +59775,13 @@
         {
           "at": "2027-01-02T04:06:33Z",
           "minutes": 0.7
+        },
+        {
+          "at": "2027-01-02T04:23:24Z",
+          "minutes": 25.7
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-27T13:34:14Z",
-          "cache": 387931,
-          "cost": 0.8282,
-          "input": 10,
-          "output": 5289
-        },
         {
           "at": "2026-12-27T14:36:41Z",
           "cache": 153568,
@@ -61181,14 +61174,21 @@
           "cost": 0.541,
           "input": 10,
           "output": 4204
+        },
+        {
+          "at": "2027-01-02T04:23:24Z",
+          "cache": 1381281,
+          "cost": 1.5907,
+          "input": 38,
+          "output": 21485
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2027-01-02T08:30:00Z",
-          "utilization": 0.08
+          "utilization": 0.07
         },
-        "observed_at": "2027-01-02T04:06:33Z",
+        "observed_at": "2027-01-02T04:23:24Z",
         "status": "allowed"
       }
     },
@@ -74530,6 +74530,16 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2027-01-02T03:34:51Z,claude-7,ping,before,53242669602,3,2027-01-02T08:30:00Z,,,allowed,50,,",
+      "2027-01-02T03:35:23Z,claude-7,stream,call,53242669602,4,2027-01-02T08:30:00Z,,,allowed,50,,",
+      "2027-01-02T03:41:23Z,claude-7,stream,call,53242669602,5,2027-01-02T08:30:00Z,,,allowed,50,,",
+      "2027-01-02T03:41:51Z,claude-7,stream,call,53242669602,6,2027-01-02T08:30:00Z,,,allowed,50,,",
+      "2027-01-02T03:42:23Z,claude-7,stream,call,53242669602,7,2027-01-02T08:30:00Z,,,allowed,50,,",
+      "2027-01-02T04:00:54Z,claude-7,stream,call,53242669602,7,2027-01-02T08:30:00Z,,,allowed,50,,"
+    ]
   },
   "version": 1
 }
