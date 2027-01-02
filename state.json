@@ -27921,9 +27921,11 @@
         "by": "`claude` (strong)",
         "sha": "31ea7b056408d3bad9b2be3bcd76d6b971b5e1a7"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T08:07:42Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T08:39:08Z",
         "family": "claude",
@@ -27933,6 +27935,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10939; cat .bot-notes.md; cd apps/web/src/i18n; ls; cat importOrFetch.ts importOrFetch.test.ts languages.ts; sed -n 1,80p i18n.ts; cat ../wire/json.t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10939 && cat > /tmp/edit.py <<'EOF'\\ndef sub(p, a, b):\\n s = open(p).read()\\n assert s.count(a) == 1, (p, a)\\n open(p, \\\"w\\\").write(s.replace(a, b))\\\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo \\\"tc=$?\\\"; grep -E \\\"error|heap\\\" /tmp/tc.log | head; pnpm exec eslint apps/web/src/i18n > /tmp/lint.log 2>&1; echo \\\"lint=$?\\\"; gr\u2026\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo \\\"tc=$?\\\"; grep -E \\\"error|heap\\\" /tmp/tc.log | head -20; npx prettier --version 2>/dev/null\u2026\n- Bash: {\"command\": \"printf '\\\\n## State\\\\nDone: plan implemented in 4 files; web tests (420 pass), typecheck (needs NODE_OPTIONS heap), eslint, spec check, comments check green. Nothing left.\\\\n## Log\\\\n- i\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a language file that parses to the wrong shape retries instead of sticking\"} --> A language download that is valid JSON but the wrong shape now counts as a failed load. It is not kept, and the next ask fetches the file again. **What changed** - `apps/we\u2026"
       },
+      "interruptions": 0,
       "issue": 10939,
       "kind": "review",
       "live": "reviewing",
