@@ -25496,6 +25496,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-02T03:20:14Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-1` (claude, opus) rejected it: `crates/tools/README.md:154`: The reworded comment says 'the table below lists' the fixtures, but the table is above this line and no table follows it, so the on"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
