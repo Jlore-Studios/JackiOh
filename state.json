@@ -24674,9 +24674,11 @@
         "by": "`claude` (strong)",
         "sha": "90b0f85935ad88b7c91be9569b2394b53281680b"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T01:09:09Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T01:24:24Z",
         "family": "claude",
@@ -24686,6 +24688,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10866; cat .bot-notes.md; git status --short; grep -n \\\"slowestDecision\\\\|^def load_duos_gate\\\\|^def load_1v1_gate\\\\|^def _\\\\|R7219000\\\" analysis/jac\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10866/analysis/jackioh_records/__init__.py\", \"offset\": 1070, \"limit\": 420}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10866; cat spec/rulings/R7219000.md; grep -rl \\\"slowestDecision\\\" spec/rulings | head; python3 bot/nothing 2>/dev/null; cat comment-density.json | he\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10866; cat > /tmp/edit.py <<'EOF'\\nimport sys\\nfrom pathlib import Path\\n\\np = Path(sys.argv[1])\\ns = p.read_text(encoding=\\\"utf-8\\\")\\n\\n\\ndef sub(ol\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10866; d=/tmp/tmp.NsdPN62a1m; UV_PROJECT_ENVIRONMENT=$d/env PYTHONDONTWRITEBYTECODE=1 timeout 590 $d/venv/bin/uv run --frozen --project analysis pyte\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10866; printf -- '- gate tests 27 passed, full analysis/tests 178 passed; only __init__.py changed. Done; report sent.\\\\n' >> .bot-notes.md; sed -i '\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: share one slowest-decision helper behind the Duos and 1v1 gate loaders\"} --> `load_duos_gate` and `load_1v1_gate` now share one helper, `_with_slowest`, for adding a gate line's `slowestDecision` row when no kept row has its `at`. The helper is in `anal\u2026"
       },
+      "interruptions": 0,
       "issue": 10866,
       "kind": "review",
       "live": "reviewing",
