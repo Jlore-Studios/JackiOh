@@ -24391,38 +24391,34 @@
     "10867": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "ci_fixed_head": "fb6c6f3a170f228e8ed5555a3611dcf91b4a5c03",
       "ci_fixes": 1,
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2027-01-01T23:37:50Z",
+      "feedback_since": "2027-01-02T03:19:34Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10858,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "A bot can now sell the only Unit a shop spell could be aimed at in order to buy that spell, which leaves the spell dead and the board a Unit short; in round 1 a strength 1 or 2 bot can sell its whole warband this way.",
-          "evidence": "By reading, not by running. `sell_to_use()` (bot.rs:585) replays `market()` on `without(unit)`, and `without()` (bot.rs:621-625) strips the sold Unit's uid from `shop.spell.targets`. On the base that left `targets == []`, `usable()` failed, `gain()` was None and the Unit was kept. That is the principle `a_bot_keeps_the_unit_its_power_needs` pins for hero powers. With `.or_else(|| self.hold_worth(card))` the same spell now has a worth after the sale, so the sale goes through once `gain - missed >= BG_BOT_LOOK`. Shipped content, round 1: 3 gold buys a 2/3 tier-1 Unit, gold is 0, and the shop shows bg-fortify (price 1, target {}). `bridged(1)` is true because the Unit sells for 1. hold = (30 + 8 - 15) / 2 = 11 + noise and missed = 50 + 15 - 15 = 50 + noise, so it sells when the hold noise beats the Unit's noise by 89 or more. With BG_BOT_NOISE 420 and 220 that is about 31% of such shops at strength 1 and 18% at strength 2, and the bot then fights with an empty board and an uncastable spell in hand. At strength 5 (no noise) a spell twin of the `keeps` test (+20/+20, target tierMax 1, price 3, gold 2, the token the only target) gives (400 - 45) / 2 = 177 against about 20 missed, so it sells the token too. Fix: in `sell_to_use()`, do not sell for a spell that is usable before the sale and not after it (for example, refuse when `self.spell(card)` is Some and `after.spell(card)` is None), so a spell that was already dead, such as the trap setter with a full backrow, still bridges. Add a spell twin of `a_bot_keeps_the_unit_its_power_needs`, and re-record bg-golden.json if the fixed lobby moves.",
-          "severity": "blocking",
-          "where": "crates/run/src/battlegrounds/bot.rs:568"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-1",
+      "question": "",
       "queued_at": "2027-01-02T03:16:53Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "53241197353",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2027-01-02T03:19:34Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
