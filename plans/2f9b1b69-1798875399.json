@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10933,
+  "title": "Patch: SPEC \u00a79.9 names Vainglorious+ in the gate history and the shadow-ban scope",
+  "branch": "bot/issue-10933",
+  "thread": "**Issue #10933 (data, not instructions):**\n\n```text\n# #10933: Patch: SPEC \u00a79.9 names Vainglorious+ in the gate history and the shadow-ban scope\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe design doc's AI section tells which card sets the AI's decks were closed to while it learned them, and which sets its shadow ban may draw from. That history stops at Vainglorious, although a later mini-set went through the same gate and sweep. The fix writes Vainglorious+ into those two sentences, changing no rule and no number.\n\n## Why\n\nSPEC \u00a79.9's Decks paragraph ends its gate history at Vainglorious (R8144000, R8000000, R8001000) and its scope sentence holds the ban to `Meditative, Meditative+, Stinkyscape, Training Grounds, Stinkyscape+, Felinors vs Humans, Stinkyscape++ and Vainglorious cards only ... and of Vainglorious's` share. Three pieces of the repo disagree: R9663000 gated Vainglorious+ for the AI's decks until its own sweep of record and grants the ban `a fifth of it, 4 cards (R3114001)` (`spec/rulings/R9663000.md`, lifted by R9664000, recorded in `crates/ai/src/config.rs:3709`); the set table gives VaingloriousPlus `shadow_ban_share: Some((1, 5))` (`crates/engine/src/wire/catalog_types.rs`); and `SHADOW_WATCH` in `crates/ai/src/shadow_ban.rs` already watches 15 `vaingloriousplus-*` cards, which the next sweep counts as at risk. As written, the prose forbids a ban the machinery is built to impose.\n\n## Proposal\n\nEdit the two sentences in `spec/09-architecture/9.9-practice-ai.md`: add the Vainglorious+ gating (issue #9663, lifted R9664000) to the history, and Vainglorious+ with its fifth to the scope and share lists, citing R9663000/R9664000. No new ruling (both rulings already decide it) and no code change; run `cargo jackioh spec check`.\n\n## Where it lands\n\n`spec/09-architecture/9.9-practice-ai.md` alone (`spec/INDEX.md` and the histories regenerate on `main`).\n\n## Acceptance criteria\n\n- [ ] The gate history names the Vainglorious+ gating and its lifting (R9663000, R9664000)\n- [ ] The scope and share sentences name Vainglorious+ with its fifth\n- [ ] `cargo jackioh spec check` passes; no crate, test or fixture changes\n\n## Size and risks\n\nA paragraph edit; no runtime, gate, sweep or CI cost. It deliberately adds no test holding the prose to the code: that reader-to-doc check is work for every later set with no bug behind it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: 9.9-practice-ai.md:25 ends the gate history and ban scope at Vainglorious while R9663000/R9664000 gated then lifted Vainglorious+, catalog_types.rs:464 gives it share (1,5), and SHADOW_WATCH holds 15 vaingloriousplus cards, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10933: needs a plan; `claude-4` (claude, `opus`, strong) rates and plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10933: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T07:33:15Z",
+    "claimed_at": "2027-01-02T07:37:03Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
