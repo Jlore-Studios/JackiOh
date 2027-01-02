@@ -27600,7 +27600,8 @@
     "10940": {
       "owner": "muse-1",
       "owner_since": "2027-01-02T08:05:31Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8519": {
       "action": "build",
@@ -73208,13 +73209,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:30:59Z",
-        "number": 7143,
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T00:17:00Z",
         "number": 7129,
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
@@ -74604,6 +74598,13 @@
         "at": "2027-01-02T08:04:45Z",
         "number": 10939,
         "title": "Patch: a language file that parses to the wrong shape retries instead of sticking",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-02T08:05:37Z",
+        "number": 10940,
+        "title": "Patch: the Battlegrounds sweep looks its profiles up once per pass",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
