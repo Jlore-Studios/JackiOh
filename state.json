@@ -29361,12 +29361,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-1",
       "queued_at": "2027-01-02T11:07:13Z",
-      "run_id": "53288893933",
+      "run_id": "pending:aebe2392-1798891031",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 2070,
-      "started_at": "2027-01-02T11:08:44Z",
+      "started_at": "2027-01-02T11:57:54Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -49072,9 +49073,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T11:56:56Z",
+    "at": "2027-01-02T11:57:54Z",
     "url": "",
-    "what": "review #10979 on muse-4"
+    "what": "spot-check #10970 on claude-1"
   },
   "last_sweep": {
     "at": "2027-01-02T11:35:04Z",
@@ -75494,7 +75495,15 @@
         "n": 2070,
         "pr": 10970,
         "queued_at": "2027-01-02T11:53:49Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:aebe2392-1798891031",
         "sha": "1b46c838bccc92cd4ea0794811840c69c7278675",
+        "started_at": "2027-01-02T11:57:54Z",
         "status": "queued",
         "title": "Patch: one shared bot-strength check behind the lobby route and the engine fold",
         "tries": 0
