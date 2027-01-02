@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HOVER_DELAY_MS, LONG_PRESS_MS } from "../cards/inspect/constants.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import zhCN from "../i18n/zh-CN.json";
 import { AugmentIcon, HeroPowerIcon, Pictogram, PowerBadge, PowerLeft, powerWords, tierWords } from "./bgIcons.tsx";
 import { bgContent } from "./content.ts";
 import { bgTestid } from "./testids.ts";
@@ -197,6 +198,18 @@ describe("a power's words", () => {
     expect(powerWords("bg-hero-zephrys", { usesLeft: 2, roundsLeft: 0 })).toBe("Three Wishes, 1 gold, 2 uses left");
     // A spent power is said once, by its refusal (#10318).
     expect(powerWords("bg-hero-zephrys", { refusal: "Used up.", usesLeft: 0, roundsLeft: 0 })).toBe("Three Wishes, 1 gold, Used up.");
+  });
+
+  it("powerWords counts the rounds in the reader's language and digits", async () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(powerWords("bg-hero-zephrys", { roundsLeft: 2 })).toContain(`Usable again in ${arabicDigits(2)} rounds`);
+    } finally {
+      restore();
+    }
+    await setLocale("zh-CN");
+    expect(powerWords("bg-hero-zephrys", { roundsLeft: 1 })).toContain(zhCN["Usable again next round"]);
+    expect(powerWords("bg-hero-zephrys", { roundsLeft: 2 })).toContain(zhCN["Usable again in {count} rounds"].replace("{count}", "2"));
   });
 
   it("the inspected power lists its uses, its rounds and then its refusal", () => {

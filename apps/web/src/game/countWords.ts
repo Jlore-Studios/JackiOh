@@ -31,12 +31,6 @@ export function powerUsesLeftWord(usesLeft: number): string {
   return usesLeft === 1 ? t("{count} use left", n) : t("{count} uses left", n);
 }
 
-/** When a recharging Battlegrounds hero power returns, for a `roundsLeft` of 1 or more. */
-export function powerRoundsLeftWord(roundsLeft: number): string {
-  const n = { count: formatNumber(roundsLeft) };
-  return roundsLeft === 1 ? t("Usable again next round") : t("Usable again in {count} rounds", n);
-}
-
 export function cooldownTurnsWord(turns: number): string {
   const n = { count: formatNumber(turns) };
   return turns === 1 ? t("cooling down: {count} more turn", n) : t("cooling down: {count} more turns", n);

@@ -14,7 +14,7 @@ import { OVERLAY_ROOT_PROPS, closeHoverFor, openInspect, useModalOverlay } from 
 import { placePreview, rectOf } from "../cards/inspect/placement.ts";
 import { useInspectTrigger, type InspectOverlayState } from "../cards/inspect/useInspectTrigger.tsx";
 import { DialogClose } from "../game/Dialog.tsx";
-import { powerRoundsLeftWord, powerUsesLeftWord } from "../game/countWords.ts";
+import { powerUsesLeftWord } from "../game/countWords.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Coin } from "./Coin.tsx";
 import { powerPriceWords } from "./gold.ts";
@@ -225,7 +225,8 @@ function powerLeftLines(showing: { refusal?: string; usesLeft?: number | null; r
     lines.push(powerUsesLeftWord(showing.usesLeft));
   }
   const roundsLeft = showing?.roundsLeft ?? 0;
-  if (roundsLeft > 0) lines.push(powerRoundsLeftWord(roundsLeft));
+  if (roundsLeft === 1) lines.push(t("Usable again next round"));
+  else if (roundsLeft > 1) lines.push(t("Usable again in {count} rounds", { count: formatNumber(roundsLeft) }));
   return lines;
 }
 
