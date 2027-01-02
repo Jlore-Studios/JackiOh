@@ -26751,9 +26751,11 @@
     "10917": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T05:10:12Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T05:46:35Z",
         "family": "muse",
@@ -26763,6 +26765,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared empty behind the Marketplace and the market prompt\"} -->\n- Both empty shops now draw through one shared `MarketEmpty` piece, with no player-visible change.\n- What changed:\n- - New [MarketEmpty.tsx](/home/runner/work/_temp/work/item-10907/apps/web/src/game/MarketEmpty.tsx): renders the single `.market-empty` line from `text` plus an optional `testId`. It owns no CSS and calls no `t()` itself; translation stays at the call sites.\n- - [Marketplace.tsx](/home/runner/work/_temp/work/item-10907/apps/web/src/game/Marketplace.tsx): the empty shop draws `<MarketEmpty text={t(\"Marketplace empty\")} />`, with no test id exactly as before.\n- - [MarketPrompt.tsx](/home/runner/work/_temp/work/item-10907/apps/web/src/game/MarketPrompt.tsx): the empty stall draws `<MarketEmpty ... testId=\"market-empty\" />` with the same \"Item shop empty\" / \"Night market empty\" words.\n- - `market.css` and both test files are untouched; the existing assertions already hold every word through the shared piece.\n- How I tested it:\n- - `pnpm --dir apps/web test src/game/Marketplace.test.tsx src/game/MarketPrompt.test.tsx` \u2014 2 files, 42 tests, all pass (covers the `#10064` empty-shop, `R1000` night-market, `R7769010` item-shop, and `#10135` locale empty-stall cases).\n- - `pnpm --dir apps/web typecheck` \u2014 clean (needed `NODE_OPTIONS=--max-old-space-size=8192` because the default Node heap OOMs in this environment; unrelated to the change).\n- - `pnpm exec eslint` on the three touched files \u2014 clean; `cargo fmt --check` \u2014 clean. A repo-wide search confirms only `MarketEmpty.tsx` draws `.market-empty` now.\n- Decisions the issue left open: named (not default) export to match `PromptCountdown`/`TimeLeft`; prop spelled `testId` to match `Card.tsx`/`WorkshopFrame.tsx` rather than `TimeLeft`'s `testid`; no `market.css` import in the shared piece since both consumers import it (keeps the piece style-free lik\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10907 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10907/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10907,
       "kind": "review",
       "live": "reviewing",
