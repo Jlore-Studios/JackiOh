@@ -75146,7 +75146,8 @@
       "2027-01-02T06:55:53Z,claude-1,stream,call,53262600672,15,2027-01-02T11:50:00Z,,,allowed,100,,"
     ],
     "runs": [
-      "2027-01-02T06:49:26Z,53254855524,claude-3,opus,review,10862,hard,interrupted,refusal,13,24,12816,1186647,6.2739,84,100,,,290.1,claude-3,none,,1,,,"
+      "2027-01-02T06:49:26Z,53254855524,claude-3,opus,review,10862,hard,interrupted,refusal,13,24,12816,1186647,6.2739,84,100,,,290.1,claude-3,none,,1,,,",
+      "2027-01-02T06:56:27Z,53262600672,claude-1,opus,review,10862,hard,reviewed,,3.1,32,22118,2201929,6.1533,0,15,,,0.2,claude-3,none,,1,,,"
     ]
   },
   "version": 1
