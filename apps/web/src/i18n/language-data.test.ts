@@ -637,6 +637,32 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(germanLines().filter(([, text]) => agrees.test(text))).toEqual([]);
   });
 
+  it("#10604 German names a card, a zone and a ghost so that the sentence around them holds", () => {
+    const wrong = (lines: Array<[string, string]>): string[] =>
+      lines.flatMap(([key, text]) => {
+        // foeName() fills "your ghost" in after "gegen": a masculine article or possessive would change its ending.
+        const ghost = key === "your ghost" && /^(?:der|ein|kein|mein|dein|sein|ihr)(?!\p{L})/iu.test(text);
+        // A zone reads "Bahn 2" or "Hinterreihe, Bahn 2": no preposition reads before both.
+        const zone = /(?<!\p{L})(?:auf|in|an|nach|zu|von|aus) \{zone\}/iu.test(text);
+        // A lone "diese" names the last noun, not the card the text is on.
+        const lone = /(?<!\p{L})diese (?:erneut )?herbei/iu.test(text);
+        // "du" is the reader, and it is the card that stands beside the Unit.
+        const stand = /(?<!\p{L})stelle dich(?!\p{L})/iu.test(text);
+        // An abandon is counted apart from a concession (R9413000).
+        const abandon = key === "Games abandoned" && /aufg(?:a|e|ege)b/iu.test(text);
+        return ghost || zone || lone || stand || abandon ? [text] : [];
+      });
+    const bad: Array<[string, string]> = [
+      ["your ghost", "dein Geist"],
+      ["{card} came back in {whose} {zone}", "{card}: zurück auf {zone} {whose}"],
+      ["resummon this.", "rufe diese erneut herbei."],
+      ["Stand to the Unit's left", "Stelle dich links neben die Einheit"],
+      ["Games abandoned", "Aufgegebene Partien"],
+    ];
+    expect(wrong(bad), "each is caught").toEqual(bad.map(([, text]) => text));
+    expect(wrong(germanLines())).toEqual([]);
+  });
+
   it("#10604 German says du, never Ihr or Sie, to the reader", () => {
     // "sie" and "ihr" as she, it and they are fine: the formal "Sie" inside a sentence and the plural "ihr" are not.
     const formal =
