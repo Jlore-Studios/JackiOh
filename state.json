@@ -22213,11 +22213,6 @@
       "owner": "claude-4",
       "owner_since": "2027-01-01T20:13:11Z",
       "owner_why": "it took it up",
-      "paused": {
-        "at": "2027-01-01T21:15:03Z",
-        "interrupt": "usage",
-        "provider": "claude-4"
-      },
       "pending_request": false,
       "planned_at": "2027-01-01T21:14:43Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
