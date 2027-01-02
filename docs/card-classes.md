@@ -10,54 +10,54 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 
 | Rarity | Common | Rare | Epic | Legendary | Mythic | Total |
 |---|---|---|---|---|---|---|
-| Engineer | 25 | 34 | 28 | 18 | 6 | 111 |
-| Beastmaster | 29 | 35 | 28 | 17 | 4 | 113 |
-| Scholar | 26 | 36 | 28 | 17 | 5 | 112 |
-| Warlord | 29 | 34 | 26 | 19 | 5 | 113 |
+| Engineer | 25 | 34 | 29 | 19 | 5 | 112 |
+| Beastmaster | 29 | 34 | 29 | 15 | 5 | 112 |
+| Scholar | 26 | 37 | 29 | 17 | 5 | 114 |
+| Warlord | 29 | 34 | 27 | 19 | 5 | 114 |
 | Occultist | 27 | 36 | 27 | 15 | 6 | 111 |
 | Cleric | 30 | 33 | 28 | 15 | 5 | 111 |
-| Hustler | 28 | 33 | 28 | 18 | 6 | 113 |
-| Trickster | 30 | 35 | 25 | 17 | 6 | 113 |
-| Neutral | 108 | 114 | 88 | 48 | 25 | 383 |
+| Hustler | 28 | 34 | 28 | 19 | 6 | 115 |
+| Trickster | 30 | 35 | 26 | 18 | 7 | 116 |
+| Neutral | 108 | 113 | 83 | 47 | 24 | 375 |
 | All | 332 | 390 | 306 | 184 | 68 | 1280 |
 
 | Cost | X | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7+ | Total |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Engineer | 0 | 7 | 22 | 29 | 23 | 17 | 7 | 0 | 6 | 111 |
-| Beastmaster | 0 | 3 | 28 | 31 | 22 | 18 | 8 | 0 | 3 | 113 |
-| Scholar | 1 | 11 | 34 | 26 | 24 | 9 | 6 | 0 | 1 | 112 |
-| Warlord | 1 | 2 | 22 | 27 | 28 | 23 | 9 | 0 | 1 | 113 |
-| Occultist | 1 | 7 | 27 | 31 | 19 | 16 | 9 | 0 | 1 | 111 |
+| Engineer | 0 | 7 | 21 | 28 | 25 | 18 | 7 | 0 | 6 | 112 |
+| Beastmaster | 0 | 3 | 27 | 31 | 22 | 16 | 9 | 0 | 4 | 112 |
+| Scholar | 1 | 11 | 35 | 26 | 25 | 9 | 6 | 0 | 1 | 114 |
+| Warlord | 1 | 2 | 23 | 26 | 28 | 24 | 9 | 0 | 1 | 114 |
+| Occultist | 1 | 7 | 28 | 31 | 19 | 15 | 9 | 0 | 1 | 111 |
 | Cleric | 0 | 7 | 35 | 29 | 17 | 14 | 7 | 1 | 1 | 111 |
-| Hustler | 7 | 12 | 43 | 15 | 21 | 9 | 4 | 1 | 1 | 113 |
-| Trickster | 0 | 6 | 42 | 29 | 20 | 13 | 3 | 0 | 0 | 113 |
-| Neutral | 5 | 22 | 114 | 97 | 63 | 37 | 41 | 1 | 3 | 383 |
+| Hustler | 7 | 12 | 43 | 15 | 20 | 10 | 6 | 1 | 1 | 115 |
+| Trickster | 0 | 6 | 43 | 31 | 20 | 13 | 3 | 0 | 0 | 116 |
+| Neutral | 5 | 22 | 112 | 97 | 61 | 37 | 38 | 1 | 2 | 375 |
 | All | 15 | 77 | 367 | 314 | 237 | 156 | 94 | 3 | 17 | 1280 |
 
 | Type | Unit | Spell | Field Spell | Trap | Field Trap | Total |
 |---|---|---|---|---|---|---|
-| Engineer | 47 | 34 | 30 | 0 | 0 | 111 |
-| Beastmaster | 62 | 33 | 16 | 2 | 0 | 113 |
-| Scholar | 27 | 56 | 27 | 0 | 2 | 112 |
-| Warlord | 80 | 13 | 20 | 0 | 0 | 113 |
-| Occultist | 59 | 35 | 15 | 2 | 0 | 111 |
+| Engineer | 49 | 32 | 31 | 0 | 0 | 112 |
+| Beastmaster | 62 | 33 | 15 | 2 | 0 | 112 |
+| Scholar | 29 | 56 | 27 | 0 | 2 | 114 |
+| Warlord | 80 | 13 | 20 | 1 | 0 | 114 |
+| Occultist | 60 | 34 | 15 | 2 | 0 | 111 |
 | Cleric | 34 | 48 | 26 | 3 | 0 | 111 |
-| Hustler | 32 | 49 | 28 | 0 | 4 | 113 |
-| Trickster | 48 | 28 | 9 | 24 | 4 | 113 |
-| Neutral | 222 | 131 | 20 | 6 | 4 | 383 |
+| Hustler | 32 | 53 | 26 | 0 | 4 | 115 |
+| Trickster | 50 | 29 | 9 | 23 | 5 | 116 |
+| Neutral | 215 | 129 | 22 | 6 | 3 | 375 |
 | All | 611 | 427 | 191 | 37 | 14 | 1280 |
 
 | Set | Core | Classic | Classic+ | Meditative | Meditative+ | Stinkyscape | Training Grounds | Stinkyscape+ | Felinors vs Humans | Stinkyscape++ | Vainglorious | Vainglorious+ | Total |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Engineer | 2 | 0 | 3 | 3 | 1 | 39 | 3 | 23 | 20 | 9 | 8 | 0 | 111 |
-| Beastmaster | 8 | 2 | 7 | 8 | 1 | 4 | 8 | 24 | 21 | 0 | 29 | 1 | 113 |
-| Scholar | 13 | 12 | 12 | 8 | 9 | 4 | 2 | 5 | 21 | 0 | 25 | 1 | 112 |
-| Warlord | 5 | 2 | 4 | 5 | 1 | 39 | 5 | 19 | 6 | 2 | 24 | 1 | 113 |
-| Occultist | 12 | 30 | 6 | 7 | 1 | 9 | 5 | 7 | 20 | 2 | 10 | 2 | 111 |
+| Engineer | 2 | 0 | 3 | 3 | 1 | 41 | 1 | 22 | 19 | 12 | 8 | 0 | 112 |
+| Beastmaster | 8 | 2 | 6 | 8 | 1 | 4 | 8 | 24 | 21 | 0 | 29 | 1 | 112 |
+| Scholar | 13 | 12 | 12 | 8 | 9 | 4 | 2 | 5 | 21 | 0 | 27 | 1 | 114 |
+| Warlord | 5 | 2 | 4 | 5 | 1 | 39 | 5 | 19 | 5 | 3 | 25 | 1 | 114 |
+| Occultist | 12 | 30 | 6 | 7 | 1 | 8 | 5 | 7 | 21 | 2 | 10 | 2 | 111 |
 | Cleric | 10 | 5 | 16 | 8 | 7 | 5 | 8 | 15 | 13 | 5 | 18 | 1 | 111 |
-| Hustler | 8 | 3 | 4 | 18 | 1 | 14 | 2 | 10 | 14 | 6 | 31 | 2 | 113 |
-| Trickster | 10 | 17 | 7 | 11 | 0 | 13 | 2 | 9 | 23 | 3 | 15 | 3 | 113 |
-| Neutral | 32 | 19 | 19 | 34 | 5 | 50 | 25 | 54 | 59 | 16 | 59 | 11 | 383 |
+| Hustler | 8 | 3 | 5 | 18 | 1 | 13 | 2 | 10 | 13 | 6 | 33 | 3 | 115 |
+| Trickster | 10 | 17 | 7 | 11 | 0 | 13 | 2 | 9 | 25 | 3 | 16 | 3 | 116 |
+| Neutral | 32 | 19 | 19 | 34 | 5 | 50 | 27 | 55 | 59 | 12 | 53 | 10 | 375 |
 | All | 100 | 90 | 78 | 102 | 26 | 177 | 60 | 166 | 197 | 43 | 219 | 22 | 1280 |
 
 ## Cards
@@ -272,7 +272,7 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | classicplus-016 | Conjure Rush Token+ | Hustler | coin flip decides the token's keywords |
 | classicplus-017 | Conjure Rush Token++ | Warlord | tokens loaded with six combat keywords |
 | classicplus-018 | Gullible Treatler | Neutral | plain big body with a drawback condition |
-| classicplus-019 | League of Losers | Beastmaster | fills five lanes with a team of Units |
+| classicplus-019 | League of Losers | Hustler | five Losers, and a coin flip on whether Mid is Fed |
 | classicplus-020 | Mushroom Power | Beastmaster | grows the Units beside it |
 | classicplus-021 | Whirlwind | Neutral | plain damage to every Unit |
 | classicplus-022 | Blood Moon | Trickster | Trap that turns enemy healing into damage |
@@ -477,11 +477,11 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | stinkyscape-015 | Arg Arg Defender | Neutral | small utility buff body |
 | stinkyscape-016 | Rod of Ages | Warlord | weapon-like Field Spell gaining combat keywords |
 | stinkyscape-017 | Imprisoned Ship Smith | Warlord | awakens to summon a weapon |
-| stinkyscape-018 | Imitated Instrumentality | Occultist | a Tribute calls up three judges |
+| stinkyscape-018 | Imitated Instrumentality | Trickster | three machines that Allure, copy and may vote you out |
 | stinkyscape-019 | Imprisoned Cosmality | Occultist | an imprisoned horror that wakes in anger |
 | stinkyscape-020 | Tnack Trav | Scholar | copies another Unit's text |
 | stinkyscape-021 | Moonberry | Cleric | Fruit that adds a random card |
-| stinkyscape-022 | Gatinsir | Trickster | Trap that reveals on attacks by chance |
+| stinkyscape-022 | Gatinsir | Warlord | answers an attack with Units that Equip weapons |
 | stinkyscape-023 | Warp Disruptor | Warlord | raises Attack and forces attacks |
 | stinkyscape-024 | Warp Disruptor II | Warlord | makes all Units attack enemy summons |
 | stinkyscape-025 | KY's Tricknology | Hustler | chaos in the zones, one random Piece each |
@@ -498,7 +498,7 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | stinkyscape-036 | Drone Core X | Engineer | Drone Core summoning a Battleship |
 | stinkyscape-037 | Kwzka | Trickster | allures cheaper enemy Units as they are played |
 | stinkyscape-038 | Shield Amplifier | Neutral | a shield part that suits any ship |
-| stinkyscape-039 | The Narcor Project | Hustler | generates Narcors with random chance over time |
+| stinkyscape-039 | The Narcor Project | Engineer | mines a Narcor Resource every turn |
 | stinkyscape-040 | Poison Capsule | Warlord | a Piece that wears the enemy down each turn |
 | stinkyscape-041 | Drone Sympathizer | Engineer | adds Drone Core cards to hand |
 | stinkyscape-042 | Core Researcher | Engineer | Death adds a Radiant Drone Core |
@@ -563,7 +563,7 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | stinkyscape-101 | Overdrive Module | Neutral | plain sticky body |
 | stinkyscape-102 | Book of No-No Words | Neutral | generic removal card generation |
 | stinkyscape-103 | Vxyl | Trickster | a hidden Unit that also hands you removal |
-| stinkyscape-104 | Reflective Plating | Warlord | turns every hit back on the enemy |
+| stinkyscape-104 | Reflective Plating | Neutral | plain Piece that returns damage |
 | stinkyscape-105 | Disintegrex | Neutral | changes death for both sides, on any ship |
 | stinkyscape-106 | Warpfield Amplifier | Warlord | sends every Unit to the attack at launch |
 | stinkyscape-107 | RR-5000 | Neutral | plain scaling body |
@@ -632,7 +632,7 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | stinkyscape-170 | Medium Asteroid | Engineer | destroyed to gather building Resources |
 | stinkyscape-171 | Large Asteroid | Engineer | destroyed to gather building Resources |
 | stinkyscape-172 | Huge Asteroid | Engineer | destroyed to gather building Resources |
-| stinkyscape-173 | Abandoned Spice Tower | Neutral | body that hands out cards on death |
+| stinkyscape-173 | Abandoned Spice Tower | Engineer | Death pays out Spice Resources |
 | stinkyscape-174 | Aerelret | Trickster | hidden Trap springs on enemy attacks |
 | stinkyscape-175 | Frost Module | Neutral | a gun that holds a Unit still, for any ship |
 | stinkyscape-176 | Preemptive Strike | Warlord | an early launch, and a war doctrine to go with it |
@@ -655,8 +655,8 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | traininggrounds-016 | Celestial Caller | Warlord | Taunt Armor body with two defenders |
 | traininggrounds-017 | Flaming Felinor | Neutral | plain board damage on a body |
 | traininggrounds-018 | Knife Juggler | Neutral | simple damage on summon body |
-| traininggrounds-019 | Extra Rations | Engineer | a supply line that pays out each turn |
-| traininggrounds-020 | Recruitment Posters | Engineer | a program that supplies cards turn after turn |
+| traininggrounds-019 | Extra Rations | Neutral | plain card draw over three turns |
+| traininggrounds-020 | Recruitment Posters | Neutral | plain supply of random cards |
 | traininggrounds-021 | Flame Tongue Totem | Beastmaster | strengthens the Units beside it |
 | traininggrounds-022 | Right-Hand Felinor | Beastmaster | grows together with its neighbour |
 | traininggrounds-023 | Quadrupling Felinors | Beastmaster | fills the board with copies of itself |
@@ -726,7 +726,7 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | stinkyscapeplus-027 | Gargantuar | Beastmaster | a giant Beast with an Imp on its back |
 | stinkyscapeplus-028 | Zombie-Box | Hustler | Nerfs your hand for a free body |
 | stinkyscapeplus-029 | Grinder Veteran | Beastmaster | trades a Felinor for two tokens |
-| stinkyscapeplus-030 | Yeah I’m a War Hero | Beastmaster | turns first draw into a token |
+| stinkyscapeplus-030 | Yeah I’m a War Hero | Engineer | turns a draw each turn into a Warhero Token Resource |
 | stinkyscapeplus-031 | Soul Read | Trickster | peeks at their hand and steals a card |
 | stinkyscapeplus-032 | Z-Patch | Hustler | mass buff then nerf chaos |
 | stinkyscapeplus-033 | True Conservative | Trickster | changes the opponent's Units |
@@ -767,7 +767,7 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | stinkyscapeplus-068 | Shadiris Visions | Scholar | discovers and copies a Spell from deck |
 | stinkyscapeplus-069 | Exotic Jelly Bean | Cleric | a sweet that becomes an essence |
 | stinkyscapeplus-070 | Spaceberry | Cleric | Fruit that seeds cast on draw cards |
-| stinkyscapeplus-071 | Mindustrial Contract | Engineer | adds random factory cards to hand |
+| stinkyscapeplus-071 | Mindustrial Contract | Neutral | plain supply of random cards |
 | stinkyscapeplus-072 | Foreshadow | Neutral | huge ranged body that shoots newcomers |
 | stinkyscapeplus-073 | Ripple | Trickster | shoots whatever the enemy summons |
 | stinkyscapeplus-074 | Galaxia | Neutral | simple buff aura body |
@@ -829,7 +829,7 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | stinkyscapeplus-130 | Exponential Reconstructor | Engineer | Field Spell producing big machines each turn |
 | stinkyscapeplus-131 | Tetrative Reconstructor | Engineer | Field Spell producing legendary machines each turn |
 | stinkyscapeplus-132 | Great Paperclip Theory II | Engineer | builds up a sequence of ever bigger machines |
-| stinkyscapeplus-133 | Great Paperclip Theory III | Engineer | escalating chain of ever bigger machines |
+| stinkyscapeplus-133 | Great Paperclip Theory III | Beastmaster | grows one Unit through five ever bigger bodies |
 | stinkyscapeplus-134 | Basket of Crawlers | Beastmaster | supplies small Units for the board |
 | stinkyscapeplus-135 | Crawler Swarm | Beastmaster | fills your board with small Units |
 | stinkyscapeplus-136 | Crawler Assembly Line | Beastmaster | keeps adding Units to the board |
@@ -898,8 +898,8 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | felinorsvshumans-033 | Unstoppable Force | Beastmaster | one giant body, which attacks twice each turn when Radiant |
 | felinorsvshumans-034 | Half-True Craft a Card | Cleric | blends the cards it Discovers into one, as a Smoothie does Fruit |
 | felinorsvshumans-035 | Looksmaxxer | Neutral | body with stat copying |
-| felinorsvshumans-036 | Heartrock | Hustler | rewards spending all your mana |
-| felinorsvshumans-037 | Old Grum | Warlord | huge Reborn body with delayed attack |
+| felinorsvshumans-036 | Heartrock | Engineer | field that builds ever better Asteroids, each holding Resources |
+| felinorsvshumans-037 | Old Grum | Neutral | one big body with a delay |
 | felinorsvshumans-038 | Short Term Loan | Hustler | gains mana now with Overload later |
 | felinorsvshumans-039 | Whisperer of KY | Scholar | shuffles Cast on draw copies of your Spells |
 | felinorsvshumans-040 | Travel Master Drungar | Beastmaster | recruits a Unit from each set |
@@ -936,7 +936,7 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | felinorsvshumans-071 | Felinor Reanimator | Occultist | summons Felinors from your graveyard every turn |
 | felinorsvshumans-072 | Otherworldly Naturalism | Beastmaster | nature package buffing your board |
 | felinorsvshumans-073 | Bloodforged Crusader | Neutral | an all-Human deck's payoff, whatever its Humans do |
-| felinorsvshumans-074 | Yile, Acceleration Supremacist | Neutral | a small body that hands out a card and comes back as a Prime |
+| felinorsvshumans-074 | Yile, Acceleration Supremacist | Trickster | brings the Aesthetist whose Felinors Allure every turn |
 | felinorsvshumans-075 | Illinois Jones | Trickster | raids the enemy's Field Spell for cards |
 | felinorsvshumans-076 | Desecrator | Occultist | exiles your graveyard to grow |
 | felinorsvshumans-077 | Anaphylaxis | Occultist | a death that can be cast again from the graveyard |
@@ -960,7 +960,7 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | felinorsvshumans-095 | Platebreaker | Warlord | gives all your cards Pierce |
 | felinorsvshumans-096 | Magic Inclined Felinor | Scholar | Spell Damage and adds cheap Spells |
 | felinorsvshumans-097 | Paltry Felinor | Occultist | its Death leaves a Unit behind |
-| felinorsvshumans-098 | Yarma | Neutral | small body seeding deck cards |
+| felinorsvshumans-098 | Yarma | Occultist | Death sends a stronger Prime into the deck |
 | felinorsvshumans-099 | Jlorewalker Cho | Scholar | copies every Spell into your deck |
 | felinorsvshumans-100 | Call to Chaos (Felinors vs. Humans Edition) | Neutral | holds a little of every class's work in one random effect |
 | felinorsvshumans-101 | Dangerous Variant | Neutral | body that keeps transforming itself |
@@ -1004,7 +1004,7 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | felinorsvshumans-139 | Plagiarized: Callback | Neutral | ordinary body with Death effect |
 | felinorsvshumans-140 | Plagiarized: Cluster Drone | Neutral | body with area damage on Death |
 | felinorsvshumans-141 | Plagiarized: Copycat Drone | Scholar | copies the other player's last Unit |
-| felinorsvshumans-142 | Plagiarized: Core Dump | Neutral | modest recycle effect |
+| felinorsvshumans-142 | Plagiarized: Core Dump | Trickster | hidden trap that saves a copy of a dying Unit |
 | felinorsvshumans-143 | Plagiarized: Deepfake | Scholar | copies an enemy Unit |
 | felinorsvshumans-144 | Plagiarized: Doomsday Clock | Engineer | a clock that counts down to one blow |
 | felinorsvshumans-145 | Plagiarized: Evolutionary Loop | Occultist | a friend's death makes it stronger and Reborn |
@@ -1013,7 +1013,7 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | felinorsvshumans-148 | Plagiarized: Honeypot Protocol | Trickster | Trap redirects an attack to a decoy |
 | felinorsvshumans-149 | Plagiarized: Inevitable | Engineer | Field Spell that ramps over time |
 | felinorsvshumans-150 | Plagiarized: Merge Conflict | Engineer | fuses two of your Units |
-| felinorsvshumans-151 | Plagiarized: Logic Bomb | Engineer | a bomb on a timer |
+| felinorsvshumans-151 | Plagiarized: Logic Bomb | Neutral | timed board clear any deck could use |
 | felinorsvshumans-152 | Plagiarized: Mana Leech | Neutral | plain resource swing any deck could use |
 | felinorsvshumans-153 | Plagiarized: Overclocked Core | Scholar | makes your Spells cheaper |
 | felinorsvshumans-154 | Plagiarized: Patch Tuesday Exploit | Trickster | Nerfs the opponent's whole hand |
@@ -1036,7 +1036,7 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | felinorsvshumans-171 | Plagiarized: Deep Crawler | Trickster | mines the opposing deck |
 | felinorsvshumans-172 | Plagiarized: Exponent | Neutral | shielded growing threat |
 | felinorsvshumans-173 | Plagiarized: Ego Death | Trickster | swaps hands with the opponent |
-| felinorsvshumans-174 | Plagiarized: Mirror Firewall | Engineer | a firewall that sends damage back |
+| felinorsvshumans-174 | Plagiarized: Mirror Firewall | Neutral | plain Taunt body that answers an attack |
 | felinorsvshumans-175 | Plagiarized: Ouroboros Engine | Occultist | shuffles your graveyard back into the deck |
 | felinorsvshumans-176 | Plagiarized: Privilege Escalation | Neutral | simple single theft effect |
 | felinorsvshumans-177 | Plagiarized: Overparameterized | Neutral | plain big body |
@@ -1063,7 +1063,7 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | stinkyscapeplusplus-001 | Starpiece Assembler mk3 | Hustler | a gun that fires whichever Piece comes up |
 | stinkyscapeplusplus-002 | Starpiece Assembler mk4 | Hustler | a gun that fires whichever Piece comes up |
 | stinkyscapeplusplus-003 | Starpiece Assembler mk5 | Hustler | a gun that fires whichever Piece comes up, with luck |
-| stinkyscapeplusplus-004 | Axnit Launcher | Neutral | a Piece that shoots each turn |
+| stinkyscapeplusplus-004 | Axnit Launcher | Engineer | weapon Piece that fires Axnit Resources |
 | stinkyscapeplusplus-005 | Mineral Launcher | Engineer | fires the minerals your machines run on |
 | stinkyscapeplusplus-006 | Spacemine Launcher | Neutral | shoots one Unit each turn |
 | stinkyscapeplusplus-007 | Moonmelon | Cleric | Fruit that hands you random cards |
@@ -1079,8 +1079,8 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | stinkyscapeplusplus-017 | Ice Miner mk4 | Engineer | Starship Piece mining Water Resources |
 | stinkyscapeplusplus-018 | Ice Miner mk5 | Engineer | Starship Piece mining Water Resources |
 | stinkyscapeplusplus-019 | Icy Heart | Trickster | Freezes Units and lures frozen enemies |
-| stinkyscapeplusplus-020 | Zubron | Neutral | body generating consumables each turn |
-| stinkyscapeplusplus-021 | Hydrax | Neutral | tough body generating consumables each turn |
+| stinkyscapeplusplus-020 | Zubron | Engineer | makes a Spice Resource every turn |
+| stinkyscapeplusplus-021 | Hydrax | Engineer | makes several Spice Resources every turn |
 | stinkyscapeplusplus-022 | Research Station | Hustler | keeps handing out long shots at a rare Anomaly |
 | stinkyscapeplusplus-023 | Probe Swarm | Hustler | takes many long shots at a rare Anomaly at once |
 | stinkyscapeplusplus-024 | Jelly Bean Jar | Cleric | casts a helpful Jelly Bean each turn |
@@ -1095,7 +1095,7 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | stinkyscapeplusplus-033 | Navigation Unit | Neutral | a quick part that suits any ship |
 | stinkyscapeplusplus-034 | Anchor | Warlord | huge Armored body that cannot attack |
 | stinkyscapeplusplus-035 | Broadside-Ready | Warlord | First Strike Trample big attacker |
-| stinkyscapeplusplus-036 | Starport | Neutral | a Piece that adds a body each turn |
+| stinkyscapeplusplus-036 | Starport | Warlord | Piece that builds a Radi with a weapon Equipped each turn |
 | stinkyscapeplusplus-037 | Splicing Matrix | Engineer | copies the launched Starship |
 | stinkyscapeplusplus-038 | Chancemaker | Hustler | rolls a die to grow the ship |
 | stinkyscapeplusplus-039 | Coda Aeterna | Occultist | exiles your backrow and wins on Death |
@@ -1106,7 +1106,7 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | vainglorious-001 | Cataclysm Black | Occultist | destroys all Units and discards your hand |
 | vainglorious-002 | Evil Engine | Occultist | pays off when discarded |
 | vainglorious-003 | 3-Mans Truther | Occultist | big body that casts when discarded |
-| vainglorious-004 | Mobile Losers | Beastmaster | summons five Units at once |
+| vainglorious-004 | Mobile Losers | Hustler | five gamblers, the middle one flipping for a reward |
 | vainglorious-005 | Oakheart | Cleric | raises your hero's maximum Health |
 | vainglorious-006 | Reflex Block | Cleric | shields Units and hero |
 | vainglorious-007 | Metal Jacket | Cleric | protects your hero and Units from damage |
@@ -1163,9 +1163,9 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | vainglorious-058 | Heavy Prism | Scholar | gives Spell Damage and pings |
 | vainglorious-059 | Frostburn | Scholar | Spell Damage that taxes opponent's cards |
 | vainglorious-060 | Broken Myth | Scholar | Spell Damage field that improves its own destruction |
-| vainglorious-061 | Churnwalker | Warlord | huge armored body that reshapes how damage lands |
+| vainglorious-061 | Churnwalker | Neutral | spreads damage on both boards, for any deck |
 | vainglorious-062 | Alternating Current | Scholar | Spell Damage and turns Units into a Spell |
-| vainglorious-063 | Kestrel | Neutral | straightforward attacker with one extra attack mode |
+| vainglorious-063 | Kestrel | Trickster | slips out of reach, then shoots a whole lane |
 | vainglorious-064 | Void Battery | Scholar | repeatedly discovers damaging Spells |
 | vainglorious-065 | Clockwork | Scholar | Spell Damage that discounts cards in hand |
 | vainglorious-066 | Baron | Warlord | ranged cleaving attacker with delayed damage |
@@ -1226,7 +1226,7 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | vainglorious-121 | Cull | Hustler | earns Credits toward a big payout |
 | vainglorious-122 | Questing Adventurer | Hustler | sets out on whatever quest comes up |
 | vainglorious-123 | Commander of the Guard | Beastmaster | summons guard tokens beside it |
-| vainglorious-124 | Songbird | Neutral | flying body adding a chosen note |
+| vainglorious-124 | Songbird | Scholar | brings Viola and the Notes that Spell Damage improves |
 | vainglorious-125 | Blackfeather | Trickster | evasive attacker that Allures its targets |
 | vainglorious-126 | Entrench | Trickster | locks your front row while dropping defenses |
 | vainglorious-127 | Silvernail | Trickster | tripwire locks zones the opponent uses |
@@ -1245,8 +1245,8 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | vainglorious-140 | Scrappy Inventor | Engineer | deploys a random utility machine permanent |
 | vainglorious-141 | Gold Treant | Hustler | Death hands out Credits |
 | vainglorious-142 | Healing Treant | Neutral | small Rush body |
-| vainglorious-143 | Crystal Treant | Neutral | small Rush body |
-| vainglorious-144 | Weapon Treant | Neutral | small Rush body |
+| vainglorious-143 | Crystal Treant | Scholar | Death leaves a Spell Damage Crystal Infusion |
+| vainglorious-144 | Weapon Treant | Warlord | Death leaves a Weapon Infusion of Attack and Crit |
 | vainglorious-145 | Book of Treants | Neutral | adds a random Treant card |
 | vainglorious-146 | Living Forest | Trickster | clogs the opponent's board with their own Treants |
 | vainglorious-147 | Treant Summoning | Beastmaster | fills the board with living trees |
@@ -1267,7 +1267,7 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | vainglorious-162 | Joule | Trickster | jumps between lanes, even Locked ones |
 | vainglorious-163 | Roll Lock: Top | Neutral | generic Unit package |
 | vainglorious-164 | Roll Lock: Jungle | Neutral | generic Unit package |
-| vainglorious-165 | Roll Lock: Mid | Neutral | generic Unit package |
+| vainglorious-165 | Roll Lock: Mid | Hustler | runs the coin flips of both Mid Losers |
 | vainglorious-166 | Roll Lock: Support | Neutral | generic Unit package |
 | vainglorious-167 | Roll Lock: Bot | Neutral | generic Unit package |
 | vainglorious-168 | Roll Queue Enabled | Beastmaster | fills all five lanes with Units |
@@ -1280,7 +1280,7 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | vainglorious-176 | Release a Beast | Neutral | removal by summoning an attacker |
 | vainglorious-177 | Malene | Neutral | recastable Unit with several chosen powers |
 | vainglorious-178 | Manor Attendant | Neutral | small body that fetches and discounts a card |
-| vainglorious-179 | Miho Main | Neutral | plain body that summons a token |
+| vainglorious-179 | Miho Main | Warlord | arms your cards with Crit through a Minion's Foot |
 | vainglorious-180 | Minion Miner | Neutral | body supporting its summoned Minions |
 | vainglorious-181 | Minion Trickle | Beastmaster | summons two Minion Units |
 | vainglorious-182 | Minion Wave | Beastmaster | summons a wave of Minions |
@@ -1320,12 +1320,12 @@ A class is what a card does and is about, on both faces. Its set, name and tags 
 | vainglorious-216 | Superscout 2000 | Trickster | summons Scout Traps repeatedly |
 | vainglorious-217 | KY's Archive | Scholar | discovers past versions of cards |
 | vainglorious-218 | Weighted Trace | Hustler | adds a free shifting random card |
-| vainglorious-219 | Sovereigns Rise | Neutral | huge package of summoned Units |
+| vainglorious-219 | Sovereigns Rise | Beastmaster | fills the board with six big bodies at once |
 | vainglorious-220 | The Forgotten | Occultist | discards and exiles from the graveyard |
 | vaingloriousplus-001 | Ozo | Trickster | freezes enemies while dashing |
 | vaingloriousplus-002 | Bo Knows Vainglorious | Neutral | big body with card discovery |
 | vaingloriousplus-003 | Skye | Neutral | simple attacking body |
-| vaingloriousplus-004 | Roll Lock: River | Neutral | generic Unit package |
+| vaingloriousplus-004 | Roll Lock: River | Hustler | runs the coin flips of both River Losers |
 | vaingloriousplus-005 | Mr. Vamos | Neutral | body with a companion Trap |
 | vaingloriousplus-006 | Vamos Machine | Trickster | Trap that saves by bouncing |
 | vaingloriousplus-007 | Clove | Neutral | recastable ranged body with Smoke |

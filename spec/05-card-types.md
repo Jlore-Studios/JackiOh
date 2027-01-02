@@ -161,39 +161,76 @@ Every card a deck may hold has one of eight classes or is Neutral ([[R10929000]]
 | Occultist | The graveyard, Deaths, Tributes, exile, Plague and Toxic, and paying Health or cards for power | Plague Counters, the graveyard |
 | Cleric | Healing, shields, making cards Radiant, and food and potions | Fruit, maximum Health |
 | Hustler | Mana and money, discounts, coin flips and luck, ranks, chaos and fame | Coin flips, ranks and BOOSTED |
-| Trickster | Traps, stealing and disguise, and stopping the other player: Freeze, Bounce, Lock, countering and Nerfs | Allure, locking zones |
+| Trickster | Traps, stealing and disguise, and stopping the other player: Freeze, Bounce, Lock, countering and Nerfs | Allure, locking zones, Redirecting |
 | Neutral | A card any deck could use | None |
 
-A mechanic is one class's alone, shared by three or four classes (and a Neutral card may print it), or everyone's. `crates/cards/class-mechanics.json` is the list, with the words, keywords and tags that mark each and the cards excepted, each with its reason. Starship Pieces come first: a Piece that also prints another class's own mechanic stays an Engineer, Warlord, Hustler or Neutral card, and is excepted there.
+A mechanic is one class's alone, shared by three or four classes (and a Neutral card may print it), or everyone's. `crates/cards/class-mechanics.json` is the list, with the words, keywords and tags that mark each, why it is of its kind, and the cards excepted, each with its reason; every keyword a deck card prints is in it. Three rules decide a card that touches a class-only mechanic:
 
-| Shared mechanic | Classes |
-| --- | --- |
-| Starship Pieces and launching | Engineer, Warlord, Hustler |
-| Cloaked | Engineer, Occultist, Trickster |
-| First Strike, Frenzy | Beastmaster, Warlord, Occultist |
-| Recruit | Beastmaster, Warlord, Hustler |
-| Trample, Reborn | Warlord, Occultist, Cleric |
-| Toxic and Poisonous | Warlord, Occultist, Trickster |
-| Divine Shield | Engineer, Warlord, Cleric, Trickster |
-| Flashback | Scholar, Occultist, Cleric |
-| Armor | Beastmaster, Warlord, Cleric, Trickster |
-| Taunt | Engineer, Beastmaster, Warlord, Cleric |
-| Charge | Beastmaster, Warlord, Occultist, Trickster |
-| Flying | Engineer, Beastmaster, Warlord |
-| Ranged, Freeze | Beastmaster, Warlord, Trickster |
-| Buff | Beastmaster, Hustler, Trickster |
-| Lifesteal | Scholar, Warlord, Occultist, Cleric |
-| Exile | Scholar, Occultist, Hustler, Trickster |
-| Stealing | Engineer, Scholar, Occultist, Trickster |
-| Bounce | Beastmaster, Scholar, Trickster |
-| Discard | Engineer, Beastmaster, Scholar, Occultist |
-| Overload | Engineer, Scholar, Cleric, Hustler |
-| Gaining mana | Engineer, Scholar, Occultist, Hustler |
-| Lucky | Engineer, Warlord, Cleric, Hustler |
-| Unlucky | Engineer, Hustler, Trickster |
-| Embiggen | Engineer, Scholar, Warlord, Cleric |
-| Fuse | Engineer, Beastmaster, Scholar, Cleric |
+- **A card that names another has what that card prints.** A card that adds, summons or casts a card by name counts as printing that card's class-only mechanics, so Abandoned Spice Tower, which adds Spices, is an Engineer card. A shared mechanic counts from a card's own text alone: a Drone Core is not a Ranged card because its Interceptor is.
+- **A pick that may never bring it does not count.** One of a list at random or by choice (a Faction card, a Roll Lock, a Heroic's four powers) is excepted.
+- **When a card touches two classes' own mechanics, one comes first.** Starship Pieces do: a Piece that also prints another class's own mechanic stays an Engineer, Warlord, Hustler or Neutral card. Then what the card prints itself comes before what a card it names prints.
 
-Everyone's: Cry, Death, Activate, drawing, plain damage, healing, summoning, Tribute, making cards Radiant, Rush, Pierce, Tradable, Durability, Brittle, Discover.
+Each class-only mechanic, and why it is its class's:
+
+| Class-only mechanic | Class | Why |
+| --- | --- | --- |
+| Resources | Engineer | the machines mine them and run on them |
+| Drone Cores | Engineer | the long build that Engineer is about |
+| Windfury | Beastmaster | a growing Unit gains most from a second attack |
+| Deft | Beastmaster | it lets one more big Unit onto the board |
+| Spell Damage | Scholar | it makes a deck of Spells |
+| Combo | Scholar | it pays for casting several cards in a turn |
+| Equip | Warlord | a weapon on a Unit is what Warlord is about |
+| Crit | Warlord | it is about attacking and nothing else |
+| Plague Counters | Occultist | the plague cards feed each other |
+| The graveyard | Occultist | its cards live off what died |
+| Fruit | Cleric | food is the healing theme |
+| Maximum Health | Cleric | it is healing taken further |
+| Coin flips | Hustler | gambling is the theme |
+| Ranks and BOOSTED | Hustler | fame and ladder climbing |
+| Allure | Trickster | it takes over the other side's Units |
+| Locking zones | Trickster | it denies the other player room |
+| Redirecting | Trickster | it turns the other player's own move |
+
+| Shared mechanic | Classes | Why |
+| --- | --- | --- |
+| Starship Pieces and launching | Engineer, Warlord, Hustler | one class cannot hold about 110 cards: Engineer builds the ship, Warlord arms it, Hustler deals in it |
+| Cloaked | Engineer, Occultist, Trickster | Trickster hides, Occultist haunts, and a cloaking device is a machine |
+| First Strike | Beastmaster, Warlord, Occultist | trained fighters, quick beasts and killers in the dark |
+| Frenzy | Beastmaster, Warlord, Occultist | beasts, berserkers and the blood-mad |
+| Recruit | Beastmaster, Warlord, Hustler | a pack, an army and hired hands |
+| Trample | Warlord, Occultist, Cleric | heavy attackers, demons and holy giants |
+| Toxic and Poisonous | Warlord, Occultist, Trickster | plague, coated weapons and poison traps |
+| Divine Shield | Engineer, Warlord, Cleric, Trickster | holy protection, armor, a decoy and a force field |
+| Flashback | Scholar, Occultist, Cleric | Spells studied twice, the dead returning, and leftovers |
+| Armor | Beastmaster, Warlord, Cleric, Trickster | plate, hide, a ward and a disguise |
+| Taunt | Engineer, Beastmaster, Warlord, Cleric | guards: soldier, beast, protector and wall |
+| Charge | Beastmaster, Warlord, Occultist, Trickster | whoever strikes first: cavalry, beasts, demons and ambushers |
+| Flying | Engineer, Beastmaster, Scholar, Warlord | beasts, gunships, aircraft and a songbird |
+| Ranged | Beastmaster, Warlord, Trickster | spitters, gunners and snipers |
+| Buff | Beastmaster, Hustler, Trickster | growing a Unit, paying for it, and cheating it |
+| Lifesteal | Scholar, Warlord, Occultist, Cleric | healing, a drain, a vampire and a bloody fight |
+| Reborn | Warlord, Occultist, Cleric | resurrection, undeath and refusing to fall |
+| Exile | Scholar, Occultist, Hustler, Trickster | sealing away, study, writing off and vanishing |
+| Stealing | Engineer, Scholar, Occultist, Trickster | theft, possession, plagiarism and salvage |
+| Freeze | Beastmaster, Warlord, Trickster | control, cold beasts and weapons that slow |
+| Bounce | Beastmaster, Scholar, Trickster | a trick, a Cry used again and a rewound Spell |
+| Discard | Engineer, Beastmaster, Scholar, Occultist | a price paid, fuel, prey and hand sculpting |
+| Overload | Engineer, Scholar, Cleric, Hustler | debt, a machine run hot, a big Spell and a vow |
+| Gaining mana | Engineer, Scholar, Occultist, Hustler | money, reactors, study and a dark bargain |
+| Lucky | Engineer, Warlord, Cleric, Hustler | gambling, calibration, blessing and a lucky hit |
+| Unlucky | Engineer, Hustler, Trickster | gambling, malfunction and a jinx |
+| Embiggen | Engineer, Scholar, Warlord, Cleric | a Spell, a machine, a body or a blessing scaled up |
+| Fuse | Engineer, Beastmaster, Scholar, Cleric | assembly, hybrids, theory and recipes |
+| Nerf | Occultist, Hustler, Trickster | sabotage, balance patches and a curse |
+| Transform | Scholar, Cleric, Hustler, Trickster | market swings, disguise, alchemy and potions |
+| GIGA | Engineer, Beastmaster, Warlord | giant machines, giant beasts and siege walls |
+| Immutable | Beastmaster, Warlord, Cleric | nothing moves a saint, a veteran or a monster |
+| Crater | Engineer, Warlord, Occultist, Trickster | heavy impact, ruin, excavation and a zone denied |
+| Evasive | Warlord, Occultist, Cleric, Trickster | jets, blessings, shades and dodgers |
+| Fragile | Scholar, Occultist, Hustler, Trickster | glass tricks, curses, cheap goods and experiments |
+| Heroic and Disciple | Beastmaster, Scholar, Warlord, Trickster | each champion's Disciples follow its class |
+
+Everyone's are the game's basics, what five classes or more print, and what too few cards print to mark a class: Cry; Death; Activate; Drawing; Plain damage; Healing; Summoning; Tribute; Making cards Radiant; Rush; Pierce; Tradable; Durability; Brittle; Discover; Cleave; Indestructible; Immune and Immune to Spells; Flexible; Stack; Animated; Can't attack and Can't Defend; Disenchant; Dormant; Echo; Cast on draw; Float; Copying; Destroying; Shuffling into a deck; Cost changes; Choose one; Start of turn, End of turn and Aura; Temporary; Untributable; Wide and Two-Man; Burn; Vanilla; Credits; Countering; Cast on Discard; Alt-Attack; Bind and Woozy.
 
 The classes are even ([[R10929000]]): each is close to the eight's mean in all and in each rarity, and has cheap and expensive cards, Units, Spells, and Traps or Field Spells. About three cards in ten are Neutral.

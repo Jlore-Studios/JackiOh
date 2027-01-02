@@ -42,6 +42,8 @@ struct Mechanic {
     name: String,
     kind: Kind,
     classes: Vec<String>,
+    /// Why it is of its kind and its classes'.
+    why: String,
     #[serde(default)]
     keywords: Vec<String>,
     #[serde(default)]
@@ -108,10 +110,23 @@ impl Mechanic {
 }
 
 impl Mechanics {
-    fn printed(&self, mechanic: &Mechanic, card: &CardDef) -> bool {
+    fn prints_itself(&self, mechanic: &Mechanic, card: &CardDef) -> bool {
         !self.exempt.contains_key(&card.id)
             && !mechanic.except.contains_key(&card.id)
             && mechanic.matches(card)
+    }
+
+    /// Exceptions aside. A class-only mechanic comes with a card the text names (`refs`, which `references.rs` proves).
+    fn reaches(&self, mechanic: &Mechanic, card: &CardDef) -> bool {
+        mechanic.matches(card)
+            || matches!(mechanic.kind, Kind::Class)
+                && card.refs.iter().flatten().any(|id| self.prints_itself(mechanic, &CATALOG[id]))
+    }
+
+    fn printed(&self, mechanic: &Mechanic, card: &CardDef) -> bool {
+        !self.exempt.contains_key(&card.id)
+            && !mechanic.except.contains_key(&card.id)
+            && self.reaches(mechanic, card)
     }
 }
 
@@ -177,6 +192,7 @@ fn r10929000_each_class_has_two_mechanics_of_its_own_and_a_shared_one_has_three_
     for mechanic in &data.mechanics {
         let name = mechanic.name.as_str();
         assert!(names.insert(name), "{name} has two rows");
+        assert!(!mechanic.why.trim().is_empty(), "{name} does not say why");
         let listed: IndexSet<&str> = mechanic.classes.iter().map(String::as_str).collect();
         assert_eq!(listed.len(), mechanic.classes.len(), "{name} names a class twice");
         assert!(listed.iter().all(|class| CLASSES.contains(class)), "{name}: {listed:?}");
@@ -195,6 +211,36 @@ fn r10929000_each_class_has_two_mechanics_of_its_own_and_a_shared_one_has_three_
 }
 
 #[test]
+fn r10929000_a_card_that_names_another_has_its_class_only_mechanics() {
+    let data = mechanics();
+    let row = |name: &str| data.mechanics.iter().find(|row| row.name == name).expect("a row");
+    let card = |name: &str| deck_cards().into_iter().find(|card| card.name == name).expect("a deck card");
+    let (resources, tower) = (row("Resources"), card("Abandoned Spice Tower"));
+    assert!(!resources.matches(tower) && data.printed(resources, tower), "it adds a Spice");
+    let (ranged, core) = (row("Ranged"), card("Drone Core I"));
+    assert!(!data.printed(ranged, core), "a shared mechanic is the card's own");
+}
+
+#[test]
+fn r10929000_every_keyword_on_a_deck_card_is_in_one_row() {
+    let data = mechanics();
+    let mut rows: IndexMap<&str, usize> = IndexMap::new();
+    for keyword in data.mechanics.iter().flat_map(|row| &row.keywords) {
+        *rows.entry(keyword.as_str()).or_default() += 1;
+    }
+    let mut wrong: IndexSet<String> = IndexSet::new();
+    for card in deck_cards() {
+        for keyword in card.base.keywords.iter().chain(&card.radiant.keywords).map(word) {
+            let have = rows.get(keyword.as_str()).copied().unwrap_or(0);
+            if have != 1 {
+                wrong.insert(format!("{keyword} ({}) is in {have} rows of class-mechanics.json", card.id));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}");
+}
+
+#[test]
 fn r10929000_every_exception_names_a_card_that_matches_and_gives_its_reason() {
     let data = mechanics();
     let deck: IndexMap<&str, &CardDef> =
@@ -210,7 +256,7 @@ fn r10929000_every_exception_names_a_card_that_matches_and_gives_its_reason() {
     for mechanic in &data.mechanics {
         for (id, why) in &mechanic.except {
             let card = deck.get(id.as_str()).unwrap_or_else(|| panic!("{id} is no card a deck may hold"));
-            assert!(mechanic.matches(card), "{id} does not print {}", mechanic.name);
+            assert!(data.reaches(mechanic, card), "{id} does not print {}", mechanic.name);
             assert!(!why.trim().is_empty(), "{id} gives no reason for {}", mechanic.name);
         }
     }
