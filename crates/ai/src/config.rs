@@ -2305,7 +2305,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     hand_cost_reach: true,
     radiant_in_hand: 0.5,
     radiant_chaos_effect: 1.0,
-    // #1143: an untuned start, as `animated_share` and `marked_share` are.
+    // #1143. #10932: 0.6: 400 games on improve-dev, 201-199, edge +0.005 (-0.033 to +0.043), 15 decided (8–7), 47
+    // diverged vs control cdec01743: inconclusive (R4319000), reverted. From 0.65 a scene fails: Hard ends its turn
+    // holding a Radiant Whisperer of KY (`tests/ai/fvh_bomb_whisperer_bans.rs`).
     radiant_face_share: 0.5,
     // R7993000: by reasoning, unscreened.
     trace_cost_read: true,
