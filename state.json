@@ -74623,20 +74623,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10958": {
-        "at": "2027-01-02T09:57:39Z",
-        "why": "Confirmed the three verbatim armor-alone copies at HeroPick.tsx:53, AlmanacCards.tsx:101, Statistics.tsx:115 beside vitalsWords in heroState.ts:18; nothing open unifies them."
-      },
-      "10959": {
-        "at": "2027-01-02T09:57:45Z",
-        "why": "Confirmed identical is_strength checks in lobby.rs:69 and bot.rs:22, both required 1-to-5 by R9250001/R9258000; no open work shares them."
-      },
-      "10960": {
-        "at": "2027-01-02T09:57:51Z",
-        "why": "Confirmed all six verbatim Tier copies (Standings.tsx:55 through TierTribeFilters.tsx:12) beside augmentTierWord in bgIcons.tsx:28; TierStar covered icons, not this sentence."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2027-01-01T11:44:32Z",
       "2027-01-01T13:39:54Z",
@@ -74705,7 +74692,10 @@
       "2027-01-02T08:30:02Z",
       "2027-01-02T09:21:52Z",
       "2027-01-02T09:56:31Z",
-      "2027-01-02T09:56:31Z"
+      "2027-01-02T09:56:31Z",
+      "2027-01-02T09:57:53Z",
+      "2027-01-02T09:57:53Z",
+      "2027-01-02T09:57:53Z"
     ],
     "decided": [
       {
