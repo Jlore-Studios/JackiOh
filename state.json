@@ -24945,6 +24945,8 @@
       "taken_asks": []
     },
     "10881": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2027-01-02T01:15:42Z",
@@ -24958,8 +24960,11 @@
         "trail": "- Bash: {\"command\": \"ls -la .bot-notes.md; head -5 .bot-notes.md; printf '\\\\n## State\\\\nPlan above. Building control (0.5) then candidate 1.0; screen: 400 games, no --extend, declared before running. Save fi\u2026\n- said: The control (0.5) and the candidate (1.0) are building in the background, one after the other. The screen is the next step: 400 games on `improve-dev`, no `--extend`, with both settings fixed before any game plays.\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-10864/*/tasks/b7y5c371x.output; git diff | grep '^[+-]'; echo \\\"- both built; starting the 400-game screen in the background\\\" >> .\u2026\n- Bash: {\"command\": \"time /tmp/s10864/candidate-jackioh arena --a self --b bin:/tmp/s10864/control-jackioh --set improve-dev --save arena-10864.save --out /tmp/s10864/records > /tmp/s10864/screen.txt 2>&1; e\u2026\n- said: The binaries differ only in the weight, and the 400-game screen is now running. I won't read its edge until every game has finished. I'm also leaving the CPU to it, because a second heavy job could skew decision timings.\n- Bash: {\"command\": \"tail -c 3000 /tmp/claude-1001/-home-runner-work--temp-work-item-10864/*/tasks/b3s30yvuy.output; wc -l arena-10864.save; grep -ciE \\\"fault|refused|panic\\\" /tmp/s10864/screen.txt\", \"descri\u2026\n- said: Inconclusive, as expected: 199-201, 3 decided deals (1\u20132) and 6 diverged. So 0.5 stays, and I'll record the tally in the comment.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/src/config.rs'; s=open(p).read()\\na=\\\"\\\"\\\" // R7980000: by reasoning, unscreened (#7980): a hit survived keeps the Unit a turn longer, priced at half a\\n //\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10864\\ncargo test -p jackioh-ai > /tmp/s10864/test.txt 2>&1; echo \\\"test exit $?\\\"; grep -E \\\"^test result|FAILED|failed|^error\\\" /tmp/s10864/test.tx\u2026\n- said: The weight is back at 0.5, and the only change is the comment. The AI tests, clippy and the repository checks are running now.\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-10864/*/tasks/byffujjvz.output; git status --short; echo \\\"- all checks run; finished\\\" >> .bot-notes.md\", \"description\": \"Read the\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: screen the AI's hit-cap hit share\"} --> `AI_EVAL.hit_cap_hit` stays at 0.5. I screened 1.0 against it and the result was inconclusive, so the only change is the weight's comment in `crates/ai/src/config.rs`, which now records the screen. The AI plays ex\u2026"
       },
       "issue": 10864,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T02:20:14Z",
         "from_run": "53228200480",
         "gates": [
           {
@@ -25092,7 +25097,14 @@
         "source": "build",
         "until": "2027-01-02T02:49:09Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2027-01-02T02:19:09Z",
+      "run_id": "pending:e6ff67e8-1798856388",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T02:20:14Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -44203,9 +44215,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T02:16:05Z",
+    "at": "2027-01-02T02:20:14Z",
     "url": "",
-    "what": "build #10880 on claude-6"
+    "what": "review #10881 on claude-8"
   },
   "last_sweep": {
     "at": "2027-01-02T02:00:42Z",
