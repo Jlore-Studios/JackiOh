@@ -25187,9 +25187,11 @@
         "by": "`claude` (strong)",
         "sha": "5949361a0d2242e686b3af4439be8fcc7e7e6d18"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T01:34:50Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T02:26:59Z",
         "family": "claude",
@@ -25199,6 +25201,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; wc -l crates/server/src/battlegrounds/queue.rs crates/server/tests/api/battlegrounds_ranked.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10874/crates/server/src/battlegrounds/queue.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10874/crates/server/tests/api/battlegrounds_ranked.rs\"}\n- Grep: {\"pattern\": \"profile_reads|before_call|take_counts|fn profiles_get_many|begin_count\", \"path\": \"crates/server\", \"output_mode\": \"content\", \"head_limit\": 60}\n- Bash: {\"command\": \"sed -n 690,715p crates/server/src/api/ranked.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/api/battlegrounds_ranked.rs'\\ns=open(p).read()\\nanchor='''#[tokio::test(start_paused = true)]\\nasync fn r9257000_no_bot_fills_a_lobby_while_ladd\u2026\n- Bash: {\"command\": \"sed -n 285,345p crates/server/src/db/fake.rs; sed -n 500,520p crates/server/tests/api/battlegrounds_lobbies.rs\"}\n- Bash: {\"command\": \"f=crates/server/tests/api/battlegrounds_ranked.rs\\npython3 - <<'EOF'\\np='crates/server/tests/api/battlegrounds_ranked.rs'\\ns=open(p).read()\\ns=s.replace(''' tables.profiles.retain(|profi\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/battlegrounds/queue.rs'\\ns=open(p).read()\\ndef sub(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nsub('''/// The ladder bots a pass\u2026\n- said: The change is in. All 104 Battlegrounds server tests pass, including both new ones, and clippy is clean. The comments and spec checks are still building the release tool in the background.\n- Bash: {\"command\": \"timeout 590 bash -c 'while pgrep -f \\\"jackioh comments check|jackioh spec check|release -p jackioh-tools\\\" >/dev/null; do sleep 10; done'; cat /tmp/claude-1001/-home-runner-work--temp-wo\u2026\n- Bash: {\"command\": \"git status --porcelain; git diff crates/server/src; echo \\\"- log: tests 104 ok, clippy/fmt/comments/spec green; done\\\" >> .bot-notes.md; printf '\\\\n## State\\\\nDone per plan: memo `names`\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds sweep reads bot usernames once per sweep, not once per filled lobby\"} --> A Battlegrounds sweep now reads bot usernames once, however many lobbies it fills with bots. Before, each filled lobby opened its own transaction for names. Seat\u2026"
       },
+      "interruptions": 0,
       "issue": 10874,
       "kind": "review",
       "live": "reviewing",
