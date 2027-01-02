@@ -29329,9 +29329,11 @@
         "by": "`claude` (strong)",
         "sha": "c0d67b9b0d4567d425bc52b5a2f09dd0d165a668"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T10:04:02Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T10:29:24Z",
         "family": "claude",
@@ -29341,6 +29343,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status --short; cd apps/web/src/battlegrounds; cat heroState.ts heroState.test.ts; cat HeroPick.tsx; grep -n 'import\\\\|Armor\\\\|formatNumber' AlmanacCards.tsx Stati\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10958/apps/web/src/battlegrounds && cat Statistics.test.tsx\"}\n- said: The code matches the plan, so I'll make the edits.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10958 && python3 -I - <<'EOF'\\nd='apps/web/src/battlegrounds/'\\ndef sub(f, a, b):\\n p=d+f; s=open(p,encoding='utf-8').read(); assert s.count(a)==1,(f\u2026\n- said: Tests pass, 163 of 163. Now typecheck, lint and the comment ceiling.\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -8; echo \\\"tc=${PIPESTATUS[0]}\\\"; pnpm exec eslint apps/web/src/battlegrounds; echo \\\"eslint=$?\\\"; cargo jackioh comments check 2>&1 | tail -8; \u2026\n- said: The typecheck ran out of Node heap (exit 134), so it gave no type result. I'll rerun it with a larger heap.\n- Bash: {\"command\": \"free -g; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -15; echo \\\"tc=${PIPESTATUS[0]}\\\"\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\ns=open('.bot-notes.md',encoding='utf-8').read()\\nopen('.bot-notes.md','w',encoding='utf-8').write('''## State\\nDONE (sonnet build pass). Plan below followed as writ\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared armor-words helper behind the three armor-alone readings\"} --> The hero pick, the Almanac hero sheet and the statistics hero About now read a hero's Armor through one helper, `armorWords(armor)`, beside `vitalsWords` in `heroState.ts`. The so\u2026"
       },
+      "interruptions": 0,
       "issue": 10958,
       "kind": "review",
       "live": "reviewing",
