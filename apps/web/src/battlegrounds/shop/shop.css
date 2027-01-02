@@ -301,6 +301,35 @@
   }
 }
 
+/* An upright phone stacks the bar as a phone on its side does: the hint keeps the whole row and the buttons sit
+   below it (#10877). Before the landscape sections, as the sideways block stays last in the sheet (#9527). */
+@media (max-width: 600px) and (orientation: portrait) {
+  .bg-bar {
+    display: grid;
+    align-content: center;
+    gap: var(--space-2);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .bg-hint {
+    grid-column: 1 / -1;
+    font-size: var(--type-sm);
+    -webkit-line-clamp: 4;
+  }
+
+  /* The base row stands the buttons before the words (`order: -1`); here the hint comes first. */
+  .bg-bar button {
+    order: 0;
+    padding-inline: var(--space-2);
+    font-size: var(--type-sm);
+  }
+
+  /* An odd one out takes the whole row. */
+  .bg-bar > button:last-child:nth-of-type(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
 /* ---- a window wider than high ----------------------------------------------------------------- */
 
 @media (orientation: landscape) {

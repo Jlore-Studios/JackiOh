@@ -138,6 +138,62 @@ describe("#10156 Battlegrounds' round controls in WebKit", () => {
   });
 });
 
+describe("#10877 the shop bar on an upright phone", () => {
+  const PORTRAIT = "@media (max-width: 600px) and (orientation: portrait)";
+  const LANDSCAPE = "@media (orientation: landscape)";
+  const SHORT = SIDEWAYS.slice(0, -2);
+  const shopRules = (): Rule[] => rulesOf("shop/shop.css");
+  const decls = (selector: string, media: string | null, prop: string) =>
+    shopRules().find((rule) => rule.selectors.includes(selector) && rule.media === media && rule.decls.has(prop))?.decls;
+
+  it("#10877 an upright phone stacks the bar: the hint keeps its row, the buttons sit below it", () => {
+    const bar = decls(".bg-bar", PORTRAIT, "display");
+    expect(bar?.get("display")).toBe("grid");
+    expect(bar?.get("grid-template-columns")).toBe("minmax(0, 1fr) minmax(0, 1fr)");
+    const hint = decls(".bg-hint", PORTRAIT, "grid-column");
+    expect(hint?.get("grid-column")).toBe("1 / -1");
+    expect(hint?.get("-webkit-line-clamp")).toBe("4");
+    // The base row stands the buttons before the words; here the hint comes first.
+    expect(decls(".bg-bar button", PORTRAIT, "order")?.get("order")).toBe("0");
+    // An odd one out takes the whole row.
+    expect(
+      shopRules().some(
+        (rule) =>
+          rule.media === PORTRAIT &&
+          rule.selectors.includes(".bg-bar > button:last-child:nth-of-type(odd)") &&
+          rule.decls.get("grid-column") === "1 / -1",
+      ),
+    ).toBe(true);
+  });
+
+  it("#10877 the portrait block sits before the sideways block, and landscape and desktop are untouched", () => {
+    const text = read("shop/shop.css");
+    expect(text.indexOf(PORTRAIT)).toBeGreaterThanOrEqual(0);
+    expect(text.indexOf(PORTRAIT)).toBeLessThan(text.indexOf(SIDEWAYS));
+    // The upright base row and the two landscape treatments keep their declarations.
+    expect(decls(".bg-bar", null, "display")?.get("display")).toBe("flex");
+    expect(decls(".bg-hint", null, "-webkit-line-clamp")?.get("-webkit-line-clamp")).toBe("3");
+    expect(decls(".bg-bar", LANDSCAPE, "flex-direction")?.get("flex-direction")).toBe("column");
+    expect(decls(".bg-bar button", LANDSCAPE, "order")?.get("order")).toBe("0");
+    expect(decls(".bg-hint", LANDSCAPE, "-webkit-line-clamp")?.get("-webkit-line-clamp")).toBe("6");
+    expect(decls(".bg-bar", SHORT, "display")?.get("display")).toBe("grid");
+    expect(decls(".bg-bar", SHORT, "grid-template-columns")?.get("grid-template-columns")).toBe("minmax(0, 1fr) minmax(0, 1fr)");
+    expect(decls(".bg-hint", SHORT, "-webkit-line-clamp")?.get("-webkit-line-clamp")).toBe("4");
+  });
+
+  it("#10877 the stacked buttons keep the shared minimum tap size", () => {
+    expect(decls(".bg-bar", null, "min-height")?.get("min-height")).toBe("var(--hit-min)");
+    for (const rule of shopRules().filter((rule) => rule.media === PORTRAIT)) {
+      for (const prop of ["height", "min-height"] as const) {
+        const value = rule.decls.get(prop);
+        if (value === undefined) continue;
+        const px = Number(value.replace("px", ""));
+        expect(Number.isNaN(px) || px >= 44, `${rule.selectors.join(", ")} ${prop}: ${value}`).toBe(true);
+      }
+    }
+  });
+});
+
 describe("#10298 what is left of the hero power, in the fight's strip", () => {
   const strip = ".bg-battle .bg-fight-augments > .bg-powericon";
   const decls = (name: string, selector: string, media: string | null) =>
