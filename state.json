@@ -30355,6 +30355,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-02T12:38:35Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-3` (claude, opus) rejected it: `crates/tools/tests/triage.rs:564`: The issue's first acceptance item (a planted log with a fault, a fallback, a panic and a stall files four failures, each with"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
