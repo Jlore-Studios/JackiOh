@@ -80,7 +80,7 @@ export const LOCALES = {
   fr: { name: "Français", short: "FR", load: fromData("fr"), day: { dateStyle: "medium" }, matches: ["fr"] },
   de: { name: "Deutsch", short: "DE", load: fromData("de"), day: { dateStyle: "medium" }, matches: ["de"], hidden: true, keepsCapitals: true },
   it: { name: "Italiano", short: "IT", load: fromData("it"), day: { dateStyle: "medium" }, matches: ["it"], hidden: true },
-  ru: { name: "Русский", short: "RU", load: fromData("ru"), day: { dateStyle: "medium" }, matches: ["ru"], hidden: true },
+  ru: { name: "Русский", short: "RU", load: fromData("ru"), day: { dateStyle: "medium" }, matches: ["ru"] },
 } as const satisfies Record<Locale, LocaleSpec>;
 
 /** The tags `crates/shared`'s faces and game log are drawn in. */

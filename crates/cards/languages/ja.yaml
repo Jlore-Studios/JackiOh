@@ -333,7 +333,7 @@ terms:
     lead: "クエスト："
     before: "ステージ"
     middle: "、"
-    stop: "。 "
+    stop: "。"
     reward: "報酬："
     count: [" (", ")"]
   heroic:

@@ -1980,11 +1980,18 @@ describe("#10602 Russian", () => {
   const russian = JSON.parse(readFileSync(join(HERE, "ru.json"), "utf8")) as Dictionary;
   const shared = JSON.parse(
     readFileSync(join(HERE, "..", "..", "..", "..", "crates", "cards", "languages", "ru.json"), "utf8"),
-  ) as { sentences: Record<string, string>; cards: Record<string, { name: string }> };
+  ) as { sentences: Record<string, string>; cards: Record<string, { name: string; base?: string; radiant?: string }> };
   const written = (entry: Entry): string[] => (typeof entry === "string" ? [entry] : Object.values(entry));
   const lines = (dictionary: Dictionary): Array<[string, string]> =>
     Object.entries(dictionary).flatMap(([key, entry]) => written(entry).map((text): [string, string] => [key, text]));
-  const ALL: Array<[string, string]> = [...lines(russian), ...lines(shared.sentences)];
+  /** Each line of each card's faces, its English beside it. One dropped because its English changed is left out (R9599000). */
+  const CARD_LINES: Array<[string, string]> = Object.entries(shared.cards).flatMap(([id, said]) =>
+    (["base", "radiant"] as const).flatMap((face) => {
+      const own = said[face]?.split("\n");
+      return own === undefined ? [] : (CATALOG[id]?.[face].text ?? "").split("\n").map((english, at): [string, string] => [english, own[at] ?? ""]);
+    }),
+  );
+  const ALL: Array<[string, string]> = [...lines(russian), ...lines(shared.sentences), ...CARD_LINES];
 
   it("#10602 Russian counts 1, 2, 5, 21 and 1.5 in their own forms", () => {
     const { minuteSecondText: _clock, friendsOnlineWord: _none, ...others } = countWords;
@@ -2066,6 +2073,9 @@ describe("#10602 Russian", () => {
       (match) => !/(?:^|[.!?…:;]["»”)]?\s+|\n|[«(“"·—/|]\s*)$/u.test(text.slice(0, match.index)),
     );
 
+  /** What a formula of the math cards is written with in every language: functions, differentials and runs of variables. */
+  const FORMULA = /(?<![A-Za-z])(?:sin|cos|ln|log|lim|mod|det|dim|trace|Var|Fib|BB|GL|abab|xy|ix|kt|ct|d[Arsxyz])(?![A-Za-z])/gu;
+
   /** Lines that hold no Russian word on purpose, each with its reason. */
   const ENGLISH: ReadonlySet<string> = new Set([
     // Each language's own name for itself.
@@ -2100,11 +2110,12 @@ describe("#10602 Russian", () => {
     expect(ALL.filter(([, text]) => /(?<!\p{L})(?:ты|тебя|тебе|твой|твоя|твои|твое)(?!\p{L})/iu.test(text))).toEqual([]);
     const english = (dictionary: Dictionary): string[] =>
       Object.entries(dictionary).flatMap(([key, entry]) =>
-        written(entry).some((text) => (text === key || !/\p{Script=Cyrillic}/u.test(text)) && /[A-Za-z]{2,}/u.test(text.replace(/\{[^{}]*\}/gu, "")))
+        written(entry).some((text) => (text === key || !/\p{Script=Cyrillic}/u.test(text)) && /[A-Za-z]{2,}/u.test(text.replace(/\{[^{}]*\}/gu, "").replace(FORMULA, "")))
           ? [key]
           : [],
       );
     expect(english({ "Sign out": "Sign out" })).toEqual(["Sign out"]);
+    expect(english({ "∫₀¹ xy dx = ?": "∫₀¹ xy dx = ?", "log in": "log in" })).toEqual(["log in"]);
     const found = [...new Set([...english(russian), ...english(shared.sentences)])];
     expect(found.filter((key) => !ENGLISH.has(key))).toEqual([]);
     expect([...ENGLISH].filter((key) => !found.includes(key)), "a listed line that reads in Russian now").toEqual([]);
@@ -2138,11 +2149,11 @@ describe("#10602 Russian", () => {
       [/\bRush battles?\b/u, /гоночн/iu],
       [/\bpatch notes\b/iu, /(?:описани\p{L}*|описании) патч/iu],
       [/\bopening (?:hand|cards)\b/iu, /начальн/iu],
-      [/\bnerf/iu, /нерф/iu],
+      [/(?<!\{)\bnerf/iu, /нерф/iu],
       [/\bdeck builder\b/iu, /редактор\p{L}* колод/iu],
       [/\bequip/iu, /экипир/iu],
       // A leaderboard is a table: "The boards" is that sense.
-      [/\bboards?\b/iu, /пол[еяюи]|таблиц/iu],
+      [/(?<!\{)\bboards?\b/iu, /пол[еяюи]|таблиц/iu],
       [/\b(?:un)?locked\b/iu, /блокир/iu],
       [/\bhost of\b|\bask the host\b/iu, /хост/iu],
       [/\benemy's\b/iu, /враг|вражеск/iu],
@@ -2152,7 +2163,8 @@ describe("#10602 Russian", () => {
       // A tavern's or a Unit's tier; the stats tier list ("Tier", "Тир") is another sense.
       [/\bTier \{tier\}|\btier \{tier\}|\bTier \d|\btavern's tier\b|\bto tier\b/iu, /уров/iu],
       [/\baugments?\b/iu, /аугментаци/iu],
-      [/(?<!\{)\bseed\b/iu, /сид/iu],
+      // A game's seed, not a card of that name.
+      [/(?<!\{|Munion )\bseed\b/iu, /сид/iu],
       [/\bcontroller'?s?\b/iu, /управляющ/iu],
       [/^Utility$/u, /вспомогательн/iu],
     ];
@@ -2196,31 +2208,169 @@ describe("#10602 Russian", () => {
     expect(toUnit([["Cry: Gain 2 random combat keywords.", "Боевой клич: получите свойства: 2."]])).toHaveLength(1);
     expect(toUnit(ALL)).toEqual([]);
     // A verb's object is accusative, not the genitive plural of a count; a negated "может быть" takes the genitive.
+    // The two are one form for a living thing ("добавьте бойцов"), and "копии" takes the genitive.
     const ungrammatical = (text: string): boolean =>
-      /(?:Превратите|Пометьте|Добавьте)[^.:;]* случайных [^.:;]*: \{/u.test(text) || /не может быть (?:две|три) /u.test(text);
+      /(?:Превратите|Пометьте|Добавьте|Раскопайте)(?:(?! копи[юи] )[^.:;])* (?:случайных|разных) (?!(?:\p{L}+[иы]х )*(?:бойцов|дрейков|людей|фелиноров|существ)(?!\p{L}))[^.:;]*: \{/iu.test(
+        text,
+      ) ||
+      // Each noun of a list takes the list's case ("случайные Минералы или ресурсы"), and "копии" the genitive of its own.
+      /случайные [^.:;]* или \p{L}+(?:ых|их|ов|ев)(?!\p{L})/iu.test(text) ||
+      /копи[юи] (?:Сияния )?случайн(?:ые|ую)(?!\p{L})/iu.test(text) ||
+      /не может быть (?:две|три) /u.test(text);
     expect(ungrammatical("Пометьте случайных карт в руке: {steal}")).toBe(true);
+    expect(ungrammatical("Раскопайте разных карт из этих: {cards}")).toBe(true);
+    expect(ungrammatical("Добавьте в руку случайных бойцов: {units}")).toBe(false);
+    expect(ungrammatical("Добавьте в руку случайные Минералы Сияния или ресурсов Сияния: {finds}")).toBe(true);
+    expect(ungrammatical("Добавьте в руку копии Сияния случайные карты с кладбища: {n}")).toBe(true);
     expect(ungrammatical("В тройке не может быть две одинаковые колоды.")).toBe(true);
     expect(ALL.filter(([, text]) => ungrammatical(text))).toEqual([]);
   });
 
   /** The Latin words a Russian line may hold: names, brands, codes and a request's field names. */
   const LATIN: ReadonlySet<string> = new Set([
-    "API", "Authenticator", "Authy", "Big", "Billy", "Bot", "Buff", "Claude", "Cloudflare", "ETHICS", "EX",
-    "Enter", "Felinors", "Fiender", "GIF", "Gary", "Goetzmann", "Google", "Humans", "ID", "JSON", "JackiOh",
-    "JavaScript", "Jazakus", "Jlards", "Jlockeed", "Jlore", "Jlorious", "KY", "Kwzka", "MELCHIOR", "MOUSE",
-    "Max", "Meditative", "Mindustrial", "Mr", "Mrow", "Oomen", "Password", "QR", "Roblox", "Shift",
-    "Shredder", "Silas", "Silly", "Space", "Stinkyscape", "Studios", "Tab", "Tatches", "Tempo", "Timmy",
-    "Tommy", "Vainglorious", "Vanilla", "XXX", "Yates", "Yile", "YileGPT", "Zoomerbin", "bo", "com", "deckId",
-    "deckIds", "example", "exe", "false", "fender", "gameNo", "iPad", "iPhone", "id", "leanNewest", "lease",
-    "mk", "mode", "name", "null", "portrait", "push", "random", "scopes", "stakes", "trioId", "true",
-    "username", "vs", "xxFreshJack",
+    "API", "Alpha", "Ardan", "Authenticator", "Authy", "BALTHASAR", "Baptiste", "Baron", "Big", "Billy", "Blackclaw",
+    "Blackfeather", "Bot", "Brim", "Buff", "CASPER", "Catherine", "Celeste", "Churnwalker", "Claude", "Cloudflare",
+    "Clove", "DC", "DH", "ETHICS", "EX", "Enter", "Felinors", "Fiender", "GIF", "Gary", "Ghostwing", "Glaive",
+    "Goetzmann", "Gokugains", "Google", "Grumpjaw", "Humans", "ID", "IN", "Ishtar", "JSON", "JackiOh", "Jafka",
+    "JavaScript", "Jazakus", "Jlards", "Jlarna", "Jlockeed", "Jlore", "Jlorious", "Joule", "KY", "Kenny", "Kestrel",
+    "Koshka", "Krul", "Kwzka", "Kwzki", "Lance", "Lorelai", "Lyra", "MELCHIOR", "MOUSE", "Malene", "Max",
+    "Meditative", "Miho", "Mindustrial", "Mr", "Mrow", "Oomen", "Ozo", "Password", "Petal", "Phinn", "Ping", "Profe",
+    "QR", "RR", "Radi", "Ringo", "Roblox", "Robux", "Rona", "SAW", "Scornboi", "Shift", "Shockwave", "Shredder",
+    "Silas", "Silly", "Skaarf", "Skye", "Space", "Stinkyscape", "Studios", "Tab", "Taka", "Tatches", "Tempo", "Timmy",
+    "Tix", "Tommy", "VG", "Vainglorious", "Vamos", "Vanilla", "Viola", "Vox", "XXX", "Yarma", "Yates", "Yile",
+    "YileGPT", "Zoomerbin", "bo", "com", "deckId", "deckIds", "example", "exe", "false", "fender", "gameNo", "iKwzki",
+    "iPad", "iPhone", "id", "leanNewest", "lease", "mk", "mode", "name", "null", "portrait", "push", "random",
+    "scopes", "stakes", "trioId", "true", "username", "vs", "xxFreshJack",
   ]);
+
+  it("#10603 a Russian card keeps every number its English writes", () => {
+    // `{n|(1) Cost Unit|(1) Cost Units}` writes a number in its noun, which the Russian writes outside the braces.
+    const spoken = (english: string): string => english.replace(/\{\w+\|[^|{}]*\|([^|{}]*)\}/gu, "$1");
+    const lost = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([english, own]) => (writtenNumbers(spoken(english)).sort().join() === writtenNumbers(own).sort().join() ? [] : [english]));
+    expect(lost([["Deal 3 damage. Draw 2.", "Нанесите 2 ед. урона. Возьмите 2 карты."]])).toHaveLength(1);
+    expect(lost([["Draw {n|(1) Cost Unit|(1) Cost Units}.", "Возьмите бойцов стоимостью (2): {n}."]])).toHaveLength(1);
+    expect(CARD_LINES.length).toBeGreaterThan(5000);
+    expect(lost(CARD_LINES)).toEqual([]);
+  });
+
+  it("#10603 a Russian card says random where its English does, and nowhere else", () => {
+    const stray = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([english, own]) => (/\brandom(?:ly)?\b/iu.test(english) === /случайн/iu.test(own) ? [] : [english]));
+    expect(stray([["Destroy a random Unit.", "Уничтожьте бойца."]])).toHaveLength(1);
+    expect(stray([["Destroy a Unit.", "Уничтожьте случайного бойца."]])).toHaveLength(1);
+    expect(stray(CARD_LINES)).toEqual([]);
+  });
+
+  it("#10603 a Russian card writes no noun after a filled-in number", () => {
+    // "{draw} карт" is wrong at 1 and at 2: the noun goes first, or the number takes "ед.". "Навсегда", "больше" and
+    // "всем" agree with no number.
+    const noun = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([, own]) => (/\{\w+\} (?!(?:из|ед\.|на|в|во|за|и|или|к|до|с|от|для|по|у|навсегда|больше|всем)(?![а-яё]))[а-яё]/u.test(own) ? [own] : []));
+    expect(noun([["Draw {draw}.", "Возьмите {draw} карт."]])).toHaveLength(1);
+    expect(noun([["Draw {draw}.", "Возьмите карт: {draw}."]])).toEqual([]);
+    expect(noun(CARD_LINES)).toEqual([]);
+  });
+
+  it("#10603 a Russian card gives orders in the вы imperative", () => {
+    // The infinitive is a button's, and the third person is for what the card itself does.
+    const order = /(?:^|[.:;] )(?:Призва|Нанести|Добавить|Взять|Сбросить|Уничтожить|Изгнать|Украсть|Дать|Замешать|Раскопать|Превратить|Призывает|Добавляет|Замешивает)/iu;
+    const wrong = (pairs: Array<[string, string]>): string[] => pairs.flatMap(([, own]) => (order.test(own) ? [own] : []));
+    expect(wrong([["", "Боевой клич: призвать бойца."], ["", "Добавляет в руку карту."]])).toHaveLength(2);
+    expect(wrong([["", "Боевой клич: призовите бойца."]])).toEqual([]);
+    expect(wrong(CARD_LINES)).toEqual([]);
+  });
+
+  it("#10603 a Russian card speaks of a counted plural in the plural", () => {
+    // "случайные Книги: {books}. Она стоит (0)": the pronoun has no noun to stand for, whatever the count.
+    const singular = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([, own]) =>
+        /(?:карт|карты|Книги|Фрукты|бойцов|Минералы|ресурсы)(?: [^.:;]*)?: \{\w+\}\. (?:Она|Он|Дайте (?:ей|ему)|Наделите (?:ее|его)) /u.test(own) ? [own] : [],
+      );
+    expect(singular([["", "Добавьте в руку случайные Книги: {books}. Она стоит ({setCost})."], ["", "Призовите случайных бойцов из руки: {units}. Наделите его Сиянием."]])).toHaveLength(2);
+    expect(singular([["", "Возьмите карт: {draw}. Они стоят ({setCost})."]])).toEqual([]);
+    expect(singular(CARD_LINES)).toEqual([]);
+  });
+
+  it("#10603 a Russian card repeats no Cry or Death that has not run yet", () => {
+    // A summon runs no Cry, so "повторите" on a Unit the same line just put down promises it twice.
+    const twice = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([english, own]) =>
+        /\b(?:summon|lay|place|put)\b.*\btrigger\b.*\b(?:Cry|Cries|Death)\b/iu.test(english) && /повторите (?:\p{L}+ )?(?:боев|предсмертн)/iu.test(own) ? [own] : [],
+      );
+    expect(twice([["Summon a Radi and trigger its Cry.", "Призовите карту «Radi» и повторите ее боевой клич."]])).toHaveLength(1);
+    expect(twice([["Trigger a Cry of one of your Units.", "Повторите боевой клич одного из ваших бойцов."]])).toEqual([]);
+    expect(twice([...CARD_LINES, ...lines(russian), ...lines(shared.sentences)])).toEqual([]);
+  });
+
+  it("#10603 Spell Damage a card other than a Unit gives is the player's", () => {
+    // A Unit may hold the keyword itself ("получает"); what a Field Spell or a Spell gains stays with the player.
+    const own = (text: string): boolean => /получает Урон от заклинаний/iu.test(text);
+    expect(own("Каждый раз, когда гибнет боец, получает Урон от заклинаний +1.")).toBe(true);
+    const wrong = Object.entries(shared.cards).flatMap(([id, said]) =>
+      CATALOG[id] !== undefined && CATALOG[id].type !== "Unit" && [said.base, said.radiant].some((text) => own(text ?? "")) ? [id] : [],
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  it("#10603 Russian names a card in a sentence as the card names itself", () => {
+    // A name of several words only: a name of one word ("Charge", "Drone") is as often a plain word.
+    const names = new Map<string, string[]>();
+    // "Drone Battleship (Shield Layer)" is the Drone Battleship too. "Call to Chaos" is a tag.
+    const whole = (name: string): string => name.replace(/ \([^()]*\)$/u, "");
+    for (const [id, { name }] of Object.entries(shared.cards)) {
+      const english = CATALOG[id]?.name ?? "";
+      for (const [key, own] of new Map([[english, name], [whole(english), whole(name)]])) {
+        if (key.includes(" ") && key !== "Call to Chaos") names.set(key, [...(names.get(key) ?? []), own]);
+      }
+    }
+    // A case may change each word's end ("Дрона-перехватчика"), never the words or their order.
+    const written = (name: string): RegExp =>
+      new RegExp(
+        (name.match(/[0-9A-Za-zА-Яа-яЁё]+/gu) ?? [])
+          .map((word) => `${/[А-Яа-яЁё]/u.test(word) && word.length > 3 ? word.slice(0, Math.max(2, word.length - 3)) : word}[0-9A-Za-zА-Яа-яЁё]*`)
+          .join("[^0-9A-Za-zА-Яа-яЁё]+"),
+        "iu",
+      );
+    const escaped = [...names.keys()].sort((a, b) => b.length - a.length).map((name) => name.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"));
+    const named = new RegExp(`(?<![A-Za-z0-9])(?:${escaped.join("|")})(?=s?(?![A-Za-z0-9]))`, "gu");
+    const wrong = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([english, own]) =>
+        (english.match(named) ?? []).some((name) => !(names.get(name) ?? []).some((russianName) => written(russianName).test(own))) ? [own] : [],
+      );
+    expect(
+      wrong([
+        ["Summon 2 Paragon mk1s.", "Призовите 2 бойцов «Эталон mk1»."],
+        ["Resummon all except Felinor Reanimators.", "Призовите всех, кроме бойцов «Реаниматор фелиноров»."],
+        ["Summon the Drone Battleship, every part.", "Призовите карту «Линкор дронов» со всеми деталями."],
+      ]),
+    ).toHaveLength(3);
+    expect(wrong([["Friendly Drone: summon a Drone Interceptor", "Дружественный дрон: призвать «Дрона-перехватчика»"]])).toEqual([]);
+    expect(wrong([...lines(russian), ...lines(shared.sentences)])).toEqual([]);
+  });
+
+  it("#10603 Russian adds an amount of Jade to the counter, and gives no Jade card for it", () => {
+    const cards = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([english, own]) => (/(?:\}|\d) Jade(?! \p{Lu})/u.test(english) && /карт\p{L}* «Нефрит|нефрита/iu.test(own) ? [own] : []));
+    expect(cards([["Add {count} Jade", "Добавить карты «Нефрит»: {count}"], ["Gain 2 Jade and 50 Credits.", "Получите 2 нефрита и 50 кредитов."]])).toHaveLength(2);
+    expect(cards(ALL)).toEqual([]);
+  });
+
+  it("#10603 Russian rotates a pile in place and sets a number to its value", () => {
+    // "Сдвинуть" moves a pile to another lane, and "измените на 3" reads as a change by 3.
+    const wrong = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([english, own]) =>
+        (/\brotate this pile\b/iu.test(english) && !/прокрут/iu.test(own)) || (/\bchange\b.*\bto \d/iu.test(english) && /измени\p{L}* [^.]*на \d/iu.test(own)) ? [own] : [],
+      );
+    expect(wrong([["Rotate this pile and gain Charge", "Сдвинуть эту стопку и получить Рывок"], ["Change a random number on it to 3.", "Измените случайное число на ней на 3."]])).toHaveLength(2);
+    expect(wrong(ALL)).toEqual([]);
+  });
 
   it("#10602 Russian leaves no English word inside a Russian line by accident", () => {
     const stray = (pairs: Array<[string, string]>): string[] =>
       pairs.flatMap(([, text]) =>
         /\p{Script=Cyrillic}/u.test(text)
-          ? (text.replace(/\{[^{}]*\}/gu, "").match(/[A-Za-z]{2,}/gu) ?? []).filter((word) => !LATIN.has(word))
+          ? (text.replace(/\{[^{}]*\}/gu, "").replace(FORMULA, "").match(/[A-Za-z]{2,}/gu) ?? []).filter((word) => !LATIN.has(word))
           : [],
       );
     expect(stray([["", "жетонов Warhero"]])).toEqual(["Warhero"]);

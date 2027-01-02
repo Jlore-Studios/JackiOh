@@ -31,6 +31,7 @@ const THAI = "เบราว์เซอร์ของคุณเก่าเ
 const VIETNAMESE = "Trình duyệt của bạn quá cũ để chạy JackiOh. Hãy cập nhật hoặc thử trình duyệt khác.";
 const TURKISH = "Tarayıcın JackiOh için çok eski. Onu güncelle veya başka bir tarayıcı dene.";
 const FRENCH = "Ton navigateur est trop ancien pour JackiOh. Mets-le à jour ou essaies-en un autre.";
+const RUSSIAN = "Ваш браузер слишком старый для JackiOh. Обновите его или попробуйте другой.";
 
 /** What the browser under the script has: all of it, or one thing missing. */
 type Browser = { lookbehind?: boolean; findLast?: boolean; modules?: boolean; language?: string; languages?: string[] };
@@ -236,6 +237,27 @@ describe("public/old-browser.js (#9591)", () => {
       ["a saved choice of French", "en", "fr", "en-US", undefined, FRENCH, "fr"],
       ["a French browser in Canada with nothing saved", "en", null, "fr-CA", undefined, FRENCH, "fr"],
       ["fry is not French", "en", null, "fry", undefined, ENGLISH, "en"],
+    ];
+    for (const [name, page, saved, language, languages, expected, lang] of cases) {
+      document.documentElement.setAttribute("lang", page);
+      window.localStorage.clear();
+      if (saved !== null) window.localStorage.setItem(LOCALE_STORAGE_KEY, saved);
+      load({ modules: false, language, languages });
+      await vi.advanceTimersByTimeAsync(WAIT_MS);
+      expect(lines().map((line) => line.textContent), name).toEqual([expected]);
+      expect(lines().map((line) => line.getAttribute("lang")), name).toEqual([lang]);
+      lines()[0]?.remove();
+    }
+  });
+
+  it("R9591000 says it in Russian for a browser, a saved choice and a page in it", async () => {
+    const cases: [name: string, page: string, saved: string | null, language: string, languages: string[] | undefined, expected: string, lang: string][] = [
+      ["a Russian page", "ru", null, "en-US", undefined, RUSSIAN, "ru"],
+      ["a saved choice of Russian", "en", "ru", "en-US", undefined, RUSSIAN, "ru"],
+      ["a Russian browser with nothing saved", "en", null, "ru-RU", undefined, RUSSIAN, "ru"],
+      ["a Russian browser behind German", "en", null, "en-US", ["de-DE", "ru"], RUSSIAN, "ru"],
+      ["a saved choice of English in a Russian browser", "en", "en", "ru-RU", undefined, ENGLISH, "en"],
+      ["run is not Russian", "en", null, "run", undefined, ENGLISH, "en"],
     ];
     for (const [name, page, saved, language, languages, expected, lang] of cases) {
       document.documentElement.setAttribute("lang", page);

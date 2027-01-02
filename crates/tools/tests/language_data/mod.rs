@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 use indexmap::IndexMap;
 use jackioh_cards::CATALOG;
 use jackioh_engine::config::{JLARDS_GLORY_THRESHOLDS, JLARDS_GOAL};
+use jackioh_engine::wire::Tag;
 use jackioh_engine::{CardDef, FaceKind, fill_params, param_placeholders};
 use jackioh_shared::config::TAG_SHORT_MAX_CHARS;
 use jackioh_shared::face::data::ShortForm;
@@ -405,6 +406,48 @@ fn term_problems(source: &Source, problems: &mut Vec<String>) {
     }
 }
 
+/// R2450000: each Quest and Reward line of a Quest card stands in `terms.quest`'s form, or its box prints every
+/// stage at once.
+fn quest_line_problems(english: &str, own: &str, source: &Source) -> Vec<String> {
+    let part = |key: &str| Some(source.terms.get("quest")?.get(key)?.as_str()?.to_string());
+    let form = || {
+        Some((
+            part("lead")?,
+            part("before")?,
+            part("middle")?,
+            part("stop")?,
+            part("reward")?,
+        ))
+    };
+    let fits = |said: &str, told: &str| {
+        let (quest, reward) = (said.strip_prefix("Quest: "), said.starts_with("Reward: "));
+        if quest.is_none() && !reward {
+            return true;
+        }
+        let Some((lead, before, middle, stop, reward)) = form() else {
+            return false;
+        };
+        let Some(quest) = quest else {
+            return told.starts_with(&reward);
+        };
+        let Some((number, _)) = quest
+            .strip_prefix("Stage ")
+            .and_then(|rest| rest.split_once(", "))
+        else {
+            return told.starts_with(&lead);
+        };
+        told.strip_prefix(&format!("{lead}{before}{number}{middle}"))
+            .and_then(|rest| rest.split_once(&stop))
+            .is_some_and(|(_, goal)| goal.contains(&reward))
+    };
+    english
+        .split('\n')
+        .zip(own.split('\n'))
+        .filter(|(said, told)| !fits(said, told))
+        .map(|(_, told)| format!("the line {told:?} is not in the form of terms.quest"))
+        .collect()
+}
+
 fn card_problems(id: &str, card: &CardDef, entry: &Entry, source: &Source, problems: &mut Vec<String>) {
     if entry.radiant.is_some() && entry.base.is_none() && !card.base.text.is_empty() {
         problems.push(format!(
@@ -431,6 +474,10 @@ fn card_problems(id: &str, card: &CardDef, entry: &Entry, source: &Source, probl
         }
         if own.split('\n').count() != english.split('\n').count() {
             problems.push(format!("{id} {face}: not one line for each English line"));
+        }
+        if card.tags.contains(&Tag::Quest) {
+            let found = quest_line_problems(english, own, source);
+            problems.extend(found.iter().map(|problem| format!("{id} {face}: {problem}")));
         }
         let (said, told) = (
             linked(card, english, face, None),
@@ -619,6 +666,11 @@ fn r9596000_each_check_catches_a_bad_entry() {
             "es",
             "cards:\n  core-076:\n    base: \"Reminisce.\"\n    previews:\n      as it holds: x",
             "is in no face",
+        ),
+        (
+            "es",
+            "terms:\n  quest: {lead: \"Misión: \", before: \"Etapa \", middle: \", \", stop: \". \", reward: \"Premio: \", count: [\" (\", \")\"]}\ncards:\n  stinkyscape-007:\n    base: \"x\\nMisión: etapa 1, A. B. Premio: C.\\nMisión: Etapa 2, A. B. Premio: {finds}.\\nMisión: Etapa 3, A. B. Premio: C.\"",
+            "\"Misión: etapa 1, A. B. Premio: C.\" is not in the form of terms.quest",
         ),
     ] {
         let source = parse(tag, yaml).unwrap_or_else(|error| panic!("{error}"));

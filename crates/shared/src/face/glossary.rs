@@ -27,7 +27,7 @@ use jackioh_engine::wire::{Enchantment, KeywordKind};
 
 use super::data::{GLOSSARY, GlossaryRow, PATTERNS};
 use super::language::Tongue;
-use super::refs::is_latin;
+use super::refs::is_spaced;
 use super::types::{FaceTuning, GlossaryEntry, TuneChange, Way};
 
 pub fn row_of(id: &str) -> Option<&'static GlossaryRow> {
@@ -134,8 +134,8 @@ fn own_match_at(text: &[char], start: usize, spellings: &[(&str, &'static str)])
             continue;
         };
         let mut end = start + length;
-        let inside_a_word = (is_latin(before) && is_latin(text.get(start)))
-            || (is_latin(text.get(end - 1)) && is_latin(text.get(end)));
+        let inside_a_word = (is_spaced(before) && is_spaced(text.get(start)))
+            || (is_spaced(text.get(end - 1)) && is_spaced(text.get(end)));
         if inside_a_word {
             continue;
         }
@@ -369,6 +369,22 @@ mod tests {
         assert!(own("éxexilia Armadura2", &spanish).is_empty());
         assert_eq!(own("Armadura Xi", &spanish), ["Armadura"], "no number");
         assert!(own("text", &[("", "Cry")]).is_empty(), "a blank spelling");
+    }
+
+    #[test]
+    fn r10101000_a_cyrillic_term_has_word_edges() {
+        let russian = [("Перегрузк", "Overload"), ("Броня", "Armor"), ("Яд", "Poisonous")];
+        let own = |text: &str| -> Vec<String> {
+            tokenize_own(&text.chars().collect::<Vec<_>>(), &russian)
+                .into_iter()
+                .filter_map(|token| match token {
+                    Token::Term { text, .. } => Some(text),
+                    Token::Text(_) => None,
+                })
+                .collect()
+        };
+        assert_eq!(own("Ядро дрона. Яд, Броня 2"), ["Яд", "Броня 2"]);
+        assert!(own("Перегрузка (1)").is_empty(), "a stem is no word");
     }
 
     #[test]

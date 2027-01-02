@@ -1252,6 +1252,13 @@ describe("R711000 internationalisation and reader language", () => {
         "下一個法術獲得回音+1",
         "次數 (2)",
       ],
+      ru: [
+        "Нанести 2 ед. урона всем врагам. Ваш герой получает +2 к Броне",
+        "Предсмертный хрип: добавьте в руку случайные Книги: 2.",
+        "Усилить каждую карту в вашей руке и колоде дважды",
+        "Следующее заклинание получает Эхо +1",
+        "Разы (2)",
+      ],
     };
     // A language turned on later owes its five here too.
     expect(Object.keys(want).sort()).toEqual(SHOWN_LOCALES.filter((locale) => locale !== "en").sort());
@@ -2128,8 +2135,8 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ja", "ko", "th", "vi", "tr", "fr"]);
-    expect(HIDDEN).toEqual(["de", "it", "ru"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ja", "ko", "th", "vi", "tr", "fr", "ru"]);
+    expect(HIDDEN).toEqual(["de", "it"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
@@ -2225,6 +2232,25 @@ describe("R9596000 a language that is not finished", () => {
     expect(getLocale()).toBe("en");
     await expect(setLocale("ja")).resolves.toBe("ja");
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["設定", "ja"]);
+  });
+
+  it("R9596000 a Russian browser opens in Russian, and a reader of another picks it", async () => {
+    for (const tag of ["ru", "ru-RU"]) {
+      resetLocaleForTests();
+      vi.spyOn(window.navigator, "languages", "get").mockReturnValue([tag, "en"]);
+      await initLocale();
+      expect(getLocale(), tag).toBe("ru");
+      expect(document.documentElement.lang, tag).toBe("ru");
+      expect([t("Settings"), t("{count} cards", { count: 1 }), t("{count} cards", { count: 2 }), t("{count} cards", { count: 5 })], tag).toEqual(["Настройки", "1 карта", "2 карты", "5 карт"]);
+      expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+    }
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("ru")).resolves.toBe("ru");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Настройки", "ru"]);
   });
 
   it("R9596000 a Traditional Chinese browser opens in Traditional, and a reader of another picks it", async () => {
