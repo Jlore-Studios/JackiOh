@@ -25157,6 +25157,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-02T02:16:05Z",
       "stop_requested": false,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
