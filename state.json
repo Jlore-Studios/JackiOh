@@ -24854,7 +24854,8 @@
     "10878": {
       "owner": "muse-3",
       "owner_since": "2027-01-02T02:10:23Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10879": {
       "owner": "muse-3",
@@ -70441,13 +70442,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -71837,6 +71831,13 @@
         "at": "2027-01-02T02:10:42Z",
         "number": 10877,
         "title": "Patch: the shop bar stacks under its hint on an upright phone",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-02T02:10:52Z",
+        "number": 10878,
+        "title": "Patch: the empty leaderboard reads through EmptyState, as every other empty list does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
