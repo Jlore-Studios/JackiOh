@@ -29856,6 +29856,13 @@
       "started_at": "2027-01-02T11:34:52Z",
       "taken_asks": []
     },
+    "10978": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2027-01-02T10:49:12Z",
+      "issue": 10962,
+      "kind": "revise"
+    },
     "8519": {
       "action": "build",
       "died": 0,
