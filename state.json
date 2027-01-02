@@ -26811,6 +26811,13 @@
         "reason": "`claude-6` stops mid-call: 5-hour usage is 70%, at or over its 70% cap; it resets at 2027-01-02T12:20:00Z",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -60; grep -rn \\\"bg-gen\\\\|bg-solve\\\" --include=* -r crates/tools docs spec/README.md analysis CLAUDE.md scripts 2>/dev/null | grep -v \\\"^Binary\\\" | cut -c1-260; s\u2026\n- Bash: {\"command\": \"grep -rn '\\\"puzzle' crates/tools/src/main.rs crates/tools/src/*.rs | cut -c1-400 | head -20; git diff 8d858e275fabe4eec6b36f5cd4256abbe3702fbd...HEAD -- crates/tools\"}\n- Bash: {\"command\": \"echo \\\"- CI fix pass: add bg-hall to main.rs puzzle help line; then run tree test, full tools+wasm tests\\\" >> .bot-notes.md; sed -n 150,166p crates/tools/src/main.rs; git log --oneline -\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/tools/src/main.rs';s=open(p).read()\\na=\\\"\\\"\\\"`puzzle bg-gen`: the same of\\n /// Battlegrounds puzzles (\\u00a718.15).\\n\\\"\\\"\\\"\\nassert a in s\\ns=s.replace(a,\\\"\\\"\u2026\n- Bash: {\"command\": \"grep -n \\\"Long Way\\\" -r crates/run/src spec apps/web/src/i18n/de.json | cut -c1-200; (cargo fmt --check && cargo jackioh puzzle bg-hall > /tmp/hall10926.md; echo exit $?; cat /tmp/hall10\u2026\n- said: The fix passes its test. Next I'll run clippy and the rest of the tools tests. The test binaries get built once, then run side by side.\n- Bash: {\"command\": \"echo \\\"- help line fixed, tree test (7) green, bg-hall all 20 hold, fmt/spec/comments/patches/catalog green. Next: clippy -p tools, other tools tests in parallel\\\" >> .bot-notes.md\\nnpro\u2026\n- Bash: {\"command\": \"mkdir -p /tmp/tt; cd /home/runner/work/_temp/work/item-10926\\nrun(){ s=$(date +%s); if [ \\\"$1\\\" = unit ]; then a=\\\"--bin jackioh puzzle\\\"; else a=\\\"--test $1\\\"; fi\\n timeout 540 cargo te\u2026\n- Bash: {\"command\": \"echo \\\"- all tools integration tests + puzzle unit tests + clippy green; only crates/tools/src/main.rs changed. Done: writing the report.\\\" >> .bot-notes.md; git diff\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a set of twenty chosen Battlegrounds puzzles, each teaching one thing\"} --> Closes #9975 Battlegrounds now has its own Puzzle Hall of Fame: twenty fixed puzzles in order of difficulty, each turning on one idea. It sits on the Battlegrounds side of the P\u2026"
       },
+      "hold": {
+        "ends": "2027-01-02T11:23:39Z",
+        "owner": "claude-6",
+        "since": "2027-01-02T11:03:39Z",
+        "until": "2027-01-02T11:20:00Z",
+        "why": "5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%)"
+      },
       "interruptions": 0,
       "issue": 9975,
       "kind": "review",
