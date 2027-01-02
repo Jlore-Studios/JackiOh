@@ -27159,6 +27159,8 @@
       "source": "request",
       "started_at": "2027-01-02T09:27:02Z",
       "stop_requested": false,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 3
     },
