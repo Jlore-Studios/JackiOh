@@ -328,7 +328,7 @@ terms:
     "Allure": ["Ammaliala", "Ammalialo", "Ammaliamento", "Ammaliata", "Ammaliato", "ammalia", "ammaliato"]
     "Animated": ["Animata"]
     "Awaken": ["risvegliano", "risveglio"]
-    "Bind": ["Incatenala", "Incatenale"]
+    "Bind": ["Incatenala", "Incatenale", "Incatenata"]
     "Bounce": ["Fai rimbalzare", "fai rimbalzare", "falla rimbalzare", "falle rimbalzare", "rimbalza", "rimbalzano", "rimbalzare", "rimbalzata"]
     "Buff": ["Potenziala", "Potenziale", "Potenzialo", "Potenziamenti", "Potenziamento", "Potenziate", "potenzia"]
     "Choose one": ["scegli una", "scegli uno"]
@@ -1643,7 +1643,7 @@ sentences:
   "Summon a Drone Interceptor": "Evoca un Intercettore Drone"
   "Summon a Drone Interceptor into each of your unit zones, on top of any Unit there": "Evoca un Intercettore Drone in ciascuna delle tue zone Unità, sopra qualsiasi Unità lì"
   "Summon a Drone Interceptor into each of your zones, unit and backrow, on top of any card there": "Evoca un Intercettore Drone in ciascuna delle tue zone, Unità e retrovia, sopra qualsiasi carta lì"
-  "Summon a Drone Interceptor to attack an enemy Unit": "Evoca un Intercettore Drone per attaccare un'Unità nemica"
+  "Summon a Drone Interceptor to attack an enemy Unit": "Evoca un Intercettore Drone che attacca un'Unità nemica"
   "Summon a Fallen Star, or Tribute one": "Evoca una Stella Caduta, o tributane una"
   "Summon a Felinor Golem and a Human Golem": "Evoca un Golem Felinor e un Golem Umano"
   "Summon a Felinor Token.": "Evoca una Pedina Felinor."
@@ -1656,7 +1656,7 @@ sentences:
   "Summon a Radiant Crawler": "Evoca uno Strisciante Radiante"
   "Summon a Radiant Drone Corvette": "Evoca una Corvetta Drone Radiante"
   "Summon a Radiant Drone Interceptor": "Evoca un Intercettore Drone Radiante"
-  "Summon a Radiant Drone Interceptor to attack an enemy Unit": "Evoca un Intercettore Drone Radiante per attaccare un'Unità nemica"
+  "Summon a Radiant Drone Interceptor to attack an enemy Unit": "Evoca un Intercettore Drone Radiante che attacca un'Unità nemica"
   "Summon a Radiant Radi": "Evoca un Radi Radiante"
   "Summon a Radiant Rush Token.": "Evoca una Pedina Assalto Radiante."
   "Summon a Radiant Rush Token. Every card in your hand, board and deck gains Crit +25 and Lucky +2": "Evoca una Pedina Assalto Radiante. Ogni carta nella tua mano, sul tuo campo e nel tuo mazzo ottiene Critico +25 e Fortuna +2"
@@ -1666,7 +1666,7 @@ sentences:
   "Summon a Radiant Wall of Bricks": "Evoca un Muro di Mattoni Radiante"
   "Summon a Radiant copy of a friendly Unit": "Evoca una copia Radiante di un'Unità amica"
   "Summon a Radiant copy of a friendly Unit.": "Evoca una copia Radiante di un'Unità amica."
-  "Summon a Radiant {name} to attack an enemy Unit": "Evoca {name} Radiante per attaccare un'Unità nemica"
+  "Summon a Radiant {name} to attack an enemy Unit": "Evoca {name} Radiante che attacca un'Unità nemica"
   "Summon a Rush Token that attacks an enemy Unit": "Evoca una Pedina Assalto che attacca un'Unità nemica"
   "Summon a Rush Token.": "Evoca una Pedina Assalto."
   "Summon a Scout Mine or a Scout Trap": "Evoca una Mina Esploratrice o una Trappola Esploratrice"
@@ -1693,16 +1693,16 @@ sentences:
   "Summon a random Radiant Human": "Evoca un Umano Radiante casuale"
   "Summon a random Radiant Minion": "Evoca un Servitore Radiante casuale"
   "Summon a random Radiant Starship Piece": "Evoca un Pezzo di Astronave Radiante casuale"
-  "Summon a random Radiant Starship Piece to attack an enemy Unit": "Evoca un Pezzo di Astronave Radiante casuale per attaccare un'Unità nemica"
-  "Summon a random Radiant Starship Piece with Fragile to attack an enemy Unit": "Evoca un Pezzo di Astronave Radiante casuale con Fragile per attaccare un'Unità nemica"
+  "Summon a random Radiant Starship Piece to attack an enemy Unit": "Evoca un Pezzo di Astronave Radiante casuale che attacca un'Unità nemica"
+  "Summon a random Radiant Starship Piece with Fragile to attack an enemy Unit": "Evoca un Pezzo di Astronave Radiante casuale con Fragile che attacca un'Unità nemica"
   "Summon a random Radiant Starship Piece, then Activate your Universities": "Evoca un Pezzo di Astronave Radiante casuale, poi attiva le tue Università"
   "Summon a random Rare Crystal Item": "Evoca un Oggetto-Cristallo Raro casuale"
   "Summon a random Rare Crystal Item.": "Evoca un Oggetto-Cristallo Raro casuale."
   "Summon a random Starship Piece": "Evoca un Pezzo di Astronave casuale"
-  "Summon a random Starship Piece to attack an enemy Unit": "Evoca un Pezzo di Astronave casuale per attaccare un'Unità nemica"
-  "Summon a random Starship Piece with Fragile to attack an enemy Unit": "Evoca un Pezzo di Astronave casuale con Fragile per attaccare un'Unità nemica"
+  "Summon a random Starship Piece to attack an enemy Unit": "Evoca un Pezzo di Astronave casuale che attacca un'Unità nemica"
+  "Summon a random Starship Piece with Fragile to attack an enemy Unit": "Evoca un Pezzo di Astronave casuale con Fragile che attacca un'Unità nemica"
   "Summon a random Starship Piece, or Activate your Universities": "Evoca un Pezzo di Astronave casuale, o attiva le tue Università"
-  "Summon a {name} to attack an enemy Unit": "Evoca {name} per attaccare un'Unità nemica"
+  "Summon a {name} to attack an enemy Unit": "Evoca {name} che attacca un'Unità nemica"
   "Summon an AI Girlfriend": "Evoca una Fidanzata IA"
   "Summon or cast 3 random Jlockeed cards": "Evoca o lancia 3 carte Jlockeed casuali"
   "Summon the Drone Battleship": "Evoca la Corazzata Drone"
@@ -3060,13 +3060,13 @@ sentences:
   "Armor 4\nAura: Chain enemy Units: a hit is dealt {chainSpread|time|times} again, split among them. Chain yours to split it, Armored first.": "Armatura 4\nAura: incatena le Unità nemiche: un colpo è inflitto {chainSpread|volta|volte} di nuovo, diviso tra di esse. Incatena le tue per dividerlo, prima quelle con Armatura."
   "At random: a Vain Crystal; Minions; Radiant Treants; Drakes; Crit and Lucky; Kraken or Blackclaw; free Traces; a Golem; Disenchant Chaos; or Call to Chaos.": "A caso: un Cristallo Vano; Servitori; Treant Radianti; Draghi; Critico e Fortuna; Kraken o Artiglio Nero; Tracce gratis; un Golem; caos di Disincanti; o Richiamo del Caos."
   "At random: α (Dagger to Reign) or β (Flare to Eclipse).\nAdd the first to your hand. The first play of each adds the next.": "A caso: α (da Pugnale a Regno) o β (da Bengala a Eclissi).\nAggiungi la prima alla tua mano. La prima giocata di ciascuna aggiunge la successiva."
-  "Aura: Disenchant your leftmost hand card 5 times a turn, for an effect by type.\nQuest: Disenchant 12 cards.\nReward: Activate: Disenchant theirs.": "Aura: Disincanta la carta più a sinistra in mano 5 volte a turno, per un effetto in base al tipo.\nMissione: Disincanta 12 carte.\nRicompensa: Attiva: Disincanta la sua."
-  "Aura: Disenchant your leftmost hand card 5 times a turn, for an effect by type.\nQuest: Disenchant 8 cards.\nReward: Activate: Disenchant theirs.": "Aura: Disincanta la carta più a sinistra in mano 5 volte a turno, per un effetto in base al tipo.\nMissione: Disincanta 8 carte.\nRicompensa: Attiva: Disincanta la sua."
+  "Aura: Disenchant your leftmost hand card 5 times a turn, for an effect by type.\nQuest: Disenchant 12 cards.\nReward: Activate: Disenchant theirs.": "Aura: Disincanta la carta più a sinistra in mano 5 volte a turno, per un effetto in base al tipo.\nMissione: Disincanta 12 carte.\nRicompensa: Attiva: Disincanta quella nemica."
+  "Aura: Disenchant your leftmost hand card 5 times a turn, for an effect by type.\nQuest: Disenchant 8 cards.\nReward: Activate: Disenchant theirs.": "Aura: Disincanta la carta più a sinistra in mano 5 volte a turno, per un effetto in base al tipo.\nMissione: Disincanta 8 carte.\nRicompensa: Attiva: Disincanta quella nemica."
   "Aura: Good feng shui helps you, bad hurts them.\nCry: Add a Radiant Auspicious Rock.\nYour last element, your opponent's last element.": "Aura: il buon feng shui aiuta te, il cattivo ferisce il nemico.\nGrido di Battaglia: aggiungi una Roccia Propizia Radiante.\nIl tuo ultimo elemento, l'ultimo elemento del tuo avversario."
   "Aura: Good feng shui is rewarded, bad punished.\nCry: Add an Auspicious Rock.\nYour last element, your opponent's last element.": "Aura: il buon feng shui è premiato, il cattivo punito.\nGrido di Battaglia: aggiungi una Roccia Propizia.\nIl tuo ultimo elemento, l'ultimo elemento del tuo avversario."
   "Aura: Not critting deals you {damage} damage, +{ramp} each time. Units: Crit +{crit}, Lucky +{lucky}.\nActivate: Tribute this.\nQuest: {streak|Crit|Crits} in a row.\nReward: Crit 100.": "Aura: senza Critico subisci {damage|danno|danni}, +{ramp} ogni volta. Unità: Critico +{crit}, Fortuna +{lucky}.\nAttiva: tributa questa.\nMissione: {streak|Critico|Critici} di fila.\nRicompensa: Critico 100."
   "Aura: Not critting deals you {damage} damage, +{ramp} each time. Units: Crit +{crit}.\nActivate: Tribute this.\nQuest: {streak|Crit|Crits} in a row.\nReward: Crit 100.": "Aura: senza Critico subisci {damage|danno|danni}, +{ramp} ogni volta. Unità: Critico +{crit}.\nAttiva: tributa questa.\nMissione: {streak|Critico|Critici} di fila.\nRicompensa: Critico 100."
-  "Aura: You can't be forced to discard on your opponent's turn.\nActivate: Your opponent discards a random Radiant card, else a random card.": "Aura: non puoi essere costretto a scartare nel turno del tuo avversario.\nAttiva: il tuo avversario scarta una carta Radiante casuale, o una casuale."
+  "Aura: You can't be forced to discard on your opponent's turn.\nActivate: Your opponent discards a random Radiant card, else a random card.": "Aura: non puoi essere costretto a scartare nel turno del tuo avversario.\nAttiva: il tuo avversario scarta una carta Radiante casuale, altrimenti una casuale."
   "Aura: Your Units have its stance: Immune to Spells, Armor {stanceArmor}, Indestructible or Evasive.\nStart of turn: Switch stance at random.": "Aura: le tue Unità hanno la sua postura: Immune alle Magie, Armatura {stanceArmor}, Indistruttibile o Elusivo.\nInizio del turno: cambia postura a caso."
   "Aura: Your Units have the stance you choose: Immune to Spells, Armor {stanceArmor}, Indestructible or Evasive.\nStart of turn: Choose another.": "Aura: le tue Unità hanno la postura che scegli: Immune alle Magie, Armatura {stanceArmor}, Indistruttibile o Elusivo.\nInizio del turno: scegline un'altra."
   "Brittle 3\nAura: Lanes 2–4 are a Gauntlet; Units there fight only each other.\nActivate: +{brittleGain} Brittle, or Tribute this.": "Friabile 3\nAura: le corsie 2–4 sono Forche Caudine; le Unità lì combattono solo tra loro.\nAttiva: +{brittleGain} Friabile, o tributa questa."
@@ -3085,7 +3085,7 @@ sentences:
   "Cast on Discard. Disenchant: they discard {discards|random card|random cards}.\nEnd of turn: Exile a card in your graveyard.\nDeath: Summon an Echoes of the Forgotten.": "Lanciato allo scarto. Disincanta: il nemico scarta {discards|carta casuale|carte casuali}.\nFine del turno: esilia una carta nel tuo cimitero.\nRantolo di Morte: evoca un Echi dei Dimenticati."
   "Choose a Radiant Mimicked Frost Lich, Shadowreaper, The Hollow, Bloodreaver or Deathstalker to add to your hand.": "Scegli un Radiante tra Lich di Gelo Imitato, Mietitrice di Ombre, Il Vuoto, Saccheggiatrice di Sangue e Cacciatrice della Morte, da aggiungere alla tua mano."
   "Choose a zone. Its Jacobian stretches a unit square: summon a random Starship Piece in each zone it covers, for that zone's player.": "Scegli una zona. Il suo Jacobiano deforma un quadrato unitario: evoca un Pezzo di Astronave casuale in ogni zona coperta, per il giocatore di quella zona."
-  "Choose one, in {turns|turn|turns}: {damage} Pierce Lifesteal damage to all enemies; or {cards} Radiant Jlockeed at ({suppliesCost}).\nEmbiggened (+1): Bigger, later.": "Scegli una, tra {turns|turno|turni}: {damage|danno|danni} con Perforazione e Furto Vitale a tutti i nemici; o {cards} Jlockeed Radianti a ({suppliesCost}).\nIngigantito (+1): più grande, più tardi."
+  "Choose one, in {turns|turn|turns}: {damage} Pierce Lifesteal damage to all enemies; or {cards} Radiant Jlockeed at ({suppliesCost}).\nEmbiggened (+1): Bigger, later.": "Scegli una, che avviene tra {turns|turno|turni}: {damage|danno|danni} con Perforazione e Furto Vitale a tutti i nemici; o {cards} Jlockeed Radianti a ({suppliesCost}).\nIngigantito (+1): più grande, più tardi."
   "Choose one: State of the Game and The Rock; API Key Fishing, Dice of Doom and infinite luck; a Fusatron-3000 and its Cry; or the strongest Units.": "Scegli una: Stato del Gioco e La Roccia; Pesca di Chiavi API, Dadi del Destino e fortuna infinita; un Fusatron-3000 e il suo Grido di Battaglia; o le Unità più forti."
   "Choose one: a Unit Ignores Taunt; Discover from exile, Radiant; +{armor} lasting Armor; or a rare card to your hand.": "Scegli una: un'Unità Ignora Provocazione; rinvieni dall'esilio, Radiante; +{armor} Armatura duratura; o una carta rara nella tua mano."
   "Choose one: a Unit becomes an Animated Field Spell; a Unit doubles each turn; a Unit gains Immune to Spells, Indestructible and Evasive; or {credits} Credits.": "Scegli una: un'Unità diventa una Magia Terreno Animata; un'Unità raddoppia ogni turno; un'Unità ottiene Immune alle Magie, Indistruttibile ed Elusivo; o {credits} Crediti."
@@ -3098,7 +3098,7 @@ sentences:
   "Costs ({discount}) less each turn.\nSummon {turrets|Radiant Turret|Radiant Turrets}, {armories|Radiant Armory|Radiant Armories}, a Radiant Vain Crystal, Blackclaw and Ghostwing where each fits best.": "Costa ({discount}) in meno ogni turno.\nEvoca {turrets|Torretta|Torrette}, {armories|Armeria|Armerie}, Cristallo Vano, Artiglio Nero e Ala Spettrale, Radianti, dove stanno meglio."
   "Cry: 2 Contraptions, +1 Durability.\nAura: Units, Field Spells can be Scout Traps. Traps, Field Spells: Stack, Flexible, Two-Man-R.": "Grido di Battaglia: 2 Aggeggi, +1 Integrità.\nAura: Unità e Magie Terreno possono essere Trappole Esploratrici. Trappole e Magie Terreno: Sovrapposizione, Flessibile, Duo-D."
   "Cry: 2 Radiant Contraptions.\nAura: Units, Field Spells can be Radiant Scout Traps. Traps, Field Spells: Stack, Flexible, Two-Man-R.\nActivate: Tribute this.": "Grido di Battaglia: 2 Aggeggi Radianti.\nAura: Unità e Magie Terreno possono essere Trappole Esploratrici Radianti. Trappole e Magie Terreno: Sovrapposizione, Flessibile, Duo-D.\nAttiva: tributa questa."
-  "Cry: Add a Radiant Post Human Aesthetist to your hand.\nDeath: Shuffle a Radiant Yile Prime into your deck.": "Grido di Battaglia: aggiungi un'Esteta Postumano Radiante alla tua mano.\nRantolo di Morte: mescola uno Yile Primordiale Radiante nel tuo mazzo."
+  "Cry: Add a Radiant Post Human Aesthetist to your hand.\nDeath: Shuffle a Radiant Yile Prime into your deck.": "Grido di Battaglia: aggiungi un Esteta Postumano Radiante alla tua mano.\nRantolo di Morte: mescola uno Yile Primordiale Radiante nel tuo mazzo."
   "Cry: Add a random embiggen card.\nAura: Embiggened versions cost their normal price. Any card may be played Radiant for ({premium}) more.": "Grido di Battaglia: aggiungi una carta con Ingigantire casuale.\nAura: le versioni Ingigantite hanno il prezzo normale. Ogni carta può essere giocata Radiante per ({premium}) in più."
   "Cry: Add a random embiggen card. It costs ({setCost}).\nAura: Embiggened versions cost their normal price. Play cards Radiant for ({premium}) more.": "Grido di Battaglia: aggiungi una carta con Ingigantire casuale. Costa ({setCost}).\nAura: le versioni Ingigantite hanno il prezzo normale. Gioca carte Radianti per ({premium}) in più."
   "Cry: Choose one: Freeze enemy Units; take an enemy Unit, they get {coins|Coin|Coins}; Discover a Radiant Unit; or fill your hand with copies of a draw.": "Grido di Battaglia: scegli una: congela le Unità nemiche; prendi un'Unità nemica, in cambio di {coins|Moneta|Monete}; rinvieni un'Unità Radiante; o riempi la mano di copie di una pescata."
@@ -3131,8 +3131,8 @@ sentences:
   "Durability 4\nEvery {kills} Units your Spells destroy: Spell Damage +{spellDamage}.\nActivate: Add a random Radiant damaging Spell to your hand.": "Integrità 4\nOgni {kills} Unità distrutte dalle tue Magie: Danni Magici +{spellDamage}.\nAttiva: aggiungi alla tua mano una Magia Radiante casuale che infligge danni."
   "End of turn: Heal your unhurt hero and Units {percent}% of their max Health.\nActivate: Heal all of them {percent}% of it. Extra cooldown.": "Fine del turno: cura il tuo eroe e le tue Unità illesi del {percent}% della Salute massima.\nAttiva: curali tutti del {percent}%. Ricarica più lunga."
   "End of turn: Heal your unhurt hero and Units {percent}% of their missing Health.\nActivate: Heal all of them {percent}% of it. Extra cooldown.": "Fine del turno: cura il tuo eroe e le tue Unità illesi del {percent}% della Salute mancante.\nAttiva: curali tutti del {percent}%. Ricarica più lunga."
-  "Exile all your cards. Summon {starships|Terminus Starship|Terminus Starships}. Launch a random one now and each turn start.\nCosts ({steepCost}) unless made or {launches} launched.": "Esilia tutte le tue carte. Evoca {starships|Astronave Terminus|Astronavi Terminus}. Una casuale decolla ora e a ogni inizio turno.\nCosta ({steepCost}) se non creata o con {launches} decollate."
-  "Exile your cards, both boards. Summon {starships|Terminus Starship|Terminus Starships}. Launch a random one now and at turn end.\nCosts ({steepCost}) unless made or {launches} launched.": "Esilia le tue carte e i due campi. Evoca {starships|Astronave Terminus|Astronavi Terminus}. Una casuale decolla ora e a fine turno.\nCosta ({steepCost}) se non creata o con {launches} decollate."
+  "Exile all your cards. Summon {starships|Terminus Starship|Terminus Starships}. Launch a random one now and each turn start.\nCosts ({steepCost}) unless made or {launches} launched.": "Esilia tutte le tue carte. Evoca {starships|Astronave Terminus|Astronavi Terminus}. Una casuale decolla ora e a ogni inizio turno.\nCosta ({steepCost}), salvo se creata o dopo {launches} decolli."
+  "Exile your cards, both boards. Summon {starships|Terminus Starship|Terminus Starships}. Launch a random one now and at turn end.\nCosts ({steepCost}) unless made or {launches} launched.": "Esilia le tue carte e i due campi. Evoca {starships|Astronave Terminus|Astronavi Terminus}. Una casuale decolla ora e a fine turno.\nCosta ({steepCost}), salvo se creata o dopo {launches} decolli."
   "Exile your hand and board. Fill it with Radiant Weakened Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in deck unless created.": "Esilia la tua mano e il tuo campo. Riempilo di Felinor Rimpicciolenti Indeboliti Radianti. Perdi quando muore l'ultimo.\n({surcharge}) in più per Felinor nel mazzo se non creata."
   "Exile your hand and board. Fill it with Weakened Shrinking Felinors. Lose when the last dies.\n({surcharge}) more per Felinor in hand or deck unless created.": "Esilia la tua mano e il tuo campo. Riempilo di Felinor Rimpicciolenti Indeboliti. Perdi quando muore l'ultimo.\n({surcharge}) in più per Felinor in mano o nel mazzo se non creata."
   "First Strike\nCry: If you have a Dormant Starship, launch it, then Discover a Radiant one of the four Doctrines and cast it.": "Attacco Improvviso\nGrido di Battaglia: se hai un'Astronave Dormiente, falla decollare, poi rinvieni una delle quattro Dottrine, Radiante, e lanciala."
@@ -3158,12 +3158,12 @@ sentences:
   "If you have a Dormant Starship, launch it, then Discover a Radiant one of the four Doctrines and cast it.": "Se hai un'Astronave Dormiente, falla decollare, poi rinvieni una delle quattro Dottrine, Radiante, e lanciala."
   "Immune to Spells\nStart of turn: Get a random Radiant Infinite Assault card, costing ({setCost}).\nDeath: Summon The Prime Generator, Iteration Two.": "Immune alle Magie\nInizio del turno: ottieni una carta Assalto Infinito Radiante casuale, a ({setCost}).\nRantolo di Morte: evoca Il Generatore Primordiale, Iterazione Due."
   "Immune to Spells\nStart of turn: Get {cards|random Radiant Infinite Assault card|random Radiant Infinite Assault cards}, costing ({setCost}).\nDeath: Summon a Radiant Iteration Two.": "Immune alle Magie\nInizio del turno: ottieni {cards|carta Assalto Infinito Radiante casuale|carte Assalto Infinito Radianti casuali}, a ({setCost}).\nRantolo di Morte: evoca un'Iterazione Due Radiante."
-  "Immutable, Crater, Rush\nCry: Summon {legs|Leg|Legs} for them.\nIndestructible with Legs.\nEnd of turn: Toxic {toxic} all enemies.": "Immutabile, Cratere, Assalto\nGrido di Battaglia: evoca {legs|Zampa|Zampe} dal nemico.\nIndistruttibile con Zampe.\nFine del turno: Tossina {toxic} a tutti i nemici."
+  "Immutable, Crater, Rush\nCry: Summon {legs|Leg|Legs} for them.\nIndestructible with Legs.\nEnd of turn: Toxic {toxic} all enemies.": "Immutabile, Cratere, Assalto\nGrido di Battaglia: evoca {legs|Zampa|Zampe} per il nemico.\nIndistruttibile con Zampe.\nFine del turno: Tossina {toxic} a tutti i nemici."
   "Immutable, Crater, Rush\nCry: Summon {legs|Leg|Legs}.\nIndestructible with Legs.\nEnd of turn: Toxic {toxic} all enemies.": "Immutabile, Cratere, Assalto\nGrido di Battaglia: evoca {legs|Zampa|Zampe}.\nIndistruttibile con Zampe.\nFine del turno: Tossina {toxic} a tutti i nemici."
   "Indestructible\nActivate: Summon a Frostburn and {giants|Hrimthurr|Hrimthurrs}.\nActivate: Permafrost {cards|card|cards} in their hand, or Coldsnap for them.": "Indistruttibile\nAttiva: evoca una Bruciatura da Gelo e {giants|Hrimthurr|Hrimthurr}.\nAttiva: {cards|carta|carte} nella mano nemica in Permafrost, o Ondata di Freddo per il nemico."
   "Indestructible\nActivate: Summon a Radiant Frostburn and {giants|Hrimthurr|Hrimthurrs}.\nActivate: Permafrost {cards|card|cards} in their hand; Radiant Coldsnap for them.": "Indistruttibile\nAttiva: evoca una Bruciatura da Gelo Radiante e {giants|Hrimthurr|Hrimthurr}.\nAttiva: {cards|carta|carte} nella mano nemica in Permafrost; Ondata di Freddo Radiante per il nemico."
-  "Indestructible\nAura: First 2 travels a turn are free.\nActivate 3: Pay (1) to travel one node of your 20.": "Indistruttibile\nAura: i primi 2 viaggi a turno sono gratis.\nAttiva 3: paga (1) per percorrere un nodo dei tuoi 20."
-  "Indestructible\nAura: Your first travel a turn is free.\nActivate 3: Pay (1) to travel one node of your 20.": "Indistruttibile\nAura: il tuo primo viaggio a turno è gratis.\nAttiva 3: paga (1) per percorrere un nodo dei tuoi 20."
+  "Indestructible\nAura: First 2 travels a turn are free.\nActivate 3: Pay (1) to travel one node of your 20.": "Indistruttibile\nAura: i primi 2 viaggi a turno sono gratis.\nAttiva 3: paga (1) per avanzare di un nodo dei tuoi 20."
+  "Indestructible\nAura: Your first travel a turn is free.\nActivate 3: Pay (1) to travel one node of your 20.": "Indistruttibile\nAura: il tuo primo viaggio a turno è gratis.\nAttiva 3: paga (1) per avanzare di un nodo dei tuoi 20."
   "Indestructible\nCry: A Radiant First Winter.\nQuest: Survive the Winters.\nReward: The next Winter, Radiant; then a Radiant Fimbulwinter replaces this.": "Indistruttibile\nGrido di Battaglia: Il Primo Inverno Radiante.\nMissione: sopravvivi agli Inverni.\nRicompensa: il prossimo Inverno, Radiante; poi un Fimbulinverno Radiante sostituisce questa."
   "Indestructible\nCry: Add The First Winter.\nQuest: Survive the three Winters by casting each.\nReward: Next Winter; then Fimbulwinter replaces this.": "Indistruttibile\nGrido di Battaglia: aggiungi Il Primo Inverno.\nMissione: sopravvivi ai tre Inverni lanciandoli.\nRicompensa: il prossimo Inverno; poi Fimbulinverno sostituisce questa."
   "Indestructible\nCry: Add a Radiant Epic Disciple.\nQuest: Play its Heroic card.\nReward: Radiant Epic, Legendary, The Last Hero.": "Indistruttibile\nGrido di Battaglia: aggiungi un Discepolo Epico Radiante.\nMissione: gioca la sua carta Eroica.\nRicompensa: Epico, Leggendario, L'Ultimo Eroe, Radianti."
@@ -3212,15 +3212,15 @@ sentences:
   "Roll a d100. On 67, replace your hand with every Terminus card at (0).\nEnd of turn: Return to hand.\nEmbiggened (+1): Also gains Lucky +1 for good.": "Lancia un d100. Con 67, sostituisci la mano con ogni carta Terminus a (0).\nFine del turno: torna in mano.\nIngigantito (+1): anche Fortuna +1 per sempre."
   "Roll a d80 twice. On a 67, replace your hand with every Terminus card at (0).\nEnd of turn: Return to hand.\nEmbiggened (+1): Also gains Lucky +1 for good.": "Lancia un d80 due volte. Con un 67, sostituisci la mano con ogni carta Terminus a (0).\nFine del turno: torna in mano.\nIngigantito (+1): anche Fortuna +1 per sempre."
   "Rush\nDamage applies Toxic.\nDamaged: +1 Plague Counter.\nStart of turn: +{mana} mana per Plague Counter.": "Assalto\nI danni applicano Tossina.\nFerita: +1 Segnalino Peste.\nInizio del turno: +{mana} mana per Segnalino Peste."
-  "Rush, Frenzy\nAfter this attacks, its Death summons a Minion more and it gains Lucky +{lucky}.\nDeath: Summon {units|random Minion|random Minions}.": "Assalto, Impeto\nDopo che questa attacca, il suo Rantolo di Morte evoca un Servitore in più e ottiene Fortuna +{lucky}.\nRantolo di Morte: evoca {units|Servitore casuale|Servitori casuali}."
-  "Rush, Frenzy\nAfter this attacks, its Death summons a Minion more and it gains Lucky +{lucky}.\nDeath: Summon {units|random Radiant Minion|random Radiant Minions}.": "Assalto, Impeto\nDopo che questa attacca, il suo Rantolo di Morte evoca un Servitore in più e ottiene Fortuna +{lucky}.\nRantolo di Morte: evoca {units|Servitore Radiante casuale|Servitori Radianti casuali}."
+  "Rush, Frenzy\nAfter this attacks, its Death summons a Minion more and it gains Lucky +{lucky}.\nDeath: Summon {units|random Minion|random Minions}.": "Assalto, Impeto\nDopo che questa attacca, il suo Rantolo di Morte evoca un Servitore in più e questa ottiene Fortuna +{lucky}.\nRantolo di Morte: evoca {units|Servitore casuale|Servitori casuali}."
+  "Rush, Frenzy\nAfter this attacks, its Death summons a Minion more and it gains Lucky +{lucky}.\nDeath: Summon {units|random Radiant Minion|random Radiant Minions}.": "Assalto, Impeto\nDopo che questa attacca, il suo Rantolo di Morte evoca un Servitore in più e questa ottiene Fortuna +{lucky}.\nRantolo di Morte: evoca {units|Servitore Radiante casuale|Servitori Radianti casuali}."
   "Rush, Ranged, Crit 25\nAttacks {attacks|time|times} a turn; its crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\"": "Assalto, A distanza, Critico 25\nAttacca {attacks|volta|volte} a turno; i suoi Critici congelano.\nIngigantito (+1): Integrità 1, \"Attiva: Bruciatura {burn} a un nemico debole.\""
   "Set: Secretly choose a card in their hand.\nReveals if they play it before the other cards you saw: Steal it. Otherwise, Tribute this.": "Coperta: scegli in segreto una carta nella mano nemica.\nSi rivela se è giocata prima delle altre che hai visto: rubala. Altrimenti, tributa questa."
   "Stack\nArmor +{nearArmor} against attacks from nearby lanes.\nActivate: Jump, even Locked.\nActivate: {damage} Pierce damage to this lane's Units.": "Sovrapposizione\nArmatura +{nearArmor} contro attacchi da corsie vicine.\nAttiva: salta, anche se Bloccata.\nAttiva: {damage|danno|danni} con Perforazione alle Unità in questa corsia."
   "Stack\nAura: Units have Can't Defend and +{attack} Attack.\nAfter your opponent summons a Unit, a random friendly Unit attacks it.": "Sovrapposizione\nAura: le Unità hanno Non può difendere e +{attack} Attacco.\nDopo che il tuo avversario evoca un'Unità, un'Unità amica casuale l'attacca."
   "Stack\nAura: Units have Can't Defend and +{attack} Attack.\nAfter your opponent summons a Unit, your Units each attack it.": "Sovrapposizione\nAura: le Unità hanno Non può difendere e +{attack} Attacco.\nDopo che il tuo avversario evoca un'Unità, ogni tua Unità l'attacca."
-  "Stack\nPlayable on either side.\nCry: If you played this on your opponent's side, it becomes a {shrink}/{shrink}. Destroy the Units beneath this.": "Sovrapposizione\nGiocabile su entrambi i lati.\nGrido di Battaglia: se hai giocato questa sul lato nemico, diventa {shrink}/{shrink}. Distruggi le Unità sotto questa."
-  "Stack\nPlayable on either side.\nCry: If you played this on your side, it becomes a {stats}/{stats}. Destroy the Units beneath this.": "Sovrapposizione\nGiocabile su entrambi i lati.\nGrido di Battaglia: se hai giocato questa sul tuo lato, diventa {stats}/{stats}. Distruggi le Unità sotto questa."
+  "Stack\nPlayable on either side.\nCry: If you played this on your opponent's side, it becomes a {shrink}/{shrink}. Destroy the Units beneath this.": "Sovrapposizione\nGiocabile su uno dei due lati.\nGrido di Battaglia: se hai giocato questa sul lato nemico, diventa {shrink}/{shrink}. Distruggi le Unità sotto questa."
+  "Stack\nPlayable on either side.\nCry: If you played this on your side, it becomes a {stats}/{stats}. Destroy the Units beneath this.": "Sovrapposizione\nGiocabile su uno dei due lati.\nGrido di Battaglia: se hai giocato questa sul tuo lato, diventa {stats}/{stats}. Distruggi le Unità sotto questa."
   "Stack, Brittle 3\nDormant for {dormant|turn|turns}.\nAura: Units have Can't Defend and +{attack} Attack.\nA friendly Unit attacks each Unit they summon.": "Sovrapposizione, Friabile 3\nDormiente per {dormant|turno|turni}.\nAura: le Unità hanno Non può difendere e +{attack} Attacco.\nUn'Unità amica attacca ogni Unità evocata dal nemico."
   "Stack, Brittle 5\nDormant for {dormant|turn|turns}.\nAura: Units have Can't Defend and +{attack} Attack.\nYour Units each attack each Unit they summon.": "Sovrapposizione, Friabile 5\nDormiente per {dormant|turno|turni}.\nAura: le Unità hanno Non può difendere e +{attack} Attacco.\nOgni tua Unità attacca ogni Unità evocata dal nemico."
   "Start of turn: Choose twice: Nothing, exile your deck's bottom card, lose {loss} Health or a Spikey Pillow.\nAfter {downsides|downside|downsides}, make your hand Radiant.": "Inizio del turno: scegli due volte: niente, esilia l'ultima carta del mazzo, perdi {loss} Salute o un Cuscino Spinoso.\nDopo {downsides|svantaggio|svantaggi}, rendi Radiante la tua mano."
@@ -3430,8 +3430,8 @@ cards:
   core-033:
     from: "d222b971-2a180751"
     name: "Macchina Clonatrice Instabile"
-    base: "Friabile 3\nDopo che giochi una carta, mescola {copies|sua copia|sue copie} nel tuo mazzo.\nAttiva: pesca {draw}."
-    radiant: "Friabile 5\nDopo che giochi una carta, mescola {copies|sua copia Radiante|sue copie Radianti} nel tuo mazzo.\nAttiva: pesca {draw}."
+    base: "Friabile 3\nDopo che giochi una carta, mescola {copies|copia di quella carta|copie di quella carta} nel tuo mazzo.\nAttiva: pesca {draw}."
+    radiant: "Friabile 5\nDopo che giochi una carta, mescola {copies|copia Radiante di quella carta|copie Radianti di quella carta} nel tuo mazzo.\nAttiva: pesca {draw}."
   core-034:
     from: "3b82e191-d9650373"
     name: "Danni Collaterali"
@@ -3636,10 +3636,10 @@ cards:
   core-070:
     from: "26a0a78b-024e70c5"
     name: "Pugnalata Dispettosa"
-    base: "Perforazione\nInfliggi {damage|danno|danni}, +1 per ogni {healthStep} Salute intera che manca al tuo eroe per arrivare a 30, +{perExile} per ogni carta nel tuo esilio."
-    radiant: "Perforazione\nInfliggi {damage|danno|danni}, +1 per ogni {healthStep} Salute intera che manca al tuo eroe per arrivare a 30, +{perExile} per ogni carta nel tuo esilio."
+    base: "Perforazione\nInfliggi {damage|danno|danni}, +1 per ogni {healthStep} punti Salute interi che mancano al tuo eroe per arrivare a 30, +{perExile} per ogni carta nel tuo esilio."
+    radiant: "Perforazione\nInfliggi {damage|danno|danni}, +1 per ogni {healthStep} punti Salute interi che mancano al tuo eroe per arrivare a 30, +{perExile} per ogni carta nel tuo esilio."
     previews:
-      "Deal {damage} damage, +1 per full {healthStep} Health your hero is below 30, +{perExile} per card in your exile.": "Infliggi {damage|danno|danni}, +1 per ogni {healthStep} Salute intera che manca al tuo eroe per arrivare a 30, +{perExile} per ogni carta nel tuo esilio."
+      "Deal {damage} damage, +1 per full {healthStep} Health your hero is below 30, +{perExile} per card in your exile.": "Infliggi {damage|danno|danni}, +1 per ogni {healthStep} punti Salute interi che mancano al tuo eroe per arrivare a 30, +{perExile} per ogni carta nel tuo esilio."
   core-071:
     from: "4585e44c-76ba7f8d"
     name: "Stimmy Stagista"
@@ -3668,8 +3668,8 @@ cards:
   core-076:
     from: "29a26b50-664c3309"
     name: "Campo dei Sogni"
-    base: "Sostituisci la tua mano con tante Rievocazione quante sono le sue carte, più 1. Esilia questa."
-    radiant: "Sostituisci la tua mano con tante Rievocazione Radiante quante sono le sue carte, più 1. Esilia questa."
+    base: "Sostituisci la tua mano con tante Rievocazioni quante sono le sue carte, più 1. Esilia questa."
+    radiant: "Sostituisci la tua mano con tante Rievocazioni Radianti quante sono le sue carte, più 1. Esilia questa."
     previews:
       "as it holds": "quante sono le sue carte"
   core-077:
@@ -3800,8 +3800,8 @@ cards:
   core-098:
     from: "05ef205c-be891c62"
     name: "Potere Eroico"
-    base: "Indistruttibile\nGrido di Battaglia: Sovraccarico ({overload}). Rinvieni uno tra 14 poteri. Ciascuno è un'Attiva che spende il suo (X).\n(2) Mappa della Spedizione: recluta un permanente.\n(0) Tocco Vitale: pesca {tapDraw}. Subisci {tapDamage|danno|danni}.\n(0) Tiro Preciso: infliggi {shot|danno|danni} all'eroe nemico.\n(1) Allevamento: evoca una Pedina Assalto.\n(0) Cat Cafè: evoca una Pedina Felinor.\n(0) Ping: Perforazione. Infliggi {ping|danno|danni}.\n(1) Testimone di Valore: rinvieni un'Unità.\n(1) Cucitura: rinvieni due Unità di costo ({stitchCost}) o meno. Fondile.\n(0) Armatura Su: il tuo eroe ottiene {armor} Armatura.\n(1) Muori Insetto: infliggi {insect|danno|danni} a un nemico casuale.\n(1) Idea di KY: aggiungi una carta KY casuale alla tua mano. Riduci di ({discount}) il costo di tutte le Magie nella tua mano.\n(1) Raccolta: aggiungi un Frutto casuale alla tua mano. Costa ({fruitCost}).\n(2) Trucchi Terminus: rinvieni una Trappola da evocare.\n({endTimes}) Fine dei Tempi: rinvieni una carta Terminus. Ogni fine del turno, riduci di ({endTimesCut}) il costo del prossimo uso di questa."
-    radiant: "Indistruttibile\nGrido di Battaglia: Sovraccarico ({overload}). Rinvieni uno tra 14 poteri. Ciascuno è un'Attiva che spende il suo (X).\n(2) Mappa della Spedizione: recluta un permanente. Rendilo Radiante.\n(0) Tocco Vitale: pesca {tapDraw} dal mazzo di ogni giocatore.\n(0) Tiro Preciso: infliggi {shot|danno|danni} all'eroe nemico. Questo infligge permanentemente 2 danni in più.\n(1) Allevamento: evoca una Pedina Assalto Radiante.\n(0) Cat Cafè: evoca un Felinor casuale.\n(0) Ping: Perforazione. Infliggi {ping|danno|danni}. Se questo uccide un'Unità, evoca una Pedina Ghoul con le sue statistiche.\n(1) Testimone di Valore: rinvieni un'Unità Radiante.\n(1) Cucitura: rinvieni due Unità Radianti di costo ({stitchCost}) o meno. Fondile.\n(0) Corazza Su: il tuo eroe ottiene {armor} Armatura.\n(1) Muori Insetto: Fortuna 1. Infliggi {insect|danno|danni} a un nemico casuale.\n(1) Idea di KY: aggiungi una carta KY Radiante alla tua mano. Riduci di ({discount}) il costo di tutte le Magie nella tua mano.\n(1) Raccolta: aggiungi un Frutto Radiante casuale alla tua mano. Costa ({fruitCost}).\n(2) Trucchi Terminus: rinvieni una Trappola Radiante da evocare.\n({endTimes}) Fine dei Tempi: rinvieni una carta Terminus. Ogni fine del turno, riduci di ({endTimesCut}) il costo del prossimo uso di questa."
+    base: "Indistruttibile\nGrido di Battaglia: Sovraccarico ({overload}). Rinvieni uno tra 14 poteri. Ciascuno è un'Attiva che spende il suo (X).\n(2) Mappa di Spedizione: recluta un permanente.\n(0) Sifone Vitale: pesca {tapDraw}. Subisci {tapDamage|danno|danni}.\n(0) Tiro Sicuro: infliggi {shot|danno|danni} all'eroe nemico.\n(1) Allevamento: evoca una Pedina Assalto.\n(0) Caffè dei Gatti: evoca una Pedina Felinor.\n(0) Ping: Perforazione. Infliggi {ping|danno|danni}.\n(1) Valore Testimone: rinvieni un'Unità.\n(1) Cucitura: rinvieni due Unità di costo ({stitchCost}) o meno. Fondile.\n(0) Armatura Migliorata: il tuo eroe ottiene {armor} Armatura.\n(1) Muori, Insetto: infliggi {insect|danno|danni} a un nemico casuale.\n(1) Tempesta di Idee KY: aggiungi una carta KY casuale alla tua mano. Riduci di ({discount}) il costo di tutte le Magie nella tua mano.\n(1) Raccolta: aggiungi un Frutto casuale alla tua mano. Costa ({fruitCost}).\n(2) Trucchi Terminus: rinvieni una Trappola da evocare.\n({endTimes}) Fine dei Tempi: rinvieni una carta Terminus. Alla fine di ogni turno, riduci di ({endTimesCut}) il costo del prossimo uso di questa."
+    radiant: "Indistruttibile\nGrido di Battaglia: Sovraccarico ({overload}). Rinvieni uno tra 14 poteri. Ciascuno è un'Attiva che spende il suo (X).\n(2) Mappa di Spedizione: recluta un permanente. Rendilo Radiante.\n(0) Sifone Vitale: pesca {tapDraw} dal mazzo di ogni giocatore.\n(0) Tiro Sicuro: infliggi {shot|danno|danni} all'eroe nemico. Questo infligge permanentemente 2 danni in più.\n(1) Allevamento: evoca una Pedina Assalto Radiante.\n(0) Caffè dei Gatti: evoca un Felinor casuale.\n(0) Ping: Perforazione. Infliggi {ping|danno|danni}. Se questo uccide un'Unità, evoca una Pedina Ghoul con le sue statistiche.\n(1) Valore Testimone: rinvieni un'Unità Radiante.\n(1) Cucitura: rinvieni due Unità Radianti di costo ({stitchCost}) o meno. Fondile.\n(0) Corazzatura: il tuo eroe ottiene {armor} Armatura.\n(1) Muori, Insetto: Fortuna 1. Infliggi {insect|danno|danni} a un nemico casuale.\n(1) Tempesta di Idee KY: aggiungi una carta KY Radiante alla tua mano. Riduci di ({discount}) il costo di tutte le Magie nella tua mano.\n(1) Raccolta: aggiungi un Frutto Radiante casuale alla tua mano. Costa ({fruitCost}).\n(2) Trucchi Terminus: rinvieni una Trappola Radiante da evocare.\n({endTimes}) Fine dei Tempi: rinvieni una carta Terminus. Alla fine di ogni turno, riduci di ({endTimesCut}) il costo del prossimo uso di questa."
   core-099:
     from: "6648e718-841d8de2"
     name: "Crea una Carta"
@@ -3975,7 +3975,7 @@ cards:
     from: "89dfaf76-4c970be6"
     name: "Lag nel Sistema"
     base: "Esilia ogni carta di costo ({threshold}) o meno in campo."
-    radiant: "Esilia ogni carta nemica di costo ({threshold}) o meno in campo, nella sua mano e nel suo mazzo."
+    radiant: "Esilia ogni carta nemica di costo ({threshold}) o meno in campo, nella mano e nel mazzo del tuo avversario."
   classic-026:
     from: "bc9da4b9-99070fc5"
     name: "Pescata Rapida"
@@ -4084,7 +4084,7 @@ cards:
     from: "e8b89142-6bb9e6f5"
     name: "Favore Divino"
     base: "Pesca finché non hai in mano tante carte quante il tuo avversario."
-    radiant: "Pesca finché non hai in mano {multiplier}× le carte del tuo avversario."
+    radiant: "Pesca finché non hai in mano {multiplier}× le carte che ha in mano il tuo avversario."
     previews:
       "Draw": "Pesca"
   classic-047:
@@ -4138,7 +4138,7 @@ cards:
     from: "26ab997b-03e3a666"
     name: "Tiranno delle Magie"
     base: "Grido di Battaglia: scegli fino a {spells|Magia|Magie} nel tuo cimitero. Lanciale, poi esiliale."
-    radiant: "Grido di Battaglia: lancia ogni Magia nel tuo cimitero, dalla più vecchia, poi esiliale."
+    radiant: "Grido di Battaglia: lancia tutte le Magie nel tuo cimitero, dalla più vecchia, poi esiliale."
   classic-057:
     from: "3b7d6ba4-d62a87b1"
     name: "Eco"
@@ -4184,7 +4184,7 @@ cards:
   classic-065:
     from: "022ccfa6-749fa1fa"
     name: "Asso nella Manica"
-    base: "Fine del turno: lancia una moneta. Se esce testa, questa si rivela: recluta {recruits|carta|carte} e Potenziale una volta ciascuna. Poi tributa questa."
+    base: "Fine del turno: lancia una moneta. Se esce testa, questa si rivela: recluta {recruits|carta|carte} e Potenzia ciascuna una volta. Poi tributa questa."
     radiant: "Rivelata.\nFine del turno: lancia una moneta. Se esce croce, recluta una carta. Se esce testa, questa si rivela: recluta {recruits|carta|carte}. Potenzia una volta ogni carta evocata così."
   classic-066:
     from: "5cb2d46f-825aeb83"
@@ -4254,8 +4254,8 @@ cards:
   classic-079:
     from: "8f75d5bb-897e8e5f"
     name: "Dado Rischioso"
-    base: "Pesca {draw}. Costano ({discount}) in meno. Poi esilia ciascuna di quelle che costa più di ({threshold})."
-    radiant: "Pesca {draw}. Costano ({discount}) in meno. Poi esilia ciascuna di quelle che costa più di ({threshold})."
+    base: "Pesca {draw}. Costano ({discount}) in meno. Poi esilia ciascuna di quelle che costano più di ({threshold})."
+    radiant: "Pesca {draw}. Costano ({discount}) in meno. Poi esilia ciascuna di quelle che costano più di ({threshold})."
   classic-080:
     from: "24955bf5-94fbc20b"
     name: "BUM! Big Max"
@@ -4379,8 +4379,8 @@ cards:
   classicplus-012-1:
     from: "f9d35b72-35116016"
     name: "Divorare"
-    base: "Distruggi un'Unità. Il tuo eroe subisce danni pari alla sua Salute."
-    radiant: "Distruggi un'Unità. Cura il tuo eroe di quanto era la sua Salute."
+    base: "Distruggi un'Unità. Il tuo eroe subisce danni pari alla Salute di quell'Unità."
+    radiant: "Distruggi un'Unità. Cura il tuo eroe di un valore pari alla Salute di quell'Unità."
   classicplus-012-2:
     from: "b06c27a5-2ce12fdd"
     name: "Bollitura Mortale"
@@ -4417,7 +4417,7 @@ cards:
     from: "8abbe749-a4fb56db"
     name: "Gelospatola"
     base: "Animato nel tuo turno, Assalto\nRantolo di Morte: evoca una copia di ogni Unità distrutta da questa."
-    radiant: "Animato nel tuo turno, Assalto\nRantolo di Morte: evoca una copia di ogni Unità distrutta da questa e rendile Radianti."
+    radiant: "Animato nel tuo turno, Assalto\nRantolo di Morte: evoca una copia Radiante di ogni Unità distrutta da questa."
     previews:
       "every Unit this destroyed": "ogni Unità distrutta da questa"
   classicplus-013:
@@ -4530,8 +4530,8 @@ cards:
   classicplus-029:
     from: "2e368ef1-6a96b482"
     name: "Portale per il Passato"
-    base: "Rinvieni una carta dal campo con cui è finita la tua ultima partita (se non ce n'è, un'Unità o Magia Terreno di costo (3) o (4)). Costa ({setCost})."
-    radiant: "Aggiungi {cards|carta casuale|carte casuali} dal campo con cui è finita la tua ultima partita (se non ce n'è, Unità o Magie Terreno di costo (3) o (4)) alla tua mano. Costano ({setCost})."
+    base: "Rinvieni una carta dal campo con cui è finita la tua ultima partita (se non ce n'è, un'Unità o una Magia Terreno di costo (3) o (4)). Costa ({setCost})."
+    radiant: "Aggiungi {cards|carta casuale|carte casuali} dal campo con cui è finita la tua ultima partita (se non ce ne sono, Unità o Magie Terreno di costo (3) o (4)) alla tua mano. Costano ({setCost})."
     previews:
       "the board your last game ended with": "campo con cui è finita la tua ultima partita"
   classicplus-030:
@@ -4572,17 +4572,17 @@ cards:
   classicplus-034:
     from: "dd696515-6e7b01de"
     name: "Perdita di Memoria"
-    base: "Scegli una.\nAttiva: blocca una zona nemica.\nDopo che il tuo avversario gioca un'Unità o Magia Terreno, blocca la sua zona."
-    radiant: "Attiva: blocca una zona nemica.\nDopo che il tuo avversario gioca un'Unità o Magia Terreno, blocca la sua zona."
+    base: "Scegli una.\nAttiva: blocca una zona nemica.\nDopo che il tuo avversario gioca un'Unità o una Magia Terreno, blocca la zona di quella carta."
+    radiant: "Attiva: blocca una zona nemica.\nDopo che il tuo avversario gioca un'Unità o una Magia Terreno, blocca la zona di quella carta."
     previews:
       "Choose one": "Scegli una"
       "Activate: Lock an enemy zone": "Attiva: blocca una zona nemica"
-      "After your opponent plays a Unit or Field Spell, Lock its zone": "Dopo che il tuo avversario gioca un'Unità o Magia Terreno, blocca la sua zona"
+      "After your opponent plays a Unit or Field Spell, Lock its zone": "Dopo che il tuo avversario gioca un'Unità o una Magia Terreno, blocca la zona di quella carta"
   classicplus-035:
     from: "769c309d-b2489c5e"
     name: "Ripristino"
     base: "Scambiabile\nScegli 1, 2 o 3. Riporta il campo a com'era quel numero di turni fa."
-    radiant: "Scambiabile\nScegli 1, 2 o 3, e il tuo lato, il lato del tuo avversario o entrambi. Riporta quella zona del campo a com'era quel numero di turni fa."
+    radiant: "Scambiabile\nScegli 1, 2 o 3, e il tuo lato, il lato del tuo avversario o entrambi. Riporta quella porzione del campo a com'era quel numero di turni fa."
   classicplus-036:
     from: "4c2dbc4c-64ebb26f"
     name: "Evoca Ossa"
@@ -4948,8 +4948,8 @@ cards:
   meditative-004:
     from: "ea3979d8-ccd47d5f"
     name: "Melone Kumquat Succoso"
-    base: "Pesca una carta di costo (0), (1), (2), (3), (4) e (5)."
-    radiant: "Pesca una carta di costo (0), (1), (2), (3), (4) e (5). Costano ({discount}) in meno."
+    base: "Pesca una carta per ciascun costo: (0), (1), (2), (3), (4) e (5)."
+    radiant: "Pesca una carta per ciascun costo: (0), (1), (2), (3), (4) e (5). Costano ({discount}) in meno."
   meditative-005:
     from: "7977e880-86fb7b2a"
     name: "Morte per 1000 Tagli"
@@ -5054,8 +5054,8 @@ cards:
   meditative-022-1:
     from: "cf554a26-71ffb40c"
     name: "Fortificare la Mente"
-    base: "Temporaneo\nIndovina i suoi Giochi Mentali. Vittoria: annulla la sua ricompensa. Sconfitta: subisci la tua penalità.\nQuando scarti questa, subisci tutte e tre le penalità.\nAttacco batte Avidità, Avidità batte Difesa, Difesa batte Attacco. Un pareggio non fa nulla.\nAvidità: Sovraccarico ({mana}). Scarta {discards|carta casuale|carte casuali}.\nAttacco: infliggi {damage|danno|danni} a tutti gli alleati.\nDifesa: cura tutti i nemici di {heal}. Ottengono +{armor} Armatura."
-    radiant: "Temporaneo\nIndovina i suoi Giochi Mentali. Vittoria: annulla la sua ricompensa. Sconfitta: subisci la tua penalità.\nAttacco batte Avidità, Avidità batte Difesa, Difesa batte Attacco. Un pareggio non fa nulla.\nAvidità: Sovraccarico ({mana}). Scarta {discards|carta casuale|carte casuali}.\nAttacco: infliggi {damage|danno|danni} a tutti gli alleati.\nDifesa: cura tutti i nemici di {heal}. Ottengono +{armor} Armatura."
+    base: "Temporaneo\nIndovina i Giochi Mentali del tuo avversario. Vittoria: annulla la sua ricompensa. Sconfitta: subisci la tua penalità.\nQuando scarti questa, subisci tutte e tre le penalità.\nAttacco batte Avidità, Avidità batte Difesa, Difesa batte Attacco. Un pareggio non fa nulla.\nAvidità: Sovraccarico ({mana}). Scarta {discards|carta casuale|carte casuali}.\nAttacco: infliggi {damage|danno|danni} a tutti gli alleati.\nDifesa: cura tutti i nemici di {heal}. Ottengono +{armor} Armatura."
+    radiant: "Temporaneo\nIndovina i Giochi Mentali del tuo avversario. Vittoria: annulla la sua ricompensa. Sconfitta: subisci la tua penalità.\nAttacco batte Avidità, Avidità batte Difesa, Difesa batte Attacco. Un pareggio non fa nulla.\nAvidità: Sovraccarico ({mana}). Scarta {discards|carta casuale|carte casuali}.\nAttacco: infliggi {damage|danno|danni} a tutti gli alleati.\nDifesa: cura tutti i nemici di {heal}. Ottengono +{armor} Armatura."
   meditative-023:
     from: "4b720c14-1eae9ed2"
     name: "Golly Bob Howdy"
@@ -5358,8 +5358,8 @@ cards:
   meditative-069:
     from: "fe15a739-09ea7d13"
     name: "Il Maestro"
-    base: "Ogni mana che spendi mette {counters|Segnalino Peste|Segnalini Peste} su questa.\nAttiva: spendi ({price}) Segnalini Peste: esilia {exiles|carta casuale|carte casuali} da ognuno tra il suo campo, la sua mano, il suo mazzo e il suo cimitero."
-    radiant: "Ogni mana che spendi mette {counters|Segnalino Peste|Segnalini Peste} su questa.\nAttiva: spendi ({price}) Segnalini Peste: esilia {exiles|carta casuale|carte casuali} da ognuno tra il suo campo, la sua mano, il suo mazzo e il suo cimitero."
+    base: "Ogni mana che spendi mette {counters|Segnalino Peste|Segnalini Peste} su questa.\nAttiva: spendi ({price}) Segnalini Peste: esilia {exiles|carta casuale|carte casuali} da ciascuno tra campo, mano, mazzo e cimitero del tuo avversario."
+    radiant: "Ogni mana che spendi mette {counters|Segnalino Peste|Segnalini Peste} su questa.\nAttiva: spendi ({price}) Segnalini Peste: esilia {exiles|carta casuale|carte casuali} da ciascuno tra campo, mano, mazzo e cimitero del tuo avversario."
   meditative-070:
     from: "05605cbd-c130734e"
     name: "IO SONO SARÒ LA TUA ROVINA"
@@ -5405,8 +5405,8 @@ cards:
   meditative-076:
     from: "5d115e83-0066ff4f"
     name: "O la Va o la Spacca"
-    base: "Segna {marks|carta casuale|carte casuali} nella mano del tuo avversario. All'inizio del tuo prossimo turno, ruba ogni carta segnata ancora nella sua mano."
-    radiant: "Segna ogni carta nella mano del tuo avversario. All'inizio del tuo prossimo turno, ruba ogni carta segnata ancora nella sua mano."
+    base: "Segna {marks|carta casuale|carte casuali} nella mano del tuo avversario. All'inizio del tuo prossimo turno, ruba ogni carta segnata che è ancora nella sua mano."
+    radiant: "Segna ogni carta nella mano del tuo avversario. All'inizio del tuo prossimo turno, ruba ogni carta segnata che è ancora nella sua mano."
   meditative-077:
     from: "588839ad-e423b2c6"
     name: "Busta all'Ingrosso"
@@ -5480,8 +5480,8 @@ cards:
   meditative-091:
     from: "27fc9771-611e7438"
     name: "Ventorapido"
-    base: "Tributo 1, Assalto, Furia del Vento\nUn'Unità casuale nella tua mano è evocata per fare ciascuno dei suoi attacchi, poi rimbalza.\nRantolo di Morte: mescola un Ventofurioso Primordiale nel tuo mazzo."
-    radiant: "Tributo 1, Assalto, Furia del Vento\nUn'Unità casuale nella tua mano è evocata per fare ciascuno dei suoi attacchi.\nRantolo di Morte: mescola un Ventofurioso Primordiale Radiante nel tuo mazzo."
+    base: "Tributo 1, Assalto, Furia del Vento\nUn'Unità casuale nella tua mano è evocata per fare ciascuno degli attacchi di questa, poi rimbalza.\nRantolo di Morte: mescola un Ventofurioso Primordiale nel tuo mazzo."
+    radiant: "Tributo 1, Assalto, Furia del Vento\nUn'Unità casuale nella tua mano è evocata per fare ciascuno degli attacchi di questa.\nRantolo di Morte: mescola un Ventofurioso Primordiale Radiante nel tuo mazzo."
   meditative-091-1:
     from: "ee14c6e7-68cc0679"
     name: "Ventofurioso Primordiale"
@@ -5564,8 +5564,8 @@ cards:
   meditative-097-4:
     from: "2e6837ce-c74d56e1"
     name: "Mega Chiesa"
-    base: "Tributo 5, Non può attaccare\nQuesta può tributare un permanente di costo ({cheap}) o meno di qualsiasi lato.\nAttiva: ruba un permanente nemico."
-    radiant: "Tributo 5, Non può attaccare, Scudo Divino\nQuesta può tributare un permanente di costo ({cheap}) o meno di qualsiasi lato.\nAttiva: ruba un permanente nemico. Rendilo Radiante."
+    base: "Tributo 5, Non può attaccare\nQuesta può tributare i permanenti di costo ({cheap}) o meno di qualsiasi lato.\nAttiva: ruba un permanente nemico."
+    radiant: "Tributo 5, Non può attaccare, Scudo Divino\nQuesta può tributare i permanenti di costo ({cheap}) o meno di qualsiasi lato.\nAttiva: ruba un permanente nemico. Rendilo Radiante."
   meditative-097-5:
     from: "66f3cb80-efd5490e"
     name: "Bunker"
@@ -5595,7 +5595,7 @@ cards:
     from: "b777af88-9916feb1"
     name: "Resa dei Conti"
     base: "Scambiabile\nScegli una corsia vuota. Blocca ogni altra corsia fino all'inizio del tuo prossimo turno."
-    radiant: "Scambiabile\nScegli una corsia vuota. Blocca ogni altra corsia fino all'inizio del tuo prossimo turno. In questo turno, dopo che metti una carta in quella corsia, lancia Libro di Potenziamento su di essa."
+    radiant: "Scambiabile\nScegli una corsia vuota. Blocca ogni altra corsia fino all'inizio del tuo prossimo turno. In questo turno, dopo che metti una carta in quella corsia, lancia Libro di Potenziamento su quella carta."
   meditative-099:
     from: "dd0a99ce-09101aa5"
     name: "Paranoia"
@@ -5662,8 +5662,8 @@ cards:
   meditativeplus-004:
     from: "9abba63a-b9516823"
     name: "Rifornimenti di Jlockeed"
-    base: "Scegli una, tra {turns|turno|turni}: infliggi {damage|danno|danni} con Perforazione e Furto Vitale a tutti i nemici; o aggiungi {cards|carta Jlockeed Radiante casuale|carte Jlockeed Radianti casuali} alla tua mano. Costa ({suppliesCost}).\nIngigantito (+1): tra {embiggenedTurns|turno|turni} invece; infliggi {embiggenedDamage|danno|danni}, o aggiungine {embiggenedCards}."
-    radiant: "Scegli una, tra {turns|turno|turni}: infliggi {damage|danno|danni} con Perforazione e Furto Vitale a tutti i nemici; o aggiungi {cards|carta Jlockeed Radiante casuale|carte Jlockeed Radianti casuali} alla tua mano. Costano ({suppliesCost}). Potenziale {times|volta|volte}.\nIngigantito (+1): tra {embiggenedTurns|turno|turni} invece; infliggi {embiggenedDamage|danno|danni}, o riempine la tua mano."
+    base: "Scegli una, che avviene tra {turns|turno|turni}: infliggi {damage|danno|danni} con Perforazione e Furto Vitale a tutti i nemici; o aggiungi {cards|carta Jlockeed Radiante casuale|carte Jlockeed Radianti casuali} alla tua mano. Costa ({suppliesCost}).\nIngigantito (+1): tra {embiggenedTurns|turno|turni} invece; infliggi {embiggenedDamage|danno|danni}, o aggiungine {embiggenedCards}."
+    radiant: "Scegli una, che avviene tra {turns|turno|turni}: infliggi {damage|danno|danni} con Perforazione e Furto Vitale a tutti i nemici; o aggiungi {cards|carta Jlockeed Radiante casuale|carte Jlockeed Radianti casuali} alla tua mano. Costano ({suppliesCost}). Potenziale {times|volta|volte}.\nIngigantito (+1): tra {embiggenedTurns|turno|turni} invece; infliggi {embiggenedDamage|danno|danni}, o riempine la tua mano."
   meditativeplus-005:
     from: "8599401c-15f5f21b"
     name: "Frustata Spirituale"
@@ -5687,8 +5687,8 @@ cards:
   meditativeplus-009:
     from: "9118c10b-0526596e"
     name: "Amplificatore Magico"
-    base: "Aura: entrambi i giocatori hanno Danni Magici +{spellDamage}.\nIngigantito (+2): ha anche \"Grido di Battaglia: aggiungi una Magia che infligge danni e una Magia Terreno casuali alla tua mano.\""
-    radiant: "Aura: entrambi i giocatori hanno Danni Magici +{spellDamage}.\nIngigantito (+2): ha anche \"Grido di Battaglia: aggiungi una Magia che infligge danni e una Magia Terreno Radianti casuali alla tua mano.\""
+    base: "Aura: entrambi i giocatori hanno Danni Magici +{spellDamage}.\nIngigantito (+2): ha anche \"Grido di Battaglia: aggiungi alla tua mano una Magia e una Magia Terreno casuali che infliggono danni.\""
+    radiant: "Aura: entrambi i giocatori hanno Danni Magici +{spellDamage}.\nIngigantito (+2): ha anche \"Grido di Battaglia: aggiungi alla tua mano una Magia e una Magia Terreno Radianti casuali che infliggono danni.\""
   meditativeplus-010:
     from: "4bfc8338-db85940a"
     name: "Truffatore di Medina"
@@ -5722,8 +5722,8 @@ cards:
   meditativeplus-016:
     from: "0a13af36-ad3ce107"
     name: "Jazakus"
-    base: "Grido di Battaglia: crea una Pozione personalizzata. Costa (1).\nRantolo di Morte: mescola uno Jazakus Primordiale nel tuo mazzo."
-    radiant: "Grido di Battaglia: crea una Pozione Radiante personalizzata. Costa (1).\nRantolo di Morte: mescola uno Jazakus Primordiale Radiante nel tuo mazzo."
+    base: "Grido di Battaglia: crea una Pozione personalizzata. Costa (1).\nRantolo di Morte: mescola un Jazakus Primordiale nel tuo mazzo."
+    radiant: "Grido di Battaglia: crea una Pozione Radiante personalizzata. Costa (1).\nRantolo di Morte: mescola un Jazakus Primordiale Radiante nel tuo mazzo."
   meditativeplus-016-1:
     from: "8ffe3589-56c4f54a"
     name: "Jazakus Primordiale"
@@ -5769,8 +5769,8 @@ cards:
   meditativeplus-023:
     from: "8d93f96d-3a5e65ef"
     name: "Sambuco Enorme"
-    base: "Aggiungi {cards|carta con Ingigantire casuale|carte con Ingigantire casuali} alla tua mano. La loro versione Ingigantita non costa mana in più.\nIngigantito (+3): aggiungine {embiggenedCards} invece."
-    radiant: "Aggiungi {cards|carta con Ingigantire Radiante casuale|carte con Ingigantire Radianti casuali} alla tua mano. La loro versione Ingigantita non costa mana in più.\nIngigantito (+3): aggiungine {embiggenedCards} invece."
+    base: "Aggiungi {cards|carta con Ingigantire casuale|carte con Ingigantire casuali} alla tua mano. La versione Ingigantita non costa mana in più.\nIngigantito (+3): aggiungine {embiggenedCards} invece."
+    radiant: "Aggiungi {cards|carta con Ingigantire Radiante casuale|carte con Ingigantire Radianti casuali} alla tua mano. La versione Ingigantita non costa mana in più.\nIngigantito (+3): aggiungine {embiggenedCards} invece."
   meditativeplus-024:
     from: "38815b86-d951be33"
     name: "Bob, il Soldato Più Forte del Wisconsin"
@@ -6594,8 +6594,8 @@ cards:
   stinkyscape-136:
     from: "55edc08c-30b6081b"
     name: "Modulo Magico"
-    base: "Danni Magici +2, Pezzo di Astronave\nAl decollo, aggiungi {spells|Magia casuale che infligge danni|Magie casuali che infliggono danni} alla tua mano."
-    radiant: "Danni Magici +4, Pezzo di Astronave\nAl decollo, aggiungi {spells|Magia casuale che infligge danni|Magie casuali che infliggono danni} alla tua mano."
+    base: "Danni Magici +2, Pezzo di Astronave\nAl decollo, aggiungi alla tua mano {spells|Magia casuale che infligge danni|Magie casuali che infliggono danni}."
+    radiant: "Danni Magici +4, Pezzo di Astronave\nAl decollo, aggiungi alla tua mano {spells|Magia casuale che infligge danni|Magie casuali che infliggono danni}."
   stinkyscape-137:
     from: "f0df4479-bbe3b419"
     name: "Comandante della Flotta Stellare"
@@ -6638,8 +6638,8 @@ cards:
   stinkyscape-140:
     from: "517c158e-35e402ef"
     name: "Lanciatore di Pedine Assalto"
-    base: "Pezzo di Astronave\nAttiva: evoca una Pedina Assalto per attaccare un'Unità nemica, rispettando Provocazione."
-    radiant: "Pezzo di Astronave\nAttiva: evoca una Pedina Assalto Radiante per attaccare un'Unità nemica, rispettando Provocazione."
+    base: "Pezzo di Astronave\nAttiva: evoca una Pedina Assalto che attacca un'Unità nemica, rispettando Provocazione."
+    radiant: "Pezzo di Astronave\nAttiva: evoca una Pedina Assalto Radiante che attacca un'Unità nemica, rispettando Provocazione."
   stinkyscape-141:
     from: "e78178fb-6b678274"
     name: "Lanciatore di Frutta"
@@ -6663,8 +6663,8 @@ cards:
   stinkyscape-145:
     from: "e2cbd514-a9173f46"
     name: "Fortificare la Carne"
-    base: "Il tuo eroe ottiene un numero casuale di Armatura da {least} a {most}."
-    radiant: "Fortuna 1\nIl tuo eroe ottiene un numero casuale di Armatura da {least} a {most}."
+    base: "Il tuo eroe ottiene una quantità casuale di Armatura da {least} a {most}."
+    radiant: "Fortuna 1\nIl tuo eroe ottiene una quantità casuale di Armatura da {least} a {most}."
   stinkyscape-146:
     from: "1153711c-1748871f"
     name: "Congelamento Lampo"
@@ -6688,8 +6688,8 @@ cards:
   stinkyscape-148:
     from: "d772d15b-fbff6351"
     name: "Confine di Alteran"
-    base: "Indistruttibile\nAura: il tuo primo viaggio ogni turno è gratis.\nAttiva 3: paga (1) per percorrere un nodo sulla tua mappa stellare e ottenere la sua ricompensa.\nIl 20° nodo è il bordo dell'universo: raggiungerlo aggiunge un Bordo dell'Universo alla tua mano.\nI suoi altri nodi sono in ordine casuale: 7 Spazio Vuoto, 3 Asteroidi (aggiungi una Risorsa Stinkyscape casuale alla tua mano), 3 Nebbia Curativa (cura il tuo eroe di 3), 3 Casse di Rifornimenti (pesca una carta), un Drone Amico (evoca un Intercettore Drone), una Cometa di Giada (aggiungi una Roccia Propizia alla tua mano) e una Cassa di Spezie (aggiungi una Spezia alla tua mano; costa (0))."
-    radiant: "Indistruttibile\nAura: i tuoi primi due viaggi ogni turno sono gratis.\nAttiva 3: paga (1) per percorrere un nodo sulla tua mappa stellare e ottenere la sua ricompensa.\nIl 20° nodo è il bordo dell'universo: raggiungerlo aggiunge un Bordo dell'Universo alla tua mano.\nI suoi altri nodi sono in ordine casuale: 7 Spazio Vuoto, 3 Asteroidi (aggiungi una Risorsa Stinkyscape casuale alla tua mano), 3 Nebbia Curativa (cura il tuo eroe di 3), 3 Casse di Rifornimenti (pesca una carta), un Drone Amico (evoca un Intercettore Drone), una Cometa di Giada (aggiungi una Roccia Propizia alla tua mano) e una Cassa di Spezie (aggiungi una Spezia alla tua mano; costa (0))."
+    base: "Indistruttibile\nAura: il tuo primo viaggio ogni turno è gratis.\nAttiva 3: paga (1) per avanzare di un nodo sulla tua mappa stellare e ottenere la sua ricompensa.\nIl 20° nodo è il bordo dell'universo: raggiungerlo aggiunge un Bordo dell'Universo alla tua mano.\nI suoi altri nodi sono in ordine casuale: 7 Spazio Vuoto, 3 Asteroidi (aggiungi una Risorsa Stinkyscape casuale alla tua mano), 3 Nebbia Curativa (cura il tuo eroe di 3), 3 Casse di Rifornimenti (pesca una carta), un Drone Amico (evoca un Intercettore Drone), una Cometa di Giada (aggiungi una Roccia Propizia alla tua mano) e una Cassa di Spezie (aggiungi una Spezia alla tua mano; costa (0))."
+    radiant: "Indistruttibile\nAura: i tuoi primi due viaggi ogni turno sono gratis.\nAttiva 3: paga (1) per avanzare di un nodo sulla tua mappa stellare e ottenere la sua ricompensa.\nIl 20° nodo è il bordo dell'universo: raggiungerlo aggiunge un Bordo dell'Universo alla tua mano.\nI suoi altri nodi sono in ordine casuale: 7 Spazio Vuoto, 3 Asteroidi (aggiungi una Risorsa Stinkyscape casuale alla tua mano), 3 Nebbia Curativa (cura il tuo eroe di 3), 3 Casse di Rifornimenti (pesca una carta), un Drone Amico (evoca un Intercettore Drone), una Cometa di Giada (aggiungi una Roccia Propizia alla tua mano) e una Cassa di Spezie (aggiungi una Spezia alla tua mano; costa (0))."
   stinkyscape-148-1:
     from: "f03d2ff1-ffb580f3"
     name: "Bordo dell'Universo"
@@ -6703,8 +6703,8 @@ cards:
   stinkyscape-150:
     from: "17acf4c7-cd6c5cfd"
     name: "Richiamo del Caos (Edizione Stinky)"
-    base: "Un effetto casuale: aggiungi una Fazione: ETICA Radiante e una Fazione: Coalizione d'Avanguardia Radiante alla tua mano; evoca Un Tipo Molto Elegante e aggiungi una Cittadella Artica alla tua mano; evoca 3 Magie Terreno Missione o Condizione di Vittoria casuali nella tua retrovia; aggiungi un'Unità Stinkyscape Acclamata casuale alla tua mano e reintegra tanto mana quanto costa; metti ogni Unità nemica in Posizione di Attacco e congelale; evoca 5 Unità Umane Stinkyscape casuali; Ammalia ogni Unità nemica; evoca due Siva 1; per il resto della partita, ogni volta che una carta Acclamata che controlli muore, lancia un Richiamo del Caos casuale; evoca un Golem Stinkyscape; lancia un Richiamo del Caos casuale."
-    radiant: "Tre diversi effetti casuali, risolti nell'ordine elencato: aggiungi una Fazione: ETICA Radiante e una Fazione: Coalizione d'Avanguardia Radiante alla tua mano; evoca Un Tipo Molto Elegante e aggiungi una Cittadella Artica alla tua mano; evoca 3 Magie Terreno Missione o Condizione di Vittoria casuali nella tua retrovia; aggiungi un'Unità Stinkyscape Acclamata casuale alla tua mano e reintegra tanto mana quanto costa; metti ogni Unità nemica in Posizione di Attacco e congelale; evoca 5 Unità Umane Stinkyscape casuali; Ammalia ogni Unità nemica; evoca due Siva 1; per il resto della partita, ogni volta che una carta Acclamata che controlli muore, lancia un Richiamo del Caos casuale; evoca un Golem Stinkyscape; lancia un Richiamo del Caos casuale."
+    base: "Un effetto casuale: aggiungi una Fazione: ETICA Radiante e una Fazione: Coalizione d'Avanguardia Radiante alla tua mano; evoca Un Tipo Molto Elegante e aggiungi una Cittadella Artica alla tua mano; evoca 3 Magie Terreno Missione o Condizione di Vittoria casuali nella tua retrovia; aggiungi un'Unità Stinkyscape Acclamata casuale alla tua mano e reintegra tanto mana quanto costa; metti tutte le Unità nemiche in Posizione di Attacco e congelale; evoca 5 Unità Umane Stinkyscape casuali; Ammalia ogni Unità nemica; evoca due Siva 1; per il resto della partita, ogni volta che una carta Acclamata che controlli muore, lancia un Richiamo del Caos casuale; evoca un Golem Stinkyscape; lancia un Richiamo del Caos casuale."
+    radiant: "Tre diversi effetti casuali, risolti nell'ordine elencato: aggiungi una Fazione: ETICA Radiante e una Fazione: Coalizione d'Avanguardia Radiante alla tua mano; evoca Un Tipo Molto Elegante e aggiungi una Cittadella Artica alla tua mano; evoca 3 Magie Terreno Missione o Condizione di Vittoria casuali nella tua retrovia; aggiungi un'Unità Stinkyscape Acclamata casuale alla tua mano e reintegra tanto mana quanto costa; metti tutte le Unità nemiche in Posizione di Attacco e congelale; evoca 5 Unità Umane Stinkyscape casuali; Ammalia ogni Unità nemica; evoca due Siva 1; per il resto della partita, ogni volta che una carta Acclamata che controlli muore, lancia un Richiamo del Caos casuale; evoca un Golem Stinkyscape; lancia un Richiamo del Caos casuale."
   stinkyscape-150-1:
     from: "4f393eb9-9d1dc781"
     name: "Golem Stinkyscape"
@@ -6731,7 +6731,7 @@ cards:
     from: "3d8dad68-191b4b14"
     name: "Dadi del Destino"
     base: "Lancia un dado a 100 facce. Se esce 67, sostituisci la tua mano con ogni carta Terminus. Costano (0).\nFine del turno: aggiungi di nuovo questa alla tua mano.\nIngigantito (+1): questa ottiene anche Fortuna +1 per sempre."
-    radiant: "Lancia due volte un dado a 80 facce. Se in uno dei due esce 67, sostituisci la tua mano con ogni carta Terminus. Costano (0).\nFine del turno: aggiungi di nuovo questa alla tua mano.\nIngigantito (+1): questa ottiene anche Fortuna +1 per sempre."
+    radiant: "Lancia due volte un dado a 80 facce. Se in uno dei due lanci esce 67, sostituisci la tua mano con ogni carta Terminus. Costano (0).\nFine del turno: aggiungi di nuovo questa alla tua mano.\nIngigantito (+1): questa ottiene anche Fortuna +1 per sempre."
   stinkyscape-155:
     from: "6cc274d0-ffe94d0f"
     name: "Schianto della Cometa"
@@ -6745,8 +6745,8 @@ cards:
   stinkyscape-157:
     from: "9bfc7332-2e021cb0"
     name: "Le Forche Caudine"
-    base: "Friabile 3\nAura: le 3 corsie centrali sono strette nelle Forche Caudine. Le Unità che vi si trovano possono attaccare, ed essere attaccate, solo tra loro."
-    radiant: "Friabile 3\nAura: le 3 corsie centrali sono strette nelle Forche Caudine. Le Unità che vi si trovano possono attaccare, ed essere attaccate, solo tra loro.\nAttiva: scegli una: dai a questa +{brittleGain} Friabile, o tributa questa."
+    base: "Friabile 3\nAura: le 3 corsie centrali sono strette nelle Forche Caudine. Le Unità che vi si trovano possono attaccare solo le altre lì dentro, ed essere attaccate solo da esse."
+    radiant: "Friabile 3\nAura: le 3 corsie centrali sono strette nelle Forche Caudine. Le Unità che vi si trovano possono attaccare solo le altre lì dentro, ed essere attaccate solo da esse.\nAttiva: scegli una: dai a questa +{brittleGain} Friabile, o tributa questa."
   stinkyscape-158:
     from: "a153229f-31e79e9b"
     name: "Sciame di Stratos"
@@ -7368,18 +7368,18 @@ cards:
   stinkyscapeplus-008:
     from: "d45185da-6f6f73d8"
     name: "Assemblatore di Droni mk3"
-    base: "Pezzo di Astronave\nAttiva: evoca un Intercettore Drone per attaccare un'Unità nemica, rispettando Provocazione. Ha un turno di ricarica in più."
-    radiant: "Pezzo di Astronave\nAttiva: evoca un Intercettore Drone Radiante per attaccare un'Unità nemica, rispettando Provocazione. Ha un turno di ricarica in più."
+    base: "Pezzo di Astronave\nAttiva: evoca un Intercettore Drone che attacca un'Unità nemica, rispettando Provocazione. Ha un turno di ricarica in più."
+    radiant: "Pezzo di Astronave\nAttiva: evoca un Intercettore Drone Radiante che attacca un'Unità nemica, rispettando Provocazione. Ha un turno di ricarica in più."
   stinkyscapeplus-009:
     from: "cf517dfb-d2060e1e"
     name: "Assemblatore di Droni mk4"
-    base: "Pezzo di Astronave\nAttiva: evoca un Intercettore Drone per attaccare un'Unità nemica, rispettando Provocazione."
-    radiant: "Pezzo di Astronave\nAttiva: evoca un Intercettore Drone Radiante per attaccare un'Unità nemica, rispettando Provocazione."
+    base: "Pezzo di Astronave\nAttiva: evoca un Intercettore Drone che attacca un'Unità nemica, rispettando Provocazione."
+    radiant: "Pezzo di Astronave\nAttiva: evoca un Intercettore Drone Radiante che attacca un'Unità nemica, rispettando Provocazione."
   stinkyscapeplus-010:
     from: "ce517c68-b0396b9c"
     name: "Assemblatore di Droni mk5"
-    base: "Pezzo di Astronave\nAttiva 2: evoca un Intercettore Drone per attaccare un'Unità nemica, rispettando Provocazione. Ha un turno di ricarica in più."
-    radiant: "Pezzo di Astronave\nAttiva 2: evoca un Intercettore Drone Radiante per attaccare un'Unità nemica, rispettando Provocazione. Ha un turno di ricarica in più."
+    base: "Pezzo di Astronave\nAttiva 2: evoca un Intercettore Drone che attacca un'Unità nemica, rispettando Provocazione. Ha un turno di ricarica in più."
+    radiant: "Pezzo di Astronave\nAttiva 2: evoca un Intercettore Drone Radiante che attacca un'Unità nemica, rispettando Provocazione. Ha un turno di ricarica in più."
   stinkyscapeplus-011:
     from: "f8441b95-b57f1257"
     name: "Potenziatore di Energia"
@@ -7559,7 +7559,7 @@ cards:
   stinkyscapeplus-043:
     from: "50ab2f86-d93a5641"
     name: "Segmento"
-    base: "Il primo attacco A distanza o la prima Attiva del nemico ogni turno è contrastato."
+    base: "Il primo attacco A distanza o Attiva del nemico ogni turno è contrastato."
     radiant: "Ogni attacco A distanza e ogni Attiva del nemico è contrastato."
     previews:
       "per turn": "ogni turno"
@@ -7666,8 +7666,8 @@ cards:
   stinkyscapeplus-063:
     from: "f3918c30-beddc909"
     name: "Cupola Overdrive"
-    base: "Dormiente per {dormant|turno|turni}.\nAura: le tue Unità ottengono Carica e Furia del Vento, le tue Magie ottengono Eco +{spellEcho}, e le tue Attiva possono essere usate altre {activateUses} {activateUses|volta|volte} ogni turno."
-    radiant: "Dormiente per {dormant|turno|turni}.\nAura: le tue Unità ottengono Carica e Furia del Vento, le tue Magie ottengono Eco +{spellEcho}, e le tue Attiva possono essere usate altre {activateUses} {activateUses|volta|volte} ogni turno."
+    base: "Dormiente per {dormant|turno|turni}.\nAura: le tue Unità ottengono Carica e Furia del Vento, le tue Magie ottengono Eco +{spellEcho}, e le tue Attiva possono essere usate {activateUses|volta|volte} in più (+{activateUses}) ogni turno."
+    radiant: "Dormiente per {dormant|turno|turni}.\nAura: le tue Unità ottengono Carica e Furia del Vento, le tue Magie ottengono Eco +{spellEcho}, e le tue Attiva possono essere usate {activateUses|volta|volte} in più (+{activateUses}) ogni turno."
   stinkyscapeplus-064:
     from: "dc9953df-a4fb03df"
     name: "Muro Elettrico"
@@ -7755,8 +7755,8 @@ cards:
   stinkyscapeplus-077:
     from: "06200a5e-a680357a"
     name: "Buco Nero"
-    base: "Apri un Buco Nero nella corsia centrale. Alla fine del turno di ogni giocatore, attira i suoi permanenti di una corsia più vicino. Si chiude dopo aver inghiottito {permanents|permanente|permanenti}."
-    radiant: "Apri un Buco Nero nella corsia centrale. All'inizio del turno del tuo avversario, attira i suoi permanenti di una corsia più vicino."
+    base: "Apri un Buco Nero nella corsia centrale. Alla fine del turno di ogni giocatore, il Buco Nero attira i suoi permanenti di una corsia più vicino. Si chiude dopo aver inghiottito {permanents|permanente|permanenti}."
+    radiant: "Apri un Buco Nero nella corsia centrale. All'inizio del turno del tuo avversario, il Buco Nero attira i suoi permanenti di una corsia più vicino."
   stinkyscapeplus-078:
     from: "160dca48-22f9dab8"
     name: "Il Sogno Squarciato Piange in Rosso"
@@ -7858,7 +7858,7 @@ cards:
     from: "7f2574b4-dd6b3a31"
     name: "Sostenuto da JC"
     base: "Riempi la tua mano di carte di livello S casuali (o di livello A se non ce ne sono). Evoca {jlarna} Jlarna e perdi {mana} mana per il resto della partita."
-    radiant: "Riempi la tua mano di carte di livello S casuali (o di livello A se non ce ne sono). Evoca {radiant} Jlarna Radiante."
+    radiant: "Riempi la tua mano di carte di livello S casuali (o di livello A se non ce ne sono). Evoca {radiant|Jlarna Radiante|Jlarna Radianti}."
   stinkyscapeplus-096:
     from: "3fa6e873-a6d17c25"
     name: "Iscrizione Aperta"
@@ -7895,7 +7895,7 @@ cards:
     from: "6825f3da-689155b7"
     name: "Bardo Cosmico"
     base: "Combo: pesca {summons|Unità|Unità}."
-    radiant: "Combo: pesca {summons|Unità|Unità} e imposta entrambi i costi al più basso tra quelle pescate."
+    radiant: "Combo: pesca {summons|Unità|Unità} e imposta entrambi i costi al più basso tra quelli delle Unità pescate."
   stinkyscapeplus-103:
     from: "41fc4f93-fa0bbf19"
     name: "Trascendere"
@@ -7904,8 +7904,8 @@ cards:
   stinkyscapeplus-104:
     from: "9b142796-25bf8f47"
     name: "Coltivazione Instancabile"
-    base: "Temporaneo\nTrasforma un permanente in uno di costo più alto di ({step}).\nFine del turno: questa torna nella tua mano."
-    radiant: "Temporaneo\nTrasforma un permanente in uno di costo più alto di ({step}).\nFine del turno: questa torna nella tua mano."
+    base: "Temporaneo\nTrasforma un permanente in uno che costa ({step}) in più.\nFine del turno: questa torna nella tua mano."
+    radiant: "Temporaneo\nTrasforma un permanente in uno che costa ({step}) in più.\nFine del turno: questa torna nella tua mano."
   stinkyscapeplus-105:
     from: "6dc3f801-3598a1a5"
     name: "Spacersi"
@@ -7989,7 +7989,7 @@ cards:
   stinkyscapeplus-121:
     from: "4e90352e-afef1aa7"
     name: "Toxopide"
-    base: "Immutabile, Cratere, Assalto\nResiduo riduce il costo.\nGrido di Battaglia: evoca {legs|Zampa di Toxopide|Zampe di Toxopide} in zone casuali su entrambi i lati del campo, distruggendo le Unità che vi si trovano.\nIndistruttibile finché ci sono Zampe di Toxopide in campo.\nFine del turno: Tossina {toxic} a tutti i nemici."
+    base: "Immutabile, Cratere, Assalto\nResiduo riduce il costo.\nGrido di Battaglia: evoca {legs|Zampa di Toxopide|Zampe di Toxopide} in zone casuali di uno qualsiasi dei due lati del campo, distruggendo le Unità che vi si trovano.\nIndistruttibile finché ci sono Zampe di Toxopide in campo.\nFine del turno: Tossina {toxic} a tutti i nemici."
     radiant: "Immutabile, Cratere, Assalto\nResiduo riduce il costo.\nGrido di Battaglia: evoca {legs|Zampa di Toxopide Radiante|Zampe di Toxopide Radianti} in zone casuali sul campo del tuo avversario, distruggendo le Unità che vi si trovano.\nIndistruttibile finché ci sono Zampe di Toxopide in campo.\nFine del turno: Tossina {toxic} a tutti i nemici."
   stinkyscapeplus-121-1:
     from: "0c7712d6-c52754cb"
@@ -8126,8 +8126,8 @@ cards:
   stinkyscapeplus-142:
     from: "465e77b0-1e6ca19e"
     name: "Richiamo del Caos (Edizione Sciame Mindustrial)"
-    base: "Un effetto casuale: aggiungi {card|carta Grande Teoria della Graffetta casuale|carte Grande Teoria della Graffetta casuali} alla tua mano, costano (0), reintegra 2 mana; aggiungi {card2|Unità casuale di costo (2)|Unità casuali di costo (2)} alla tua mano, Potenziale due volte, costano (0); evoca due Unità Radianti casuali che costano (3) o più, rendile Colossali; evoca o lancia {card3|carta Jlockeed casuale|carte Jlockeed casuali}; aggiungi {card4|carta Terminus casuale|carte Terminus casuali} alla tua mano, reintegra {replenish} mana; aggiungi il Toxopide alla tua mano, costa ({toxopidCost}); Tossina {toxic} e Bruciatura {burn} a tutti i nemici; per il resto della partita, quando fai decollare un'Astronave, lancia un Richiamo del Caos casuale ed evoca un'Arma casuale di costo (2); evoca un Golem Mindustrial e un Golem Sciame; lancia un Richiamo del Caos casuale."
-    radiant: "Tre diversi effetti casuali, risolti nell'ordine elencato: aggiungi {card|carta Grande Teoria della Graffetta casuale|carte Grande Teoria della Graffetta casuali} alla tua mano, costano (0), reintegra 2 mana; aggiungi {card2|Unità casuale di costo (2)|Unità casuali di costo (2)} alla tua mano, Potenziale due volte, costano (0); evoca due Unità Radianti casuali che costano (3) o più, rendile Colossali; evoca o lancia {card3|carta Jlockeed casuale|carte Jlockeed casuali}; aggiungi {card4|carta Terminus casuale|carte Terminus casuali} alla tua mano, reintegra {replenish} mana; aggiungi il Toxopide alla tua mano, costa ({toxopidCost}); Tossina {toxic} e Bruciatura {burn} a tutti i nemici; per il resto della partita, quando fai decollare un'Astronave, lancia un Richiamo del Caos casuale ed evoca un'Arma casuale di costo (2); evoca un Golem Mindustrial e un Golem Sciame; lancia un Richiamo del Caos casuale."
+    base: "Un effetto casuale: aggiungi {card|carta Grande Teoria della Graffetta casuale|carte Grande Teoria della Graffetta casuali} alla tua mano, costa (0), reintegra 2 mana; aggiungi {card2|Unità casuale di costo (2)|Unità casuali di costo (2)} alla tua mano, Potenziale due volte, costano (0); evoca due Unità Radianti casuali che costano (3) o più, rendile Colossali; evoca o lancia {card3|carta Jlockeed casuale|carte Jlockeed casuali}; aggiungi {card4|carta Terminus casuale|carte Terminus casuali} alla tua mano, reintegra {replenish} mana; aggiungi il Toxopide alla tua mano, costa ({toxopidCost}); Tossina {toxic} e Bruciatura {burn} a tutti i nemici; per il resto della partita, quando fai decollare un'Astronave, lancia un Richiamo del Caos casuale ed evoca un'Arma casuale di costo (2); evoca un Golem Mindustrial e un Golem Sciame; lancia un Richiamo del Caos casuale."
+    radiant: "Tre diversi effetti casuali, risolti nell'ordine elencato: aggiungi {card|carta Grande Teoria della Graffetta casuale|carte Grande Teoria della Graffetta casuali} alla tua mano, costa (0), reintegra 2 mana; aggiungi {card2|Unità casuale di costo (2)|Unità casuali di costo (2)} alla tua mano, Potenziale due volte, costano (0); evoca due Unità Radianti casuali che costano (3) o più, rendile Colossali; evoca o lancia {card3|carta Jlockeed casuale|carte Jlockeed casuali}; aggiungi {card4|carta Terminus casuale|carte Terminus casuali} alla tua mano, reintegra {replenish} mana; aggiungi il Toxopide alla tua mano, costa ({toxopidCost}); Tossina {toxic} e Bruciatura {burn} a tutti i nemici; per il resto della partita, quando fai decollare un'Astronave, lancia un Richiamo del Caos casuale ed evoca un'Arma casuale di costo (2); evoca un Golem Mindustrial e un Golem Sciame; lancia un Richiamo del Caos casuale."
   stinkyscapeplus-142-1:
     from: "f2b6b70b-74c0c61a"
     name: "Golem Mindustrial"
@@ -8141,18 +8141,18 @@ cards:
   stinkyscapeplus-143:
     from: "cbaf5f61-ee60eefd"
     name: "Raggio di Fuoco mk3"
-    base: "Pezzo di Astronave\nAttiva: Bruciatura {burn} a un'Unità nemica con Fendente."
-    radiant: "Pezzo di Astronave\nAttiva: Bruciatura {burn} a un'Unità nemica con Fendente."
+    base: "Pezzo di Astronave\nAttiva: Bruciatura {burn} con Fendente a un'Unità nemica."
+    radiant: "Pezzo di Astronave\nAttiva: Bruciatura {burn} con Fendente a un'Unità nemica."
   stinkyscapeplus-144:
     from: "ccaf60f4-ee60eefd"
     name: "Raggio di Fuoco mk4"
-    base: "Pezzo di Astronave\nAttiva: Bruciatura {burn} a un'Unità nemica con Fendente."
-    radiant: "Pezzo di Astronave\nAttiva: Bruciatura {burn} a un'Unità nemica con Fendente."
+    base: "Pezzo di Astronave\nAttiva: Bruciatura {burn} con Fendente a un'Unità nemica."
+    radiant: "Pezzo di Astronave\nAttiva: Bruciatura {burn} con Fendente a un'Unità nemica."
   stinkyscapeplus-145:
     from: "cdaf6287-67d7d7b7"
     name: "Raggio di Fuoco mk5"
-    base: "Pezzo di Astronave\nAttiva: Bruciatura {burn} a un'Unità nemica con Fendente."
-    radiant: "Pezzo di Astronave\nAttiva 2: Bruciatura {burn} a un'Unità nemica con Fendente."
+    base: "Pezzo di Astronave\nAttiva: Bruciatura {burn} con Fendente a un'Unità nemica."
+    radiant: "Pezzo di Astronave\nAttiva 2: Bruciatura {burn} con Fendente a un'Unità nemica."
   stinkyscapeplus-146:
     from: "b38a27b5-608b0b93"
     name: "Mortaio Flagello mk3"
@@ -8211,8 +8211,8 @@ cards:
   stinkyscapeplus-157:
     from: "e893b614-b89ef3b0"
     name: "Cantiere Fantasma"
-    base: "Inizio del turno: fondi un Pezzo di Astronave casuale in questa.\nDormiente fino al decollo.\nAttiva: esilia il cantiere e fai decollare un'Astronave, gratis. L'Astronave non fonde altri pezzi in sé."
-    radiant: "Inizio del turno: fondi un Pezzo di Astronave Radiante casuale in questa.\nDormiente fino al decollo.\nAttiva: esilia il cantiere e fai decollare un'Astronave, gratis. L'Astronave non fonde altri pezzi in sé."
+    base: "Inizio del turno: fondi un Pezzo di Astronave casuale in questa.\nDormiente fino al decollo.\nAttiva: esilia il cantiere e fallo decollare come Astronave, gratis. L'Astronave non fonde altri pezzi in sé."
+    radiant: "Inizio del turno: fondi un Pezzo di Astronave Radiante casuale in questa.\nDormiente fino al decollo.\nAttiva: esilia il cantiere e fallo decollare come Astronave, gratis. L'Astronave non fonde altri pezzi in sé."
   stinkyscapeplus-158:
     from: "348f1cdc-049e30d8"
     name: "Caos Veloce"
@@ -8514,8 +8514,8 @@ cards:
   felinorsvshumans-016:
     from: "14e5d17d-2182be14"
     name: "Travertino"
-    base: "Aggiungi una Pila di Travertino alla tua mano. Dagli Temporaneo {temporary}.\nIngigantito (+3): aggiungine {stacks} invece, con Temporaneo da 1 a {stacks}."
-    radiant: "Aggiungi una Pila di Travertino Radiante alla tua mano. Dagli Temporaneo {temporary}.\nIngigantito (+3): aggiungine {stacks} invece, con Temporaneo da 1 a {stacks}."
+    base: "Aggiungi una Pila di Travertino alla tua mano. Dalle Temporaneo {temporary}.\nIngigantito (+3): aggiungine {stacks} invece, con Temporaneo da 1 a {stacks}."
+    radiant: "Aggiungi una Pila di Travertino Radiante alla tua mano. Dalle Temporaneo {temporary}.\nIngigantito (+3): aggiungine {stacks} invece, con Temporaneo da 1 a {stacks}."
   felinorsvshumans-016-1:
     from: "55272879-4dae1cc1"
     name: "Pila di Travertino"
@@ -8599,8 +8599,8 @@ cards:
   felinorsvshumans-029:
     from: "260da30b-19347541"
     name: "Libro delle Leggende"
-    base: "Aggiungi {cards|carta Acclamata Radiante casuale|carte Acclamate Radianti casuali} alla tua mano. Incatenale lì per {bind|turno|turni}."
-    radiant: "Aggiungi {cards|carta Acclamata Radiante casuale|carte Acclamate Radianti casuali} alla tua mano. Incatenale lì per {bind|turno|turni}."
+    base: "Aggiungi {cards|carta Acclamata Radiante casuale|carte Acclamate Radianti casuali} alla tua mano. Ogni carta aggiunta così è Incatenata lì per {bind|turno|turni}."
+    radiant: "Aggiungi {cards|carta Acclamata Radiante casuale|carte Acclamate Radianti casuali} alla tua mano. Ogni carta aggiunta così è Incatenata lì per {bind|turno|turni}."
   felinorsvshumans-030:
     from: "81cd34e6-06476c75"
     name: "Libro Grosso"
@@ -8669,8 +8669,8 @@ cards:
   felinorsvshumans-042:
     from: "42a7e0ad-dba0905c"
     name: "Grosso Billy"
-    base: "Sovrapposizione\nPuò essere giocata su entrambi i lati.\nGrido di Battaglia: se hai giocato questa sul tuo lato, diventa {stats}/{stats}. Distruggi le Unità sotto questa."
-    radiant: "Sovrapposizione\nPuò essere giocata su entrambi i lati.\nGrido di Battaglia: se hai giocato questa sul lato del tuo avversario, diventa {shrink}/{shrink}. Distruggi le Unità sotto questa."
+    base: "Sovrapposizione\nPuò essere giocata su uno qualsiasi dei due lati.\nGrido di Battaglia: se hai giocato questa sul tuo lato, diventa {stats}/{stats}. Distruggi le Unità sotto questa."
+    radiant: "Sovrapposizione\nPuò essere giocata su uno qualsiasi dei due lati.\nGrido di Battaglia: se hai giocato questa sul lato del tuo avversario, diventa {shrink}/{shrink}. Distruggi le Unità sotto questa."
   felinorsvshumans-043:
     from: "c11d3fb4-64329310"
     name: "Flagello dei Draghi"
@@ -8699,8 +8699,8 @@ cards:
   felinorsvshumans-048:
     from: "13eb3bcc-8b420756"
     name: "Timmy il Tossico"
-    base: "Velenoso\nGrido di Battaglia: rinvieni una carta Felinor vs Umani."
-    radiant: "Assalto, Velenoso\nGrido di Battaglia: rinvieni una carta Felinor vs Umani Radiante."
+    base: "Velenoso\nGrido di Battaglia: rinvieni una carta Felinors vs Humans."
+    radiant: "Assalto, Velenoso\nGrido di Battaglia: rinvieni una carta Felinors vs Humans Radiante."
   felinorsvshumans-049:
     from: "2466ef1e-abd0fe6f"
     name: "Maestro delle Candele"
@@ -8893,8 +8893,8 @@ cards:
   felinorsvshumans-074:
     from: "08535488-5870f595"
     name: "Yile, Suprematista dell'Accelerazione"
-    base: "Grido di Battaglia: aggiungi un'Esteta Postumano alla tua mano.\nRantolo di Morte: mescola uno Yile, Suprematista dell'Accelerazione Primordiale nel tuo mazzo."
-    radiant: "Grido di Battaglia: aggiungi un'Esteta Postumano Radiante alla tua mano.\nRantolo di Morte: mescola uno Yile, Suprematista dell'Accelerazione Primordiale Radiante nel tuo mazzo."
+    base: "Grido di Battaglia: aggiungi un Esteta Postumano alla tua mano.\nRantolo di Morte: mescola uno Yile, Suprematista dell'Accelerazione Primordiale nel tuo mazzo."
+    radiant: "Grido di Battaglia: aggiungi un Esteta Postumano Radiante alla tua mano.\nRantolo di Morte: mescola uno Yile, Suprematista dell'Accelerazione Primordiale Radiante nel tuo mazzo."
   felinorsvshumans-074-1:
     from: "aedac8d7-b014dc25"
     name: "Yile, Suprematista dell'Accelerazione Primordiale"
@@ -8903,8 +8903,8 @@ cards:
   felinorsvshumans-075:
     from: "6c6b4443-fea61e30"
     name: "Illinois Jones"
-    base: "Grido di Battaglia: distruggi una Magia Terreno nemica. Pesca carte pari al suo costo."
-    radiant: "Grido di Battaglia: ruba una Magia Terreno nemica. Pesca carte pari al suo costo."
+    base: "Grido di Battaglia: distruggi una Magia Terreno nemica. Pesca un numero di carte pari al suo costo."
+    radiant: "Grido di Battaglia: ruba una Magia Terreno nemica. Pesca un numero di carte pari al suo costo."
   felinorsvshumans-076:
     from: "29b576ab-208c8d69"
     name: "Profanatore"
@@ -9194,8 +9194,8 @@ cards:
   felinorsvshumans-113:
     from: "cd39e80c-5a595990"
     name: "Esperto di Pallone"
-    base: "Grido di Battaglia: rinvieni un'Unità, tra cui una del passato. Se scegli quella, questa ottiene +{buff}/+{buff}."
-    radiant: "Grido di Battaglia: rinvieni un'Unità Radiante, tra cui una del passato. Se scegli quella, questa ottiene +{buff}/+{buff}."
+    base: "Grido di Battaglia: rinvieni un'Unità; una delle opzioni è del passato. Se scegli quella, questa ottiene +{buff}/+{buff}."
+    radiant: "Grido di Battaglia: rinvieni un'Unità Radiante; una delle opzioni è del passato. Se scegli quella, questa ottiene +{buff}/+{buff}."
   felinorsvshumans-114:
     from: "53c47d30-6992e963"
     name: "Kethspirazione"
@@ -9258,7 +9258,7 @@ cards:
     from: "9f1911fe-86bfcdf8"
     name: "Plagiato: Rilevatore di Impronte"
     base: "Grido di Battaglia: aggiungi alla tua mano una copia di una Magia casuale nella mano del tuo avversario."
-    radiant: "Grido di Battaglia: guarda la mano del tuo avversario. Aggiungi alla tua mano una copia di una sua carta a tua scelta."
+    radiant: "Grido di Battaglia: guarda la mano del tuo avversario. Aggiungi alla tua mano una copia di una carta a tua scelta nella sua mano."
   felinorsvshumans-126:
     from: "4b9b8bea-15f4390a"
     name: "Plagiato: Riempitivo Generato"
@@ -9619,10 +9619,10 @@ cards:
   felinorsvshumans-191:
     from: "8ad1e95c-c7a25676"
     name: "Plagiato: Tutto Ciò che Hai Mai Giocato"
-    base: "Riempi il tuo campo di copie {stats}/{stats} di diverse Unità casuali giocate dal tuo avversario in questa partita."
-    radiant: "Riempi il tuo campo di copie Radianti {stats}/{stats} di diverse Unità casuali giocate dal tuo avversario in questa partita."
+    base: "Riempi il tuo campo di copie {stats}/{stats} di Unità casuali diverse tra loro giocate dal tuo avversario in questa partita."
+    radiant: "Riempi il tuo campo di copie Radianti {stats}/{stats} di Unità casuali diverse tra loro giocate dal tuo avversario in questa partita."
     previews:
-      "different random Units your opponent played this game": "diverse Unità casuali giocate dal tuo avversario in questa partita"
+      "different random Units your opponent played this game": "Unità casuali diverse tra loro giocate dal tuo avversario in questa partita"
   felinorsvshumans-192:
     from: "2f80ff0d-456edfa9"
     name: "Plagiato: Loopback, Colui che Ritorna"
@@ -9658,18 +9658,18 @@ cards:
   stinkyscapeplusplus-001:
     from: "8b285bd2-e35c950e"
     name: "Assemblatore di Pezzi Stellari mk3"
-    base: "Pezzo di Astronave\nAttiva: scegli un'Unità nemica. Evoca un Pezzo di Astronave casuale di costo ({cost}) che non è un'Arma, con Fragile, per attaccarla."
-    radiant: "Pezzo di Astronave\nAttiva: scegli un'Unità nemica. Evoca un Pezzo di Astronave Radiante casuale di costo ({cost}) che non è un'Arma, con Fragile, per attaccarla."
+    base: "Pezzo di Astronave\nAttiva: scegli un'Unità nemica. Evoca un Pezzo di Astronave casuale di costo ({cost}) che non è un'Arma, con Fragile, che l'attacca."
+    radiant: "Pezzo di Astronave\nAttiva: scegli un'Unità nemica. Evoca un Pezzo di Astronave Radiante casuale di costo ({cost}) che non è un'Arma, con Fragile, che l'attacca."
   stinkyscapeplusplus-002:
     from: "862853f3-599e041e"
     name: "Assemblatore di Pezzi Stellari mk4"
-    base: "Pezzo di Astronave\nAttiva: scegli un'Unità nemica. Evoca un Pezzo di Astronave casuale di costo ({cost}) che non è un'Arma per attaccarla."
-    radiant: "Pezzo di Astronave\nAttiva: scegli un'Unità nemica. Evoca un Pezzo di Astronave Radiante casuale di costo ({cost}) che non è un'Arma per attaccarla."
+    base: "Pezzo di Astronave\nAttiva: scegli un'Unità nemica. Evoca un Pezzo di Astronave casuale di costo ({cost}) che non è un'Arma e che l'attacca."
+    radiant: "Pezzo di Astronave\nAttiva: scegli un'Unità nemica. Evoca un Pezzo di Astronave Radiante casuale di costo ({cost}) che non è un'Arma e che l'attacca."
   stinkyscapeplusplus-003:
     from: "85285260-a04eb754"
     name: "Assemblatore di Pezzi Stellari mk5"
-    base: "Fortuna 2, Pezzo di Astronave\nAttiva: scegli un'Unità nemica. Evoca un Pezzo di Astronave casuale di costo ({cost}) che non è un'Arma per attaccarla."
-    radiant: "Fortuna 2, Pezzo di Astronave\nAttiva: scegli un'Unità nemica. Evoca un Pezzo di Astronave Radiante casuale di costo ({cost}) che non è un'Arma per attaccarla."
+    base: "Fortuna 2, Pezzo di Astronave\nAttiva: scegli un'Unità nemica. Evoca un Pezzo di Astronave casuale di costo ({cost}) che non è un'Arma e che l'attacca."
+    radiant: "Fortuna 2, Pezzo di Astronave\nAttiva: scegli un'Unità nemica. Evoca un Pezzo di Astronave Radiante casuale di costo ({cost}) che non è un'Arma e che l'attacca."
   stinkyscapeplusplus-004:
     from: "689750bd-507c8a4e"
     name: "Lanciatore di Axnit"
@@ -9683,8 +9683,8 @@ cards:
   stinkyscapeplusplus-006:
     from: "d06cca66-d626387f"
     name: "Lanciatore di Mine Spaziali"
-    base: "Pezzo di Astronave\nAttiva: scegli un'Unità nemica. Evoca una Mina Spaziale Minuscola per attaccarla."
-    radiant: "Pezzo di Astronave\nAttiva: scegli un'Unità nemica. Evoca una Mina Spaziale Minuscola Radiante per attaccarla."
+    base: "Pezzo di Astronave\nAttiva: scegli un'Unità nemica. Evoca una Mina Spaziale Minuscola che l'attacca."
+    radiant: "Pezzo di Astronave\nAttiva: scegli un'Unità nemica. Evoca una Mina Spaziale Minuscola Radiante che l'attacca."
   stinkyscapeplusplus-006-1:
     from: "f253c3ea-5300297b"
     name: "Mina Spaziale Minuscola"
@@ -9708,8 +9708,8 @@ cards:
   stinkyscapeplusplus-010:
     from: "7a90f2aa-65b6d7a2"
     name: "Furioso di Cera"
-    base: "Rantolo di Morte: evoca un Furioso di Cera, a meno che il Rantolo di Morte di un Furioso di Cera non abbia evocato questo in questo turno."
-    radiant: "Rantolo di Morte: evoca un Furioso di Cera Radiante, a meno che il Rantolo di Morte di un Furioso di Cera non abbia evocato questo in questo turno."
+    base: "Rantolo di Morte: evoca un Furioso di Cera, a meno che il Rantolo di Morte di un Furioso di Cera non abbia evocato questa in questo turno."
+    radiant: "Rantolo di Morte: evoca un Furioso di Cera Radiante, a meno che il Rantolo di Morte di un Furioso di Cera non abbia evocato questa in questo turno."
     previews:
       "Summon a Wax Rager": "evoca un Furioso di Cera"
       "Summon a Radiant Wax Rager": "evoca un Furioso di Cera Radiante"
@@ -9781,8 +9781,8 @@ cards:
   stinkyscapeplusplus-024:
     from: "2acea8ee-9fcae9f6"
     name: "Barattolo di Gommose"
-    base: "Inizio del turno: lancia una Gommosa casuale. I suoi bersagli sono utili."
-    radiant: "Inizio del turno: lancia una Gommosa Radiante casuale. I suoi bersagli sono utili."
+    base: "Inizio del turno: lancia una Gommosa casuale. I suoi bersagli sono scelti a tuo vantaggio."
+    radiant: "Inizio del turno: lancia una Gommosa Radiante casuale. I suoi bersagli sono scelti a tuo vantaggio."
   stinkyscapeplusplus-025:
     from: "fe7662b8-f6b5ba19"
     name: "Briciola di Gommosa"
@@ -10053,8 +10053,8 @@ cards:
   vainglorious-025:
     from: "2c77f4c6-7b73b250"
     name: "Grilletto Tornado"
-    base: "Attiva: un'Unità amica attacca {attacks|volta|volte}, su Unità nemiche casuali.\nAura: le tue Unità hanno Critico +{crit}."
-    radiant: "Attiva: dai Attacco Improvviso a un'Unità amica in questo turno. Attacca {attacks|volta|volte}, su Unità nemiche casuali.\nAura: le tue Unità hanno Critico +{crit}."
+    base: "Attiva: un'Unità amica attacca {attacks|volta|volte} Unità nemiche casuali.\nAura: le tue Unità hanno Critico +{crit}."
+    radiant: "Attiva: dai Attacco Improvviso a un'Unità amica in questo turno. Quell'Unità attacca {attacks|volta|volte} Unità nemiche casuali.\nAura: le tue Unità hanno Critico +{crit}."
   vainglorious-026:
     from: "180369b8-b9bc6815"
     name: "Monocolo del Tiranno"
@@ -10118,7 +10118,7 @@ cards:
     from: "64fcda1d-f5e67e19"
     name: "Ardan"
     base: "Grido di Battaglia: lancia Le Forche Caudine.\nAura: questa è Indistruttibile mentre è dentro Le Forche Caudine."
-    radiant: "Grido di Battaglia: lancia Le Forche Caudine Radiante.\nAura: questa è Indistruttibile mentre è dentro Le Forche Caudine."
+    radiant: "Grido di Battaglia: lancia Le Forche Caudine Radianti.\nAura: questa è Indistruttibile mentre è dentro Le Forche Caudine."
   vainglorious-038:
     from: "eb65111a-3342449f"
     name: "Miho"
@@ -10274,8 +10274,8 @@ cards:
   vainglorious-062-1:
     from: "cb1765e8-46e5b23f"
     name: "Seconda Scossa"
-    base: "Costa quanto la sua Unità. Infliggi danni pari all'Attacco della sua Unità e cura il tuo eroe della Salute della sua Unità."
-    radiant: "Costa quanto la sua Unità. Infliggi danni pari a due volte l'Attacco della sua Unità e cura il tuo eroe di due volte la Salute della sua Unità."
+    base: "Costa quanto la sua Unità. Infliggi danni pari all'Attacco della sua Unità e cura il tuo eroe di un valore pari alla Salute della sua Unità."
+    radiant: "Costa quanto la sua Unità. Infliggi danni pari a due volte l'Attacco della sua Unità e cura il tuo eroe di un valore pari a due volte la Salute della sua Unità."
   vainglorious-063:
     from: "d16ce7d1-4e2a1271"
     name: "Kestrel"
@@ -10551,8 +10551,8 @@ cards:
   vainglorious-097-1:
     from: "290ecf64-ff0ab398"
     name: "MOUSE"
-    base: "Può essere giocata su entrambi i lati.\nRantolo di Morte: dai un Frutto al tuo avversario. Costa ({theirCost})."
-    radiant: "Può essere giocata su entrambi i lati.\nRantolo di Morte: dai un Frutto Radiante al tuo avversario. Costa ({theirCost})."
+    base: "Può essere giocata su uno qualsiasi dei due lati.\nRantolo di Morte: dai un Frutto al tuo avversario. Costa ({theirCost})."
+    radiant: "Può essere giocata su uno qualsiasi dei due lati.\nRantolo di Morte: dai un Frutto Radiante al tuo avversario. Costa ({theirCost})."
   vainglorious-097-2:
     from: "fec8a838-c85437ae"
     name: "Cacciatrice della Morte Imitata"
@@ -10670,8 +10670,8 @@ cards:
   vainglorious-118:
     from: "b9bc08af-04a0d1e2"
     name: "Vigilia del Raccolto"
-    base: "Danni Magici +1\nAura: le tue Magie hanno Furto Vitale.\nOgni volta che le tue Magie curano {heal} in tutto, rendi Radiante una carta casuale nella mano."
-    radiant: "Danni Magici +2\nAura: le tue Magie hanno Furto Vitale.\nOgni volta che le tue Magie curano {heal} in tutto, rendi Radiante una carta casuale nella mano."
+    base: "Danni Magici +1\nAura: le tue Magie hanno Furto Vitale.\nOgni volta che le tue Magie curano {heal} in tutto, rendi Radiante una carta casuale nella tua mano."
+    radiant: "Danni Magici +2\nAura: le tue Magie hanno Furto Vitale.\nOgni volta che le tue Magie curano {heal} in tutto, rendi Radiante una carta casuale nella tua mano."
     previews:
       "After your Spells heal {heal} in all": "Ogni volta che le tue Magie curano {heal} in tutto"
   vainglorious-119:
@@ -10747,8 +10747,8 @@ cards:
   vainglorious-132:
     from: "6ff798d7-fa3435eb"
     name: "Torretta"
-    base: "Flessibile, A distanza\nHa Armatura {armor} finché non c'è nessuna Unità nemica di fronte a questa."
-    radiant: "Flessibile, A distanza\nHa Armatura {armor} finché non c'è nessuna Unità nemica di fronte a questa."
+    base: "Flessibile, A distanza\nHa Armatura {armor} mentre non c'è nessuna Unità nemica di fronte a questa."
+    radiant: "Flessibile, A distanza\nHa Armatura {armor} mentre non c'è nessuna Unità nemica di fronte a questa."
   vainglorious-133:
     from: "c9a87de0-39b9a895"
     name: "Pulsante Disincanta"
@@ -10792,22 +10792,22 @@ cards:
   vainglorious-141:
     from: "93fb9a17-2f107558"
     name: "Treant d'Oro"
-    base: "Assalto\nPuò essere giocata su entrambi i lati.\nRantolo di Morte: dai {credits} Crediti al tuo avversario."
+    base: "Assalto\nPuò essere giocata su uno qualsiasi dei due lati.\nRantolo di Morte: dai {credits} Crediti al tuo avversario."
     radiant: "Assalto\nRantolo di Morte: ottieni {credits} Crediti."
   vainglorious-142:
     from: "ee6cbc7d-d769ac01"
     name: "Treant Curativo"
-    base: "Assalto\nPuò essere giocata su entrambi i lati.\nRantolo di Morte: lancia una Pozione Alcyone per il tuo avversario."
+    base: "Assalto\nPuò essere giocata su uno qualsiasi dei due lati.\nRantolo di Morte: lancia una Pozione Alcyone per il tuo avversario."
     radiant: "Assalto\nRantolo di Morte: lancia una Pozione Alcyone."
   vainglorious-143:
     from: "11232ec1-cf0bdcac"
     name: "Treant di Cristallo"
-    base: "Assalto\nPuò essere giocata su entrambi i lati.\nRantolo di Morte: evoca un'Infusione di Cristallo per il tuo avversario."
+    base: "Assalto\nPuò essere giocata su uno qualsiasi dei due lati.\nRantolo di Morte: evoca un'Infusione di Cristallo per il tuo avversario."
     radiant: "Assalto\nRantolo di Morte: evoca un'Infusione di Cristallo."
   vainglorious-144:
     from: "6325dfb9-4d3683b3"
     name: "Treant d'Arma"
-    base: "Assalto\nPuò essere giocata su entrambi i lati.\nRantolo di Morte: evoca un'Infusione d'Arma per il tuo avversario."
+    base: "Assalto\nPuò essere giocata su uno qualsiasi dei due lati.\nRantolo di Morte: evoca un'Infusione d'Arma per il tuo avversario."
     radiant: "Assalto\nRantolo di Morte: evoca un'Infusione d'Arma."
   vainglorious-145:
     from: "28f4b026-565e9845"
@@ -11134,8 +11134,8 @@ cards:
   vainglorious-198:
     from: "b59d6c98-d135d987"
     name: "Programmatore Puzzolente"
-    base: "Grido di Battaglia: scarta la carta di costo più alto nella tua mano.\nRantolo di Morte: aggiungi {copies|sua copia|sue copie} alla tua mano."
-    radiant: "Grido di Battaglia: scarta la carta di costo più alto nella tua mano.\nRantolo di Morte: aggiungi {copies|sua copia Radiante|sue copie Radianti} alla tua mano."
+    base: "Grido di Battaglia: scarta la carta di costo più alto nella tua mano.\nRantolo di Morte: aggiungi {copies|copia di quella carta|copie di quella carta} alla tua mano."
+    radiant: "Grido di Battaglia: scarta la carta di costo più alto nella tua mano.\nRantolo di Morte: aggiungi {copies|copia Radiante di quella carta|copie Radianti di quella carta} alla tua mano."
     previews:
       "Discard the highest Cost card in your hand": "scarta la carta di costo più alto nella tua mano"
   vainglorious-199:
@@ -11155,8 +11155,8 @@ cards:
   vainglorious-201:
     from: "40a7955a-d71a43d9"
     name: "Imparare la Magia"
-    base: "Integrità 3\nOgni volta che le tue Magie hanno distrutto altre {kills} Unità, ottieni Danni Magici +{spellDamage}.\nAttiva: aggiungi una Magia casuale che infligge danni alla tua mano."
-    radiant: "Integrità 4\nOgni volta che le tue Magie hanno distrutto altre {kills} Unità, ottieni Danni Magici +{spellDamage}.\nAttiva: aggiungi una Magia Radiante casuale che infligge danni alla tua mano."
+    base: "Integrità 3\nOgni volta che le tue Magie hanno distrutto altre {kills} Unità, ottieni Danni Magici +{spellDamage}.\nAttiva: aggiungi alla tua mano una Magia casuale che infligge danni."
+    radiant: "Integrità 4\nOgni volta che le tue Magie hanno distrutto altre {kills} Unità, ottieni Danni Magici +{spellDamage}.\nAttiva: aggiungi alla tua mano una Magia Radiante casuale che infligge danni."
     previews:
       "Each time your Spells have destroyed {kills} more Units": "Ogni volta che le tue Magie hanno distrutto altre {kills} Unità"
   vainglorious-202:
@@ -11384,8 +11384,8 @@ cards:
   infiniteassault-012:
     from: "bfedbdf5-e82ef315"
     name: "Ricompilare"
-    base: "Trasforma un'Unità amica in un'Unità Assalto Infinito casuale con costo più alto di ({step})."
-    radiant: "Trasforma un'Unità amica in un'Unità Assalto Infinito casuale con costo più alto di ({step})."
+    base: "Trasforma un'Unità amica in un'Unità Assalto Infinito casuale che costa ({step}) in più."
+    radiant: "Trasforma un'Unità amica in un'Unità Assalto Infinito casuale che costa ({step}) in più."
   infiniteassault-013:
     from: "4479659a-2ef2084c"
     name: "Ciclo di Addestramento"
@@ -11571,8 +11571,8 @@ cards:
   infiniteassault-043:
     from: "7dc83c7a-901d0b35"
     name: "Dissonanza Cognitiva"
-    base: "Si rivela quando il tuo avversario gioca un'Unità: dopo la risoluzione, trasformala in un'Unità casuale con costo più basso di ({step})."
-    radiant: "Si rivela quando il tuo avversario gioca un'Unità: dopo la risoluzione, trasformala in un'Unità casuale con costo più basso di ({step})."
+    base: "Si rivela quando il tuo avversario gioca un'Unità: dopo la risoluzione, trasformala in un'Unità casuale che costa ({step}) in meno."
+    radiant: "Si rivela quando il tuo avversario gioca un'Unità: dopo la risoluzione, trasformala in un'Unità casuale che costa ({step}) in meno."
   infiniteassault-044:
     from: "3a4c9ee8-a5c362e5"
     name: "Il Rilevatore di Bugie"
@@ -11700,8 +11700,8 @@ cards:
   infiniteassault-068:
     from: "0435430e-2d83e267"
     name: "Cortocircuito"
-    base: "Si rivela quando un'Unità nemica attacca: distruggila. Infliggi danni pari al suo Attacco al tuo eroe."
-    radiant: "Si rivela quando un'Unità nemica attacca: distruggila. Infliggi danni pari a metà del suo Attacco, arrotondata per difetto, al tuo eroe."
+    base: "Si rivela quando un'Unità nemica attacca: distruggila. Infliggi al tuo eroe danni pari al suo Attacco."
+    radiant: "Si rivela quando un'Unità nemica attacca: distruggila. Infliggi al tuo eroe danni pari a metà del suo Attacco, arrotondata per difetto."
   infiniteassault-069:
     from: "bcaff706-60f967e5"
     name: "Limitatore di Giri"
@@ -12298,7 +12298,7 @@ cards:
     from: "bccfd4f8-86bfcdf8"
     name: "Rilevatore di Impronte"
     base: "Grido di Battaglia: aggiungi alla tua mano una copia di una Magia casuale nella mano del tuo avversario."
-    radiant: "Grido di Battaglia: guarda la mano del tuo avversario. Aggiungi alla tua mano una copia di una sua carta a tua scelta."
+    radiant: "Grido di Battaglia: guarda la mano del tuo avversario. Aggiungi alla tua mano una copia di una carta a tua scelta nella sua mano."
   infiniteassault-176:
     from: "127f67bb-fddaba4c"
     name: "Motore di Imitazione"
@@ -12326,7 +12326,7 @@ cards:
     from: "fddb916a-065dbc34"
     name: "Profilo Rastrellato"
     base: "Si rivela quando il tuo avversario gioca una carta: aggiungine una copia alla tua mano."
-    radiant: "Si rivela quando il tuo avversario gioca una carta: aggiungi {copies|sua copia|sue copie} alla tua mano."
+    radiant: "Si rivela quando il tuo avversario gioca una carta: aggiungi {copies|copia di quella carta|copie di quella carta} alla tua mano."
   infiniteassault-181:
     from: "98abd6bf-5b8569bb"
     name: "Bot Plagiatore"
@@ -12522,8 +12522,8 @@ cards:
   infiniteassault-215:
     from: "a2220313-1ffd908f"
     name: "L'Ottimizzatore"
-    base: "Fine del turno: trasforma una carta casuale nella tua mano in una carta Assalto Infinito casuale con costo più alto di ({step})."
-    radiant: "Fine del turno: trasforma {transforms|carta casuale|carte casuali} nella tua mano in carte Assalto Infinito casuali con costo più alto di ({step})."
+    base: "Fine del turno: trasforma una carta casuale nella tua mano in una carta Assalto Infinito casuale che costa ({step}) in più."
+    radiant: "Fine del turno: trasforma {transforms|carta casuale|carte casuali} nella tua mano in carte Assalto Infinito casuali che costano ({step}) in più."
   infiniteassault-216:
     from: "3e6e2107-5c95a2bb"
     name: "La Singolarità"
@@ -12630,8 +12630,8 @@ cards:
   infiniteassault-234:
     from: "ac048cf2-0702a54b"
     name: "Output Degenerato"
-    base: "Trasforma tutte le Unità nemiche in Unità casuali con costo più basso di ({step})."
-    radiant: "Trasforma tutte le Unità nemiche in Unità casuali con costo più basso di ({step})."
+    base: "Trasforma tutte le Unità nemiche in Unità casuali che costano ({step}) in meno."
+    radiant: "Trasforma tutte le Unità nemiche in Unità casuali che costano ({step}) in meno."
   infiniteassault-235:
     from: "f21d13c6-882f7f73"
     name: "Il Generatore Primordiale"
@@ -13309,8 +13309,8 @@ cards:
   battlegrounds-091:
     from: "17d8661e-41be5209"
     name: "Nel Sacco"
-    base: "Si rivela quando un'Unità nemica attacca: infilala in un Sacco che controlli, per tornare quando quello muore. L'attacco è finito."
-    radiant: "Si rivela quando un'Unità nemica attacca: infilala in un Sacco che controlli, per diventare tua quando quello muore. L'attacco è finito."
+    base: "Si rivela quando un'Unità nemica attacca: infilala in un Sacco che controlli: tornerà quando quello muore. L'attacco è finito."
+    radiant: "Si rivela quando un'Unità nemica attacca: infilala in un Sacco che controlli: diventerà tua quando quello muore. L'attacco è finito."
   battlegrounds-091-1:
     from: "2b476b5f-9b28692f"
     name: "Sacco"
@@ -13358,7 +13358,7 @@ cards:
     radiant: "Flessibile, Integrità 5\nAttiva 2: infliggi {damage|danno|danni} a un'Unità nemica adiacente.\nAttiva (2 Integrità): scatta in una zona libera accanto a un'Unità nemica. Infliggi {damage|danno|danni} a tutte le Unità nemiche sul percorso e congelale."
   vaingloriousplus-002:
     from: "55de1a3a-a72139be"
-    name: "Bo Sa di Vainglorious"
+    name: "Bo Conosce Vainglorious"
     base: "Grido di Battaglia: rinvieni la carta Vainglorious perfetta. Vedi il bersaglio perfetto per essa."
     radiant: "Grido di Battaglia: rinvieni la carta Vainglorious Radiante perfetta. Vedi il bersaglio perfetto per essa."
   vaingloriousplus-003:
@@ -13394,13 +13394,13 @@ cards:
   vaingloriousplus-007:
     from: "e180107a-2e89dff7"
     name: "Clove"
-    base: "Flashback, A distanza\nGrido di Battaglia: metti {smokes|Fumo|Fumi} su un lato qualsiasi."
-    radiant: "Flashback, A distanza, Furto Vitale\nGrido di Battaglia: metti {smokes|Fumo Radiante|Fumi Radianti} su un lato qualsiasi."
+    base: "Flashback, A distanza\nGrido di Battaglia: metti {smokes|Fumo|Fumi}, ciascuno su un lato a tua scelta."
+    radiant: "Flashback, A distanza, Furto Vitale\nGrido di Battaglia: metti {smokes|Fumo Radiante|Fumi Radianti}, ciascuno su un lato a tua scelta."
   vaingloriousplus-008:
     from: "73cc7374-b4ac2538"
     name: "Brim Stoner"
-    base: "Grido di Battaglia: metti {smokes|Fumo|Fumi} su un lato qualsiasi.\nAura: i Fumi danno Impeto alla loro partner di Duo se è tua, o Bruciatura {burn} se è nemica."
-    radiant: "Grido di Battaglia: metti {smokes|Fumo|Fumi} su un lato qualsiasi.\nAura: i Fumi danno Impeto alla loro partner di Duo se è tua, o Bruciatura {burn} se è nemica."
+    base: "Grido di Battaglia: metti {smokes|Fumo|Fumi}, ciascuno su un lato a tua scelta.\nAura: i Fumi danno Impeto alla loro partner di Duo se è tua, o Bruciatura {burn} se è nemica."
+    radiant: "Grido di Battaglia: metti {smokes|Fumo|Fumi}, ciascuno su un lato a tua scelta.\nAura: i Fumi danno Impeto alla loro partner di Duo se è tua, o Bruciatura {burn} se è nemica."
   vaingloriousplus-009:
     from: "40bac293-5ca6ae8a"
     name: "Gattina di DC"
@@ -13443,8 +13443,8 @@ cards:
   vaingloriousplus-016:
     from: "d4474770-20b09fd6"
     name: "Titano delle Lande"
-    base: "Tributo 2\nPuò usare le carte nella tua retrovia come Tributi.\nGrido di Battaglia e quando questa attacca: recluta una carta della retrovia."
-    radiant: "Tributo 1\nPuò usare le carte nella tua retrovia come Tributi.\nGrido di Battaglia e quando questa attacca: recluta una carta della retrovia."
+    base: "Tributo 2\nPuò usare le carte nella tua retrovia come Tributi.\nGrido di Battaglia e quando questa attacca: recluta una carta da retrovia."
+    radiant: "Tributo 1\nPuò usare le carte nella tua retrovia come Tributi.\nGrido di Battaglia e quando questa attacca: recluta una carta da retrovia."
   vaingloriousplus-017:
     from: "c6500e0d-6fce6c9e"
     name: "Itembin Oomen"
@@ -13489,7 +13489,7 @@ cards:
     from: "be6c0ee4-5de025c7"
     name: "Vigor"
     base: "Travolgere\nAura: quando un'altra Unità amica sta per subire danni, annullali e questa ottiene altrettanto Attacco e altrettanta Salute.\nMentre questa è nella tua mano: quando il tuo turno finisce, questa costa ({step}) in meno."
-    radiant: "Travolgere, Furto Vitale\nAura: quando un'altra Unità amica sta per subire danni, annullali e questa ottiene {multiple|volta|volte} altrettanto Attacco e altrettanta Salute.\nMentre questa è nella tua mano: quando il tuo turno finisce, questa costa ({step}) in meno."
+    radiant: "Travolgere, Furto Vitale\nAura: quando un'altra Unità amica sta per subire danni, annullali e questa ottiene Attacco e Salute pari a {multiple|volta|volte} quei danni.\nMentre questa è nella tua mano: quando il tuo turno finisce, questa costa ({step}) in meno."
   vaingloriousplus-022-4:
     from: "5cc8a13f-480a4141"
     name: "Ciò che Tradisce"

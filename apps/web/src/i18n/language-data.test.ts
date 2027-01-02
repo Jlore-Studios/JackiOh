@@ -751,11 +751,48 @@ describe("R9596000 every language's sentences meet the checks", () => {
   });
 
   it("#10607 Italian card faces elide before a vowel and address one reader", () => {
+    const lines = italianLines();
     for (const { slip, caught, right } of ITALIAN_SLIPS) {
       expect(slip.test(caught), caught).toBe(true);
       expect(slip.test(right), right).toBe(false);
-      expect(italianLines().filter(([, , italian]) => slip.test(italian)), String(slip)).toEqual([]);
+      expect(lines.filter(([, , italian]) => slip.test(italian)), String(slip)).toEqual([]);
     }
+  });
+
+  it("#10928 an Italian card keeps the sense and the agreement a review found lost", () => {
+    const { sentences } = italianFiles();
+    // The faces, and the short forms, which are sentences with a line break or a period.
+    const lines = [...italianLines(), ...Object.entries(sentences).map(([key, text]): [string, string, string] => ["sentence", key, text])];
+    for (const { english, slip, caught, right } of ITALIAN_MISREADS) {
+      expect(slip.test(caught), caught).toBe(true);
+      expect(slip.test(right), right).toBe(false);
+      expect(lines.filter(([, line, italian]) => english?.test(line) !== false && slip.test(italian)), String(slip)).toEqual([]);
+    }
+  });
+
+  it("#10928 Heroic Power's Italian faces name each power as its menu does", () => {
+    const { sentences } = italianFiles();
+    const named = italianLines().flatMap(([where, english, italian]) => {
+      const power = /^\([^)]*\) ([^:]+): /.exec(english)?.[1];
+      return where.startsWith("core-098 ") && power !== undefined ? [[sentences[power], /^\([^)]*\) ([^:]+): /.exec(italian)?.[1]]] : [];
+    });
+    expect(named).toHaveLength(28);
+    expect(named.filter(([menu, face]) => menu !== face)).toEqual([]);
+  });
+
+  it("#10928 an Italian card writes a name's Radiant in the plural after a number over 1", () => {
+    const singular = (where: string, line: string): boolean => {
+      const [id = "", face] = where.split(" ");
+      const filled = line.replace(/\{(\w+)\}/g, (whole, key: string) => {
+        const param = card(id).params?.find((each) => each.key === key);
+        return String((face === "radiant" ? param?.radiant : undefined) ?? param?.base ?? whole);
+      });
+      return /(?<![\p{L}\d(/+])(?:[2-9]|[1-9]\d+) (?:(?!(?:Radiante|[eo]|con|un[ao]?) )[\p{L}\d'’-]+ )+Radiante(?!\p{L})/u.test(filled);
+    };
+    // The card's count is 2 on its Radiant face.
+    expect(singular("stinkyscapeplus-095 radiant", "Evoca {radiant} Jlarna Radiante.")).toBe(true);
+    expect(singular("stinkyscapeplus-095 radiant", "Evoca {radiant|Jlarna Radiante|Jlarna Radianti}.")).toBe(false);
+    expect(italianLines().filter(([where, , italian]) => singular(where, italian))).toEqual([]);
   });
 
   it("R9596000 an ability's refusal with a count in it is never half translated", () => {
@@ -1229,6 +1266,11 @@ const ITALIAN_SAYS: readonly { readonly english: RegExp; readonly says: RegExp }
 const ITALIAN_SAID_OTHERWISE: ReadonlySet<string> = new Set([
   "vainglorious-177 base", // "in their hand": the Italian says whose, as "loro" would not
   "vainglorious-177 radiant",
+  "meditative-022-1 base", // "their", with no opponent named before it
+  "meditative-022-1 radiant",
+  "meditative-069 base",
+  "meditative-069 radiant",
+  "classic-025 radiant",
 ]);
 
 /** An article that should have elided, one that should not have, and a reader who is not one "tu". */
@@ -1245,6 +1287,64 @@ const ITALIAN_SLIPS: readonly { readonly slip: RegExp; readonly caught: string; 
     right: "Ottieni uno Scudo",
   },
   { slip: /(?<!\p{L})(?:[Vv]oi|[Vv]ostr[oaie]|Lei|Suo|Sua|Suoi|Sue)(?!\p{L})/u, caught: "Pesca dal vostro mazzo", right: "Pesca dal tuo mazzo" },
+];
+
+/** Italian that reads well and says another thing than the `english` lines it is checked on (every line without one). */
+const ITALIAN_MISREADS: readonly { readonly english?: RegExp; readonly slip: RegExp; readonly caught: string; readonly right: string }[] = [
+  {
+    // Before a noun and with no number, "diverse" is "several".
+    english: /\bdifferent\b/i,
+    slip: /(?<!\||[\d}] |(?<!\p{L})(?:due|tre) )(?<!\p{L})[Dd]ivers[ei] \p{Lu}/u,
+    caught: "copie di diverse Unità casuali",
+    right: "copie di Unità casuali diverse tra loro",
+  },
+  {
+    // "unless A or B" under one "se non" reads as "if not A, or if B".
+    english: /\bunless\b.* or\b/,
+    slip: /(?<!\p{L})se non [^,.]* o (?:con|dopo|se)(?!\p{L})/u,
+    caught: "Costa (9) se non creata o con 5 decollate",
+    right: "Costa (9), salvo se creata o dopo 5 decolli",
+  },
+  {
+    english: /\blaunch (?:this )?as a Starship\b/i,
+    slip: /^(?!.*\bcome Astronave\b)/su,
+    caught: "esilia il cantiere e fai decollare un'Astronave",
+    right: "esilia il cantiere e fallo decollare come Astronave",
+  },
+  {
+    // "per" and an infinitive has the reader for its subject, not the Unit.
+    slip: /, per (?:tornare|diventare|essere)(?!\p{L})|(?<!\p{L})evoca [^.;\n]* per attaccar/iu,
+    caught: "infilala in un Sacco, per tornare quando quello muore",
+    right: "infilala in un Sacco: tornerà quando quello muore",
+  },
+  {
+    // "costo più alto di (1)" is any Cost above 1, not 1 more.
+    slip: /(?<!\p{L})costo più (?:alto|basso) di \(/u,
+    caught: "in un'Unità casuale con costo più alto di ({step})",
+    right: "in un'Unità casuale che costa ({step}) in più",
+  },
+  {
+    slip: /(?<!\p{L})infligg(?:e|ono) danni (?:casuali )?alla tua mano/u,
+    caught: "aggiungi una Magia casuale che infligge danni alla tua mano",
+    right: "aggiungi alla tua mano una Magia casuale che infligge danni",
+  },
+  {
+    // "Se è un'Unità, …" is an aside: what follows is about the line's first noun.
+    slip: /(?<!\p{L}|Se è )(?:una |un')(?:(?!(?<!\p{L})uno? )[^.:])*\. (?:Dagli|Rendilo|Potenzialo)(?!\p{L})/u,
+    caught: "Aggiungi una Pila di Travertino alla tua mano. Dagli Temporaneo 2",
+    right: "Aggiungi una Pila di Travertino alla tua mano. Dalle Temporaneo 2",
+  },
+  {
+    slip: /(?<!\p{L})uno? (?:(?!(?<!\p{L})(?:una |un'))[^.:])*\. (?:Dalle|Rendila|Potenziala)(?!\p{L})/u,
+    caught: "Evoca un Intercettore Drone. Dalle Carica",
+    right: "Evoca un Intercettore Drone. Dagli Carica",
+  },
+  {
+    // A name whose second word is masculine.
+    slip: /(?<!\p{L})un'(?!Unità )\p{Lu}\p{L}+ \p{Lu}\p{L}+o(?!\p{L})/u,
+    caught: "aggiungi un'Esteta Postumano",
+    right: "aggiungi un Esteta Postumano",
+  },
 ];
 
 /** The puzzle mode, where "Rush" is no keyword. */
