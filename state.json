@@ -27408,9 +27408,11 @@
         "sha": "bd2927eea198716cfc6cdb2205f0e4502edfacdd"
       },
       "cross_rounds": 0,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T07:37:03Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T07:46:54Z",
         "family": "claude",
@@ -27420,6 +27422,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md && git status --short && sed -n '20,30p' spec/09-architecture/9.9-practice-ai.md && cat spec/rulings/R9663000.md spec/rulings/R9664000.md spec/rulings/R10023000.md\"}\n- Bash: {\"command\": \"sed -n '1,200p' .bot-notes.md; cat spec/rulings/R9663000.md\"}\n- Bash: {\"command\": \"cat spec/rulings/R9664000.md; echo ----; cat spec/rulings/R10023000.md\"}\n- Bash: {\"command\": \"sed -n '25p' spec/09-architecture/9.9-practice-ai.md\"}\n- Bash: {\"command\": \"grep -n \\\"vaingloriousplus\\\" crates/ai/src/shadow_ban.rs | head -40; grep -n \\\"SHADOW_BAN\\\\b.*=\\\\|SHADOW_WATCH\\\\b.*=\\\\|^];\\\" crates/ai/src/shadow_ban.rs; grep -rln \\\"vaingloriousplus\\\\|V\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='spec/09-architecture/9.9-practice-ai.md'\\ns=open(p,encoding='utf-8',newline='').read()\\nedits=[\\n(\\\"within the 8 a fifth allows, and held the Vainglorious set al\u2026\n- Bash: {\"command\": \"echo \\\"$CARGO_TARGET_DIR\\\"; grep -n \\\"CARGO_MANIFEST_DIR\\\\|current_dir\\\\|fn repo_root\\\\|fn workspace_root\\\" crates/tools/src/spec*.rs crates/tools/src/lib.rs crates/tools/src/main.rs 2>/\u2026\n- Bash: {\"command\": \"grep -rn \\\"CARGO_MANIFEST_DIR\\\\|current_dir\\\" crates/tools/src/spec crates/tools/src/spec_check.rs crates/tools/src/main.rs crates/tools/src/root.rs crates/tools/src/lib.rs 2>/dev/null |\u2026\n- Bash: {\"command\": \"sed -n '55,90p' crates/tools/src/patches.rs; grep -n \\\"repo_root\\\\|root\\\" crates/tools/src/spec.rs | head -20\"}\n- said: The checker takes its root from where its binary was compiled, so I'm re-running it with this worktree passed explicitly.\n- Bash: {\"command\": \"cargo jackioh spec check --root \\\"$PWD\\\" 2>&1 | tail -6; git status --short\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo jackioh spec --root \\\"$PWD\\\" check 2>&1 | tail -4\", \"timeout\": 600000}\n- Bash: {\"command\": \"printf '\\\\n## State\\\\nDone: 9.9 Decks bullet edited per plan (one line); `jackioh spec --root $PWD check` ok. Nothing left.\\\\n\\\\n## Log\\\\n- spec check (explicit root): ok\\\\n' >> .bot-not\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: SPEC \u00a79.9 names Vainglorious+ in the gate history and the shadow-ban scope\"} --> The Decks bullet in `spec/09-architecture/9.9-practice-ai.md` now names Vainglorious+. It is a one-line edit to one file, with no rule, number, code or test change. - **Gat\u2026"
       },
+      "interruptions": 0,
       "issue": 10933,
       "kind": "review",
       "live": "reviewing",
