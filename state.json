@@ -29841,6 +29841,8 @@
       }
     },
     "10970": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T10:04:59Z",
@@ -29854,8 +29856,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; cat crates/run/src/battlegrounds/bot.rs | sed -n 1,70p; grep -n \\\"is_strength\\\\|BG_BOT_NOISE\\\\|jackioh_run\\\" -r crates/server/src crates/run/src; cat crates\u2026\n- Bash: {\"command\": \"python3 -I - <<'E'\\ndef sub(p,a,b):\\n s=open(p).read(); assert s.count(a)==1,(p,a); open(p,'w').write(s.replace(a,b))\\nsub('crates/run/src/battlegrounds/bot.rs','pub(super) fn is_strengt\u2026\n- Bash: {\"command\": \"(cargo clippy -p jackioh-run -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -5) && (cargo test -p jackioh-server --test server api::battlegrounds_lobbies:: 2>&1 | tail -25) &\u2026\n- Bash: {\"command\": \"while pgrep -f \\\"cargo test -p jackioh-run|cargo-jackioh|spec check|comments check|jackioh_run-\\\" >/dev/null; do sleep 20; done 2>/dev/null; cat /tmp/claude-1001/-home-runner-work--temp-\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared bot-strength check behind the lobby route and the engine fold\"} --> The custom-lobby bot route now uses the run crate's `is_strength`, the same check the fold uses. The lobby's local copy is deleted. The accepted strengths, the 400 status and\u2026"
       },
       "issue": 10959,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T11:08:44Z",
         "from_run": "53282228536",
         "gates": [
           {
@@ -29974,7 +29979,14 @@
         "source": "build",
         "until": "2027-01-02T11:37:13Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2027-01-02T11:07:13Z",
+      "run_id": "pending:043d4a38-1798888082",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T11:08:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -49117,9 +49129,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T11:04:58Z",
+    "at": "2027-01-02T11:08:44Z",
     "url": "",
-    "what": "build #10967 on claude-7"
+    "what": "review #10970 on claude-3"
   },
   "last_sweep": {
     "at": "2027-01-02T10:42:11Z",
