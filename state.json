@@ -24502,9 +24502,11 @@
     "10869": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T00:23:46Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T01:20:42Z",
         "family": "muse",
@@ -24514,6 +24516,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a dungeon run's fight report with a negative count is refused, as the Assault's is\"} -->\n- A forged `FightOver` with any negative counter is now refused in the dungeon run, won or lost, and fails the step holder, mirroring the Assault's turns refusal.\n- What changed:\n- - [lib.rs](/home/runner/work/_temp/work/item-10861/crates/run/src/lib.rs): `apply`'s `FightOver` arm rejects `damage_dealt`, `healing_done`, `cards_drawn`, `turns` below zero before the won/lost split, so both `run_reduce` and `run_fold` refuse. Turns reuses the Assault's exact string; the other th\u2026\n- - [invariants.rs](/home/runner/work/_temp/work/item-10861/crates/run/src/invariants.rs): `check_lost_step` and `check_won_step` fail the same four negatives first with the `walk: ` prefix, plus `step_a_lost_fight_with_a_negative_counter_fails` and `step_a_won_fight_with_a_negative_counter_fails` (w\u2026\n- - [walk_tests.rs](/home/runner/work/_temp/work/item-10861/crates/run/src/walk_tests.rs): `walk_negative_fight_counters_fail` forges each negative on a live `Fight` in both won/lost variants and expects both the refusal and the holder failure.\n- How I checked (all observed):\n- - `cargo test -p jackioh-run -- <3 new tests>`: 3 passed.\n- - `cargo test -p jackioh-run`: 936 passed, 0 failed, including `walk_negative_coins_fail` / `walk_negative_tickets_fail`.\n- - `cargo fmt --check`: clean after `cargo fmt` (only the 3 run files differ).\n- - `cargo clippy -p jackioh-run --all-targets --features jackioh-engine/testkit -- -D warnings`: clean. Bare `-- -D warnings` without the feature flags pre-existing engine dead-code (`chooser_options` in `crates/engine/src/view_for.rs`, used only from testkit); untouched by this change.\n- - `spec check`: 4936 rulings, 11026 proofs ok; no ruling or spec edit. `comments check`: 11 units under ceilings.\n- Decisions: one guard before the won/lost split rather than per-branch (can't drift); struct-order first-negative-wins per-counter messages rather than one combined message (matches the Assault); standalone live-fight probe rather than threading into `walk()` (no per-seed cost); no ruling note (exis\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10861 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10861/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10861,
       "kind": "review",
       "live": "reviewing",
