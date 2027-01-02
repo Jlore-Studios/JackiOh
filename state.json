@@ -27774,6 +27774,13 @@
     "10943": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T09:09:38Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "UI-only copy refactor in one app over ~8 small files, so none of the hard triggers (engine rules, AI, cross-crate design, migration, ~40 files) holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
