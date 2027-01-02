@@ -5,6 +5,7 @@ import { RUSH_STRIKES } from "@jackioh/server-config";
 import { daysWord } from "../game/countWords.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import type { RushKind } from "../net/puzzles.ts";
+import type { BgPuzzleGoal } from "../wire/generated/BgPuzzleGoal.ts";
 import type { PuzzleGoal } from "../wire/generated/PuzzleGoal.ts";
 import type { PuzzleTier } from "../wire/generated/PuzzleTier.ts";
 
@@ -51,6 +52,30 @@ export function goalWords(goal: PuzzleGoal): GoalWords {
         rule: t("It plays no cards: its Units attack in turn, from lane 1 to lane 5, at your hero unless Taunt stops them."),
       };
   }
+}
+
+/** R9971002: what each fight must come to, and that all of them must. */
+export function bgGoalWords(goal: BgPuzzleGoal, fights: number): GoalWords {
+  const every = t("The same answer fights {fights} times, and every fight must meet the goal.", { fights: formatNumber(fights) });
+  switch (goal.kind) {
+    case "win":
+      return { title: t("Win the fight"), rule: every };
+    case "winWith":
+      return { title: t("Win the fight with {units} or more Units left", { units: formatNumber(goal.units) }), rule: every };
+    case "survive":
+      return { title: t("Survive the fight"), rule: `${t("Win, tie, or lose with your hero still above 0 Health.")} ${every}` };
+    case "winWithout":
+      return {
+        title: goal.tierUp && goal.refresh ? t("Win without a refresh or a new tier") : goal.refresh ? t("Win without a refresh") : t("Win without a new tier"),
+        rule: every,
+      };
+  }
+}
+
+/** R9974000: how many of an answer's fights met the goal. A fight won can miss one that asks for more, so only Win counts wins. */
+export function bgCountLine(goal: BgPuzzleGoal, met: number, fights: number): string {
+  const n = { met: formatNumber(met), fights: formatNumber(fights) };
+  return goal.kind === "win" ? t("You won {met} of {fights} fights.", n) : t("{met} of {fights} fights met the goal.", n);
 }
 
 export function rushName(rush: RushKind): string {

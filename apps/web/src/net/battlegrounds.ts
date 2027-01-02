@@ -6,7 +6,6 @@
 import type { BgLobbyView } from "../wire/generated/BgLobbyView.ts";
 import type { BgMyStatsView } from "../wire/generated/BgMyStatsView.ts";
 import type { BgPace } from "../wire/generated/BgPace.ts";
-import type { BgPuzzle } from "../wire/generated/BgPuzzle.ts";
 import type { BgStatsView } from "../wire/generated/BgStatsView.ts";
 import { ApiRequestError, apiRequest, keptGet } from "./api.ts";
 import { noteBattlegroundsOpen } from "./battlegroundsOpen.ts";
@@ -100,17 +99,6 @@ export type BgOwnGame = {
 
 export function getBattlegroundsGame(gameId: string): Promise<BgOwnGame> {
   return playerRequest<BgOwnGame>(`/api/battlegrounds/games/${encodeURIComponent(gameId)}`);
-}
-
-// Puzzles (§18.15): Infinite's, played as practice, so no attempt is sent (R10668000).
-
-/** The tiers the server generates. */
-export type BattlegroundsPuzzleTier = "easy" | "medium" | "hard";
-
-/** `GET /api/battlegrounds/puzzles/next?tier=`: the puzzle, never its answer (R9973002); 503 when none is ready. */
-export async function getBattlegroundsPuzzle(tier: BattlegroundsPuzzleTier): Promise<BgPuzzle> {
-  const next = await sessionRequest<{ puzzle: { puzzle: BgPuzzle } }>(`/api/battlegrounds/puzzles/next?tier=${tier}`);
-  return next.puzzle.puzzle;
 }
 
 // Custom lobbies (R9258000), a guest's too (R10421003) but for the invites

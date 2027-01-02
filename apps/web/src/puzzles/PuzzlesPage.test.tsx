@@ -10,6 +10,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 import { testid } from "../game/contract.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { noteBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
+import type { OwnBgPuzzles } from "../net/battlegroundsPuzzles.ts";
 import { announceAccountChange } from "../net/gate.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import { UPDATE_RELOAD_KEY, reloadPage } from "../net/update.ts";
@@ -27,6 +29,7 @@ import {
   PUZZLE_DAILY_REREADS,
   PUZZLE_DAILY_REREAD_MS,
   PUZZLE_EXECUTION_MS,
+  PUZZLE_GAME_KEY,
   PUZZLE_SUBMIT_BEAT_MS,
   PUZZLE_TIER_KEY,
   type PickedTier,
@@ -1309,5 +1312,120 @@ describe("R9308000 a puzzle newer than the page", () => {
       cleanup();
       clearReadCache();
     }
+  });
+});
+
+describe("R9974001 Battlegrounds' puzzles beside the card game's", () => {
+  const BASE = "/api/battlegrounds/puzzles";
+  const OWN_BG: OwnBgPuzzles = { rating: 1210, rated: 4, solved: OWN.solved, dailies: OWN.dailies, streak: 5 };
+  const here = (): string => window.location.pathname + window.location.search;
+  const bgSlot = (tier: PickedTier, state: string): unknown => ({ tier, state, puzzle: { id: `bg-${tier}`, tier, rating: 900, puzzle: {} } });
+  const opened = (own: Parameters<typeof serve>[0] = {}): StubServer =>
+    serve({
+      "GET /api/auth/me": () => ({ status: 200, body: meBody({ battlegroundsOpen: true }) }),
+      [`GET ${BASE}/me`]: () => ({ status: 200, body: OWN_BG }),
+      [`GET ${BASE}/daily`]: (call) => ({
+        status: 200,
+        body: { day: call.query.get("day") ?? DAY, puzzles: [bgSlot("easy", "solved"), bgSlot("medium", "solved"), bgSlot("hard", "failed")] },
+      }),
+      [`GET ${BASE}/next`]: () => refusal(503, "unavailable", "none"),
+      ...own,
+    });
+  afterEach(() => {
+    // Before the mode is unknown again, or the page would ask after it.
+    cleanup();
+    noteBattlegroundsOpen(null);
+  });
+  const side = (game: "cards" | "battlegrounds"): HTMLElement => screen.getByTestId(puzzlesTestid.side(game));
+
+  it("R9974001 shows both games' rating, streak and marks, and keeps the choice on the device", async () => {
+    opened();
+    open("/puzzles");
+    await screen.findByTestId(puzzlesTestid.side("battlegrounds"));
+    await waitFor(() => {
+      expect(side("cards")).toHaveTextContent(/^Card gameRating 1,040Streak: 2 daysToday: 1 of 3 solved$/u);
+      expect(side("battlegrounds")).toHaveTextContent(/^BattlegroundsRating 1,210Streak: 5 daysToday: 2 of 3 solved$/u);
+    });
+    expect(side("cards")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId(puzzlesTestid.rush)).toBeEnabled();
+
+    fireEvent.click(side("battlegrounds"));
+    expect(side("battlegrounds")).toHaveAttribute("aria-pressed", "true");
+    expect(side("cards")).toHaveAttribute("aria-pressed", "false");
+    for (const only of [puzzlesTestid.rush, puzzlesTestid.hall, puzzlesTestid.leaderboards]) expect(screen.queryByTestId(only), only).toBeNull();
+    expect(screen.getByTestId(puzzlesTestid.rating)).toHaveTextContent("1,210");
+    expect(JSON.parse(window.localStorage.getItem(PUZZLE_GAME_KEY) ?? "")).toEqual({ game: "battlegrounds" });
+    cleanup();
+
+    open("/puzzles");
+    expect(await screen.findByTestId(puzzlesTestid.side("battlegrounds"))).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.infinite));
+    expect(here()).toBe("/puzzles/infinite?game=battlegrounds&tier=easy");
+  });
+
+  it("R9974001 an address that names Battlegrounds opens its side, and Back from its puzzles names it again", async () => {
+    opened();
+    open("/puzzles?game=battlegrounds");
+    expect(await screen.findByTestId(puzzlesTestid.side("battlegrounds"))).toHaveAttribute("aria-pressed", "true");
+    for (const mode of [puzzlesTestid.infinite, puzzlesTestid.daily]) {
+      fireEvent.click(screen.getByTestId(mode));
+      fireEvent.click(await screen.findByTestId("nav-back"));
+      expect(here()).toBe("/puzzles?game=battlegrounds");
+      expect(await screen.findByTestId(puzzlesTestid.side("battlegrounds"))).toHaveAttribute("aria-pressed", "true");
+    }
+    expect(window.localStorage.getItem(PUZZLE_GAME_KEY), "a link is no press").toBeNull();
+    fireEvent.click(side("cards"));
+    expect(side("cards")).toHaveAttribute("aria-pressed", "true");
+    expect(here()).toBe("/puzzles");
+  });
+
+  it("R9974001 is today's hub, with no Battlegrounds request, where the mode is closed", async () => {
+    window.localStorage.setItem(PUZZLE_GAME_KEY, JSON.stringify({ game: "battlegrounds" }));
+    const server = serve();
+    open("/puzzles");
+    expect(await screen.findByTestId(puzzlesTestid.streak)).toHaveTextContent("2 days");
+    expect(screen.queryByTestId(puzzlesTestid.side("battlegrounds"))).toBeNull();
+    expect(screen.getByTestId(puzzlesTestid.rush)).toBeEnabled();
+    fireEvent.click(screen.getByTestId(puzzlesTestid.infinite));
+    expect(here()).toBe("/puzzles/infinite?tier=easy");
+    cleanup();
+
+    open("/puzzles/daily?game=battlegrounds");
+    expect(await screen.findByTestId(puzzlesTestid.dailyTier("hard"))).toBeEnabled();
+    expect(server.calls.filter(({ path }) => path.startsWith(BASE))).toEqual([]);
+  });
+
+  it("R9974001 a guest's two sides name the games alone and ask for no numbers", async () => {
+    window.localStorage.clear();
+    announceAccountChange();
+    const server = opened({ "GET /api/battlegrounds/constants": () => ({ status: 200, body: { open: true } }) });
+    open("/puzzles");
+    expect(await screen.findByTestId(puzzlesTestid.side("battlegrounds"))).toHaveTextContent(/^Battlegrounds$/u);
+    expect(side("cards")).toHaveTextContent(/^Card game$/u);
+    expect(server.calls.filter(({ path }) => path.startsWith(BASE))).toEqual([]);
+  });
+
+  it("R9974001 a Battlegrounds address keeps its game through the tiers, the days and Next", async () => {
+    const server = opened();
+    open("/puzzles/infinite?game=battlegrounds&tier=easy");
+    await screen.findByTestId(puzzlesTestid.noPuzzle);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Battlegrounds: Infinite puzzles");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.tier("hard")));
+    expect(here()).toBe("/puzzles/infinite?game=battlegrounds&tier=hard");
+    await waitFor(() => {
+      expect(server.to("GET", `${BASE}/next`).at(-1)?.query.get("tier")).toBe("hard");
+    });
+    cleanup();
+
+    open("/puzzles/daily?game=battlegrounds");
+    const hard = await screen.findByTestId(puzzlesTestid.dailyTier("hard"));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Battlegrounds: Daily puzzle");
+    expect(screen.getByTestId(puzzlesTestid.dailyStreak)).toHaveTextContent("5 days");
+    const [past] = daysBefore(DAY, 1);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.dailyPast(past ?? "")));
+    expect(here()).toBe(`/puzzles/daily?game=battlegrounds&day=${past ?? ""}`);
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.dailyToday));
+    expect(hard.isConnected || (await screen.findByTestId(puzzlesTestid.dailyTier("hard"))).isConnected).toBe(true);
+    expect(server.calls.filter(({ path }) => path.startsWith("/api/puzzles"))).toEqual([]);
   });
 });

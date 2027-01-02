@@ -31,12 +31,12 @@ import "./shop/lanes.css";
 import "./shop/handRow.css";
 
 /** Read whole on a hover or a hold, as a final warband's card is. One that is not for sale wears its player's picks (R9962002). */
-export function WatchedCard({ card, table = false, sold = false, testid = bgTestid.card(card.uid) }: { card: BgCardView; table?: boolean; sold?: boolean; testid?: string }): ReactElement {
+function WatchedCard({ card, table = false, sold = false }: { card: BgCardView; table?: boolean; sold?: boolean }): ReactElement {
   const locale = useLocale();
   const seat = useBattlegrounds().view.seat;
   const wear = useSeatLoadout(sold ? null : seat);
   const face = bgFace(card, locale);
-  const inspect = useInspectTrigger(face === null ? null : { key: `bg-watched-${testid}`, face }, { touchSheet: true });
+  const inspect = useInspectTrigger(face === null ? null : { key: `bg-watched-${String(card.uid)}`, face }, { touchSheet: true });
   const words = [face === null ? t("Trap") : faceWords(face), ...(sold ? [t("{amount} gold", { amount: formatNumber(card.gold) })] : [])];
   return (
     <TheirCopy loadout={wear}>
@@ -44,7 +44,7 @@ export function WatchedCard({ card, table = false, sold = false, testid = bgTest
         className="bg-card"
         role="img"
         aria-label={words.join(readerComma())}
-        data-testid={testid}
+        data-testid={bgTestid.card(card.uid)}
         data-card={card.id}
         data-table={table ? (face?.type === "Unit" ? "unit" : "card") : undefined}
         {...inspect.handlers}

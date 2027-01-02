@@ -2,7 +2,7 @@
 // standing down one side and what is said and pressed down the other. Everything is dragged or tapped, and both ask
 // through `moves.ts`; the crate answers, a refusal in words. Each part is a component of `shop/`, on `shop/table.ts`.
 
-import { useState, type ReactElement, type ReactNode } from "react";
+import { useContext, useState, type ReactElement, type ReactNode } from "react";
 
 import type { BgHero, BgView } from "@jackioh/run";
 
@@ -11,7 +11,9 @@ import { AugmentPick } from "./AugmentPick.tsx";
 import BgDrag from "./BgDrag.tsx";
 import { FindPick } from "./FindPick.tsx";
 import { OwnHero } from "./OwnHero.tsx";
+import { PuzzleParts } from "./PuzzleParts.tsx";
 import { Standings } from "./Standings.tsx";
+import { PuzzleTableContext, useBattlegrounds } from "./store.ts";
 import { HeldCard } from "./BgCard.tsx";
 import { entryName } from "./face.ts";
 import { Backdrop } from "./shop/Backdrop.tsx";
@@ -25,8 +27,8 @@ import { ShopRow } from "./shop/ShopRow.tsx";
 import { TavernBar } from "./shop/TavernBar.tsx";
 import { ShopMotion } from "./shop/motion.tsx";
 import { carriedBy, heldRows, ShopContext, useShopTable } from "./shop/table.ts";
-import { bgTestid } from "./testids.ts";
 import "./shop/shop.css";
+import "./puzzle.css";
 
 /** What a drag's ghost draws: the card as it lay, or the hero power's name. */
 function ghostFace(view: BgView, hero: BgHero | undefined, what: string): ReactNode {
@@ -36,10 +38,11 @@ function ghostFace(view: BgView, hero: BgHero | undefined, what: string): ReactN
   return <HeldCard card={source.card} table={source.on !== "hand"} own={source.on !== "shop"} />;
 }
 
-/** `onSubmit`: a puzzle's shop (§18.15), which ends with that press, and has no next round to freeze or be Ready for. */
-export function ShopScreen({ onSubmit }: { onSubmit?: () => void }): ReactElement {
+export function ShopScreen(): ReactElement {
   useLocale();
   const table = useShopTable();
+  const { rewinds = 0 } = useBattlegrounds();
+  const puzzle = useContext(PuzzleTableContext);
   const { view, own, hero, drop, lift, hush } = table;
   const [heroOpen, setHeroOpen] = useState(false);
   /** The find the viewer stepped away from, by its first option. */
@@ -60,11 +63,20 @@ export function ShopScreen({ onSubmit }: { onSubmit?: () => void }): ReactElemen
 
   return (
     <ShopContext.Provider value={table}>
-      <ShopMotion view={view}>
+      <ShopMotion view={view} rewinds={rewinds} puzzle={puzzle !== null}>
         <Backdrop seat={view.seat} />
-        <Standings view={view} />
-        <ShopHead titled={onSubmit === undefined} />
-        <TavernBar freezes={onSubmit === undefined} />
+        {puzzle === null ? (
+          <>
+            <Standings view={view} />
+            <ShopHead />
+          </>
+        ) : (
+          <>
+            <PuzzleParts view={view} puzzle={puzzle} />
+            <div className="bg-head bg-puzzle-tools">{puzzle.tools}</div>
+          </>
+        )}
+        <TavernBar />
         <ShopRow />
         <Lanes />
         <HeroSeat
@@ -73,23 +85,21 @@ export function ShopScreen({ onSubmit }: { onSubmit?: () => void }): ReactElemen
           }}
         />
         <HandRow />
-        <ShopBar
-          onAugment={offerAway ? openOffer : null}
-          onFind={
-            steppedAway && own.offer === null
-              ? reopen(() => {
-                  setWaiting(null);
-                })
-              : null
-          }
-        />
-        {onSubmit === undefined ? (
-          <ReadyButton onOwed={offerAway ? openOffer : null} />
+        {puzzle?.bar != null ? (
+          <div className="bg-bar">{puzzle.bar}</div>
         ) : (
-          <button type="button" className="button-primary bg-ready" data-testid={bgTestid.puzzleSubmit} onClick={onSubmit}>
-            {t("Submit")}
-          </button>
+          <ShopBar
+            onAugment={offerAway ? openOffer : null}
+            onFind={
+              steppedAway && own.offer === null
+                ? reopen(() => {
+                    setWaiting(null);
+                  })
+                : null
+            }
+          />
         )}
+        {puzzle === null ? <ReadyButton onOwed={offerAway ? openOffer : null} /> : puzzle.submit}
         <Purse />
       </ShopMotion>
 
@@ -115,7 +125,8 @@ export function ShopScreen({ onSubmit }: { onSubmit?: () => void }): ReactElemen
         )
       ) : (
         find !== undefined &&
-        !steppedAway && (
+        !steppedAway &&
+        puzzle?.locked !== true && (
           <FindPick
             key={findKey}
             finds={own.finds}

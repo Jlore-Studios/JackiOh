@@ -71,7 +71,7 @@ export function lastOf(view: BgView, seat: BgRivalView): BgResult | undefined {
   return seat.results.findLast((result) => result.round === round);
 }
 
-function Seat({ view, seat, last }: { view: BgView; seat: BgRivalView; last: BgResult | undefined }): ReactElement {
+export function Seat({ view, seat, last }: { view: BgView; seat: BgRivalView; last: BgResult | undefined }): ReactElement {
   const { ref, handlers, read, draw } = useNote<HTMLButtonElement>({ beside: true });
   const next = view.next?.seat === seat.seat;
   const { who, lines } = seatWords(view, seat, last, useContext(SpectatorContext));

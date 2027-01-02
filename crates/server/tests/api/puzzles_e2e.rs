@@ -168,3 +168,38 @@ async fn it_is_no_path_outside_end_to_end_mode_and_refuses_a_bad_body() {
     assert_eq!(refused, (status, unknown));
     assert_eq!(status, 404);
 }
+
+/// #9974: `e2e/cypress/e2e/73-battlegrounds-puzzles.cy.ts` stands on it.
+#[tokio::test(start_paused = true)]
+async fn the_e2e_stock_serves_a_battlegrounds_puzzle_its_line_solves() {
+    const BASE: &str = "/api/battlegrounds/puzzles";
+    let (app, who) = stocked().await;
+    let body = json!({ "profileId": who.id, "battlegrounds": true });
+    // Asked again, as by a retried spec: one that was played before is not in the way.
+    for solves in 1..=2 {
+        let (status, answer) = ask(&app, body.clone()).await;
+        assert_eq!(status, 200, "{answer}");
+        let lines = answer["lines"].as_object().expect("the lines");
+        assert_eq!(lines.len(), 1);
+        let (status, _, next) =
+            call(&app, "GET", &format!("{BASE}/next?tier=easy"), Some(&who.token), Value::Null).await;
+        assert_eq!(status, 200, "{next}");
+        let id = next["puzzle"]["id"].as_str().expect("an id");
+        let attempt = json!({
+            "puzzleId": id,
+            "version": next["puzzle"]["puzzle"]["version"],
+            "log": lines[id],
+            "clientMs": 60_000,
+        });
+        tokio::time::advance(Duration::from_secs(60)).await;
+        let (status, _, judged) =
+            call(&app, "POST", &format!("{BASE}/attempts"), Some(&who.token), attempt).await;
+        assert_eq!(status, 200, "{judged}");
+        assert_eq!(judged["verdict"]["solved"], json!(true));
+        assert_eq!(judged["solved"]["easy"], json!(solves));
+    }
+
+    let mut closed = Arc::try_unwrap(app).unwrap_or_else(|_| panic!("the only reference"));
+    closed.env.e2e = false;
+    assert_eq!(ask(&Arc::new(closed), body).await.0, 404);
+}

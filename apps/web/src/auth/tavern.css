@@ -353,9 +353,9 @@
    heading, which keeps the heading's face as in the drawer (together.css, #3955), nor a dungeon map node, whose box is its
    badge (dungeon/map/run.css, #8946), nor the Dungeon's art buttons, the card to choose and the pack, which their art
    fills (`.dungeon-card` in dungeon/dungeon.css, the `.dungeon-run-*` three in dungeon/map/run.css, #9524), nor a plaque, which
-   lays itself out (plaque/plaque.css, R9987001); `:where()`
+   lays itself out (plaque/plaque.css, R9987001), nor a side of the Puzzles hub (puzzles/puzzles.css, R9974001); `:where()`
    leaves the rule's weight as it was, so the sheets that outrank it still do. */
-.tavern.app-shell:where(:not(.deckbuilder)) button:where(:not(.top-bar-button)):not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]):where(:not(.dialog__close, .together-group__toggle, .dungeon-run-map__node, .dungeon-card, .dungeon-run-card, .dungeon-run-pack-pick, .dungeon-run-pack-tear, .bg-stats__sort, .button-plaque)) {
+.tavern.app-shell:where(:not(.deckbuilder)) button:where(:not(.top-bar-button)):not(.link-button):not(.affix-button):not(.button-primary):not([type="submit"]):where(:not(.dialog__close, .together-group__toggle, .dungeon-run-map__node, .dungeon-card, .dungeon-run-card, .dungeon-run-pack-pick, .dungeon-run-pack-tear, .bg-stats__sort, .button-plaque, .puzzles-side)) {
   min-height: 44px;
   padding: 8px 18px;
   border-radius: var(--radius-md);

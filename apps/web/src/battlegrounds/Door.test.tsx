@@ -20,6 +20,7 @@ import { forgetQueued, readWaiting, rememberQueued } from "../net/liveGame.ts";
 import { paths } from "../net/navigate.ts";
 import { commandActions } from "../routes/commandEntries.ts";
 import { playCards } from "../routes/playModes.ts";
+import { puzzlesTestid } from "../puzzles/testids.ts";
 import { playGroupTestid, playTestid } from "../routes/playTestids.ts";
 import { menuShellTestid } from "../shell/testids.ts";
 import { settle } from "../test/settle.ts";
@@ -71,6 +72,24 @@ afterEach(() => {
   noteBattlegroundsOpen(null);
   noteGuestPlay(null);
   at("/");
+});
+
+describe("R10668000 the mode's puzzles are the Puzzles tab's", () => {
+  it.each([
+    ["the door's link", null],
+    ["an old link", `${paths.battlegroundsPuzzles}?tier=easy`],
+  ])("%s leads to the Puzzles tab on the mode's side", async (_from, link) => {
+    const server = serve(true);
+    signIn();
+    at(link ?? paths.battlegrounds);
+    render(<App />);
+    if (link === null) fireEvent.click(await found(bgTestid.toPuzzles));
+    expect(await found(puzzlesTestid.side("battlegrounds"))).toHaveAttribute("aria-pressed", "true");
+    expect(window.location.pathname).toBe(paths.puzzles);
+    expect(new URLSearchParams(window.location.search).get("game")).toBe("battlegrounds");
+    // Only the tab's own screen plays one: none was fetched on the way.
+    expect(server.to("GET", "/api/battlegrounds/puzzles/next")).toEqual([]);
+  });
 });
 
 describe("R9262000 the mode shows only where the server says it is on", () => {
@@ -132,16 +151,6 @@ describe("R9262000 the mode shows only where the server says it is on", () => {
     await found(playTestid.battlegrounds);
     const drawn = screen.getByTestId(playGroupTestid("online")).querySelectorAll("[data-card]");
     expect([...drawn].map((card) => card.getAttribute("data-card"))).toEqual(["bo1", "random", "battlegrounds", "bo3", "daily"]);
-  });
-
-  it("the door leads to the puzzles, signed in", async () => {
-    serve(true);
-    signIn();
-    at(paths.battlegrounds);
-    render(<App />);
-    fireEvent.click(await found(bgTestid.toPuzzles));
-    await found(bgTestid.puzzles);
-    expect(window.location.pathname).toBe(paths.battlegroundsPuzzles);
   });
 
   it("signed out, the door says an account is needed and reads nothing of anyone", async () => {

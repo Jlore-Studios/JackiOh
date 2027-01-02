@@ -238,14 +238,21 @@ function raysPicture(): SVGElement {
   return picture;
 }
 
-type ShopMotionProps = { view: BgView; children: ReactNode };
+type ShopMotionProps = {
+  view: BgView;
+  /** `BgTable.rewinds`: a table put back tells and plays nothing (R9974000). */
+  rewinds: number;
+  puzzle?: boolean;
+  children: ReactNode;
+};
 
 export class ShopMotion extends Component<ShopMotionProps> {
   private readonly root = createRef<HTMLDivElement>();
   private readonly stage = createRef<HTMLDivElement>();
 
   override componentDidMount(): void {
-    const { view } = this.props;
+    const { view, rewinds } = this.props;
+    if (rewinds > 0) return;
     tellShopEvents(shopEvents(null, view), view);
     const [root, stage] = [this.root.current, this.stage.current];
     if (root === null || stage === null || !canMove()) return;
@@ -254,8 +261,8 @@ export class ShopMotion extends Component<ShopMotionProps> {
 
   override getSnapshotBeforeUpdate(before: ShopMotionProps): Before | null {
     const root = this.root.current;
-    const { view } = this.props;
-    if (before.view === view || root === null || !canMove()) return null;
+    const { view, rewinds } = this.props;
+    if (before.view === view || before.rewinds !== rewinds || root === null || !canMove()) return null;
     const staying = uidsOf(view);
     const cards = cardsIn(root).map((card): [number, Stood] => {
       const uid = uidOf(card);
@@ -265,8 +272,8 @@ export class ShopMotion extends Component<ShopMotionProps> {
   }
 
   override componentDidUpdate(before: ShopMotionProps, _state: unknown, stood: Before | null): void {
-    const { view } = this.props;
-    if (before.view === view) return;
+    const { view, rewinds } = this.props;
+    if (before.view === view || before.rewinds !== rewinds) return;
     const events = shopEvents(before.view, view);
     tellShopEvents(events, view);
     const [root, stage] = [this.root.current, this.stage.current];
@@ -280,9 +287,9 @@ export class ShopMotion extends Component<ShopMotionProps> {
   }
 
   override render(): ReactElement {
-    const { view, children } = this.props;
+    const { view, puzzle = false, children } = this.props;
     return (
-      <div ref={this.root} className="bg-shop" data-testid={bgTestid.shop} data-frozen={view.own.shop.frozen ? "true" : undefined} data-hand={view.own.hand.length === 0 ? "empty" : undefined}>
+      <div ref={this.root} className="bg-shop" data-testid={bgTestid.shop} data-puzzle={puzzle ? "true" : undefined} data-frozen={view.own.shop.frozen ? "true" : undefined} data-hand={view.own.hand.length === 0 ? "empty" : undefined}>
         {children}
         <div ref={this.stage} className="bg-stage" aria-hidden="true" />
       </div>

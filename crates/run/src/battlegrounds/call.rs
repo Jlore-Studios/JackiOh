@@ -6,9 +6,9 @@ use serde::{Deserialize, Serialize};
 
 use super::combat::{CombatInput, CombatReplay, replay_combat};
 use super::{
-    BgAction, BgConstants, BgContent, BgEntry, BgFightView, BgPuzzle, BgPuzzleVerdict, BgPuzzleVersion,
-    BgSetup, BgState, BgStep, BgView, bg_all_ready, bg_bot_step, bg_constants, bg_create, bg_puzzle_judge,
-    bg_puzzle_turn, bg_puzzle_version, bg_step, bg_view,
+    BgAction, BgConstants, BgContent, BgEntry, BgFightView, BgPuzzle, BgPuzzleTable, BgPuzzleVerdict,
+    BgPuzzleVersion, BgSetup, BgState, BgStep, BgView, bg_all_ready, bg_bot_step, bg_constants, bg_create,
+    bg_puzzle_fight, bg_puzzle_judge, bg_puzzle_table, bg_puzzle_turn, bg_puzzle_version, bg_step, bg_view,
 };
 
 /// One call of the mode. A lobby's content is the caller's to keep, so it crosses once, in `Content`'s answer.
@@ -61,10 +61,21 @@ pub enum BgCall {
         puzzle: Box<BgPuzzle>,
         log: Vec<BgAction>,
     },
+    /// What a puzzle's screen draws after a log.
+    PuzzleTable {
+        puzzle: Box<BgPuzzle>,
+        log: Vec<BgAction>,
+    },
     /// Submit.
     PuzzleVerdict {
         puzzle: Box<BgPuzzle>,
         log: Vec<BgAction>,
+    },
+    /// The combat after a log, in the puzzle's fight of `seed`.
+    PuzzleFight {
+        puzzle: Box<BgPuzzle>,
+        log: Vec<BgAction>,
+        seed: String,
     },
 }
 
@@ -82,7 +93,7 @@ pub enum BgAnswer {
     Constants {
         constants: BgConstants,
     },
-    /// `Create`, `Step`, `Bots` and `PuzzleTurn`.
+    /// `Create`, `Step`, `Bots`, `PuzzleTurn` and `PuzzleFight`.
     State {
         state: Box<BgState>,
     },
@@ -100,6 +111,9 @@ pub enum BgAnswer {
     },
     PuzzleVersion {
         version: BgPuzzleVersion,
+    },
+    PuzzleTable {
+        table: Box<BgPuzzleTable>,
     },
     PuzzleVerdict {
         verdict: Box<BgPuzzleVerdict>,
@@ -141,6 +155,14 @@ pub fn bg_call(call: BgCall, content: &BgContent) -> BgAnswer {
             version: bg_puzzle_version(content),
         }),
         BgCall::PuzzleTurn { puzzle, log } => bg_puzzle_turn(&puzzle, &log, content).map(stated),
+        BgCall::PuzzleTable { puzzle, log } => {
+            bg_puzzle_table(&puzzle, &log, content).map(|table| BgAnswer::PuzzleTable {
+                table: Box::new(table),
+            })
+        }
+        BgCall::PuzzleFight { puzzle, log, seed } => {
+            bg_puzzle_fight(&puzzle, &log, &seed, content).map(stated)
+        }
         BgCall::PuzzleVerdict { puzzle, log } => {
             bg_puzzle_judge(&puzzle, &log, content).map(|verdict| BgAnswer::PuzzleVerdict {
                 verdict: Box::new(verdict),

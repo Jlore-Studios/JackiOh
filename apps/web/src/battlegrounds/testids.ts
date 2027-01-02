@@ -79,6 +79,12 @@ export const bgTestid = {
   watchPrevious: "bg-watch-previous",
   watchedShop: "bg-watched-shop",
   ghost: "bg-drag-ghost",
+  /** A puzzle's table (R9974000): the enemy's side and the shop the next Refresh shows, whose uids are not the viewer's. */
+  puzzleEnemy: "bg-puzzle-enemy",
+  puzzleEnemyCard: (row: "units" | "backrow", lane: number): string => `bg-puzzle-enemy-${row}-${String(lane)}`,
+  puzzleNext: "bg-puzzle-next",
+  puzzleNextCard: (place: number): string => `bg-puzzle-next-${String(place)}`,
+  puzzleNextNone: "bg-puzzle-next-none",
   /** Off a game that is still on, and what the way out asks. */
   wayOut: "bg-way-out",
   leaveDialog: "bg-leave-dialog",
@@ -159,24 +165,6 @@ export const bgTestid = {
   lobbyClosed: "bg-lobby-closed",
   lobbyRemoved: "bg-lobby-removed",
   lobbyGame: "bg-lobby-game",
-  /** `/battlegrounds/puzzles` (§18.15): the tier tiles, and one tier's play. */
-  puzzles: "bg-puzzles",
-  puzzleTile: (tier: string): string => `bg-puzzle-tile-${tier}`,
-  puzzlePlay: (tier: string): string => `bg-puzzle-play-${tier}`,
-  puzzleGoal: "bg-puzzle-goal",
-  puzzleFailed: "bg-puzzle-failed",
-  puzzleMoves: "bg-puzzle-moves",
-  /** The enemy a puzzle shows, and a place of theirs; its card is the same with `-card`. */
-  puzzleEnemy: "bg-puzzle-enemy",
-  puzzleEnemyZone: (row: "units" | "backrow", lane: number): string => `bg-puzzle-enemy-${row}-${String(lane)}`,
-  puzzleUndo: "bg-puzzle-undo",
-  puzzleRestart: "bg-puzzle-restart",
-  puzzleSubmit: "bg-puzzle-submit",
-  puzzleVerdict: "bg-puzzle-verdict",
-  puzzleWatch: "bg-puzzle-watch",
-  puzzleReplay: "bg-puzzle-replay",
-  puzzleWatchPrev: "bg-puzzle-watch-prev",
-  puzzleWatchNext: "bg-puzzle-watch-next",
   /** `/battlegrounds/game/:id`: its socket, and the game's end as the server told the viewer alone. */
   connecting: "bg-connecting",
   connection: "bg-connection",

@@ -216,12 +216,6 @@ export function moreRatedBattlesWord(count: number): string {
   return count === 1 ? t("Play {count} more rated battle to be listed.", n) : t("Play {count} more rated battles to be listed.", n);
 }
 
-/** The moves of a Battlegrounds puzzle's turn so far (§18.15). */
-export function puzzleMovesWord(count: number): string {
-  const n = { count: formatNumber(count) };
-  return count === 1 ? t("{count} move", n) : t("{count} moves", n);
-}
-
 export function daysPerMoveWord(days: number): string {
   const n = { count: formatNumber(days) };
   return days === 1 ? t("{count} day per move", n) : t("{count} days per move", n);

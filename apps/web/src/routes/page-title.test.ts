@@ -56,6 +56,7 @@ describe("R3223000 one PageTitle per menu", () => {
       "dungeon/fight/FightScreen.tsx": 1,
       "assault/fight/FightScreen.tsx": 1,
       "battlegrounds/IconSheet.tsx": 1,
+      "puzzles/BgPuzzleBoard.tsx": 1,
       "puzzles/PuzzleBoard.tsx": 1,
       "duos/DevDuosRoute.tsx": 2,
       "routes/dev/hotseat.tsx": 3,

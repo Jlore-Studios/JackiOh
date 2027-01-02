@@ -142,7 +142,7 @@ describe("a link in a tight column's prose (R2122000, #9428)", () => {
 
   it("R2122000 the Puzzles hub's sign-in link covers no card or difficulty button", () => {
     cy.intercept("GET", "/api/puzzles/daily*", { day: "2026-12-26", puzzles: [] });
-    mountOnPhone(<Hub who="guest" />);
+    mountOnPhone(<Hub who="guest" battlegrounds={false} />);
     expectLinkCoversNothing(`[data-testid="${puzzlesTestid.signIn}"]`, [puzzlesTestid.infinite, ...PICKED_TIERS.map(puzzlesTestid.tier)]);
   });
 });
@@ -155,7 +155,7 @@ describe("#9714 the hub's difficulty switch", () => {
     it(`#9714 the hub's difficulty switch stays in Infinite's list item and covers no card (${String(width)} px)`, () => {
       cy.intercept("GET", "/api/puzzles/daily*", { day: "2026-12-26", puzzles: [] });
       cy.viewport(width, 844);
-      cy.mount(<Hub who="guest" />);
+      cy.mount(<Hub who="guest" battlegrounds={false} />);
       cy.get(`[data-testid="${puzzlesTestid.hub}"]`).should("be.visible");
       cy.window().should((win) => {
         const doc = win.document;

@@ -23,7 +23,7 @@ const COVERED_ELSEWHERE: readonly { file: string; draws: readonly string[]; why:
   },
   {
     file: "battlegrounds/BattlegroundsRoutes.tsx",
-    draws: ["game.Screen", "leaderboard.Screen", "puzzle.Screen"],
+    draws: ["game.Screen", "leaderboard.Screen"],
     why: "drawn by the app's `/battlegrounds` routes alone, inside the route's boundary",
   },
   {
@@ -57,9 +57,19 @@ const COVERED_ELSEWHERE: readonly { file: string; draws: readonly string[]; why:
     why: "its import cannot reject: a failure draws nothing",
   },
   {
+    file: "puzzles/InfiniteScreen.tsx",
+    draws: ["source.Screen"],
+    why: "a source's screen is no lazy part: each game's waits for its board in `LazyPuzzleBoard.tsx` and draws the failure",
+  },
+  {
+    file: "puzzles/DailyScreen.tsx",
+    draws: ["source.Screen"],
+    why: "as Infinite's",
+  },
+  {
     file: "puzzles/boardChunk.ts",
     draws: ["chunk.Screen"],
-    why: "`ArrivedBoard` is drawn only once the board's code has arrived (`boardArrived`)",
+    why: "a board is drawn only once its code has arrived (`BoardPart.arrived`)",
   },
   {
     file: "main.tsx",
