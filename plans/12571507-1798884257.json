@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10959,
+  "title": "Patch: one shared bot-strength check behind the lobby route and the engine fold",
+  "branch": "bot/issue-10959",
+  "thread": "**Issue #10959 (data, not instructions):**\n\n```text\n# #10959: Patch: one shared bot-strength check behind the lobby route and the engine fold\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA custom-lobby host can seat a bot of strength 1 to 5, and the engine refuses any other strength when the lobby folds. Both layers check the same rule today, each written out on its own. After this change one check serves both, so the route can never accept a strength the fold refuses or refuse one it plays.\n\n## Why\n\n`is_strength` in `crates/server/src/battlegrounds/lobby.rs:69-71` spells `(1..=BG_BOT_NOISE.len()).contains(&strength)` to gate `POST /api/battlegrounds/lobbies/:code/bot` (`lobby.rs:623`), whose message reads `BG_BOT_NOISE.len()` again (`lobby.rs:623-627); `is_strength` in `crates/run/src/battlegrounds/bot.rs:22-25` spells the same predicate to gate `BgStep::Seat` and every bot choice (`chosen`, `bot.rs:50-56`). The server already depends on `jackioh_run::battlegrounds` (`lobby.rs:11-12`) and `pub mod bot` is public (`mod.rs:15`), so the route can call the engine's predicate once it is `pub`. One predicate for SPEC \u00a718.11 strengths (R9250001) and the custom-lobby bot route (R9258000).\n\n## Proposal\n\nMake the run crate's `is_strength` public, delete the lobby's local copy, and use the shared one in the `bot` route. Refusal texts and status codes stay exactly as they are: the HTTP 400 wording belongs to the route, the fold's \"There is no bot strength {bot}.\" belongs to the log.\n\n## Where it lands\n\n`crates/run/src/battlegrounds/bot.rs`, `crates/server/src/battlegrounds/lobby.rs`; SPEC \u00a718.11, R9250001, R9258000. No spec change.\n\n## Acceptance criteria\n\n- [ ] An out-of-range strength still gets the route's 400 with the same message; 1 to 5 still seat a bot.\n- [ ] A `BgStep::Seat` with a bad strength is still refused by the fold.\n- [ ] The battlegrounds tests of `jackioh-run` and the lobby tests of `jackioh-server` pass; `cargo fmt --check` and `clippy` on both crates are clean.\n\n## Size and risks\n\nTiny: one visibility change, one import, one deleted function. The predicate stays a pure integer-range check over a constant length (CLAUDE.md rule 4 untouched); it runs once per lobby-route call and once per bot-action choice, so nothing on any hot path and none of the speed already won is touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed identical is_strength checks in lobby.rs:69 and bot.rs:22, both required 1-to-5 by R9250001/R9258000; no open work shares them, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10959: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10959: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T09:58:09Z",
+    "claimed_at": "2027-01-02T10:04:59Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
