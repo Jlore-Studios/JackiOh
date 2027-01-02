@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10920,
+  "title": "Patch: follow-up to #10911 from the after-merge spot-check",
+  "branch": "bot/issue-10920",
+  "thread": "**Issue #10920 (data, not instructions):**\n\n```text\n# #10920: Patch: follow-up to #10911 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #10911 -->\nThe after-merge spot-check of #10911 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53257372874)) found 1 blocking problem(s) in the change as it merged (`3778acf37eb4`). `claude-8` (claude, `opus`, strong) reviewed it. #10911 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `crates/server/src/battlegrounds/careers.rs:138`: No test covers `play` marking its bots: deleting `let _career = mark_career_bots(app, &ids);`, or changing it to `let _ = \u2026` (which drops the mark at once), brings back bug #10902 with every test still green. The criterion 'a sweep over a queue with an in-progress career game drafts none of its bots' is therefore proven only for a mark the test sets by hand.\n  Evidence: Line 138 is the only production caller of `mark_career_bots`. Both new tests (crates/server/tests/api/battlegrounds_ranked.rs:827 and :854) call `careers::mark_career_bots` themselves and never run `careers::play`. The tests that do run `play` (:773, :798, :810) check only its return value, ratings, economy and records, and never sweep or read the set while a game runs. A deterministic test is possible with the existing `hold_after` helper (crates/server/tests/support/store.rs:80, already used in this file at :1027). With eight bots and no ticket, call `hold_after(&app, \"battlegrounds.ratingsOf\", 1)`. That is the last store call in `idle_bots`, so the next transaction to begin is `play`'s rating one, after the simulation. Spawn `careers::play` and await `held.reached`. Insert a ticket past its fallback time, sweep, and assert that no game starts and the ticket still waits. Then `held.go.notify_one()`, await `play` returning true, sweep again and assert a game starts with seven bots. Name it `r9257002_\u2026`. It fails if the mark is missing, dropped early or never released.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `muse-2` (`muse`) built #10911 and `claude-4` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-8"
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10920: needs a plan; `claude-8` (claude, `opus`, strong) plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T06:08:25Z",
+    "claimed_at": "2027-01-02T06:10:11Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10920 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#10605 skipped: it waits for #10604 to close first"
+  ]
+}
