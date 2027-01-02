@@ -29618,9 +29618,11 @@
         "by": "`claude` (strong)",
         "sha": "d9835d0e6add77ecfd765163afb82a3cb7e32e14"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T10:04:59Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T10:59:53Z",
         "family": "claude",
@@ -29630,6 +29632,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; cat crates/run/src/battlegrounds/bot.rs | sed -n 1,70p; grep -n \\\"is_strength\\\\|BG_BOT_NOISE\\\\|jackioh_run\\\" -r crates/server/src crates/run/src; cat crates\u2026\n- Bash: {\"command\": \"python3 -I - <<'E'\\ndef sub(p,a,b):\\n s=open(p).read(); assert s.count(a)==1,(p,a); open(p,'w').write(s.replace(a,b))\\nsub('crates/run/src/battlegrounds/bot.rs','pub(super) fn is_strengt\u2026\n- Bash: {\"command\": \"(cargo clippy -p jackioh-run -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -5) && (cargo test -p jackioh-server --test server api::battlegrounds_lobbies:: 2>&1 | tail -25) &\u2026\n- Bash: {\"command\": \"while pgrep -f \\\"cargo test -p jackioh-run|cargo-jackioh|spec check|comments check|jackioh_run-\\\" >/dev/null; do sleep 20; done 2>/dev/null; cat /tmp/claude-1001/-home-runner-work--temp-\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared bot-strength check behind the lobby route and the engine fold\"} --> The custom-lobby bot route now uses the run crate's `is_strength`, the same check the fold uses. The lobby's local copy is deleted. The accepted strengths, the 400 status and\u2026"
       },
+      "interruptions": 0,
       "issue": 10959,
       "kind": "review",
       "live": "reviewing",
