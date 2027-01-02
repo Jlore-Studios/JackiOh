@@ -27114,7 +27114,9 @@
     },
     "10929": {
       "action": "build",
-      "asks": [],
+      "asks": [
+        "c:8301909837"
+      ],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
@@ -27123,7 +27125,9 @@
       "owner": "claude-4",
       "owner_since": "2027-01-02T07:35:49Z",
       "owner_why": "it took it up",
-      "pending_request": false,
+      "pending_at": "2027-01-02T07:37:13Z",
+      "pending_by": "jgoetzmann",
+      "pending_request": true,
       "provider": "claude-4",
       "queued_at": "2027-01-02T07:31:44Z",
       "requested_by": "jgoetzmann",
