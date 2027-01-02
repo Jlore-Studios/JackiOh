@@ -8,6 +8,7 @@
 
 import type { CardType, KeywordKind, Rarity, SetName, Tag } from "@jackioh/shared";
 
+import { CARD_CLASSES, type CardClass } from "../../cards/cardClass.ts";
 import {
   COST_BUCKETS,
   DEFAULT_FILTER,
@@ -44,6 +45,9 @@ type Stored = {
   excludedTags?: string[];
   excludedKeywords?: string[];
   excludedRarities?: string[];
+  /** R10929000: optional for the same reason. */
+  classes?: string[];
+  excludedClasses?: string[];
   search: string;
   ownedOnly: boolean;
   sort: PoolSort;
@@ -73,6 +77,8 @@ function fromStored(data: Record<string, unknown>): SavedBrowse {
     filter: {
       sets: pick<SetName>(data.sets, FILTER_SETS),
       excludedSets: pick<SetName>(data.excludedSets ?? [], FILTER_SETS),
+      classes: pick<CardClass>(data.classes, CARD_CLASSES),
+      excludedClasses: pick<CardClass>(data.excludedClasses, CARD_CLASSES),
       costs: pick<CostBucket>(data.costs, COST_BUCKETS),
       excludedCosts: pick<CostBucket>(data.excludedCosts ?? [], COST_BUCKETS),
       types: pick<CardType>(data.types, FILTER_TYPES),
@@ -95,6 +101,8 @@ export function isDefaultFilter(filter: PoolFilter): boolean {
   return (
     filter.sets.size === 0 &&
     filter.excludedSets.size === 0 &&
+    filter.classes.size === 0 &&
+    filter.excludedClasses.size === 0 &&
     filter.costs.size === 0 &&
     filter.excludedCosts.size === 0 &&
     filter.types.size === 0 &&
@@ -141,6 +149,8 @@ export function saveBrowse(storage: StorageLike | null, browse: SavedBrowse): vo
       excludedTags: [...filter.excludedTags],
       excludedKeywords: [...filter.excludedKeywords],
       excludedRarities: [...filter.excludedRarities],
+      classes: [...filter.classes],
+      excludedClasses: [...filter.excludedClasses],
       search: filter.search,
       ownedOnly: filter.ownedOnly,
       sort,

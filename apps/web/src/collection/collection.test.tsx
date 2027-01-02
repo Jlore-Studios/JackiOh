@@ -28,6 +28,7 @@ import {
   type CardPickChange,
   type OwnedByCard,
 } from "../cards/cosmetics.ts";
+import { classOf } from "../cards/cardClass.ts";
 import { CHINESE } from "../cards/chinese.ts";
 import { STAMP_LEVELS, readOwnProficiency, replaceOwnProficiency, resetProficiencyForTests, subscribeStampWrites } from "../cards/stamps.ts";
 import { FullArtOwned } from "../cards/fullArt.ts";
@@ -86,6 +87,7 @@ import {
   DB_SEARCH,
   DB_SORT,
   DB_SORT_DIR,
+  filterClassId,
   filterCostId,
   filterKeywordId,
   filterOwnershipId,
@@ -350,6 +352,14 @@ describe("R3734000 the Cards tab: search, filters, sorts and ownership over one 
     if (rarity === undefined || rarity === "Token") throw new Error("sample");
     fireEvent.click(screen.getByTestId(filterRarityId(rarity)));
     narrows((def) => def.rarity === rarity);
+  });
+
+  it("R10929000 a class chip narrows the grid to that class", () => {
+    mount();
+    const cardClass = classOf(SAMPLE[0]?.id ?? "");
+    if (cardClass === null) throw new Error("sample");
+    fireEvent.click(screen.getByTestId(filterClassId(cardClass)));
+    narrows((def) => classOf(def.id) === cardClass);
   });
 
   it("R3734000 a keyword chip narrows the grid to the cards that print it, on either face", () => {

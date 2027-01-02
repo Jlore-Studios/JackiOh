@@ -1,0 +1,15 @@
+/* A class's glyph and name (R10929000, cards/ClassMark.tsx), sized by the text it sits in. */
+
+.class-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  white-space: nowrap;
+}
+
+.class-glyph {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: -0.25em;
+}

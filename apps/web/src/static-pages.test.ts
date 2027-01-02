@@ -795,6 +795,13 @@ describe("R9231000 each card's own page", () => {
     expect(SHELF.some((id) => referencesOf(CATALOG, cardOf(id)).some(hasCardPage))).toBe(true);
   });
 
+  it("R10929000 a card's page names its class", () => {
+    const facts = (id: string): string => norm(cardDoc(id).querySelector("#root .static-body p")?.textContent);
+    expect(facts("core-001")).toContain(" · Class: Warlord · ");
+    expect(facts("core-002")).toContain(" · Class: Neutral · ");
+    expect(facts("core-t-rush")).not.toContain("Class");
+  });
+
   it("R9231000 writes no page for Glitch or an Infinite Assault card", () => {
     const hidden = Object.keys(CATALOG).filter((id) => id === GLITCH_DEF_ID || cardOf(id).set === ASSAULT_SET);
     expect(hidden.length).toBeGreaterThan(1);

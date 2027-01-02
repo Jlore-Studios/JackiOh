@@ -342,7 +342,7 @@ for file in $files; do
     # The CORS preflight's header hold reads what `send()` sets (#6858).
     apps/web/src/net/api.ts) on rust_server ;;
     # The cards' tests read these, spec/08-catalog/ a note a subsection (radiant_stats.rs).
-    docs/radiant-audit.md | docs/tune-audit.md | spec/07-tokens.md | spec/01-overview.md | spec/08-catalog/*) on rust_cards ;;
+    docs/radiant-audit.md | docs/tune-audit.md | docs/card-classes.md | spec/07-tokens.md | spec/01-overview.md | spec/08-catalog/*) on rust_cards ;;
     # The run crate's solver tests read the §17.4 lane-keyword row at compile time (solve_tests.rs).
     spec/17-puzzles.md) on rust_server rust_tools_wasm rust_sims ;;
     e2e/support/config.ts | e2e/support/tasks/index.ts | e2e/support/tasks/rateLimits.ts) on rust_server ;;

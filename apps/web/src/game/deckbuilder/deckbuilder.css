@@ -315,6 +315,10 @@
   vertical-align: 0;
 }
 
+.deckbuilder.app-shell .db-chip--class .class-glyph {
+  margin-right: var(--space-2);
+}
+
 .deckbuilder.app-shell .db-chip--rarity[aria-pressed="true"] {
   border-color: var(--db-rarity, var(--you));
   background: color-mix(in srgb, var(--db-rarity, var(--you)) 30%, var(--bg-raised));
@@ -721,6 +725,24 @@
   border: 1px solid color-mix(in srgb, var(--pal-white) 5%, transparent);
   border-radius: var(--radius-sm);
   background: linear-gradient(180deg, color-mix(in srgb, var(--pal-black) 25%, transparent), color-mix(in srgb, var(--pal-black) 10%, transparent));
+}
+
+/* The deck's count by class (R10929000, ClassCounts.tsx), under its curve. */
+.db-classes {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  margin: 0;
+  padding: 0;
+  color: var(--text-dim);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+}
+
+.db-classes strong {
+  color: var(--text);
 }
 
 .db-bar {
@@ -1278,6 +1300,7 @@
   }
 
   .db-deck[data-list-open="false"] .db-curve,
+  .db-deck[data-list-open="false"] .db-classes,
   .db-deck[data-list-open="false"] .db-deck-list {
     display: none;
   }

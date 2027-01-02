@@ -72,12 +72,14 @@ import {
   DB_WINRATE_NOTICE,
   DB_WINRATE_RETRY,
   DECK_CARDS,
+  DECK_CLASSES,
   DECK_COMPARE_SELECT,
   DECK_COUNT,
   DECK_CURVE,
   DECK_DROP,
   DECK_STATUS,
   deckCardId,
+  filterClassId,
   filterCostId,
   filterKeywordId,
   filterOwnershipId,
@@ -357,6 +359,30 @@ afterEach(() => {
   vi.useRealTimers();
   writeCardSettings(CARD_SETTINGS_DEFAULTS);
   resetLocaleForTests();
+});
+
+describe("R10929000 classes in the deck builder", () => {
+  it("R10929000 the deck builder filters by class and shows the deck's count by class", () => {
+    const cards = ["core-001", "core-002", "core-004", "core-016", "core-006"];
+    const catalog: CatalogSnapshot = {
+      version: "classes",
+      cards: Object.fromEntries(Object.entries(CORE_CATALOG).filter(([id]) => cards.includes(id))),
+    };
+    mount(cards, { catalog, collection: null });
+    const counts = Array.from(screen.getByTestId(DECK_CLASSES).querySelectorAll("li")).map((item) => [
+      item.getAttribute("data-class"),
+      item.getAttribute("data-count"),
+    ]);
+    expect(counts).toEqual([["Warlord", "1"], ["Hustler", "2"], ["Neutral", "2"]]);
+
+    const hustler = screen.getByTestId(filterClassId("Hustler"));
+    expect(hustler).toHaveTextContent("Hustler");
+    fireEvent.click(hustler);
+    expect(poolOrder()).toEqual(["core-004", "core-006"]);
+    fireEvent.click(hustler);
+    expect(hustler).toHaveAttribute("aria-pressed", "mixed");
+    expect([...poolOrder()].sort()).toEqual(["core-001", "core-002", "core-016"]);
+  });
 });
 
 describe("the pool grid (B30)", () => {

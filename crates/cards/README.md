@@ -22,6 +22,8 @@ for adding, changing or removing a card (CLAUDE.md rule 10).
 ```
 crates/cards
 ├── catalog.json        the card data, proved against spec §8 by tests/cross/catalog.rs
+├── classes.json        each deck card's class (R10929000), edited by hand; docs/card-classes.md says why
+├── class-mechanics.json  which classes print each mechanic, and the exceptions (R10929000)
 ├── card-text.yaml      every card's words but its rules, edited by hand: flavour, artist, voice lines,
 │                       Chinese, and the portraits' emote lines (#2498); not card data
 ├── flavour.json        flavour lines and artist credits (R660), generated from card-text.yaml
@@ -278,6 +280,11 @@ every Radiant face meets the standard of R275 and R8853000 (`tests/cross/radiant
 chosen by `https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/8-flavor.md`. It picks the card's animations and nothing else: no rule, pool or
 AI reads it, `catalog check` holds it to the fifteen, and a patch reads the catalog without it, so a
 flavor-only change needs no fragment.
+
+A card's class (R10929000, §5.5) is in `classes.json` by id, not on its entry: the history rebuilds past definitions from today's
+catalog and a game's state may hold one, so a new field there could move a replay's hash. No rule, pool, validator or AI
+reads it, and the client does. `class-mechanics.json` says which mechanics only one class prints and which are
+shared, and `tests/cross/classes.rs` holds both files and `docs/card-classes.md` to the catalog.
 
 Tags are the designer's as written (`Jlockeed` is a pool as well as a filter, R278). No two cards
 share a name (R381). Texts follow the house style (R432, R373): "Nerf" and "Buff", never "Degrade" or

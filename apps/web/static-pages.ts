@@ -26,6 +26,7 @@ import { installSceneData } from "./src/cards/art/scene.ts";
 import { SCENE_TABLES } from "./src/cards/art/sceneData.ts";
 import { proceduralArtUri } from "./src/cards/art/svg.ts";
 import { compositionFor, themeFor } from "./src/cards/art/themes.ts";
+import { classOf } from "./src/cards/cardClass.ts";
 import type { ChineseEntry, ChineseTerms } from "./src/cards/chinese.ts";
 import { almanacSets, almanacShelf, hasCardPage, referencesOf } from "./src/game/deckbuilder/shelf.ts";
 import { inLanguage, t, type Dictionary } from "./src/i18n/i18n.ts";
@@ -860,14 +861,16 @@ function cutAtWord(text: string, max: number): string {
   return `${(space > head.length / 2 ? head.slice(0, space) : head).trimEnd()}…`;
 }
 
-/** R9231000: a card page's facts, its base attack and health and its tags only where it has them. */
+/** R9231000: a card page's facts, its class, base attack and health and its tags only where it has them. */
 function cardPageFacts(def: CardDef, tongue: Tongue): string[] {
   const { say } = tongue;
   const { attack, health } = def.base;
+  const cardClass = classOf(def.id);
   return [
     say(def.set),
     tongue.type(def.type),
     tongue.rarity(def.rarity),
+    ...(cardClass === null ? [] : [say("Class: {name}", { name: say(cardClass) })]),
     costText(def.cost, say),
     ...(attack === undefined ? [] : [say("{attack} Attack", { attack })]),
     ...(health === undefined ? [] : [say("{health} Health", { health })]),

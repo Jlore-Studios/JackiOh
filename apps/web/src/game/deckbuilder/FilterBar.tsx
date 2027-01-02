@@ -5,15 +5,17 @@
 // filters.ts. Chips are real toggle buttons (`aria-pressed`, `mixed` while excluding, R5528000),
 // so a keyboard and a screen reader get the same control a pointer does.
 //
-// The cost chips are always on show. The set, type, tag and rarity rows fold behind a "Filters"
+// The cost chips are always on show. The set, class, type, tag and rarity rows fold behind a "Filters"
 // toggle wherever they would crowd the pool: a phone, and any screen under about 860 px tall
 // (deckbuilder.css). The fold is the one piece of state this component owns: it is layout, not a
 // filter, and the chips stay mounted either way.
 
-import { useId, useState, type ReactElement } from "react";
+import { useId, useState, type ReactElement, type ReactNode } from "react";
 
 import type { CardType, KeywordKind, Rarity, SetName, Tag } from "@jackioh/shared";
 
+import { CARD_CLASSES, type CardClass } from "../../cards/cardClass.ts";
+import { ClassGlyph } from "../../cards/ClassMark.tsx";
 import { readerTerms } from "../../cards/chinese.ts";
 import { formatNumber, t } from "../../i18n/i18n.ts";
 import { cardsWord } from "../countWords.ts";
@@ -45,6 +47,7 @@ import {
   DB_SEARCH,
   DB_SORT,
   DB_SORT_DIR,
+  filterClassId,
   filterCostId,
   filterKeywordId,
   filterOwnershipId,
@@ -69,6 +72,8 @@ type FilterBarProps = {
   tags?: readonly Tag[];
   /** The set chips, in order; the deck builder's `FILTER_SETS` (R1380) when absent, the almanac's are its tab's; one set alone draws none (R10561001). */
   sets?: readonly SetName[];
+  /** R10929000: the class chips, in order; every class and Neutral when absent. None are drawn for an empty list (the almanac's tabs of cards with no class). */
+  classes?: readonly CardClass[];
   /** Issue #3734: the sorts the select offers, in order; every `SORT_KEYS` entry when absent (the Collection has no win rates to sort by). */
   sorts?: readonly SortKey[];
   /** Issue #3734: the keyword chips, in order. None are drawn when absent (the deck builder's bar has none). */
@@ -111,9 +116,11 @@ type ChipProps = {
   onToggle: () => void;
   /** Rarity chips carry their rarity, so the CSS can reuse the `--rarity-*` tokens. */
   rarity?: Rarity;
+  /** R10929000: a class chip's glyph, before its name. */
+  glyph?: ReactNode;
 };
 
-function Chip({ testId, state, label, title, className, onToggle, rarity }: ChipProps): ReactElement {
+function Chip({ testId, state, label, title, className, onToggle, rarity, glyph }: ChipProps): ReactElement {
   const excluded = state === "exclude";
   const excluding = t("Excluding {name}", { name: label });
   return (
@@ -127,6 +134,7 @@ function Chip({ testId, state, label, title, className, onToggle, rarity }: Chip
       onClick={onToggle}
       data-rarity={rarity}
     >
+      {glyph}
       {excluded ? (
         <>
           <span aria-hidden="true">− </span>
@@ -150,6 +158,7 @@ export default function FilterBar(props: FilterBarProps): ReactElement {
     ownedControl = true,
     tags = DECK_CHIP_TAGS,
     sets = FILTER_SETS,
+    classes = CARD_CLASSES,
     sorts = SORT_KEYS,
     keywords,
     ownership,
@@ -163,6 +172,10 @@ export default function FilterBar(props: FilterBarProps): ReactElement {
   const setSets = (set: SetName) => {
     const next = cycledChip(filter.sets, filter.excludedSets, set);
     onFilter({ ...filter, sets: next.include, excludedSets: next.exclude });
+  };
+  const setClasses = (cardClass: CardClass) => {
+    const next = cycledChip(filter.classes, filter.excludedClasses, cardClass);
+    onFilter({ ...filter, classes: next.include, excludedClasses: next.exclude });
   };
   const setCosts = (bucket: CostBucket) => {
     const next = cycledChip(filter.costs, filter.excludedCosts, bucket);
@@ -215,11 +228,13 @@ export default function FilterBar(props: FilterBarProps): ReactElement {
     );
   const active =
     filter.sets.size +
+    filter.classes.size +
     filter.types.size +
     filter.tags.size +
     filter.keywords.size +
     filter.rarities.size +
     filter.excludedSets.size +
+    filter.excludedClasses.size +
     filter.excludedTypes.size +
     filter.excludedTags.size +
     filter.excludedKeywords.size +
@@ -374,6 +389,28 @@ export default function FilterBar(props: FilterBarProps): ReactElement {
         </div>
 
         <div className="db-filter-chips" id={chipsId}>
+          {classes.length === 0 ? null : (
+            <div className="db-filter-row">
+              <div className="db-chip-group" role="group" aria-label={t("Class")}>
+                <span className="db-group-label" aria-hidden="true">
+                  {t("Class")}
+                </span>
+                {classes.map((cardClass) => (
+                  <Chip
+                    key={cardClass}
+                    testId={filterClassId(cardClass)}
+                    className="db-chip--class"
+                    state={chipStateOf(filter.classes, filter.excludedClasses, cardClass)}
+                    label={t(cardClass)}
+                    glyph={<ClassGlyph cardClass={cardClass} />}
+                    onToggle={() => {
+                      setClasses(cardClass);
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
           <div className="db-filter-row">
             {sets.length < 2 ? null : (
               <div className="db-chip-group" role="group" aria-label={t("Set")}>

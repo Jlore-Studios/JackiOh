@@ -278,6 +278,7 @@ describe("scripts/ci-scope.sh", () => {
     "README.md",
     "docs/architecture.md",
     "docs/radiant-audit.md",
+    "docs/card-classes.md",
     "package.json",
     "pnpm-lock.yaml",
     "wrangler.jsonc",
@@ -973,6 +974,7 @@ describe("scripts/ci-scope.sh", () => {
     // Export tests write it; jackioh-wasm-core's constants test reads engineConfig.ts (#3093).
     ["apps/web/src/wire/generated/Action.ts", ["rust_engine", "rust_server", "rust_tools_wasm"]],
     ["docs/radiant-audit.md", ["rust_cards"]],
+    ["docs/card-classes.md", ["rust_cards"]],
     ["spec/07-tokens.md", ["rust_cards"]],
     ["spec/01-overview.md", ["rust_cards"]],
     // §8: radiant_stats.rs reads each note.
