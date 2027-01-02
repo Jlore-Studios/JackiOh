@@ -1218,7 +1218,7 @@ describe("R711000 internationalisation and reader language", () => {
         "Fois (2)",
       ],
       it: [
-        "IT1",
+        "Infliggi 2 danni a tutti i nemici. Il tuo eroe ottiene 2 Armatura",
         "Rantolo di Morte: aggiungi 2 Libri casuali alla tua mano.",
         "Potenzia due volte ogni carta nella tua mano e nel tuo mazzo",
         "La prossima Magia ottiene Eco +1",

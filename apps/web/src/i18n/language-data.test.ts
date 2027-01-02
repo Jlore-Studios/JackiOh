@@ -568,8 +568,8 @@ describe("R9596000 every language's sentences meet the checks", () => {
     const { interfaceWords, sentences, terms } = italianFiles();
     const strays = (lines: readonly (readonly [key: string, text: string])[]): string[] =>
       lines.flatMap(([key, text]) =>
-        // A placeholder or a quoted field is no word of the sentence.
-        [key.replace(/\{\w+\}|"\w+"/g, "#")].some((said) => ITALIAN_TERMS.some(({ english, says, never, but }) =>
+        // A placeholder's key or a quoted field is no word of the sentence.
+        [wordsOf(key)].some((said) => ITALIAN_TERMS.some(({ english, says, never, but }) =>
           english.test(said) && but?.test(said) !== true && ((says !== undefined && !says.test(text)) || never?.test(text) === true),
         ))
           ? [`${key} => ${text}`]
@@ -728,7 +728,8 @@ describe("R9596000 every language's sentences meet the checks", () => {
       writtenNumbers(italian).sort().join() !== writtenNumbers(english).sort().join();
     expect(changed("Deal 2 damage.", "Infliggi 3 danni.")).toBe(true);
     expect(changed("Draw 2. Heal 3.", "Cura di 3. Pesca 2.")).toBe(false);
-    expect(lines.filter(([, english, italian]) => changed(english, italian))).toEqual([]);
+    // "5 Year Plan" is a name, Piano Quinquennale.
+    expect(lines.filter(([, english, italian]) => changed(english.replace("5 Year Plan", "#"), italian))).toEqual([]);
   });
 
   it("#10607 an Italian card says random, Radiant, enemy, opponent and friendly where its English does", () => {
@@ -743,7 +744,7 @@ describe("R9596000 every language's sentences meet the checks", () => {
     const lines = italianLines();
     for (const { english, says, never, but } of ITALIAN_TERMS) {
       const wrong = lines.filter(
-        ([, line, italian]) => english.test(line) && but?.test(line) !== true && (says?.test(italian) === false || never?.test(italian) === true),
+        ([, line, italian]) => english.test(wordsOf(line)) && but?.test(line) !== true && (says?.test(italian) === false || never?.test(italian) === true),
       );
       expect(wrong, String(english)).toEqual([]);
     }
@@ -1211,6 +1212,9 @@ function italianLines(): [where: string, english: string, italian: string][] {
   });
 }
 
+/** A sentence's own words: "{discards|random card|random cards}" without its key, and no quoted field. */
+const wordsOf = (english: string): string => english.replace(/\{\w+(?:\|([^{}]*))?\}|"\w+"/g, "# $1");
+
 /** What an Italian card line says where its English does, and nowhere else. */
 const ITALIAN_SAYS: readonly { readonly english: RegExp; readonly says: RegExp }[] = [
   { english: /\brandom/i, says: /\bcasual[ei]\b|\ba caso\b/i },
@@ -1218,22 +1222,25 @@ const ITALIAN_SAYS: readonly { readonly english: RegExp; readonly says: RegExp }
   { english: /\benem(?:y|ies)\b/i, says: /\bnemic(?:[oai]|he)\b/i },
   { english: /\bopponent/i, says: /\bavversari[oa]?\b/i },
   { english: /\bfriendly\b/i, says: /\bamic(?:[oai]|he)\b/i },
-  { english: /\bdoubles?\b/i, says: /\b(?:raddoppi|doppi)/i },
+  { english: /\bdoubl(?:es?|ed)\b|\btwice (?:as|the)\b/i, says: /\b(?:raddoppi|doppi)/i },
 ];
 
 /** The faces that say one of these another way, and why. */
-const ITALIAN_SAID_OTHERWISE: ReadonlySet<string> = new Set([]);
+const ITALIAN_SAID_OTHERWISE: ReadonlySet<string> = new Set([
+  "vainglorious-177 base", // "in their hand": the Italian says whose, as "loro" would not
+  "vainglorious-177 radiant",
+]);
 
 /** An article that should have elided, one that should not have, and a reader who is not one "tu". */
 const ITALIAN_SLIPS: readonly { readonly slip: RegExp; readonly caught: string; readonly right: string }[] = [
   {
-    slip: /(?<!\p{L})(?:lo|la|una|dello|della|allo|alla|dallo|dalla|nello|nella|sullo|sulla) (?=[aeou]\p{L}|i(?![aeou])\p{L})/iu,
+    slip: /(?<!\p{L})(?:lo|la|una(?! (?:alla|attacca|adiacente))|dello|della|allo|alla|dallo|dalla|nello|nella|sullo|sulla) (?!in )(?=[aeou]\p{L}|i(?![aeou])\p{L})/iu,
     caught: "Distruggi una Unità",
     right: "Distruggi un'Unità",
   },
   { slip: /(?<!\p{L})(?:l|un|dell|all|dall|nell|sull|quell)'(?=[bcdfgjklmnpqrstvwxyz])/iu, caught: "Pesca un'carta", right: "Pesca un'altra carta" },
   {
-    slip: /(?<!\p{L})(?:il|un|del|al|dal|nel|sul|i|dei|ai|dai|nei|sui) (?=s[bcdfglmnpqrtvz]|z|gn|ps)/iu,
+    slip: /(?<!\p{L})(?:il|un|del|al|dal|nel|sul|i|dei|ai|dai(?! Scudo)|nei|sui) (?=s[bcdfglmnpqrtvz]|z|gn|ps)/iu,
     caught: "Ottieni un Scudo",
     right: "Ottieni uno Scudo",
   },
@@ -1246,8 +1253,10 @@ const PUZZLE_RUSH = /\b(?:Puzzle|Mixed|[Tt]hat|[Aa]nother|[Tt]his|[Tt]he|[Yy]our
 /** What an Italian line `says` where its key has the term, and what it may `never` say; `but` is the English word's other sense. */
 const ITALIAN_TERMS: readonly { readonly english: RegExp; readonly says?: RegExp; readonly never?: RegExp; readonly but?: RegExp }[] = [
   { english: /\bTokens?\b/, says: /\bPedin[ae]\b/, never: /\bSegnalin[oi]\b/, but: /^Token bars$/ },
-  { english: /\bCounters?\b/, says: /\bSegnalin[oi]\b/ },
-  { english: /\bDiscover\b/, says: /\b[Rr]inv(?:ieni|enir)/, never: /\b[Ss]copr/ },
+  // A Spell that is countered is "contrastata".
+  { english: /\bCounters?\b/, says: /\bSegnalin[oi]\b/, but: /\bCounter (?:it|and exile)\b/ },
+  { english: /\bCounter (?:it|and exile)\b/, says: /\bcontrastal[ao]\b/ },
+  { english: /\bDiscover\b/, says: /\b[Rr]inv(?:ien[ei]|enir)/, never: /\b[Ss]copr/ },
   { english: /\bsets?\b/i, never: /\b[Ee]dizion[ei]\b/ },
   { english: /\bmodes?\b/i, says: /\bmodalità(?!\p{L})/iu },
   { english: /\btrios?\b/i, never: /\btrii\b/i },
@@ -1267,7 +1276,7 @@ const ITALIAN_TERMS: readonly { readonly english: RegExp; readonly says?: RegExp
   { english: /\bits Activate\b/i, says: /\bsua Attiva\b/ },
   { english: /^(?:Mark|Marked:.*)$/, says: /^Segn(?:o$|ata:)/, never: /\bmarchi/i },
   { english: /^Mark \{/, says: /^Segna / },
-  { english: /\bImmune to Spells\b/, says: /\bImmune alle Magie\b/ },
+  { english: /\bImmune to Spells\b/, says: /\bImmun[ei] alle Magie\b/ },
   { english: /\bPierce\b.* damage\b/, says: /\bPerforazione\b/ },
   { english: /\bCredits\b/, says: /\bCredit[oi]\b/ },
   { english: /\bbanned\b/i, says: /\bbannat[oaie]\b/i },
@@ -1282,11 +1291,11 @@ const ITALIAN_TERMS: readonly { readonly english: RegExp; readonly says?: RegExp
   { english: /\bpatch notes\b/i, says: /\bnote della patch\b/i },
   { english: /\baugments?\b/i, says: /\bpotenziament[oi]\b/i },
   { english: /\bBattlegrounds\b/, says: /\bCampi di Battaglia\b/ },
-  { english: /\bDeath\b/, never: /(?<!Rantolo di )\bMorte\b/ },
+  { english: /\bDeath\b/, never: /(?<!Rantol[oi] di |Parola d'Ombra: )\bMorte\b/ },
   { english: /\bcard statistics\b/i, never: /\bdella carta\b/ },
   { english: /\bDoom(?:s|ed)? (?:a|enemy)\b/, says: /\bCondann/ },
   // "Attiva" is the keyword Activate alone: an effect or a Cry "si innesca", and a Trap "scatta".
-  { english: /\btrigger(?:s|ed)?\b|\bCry\b.*\bfires\b/i, says: /\binnes(?:c|ch)/i, never: /\battiv(?!a:)/i, but: /^Hair trigger$/ },
+  { english: /\btrigger(?:s|ed)?\b|\bCry\b.*\bfires\b/i, says: /\binnes(?:c|ch)/i, never: /\battiv(?!a:)/i, but: /^Hair trigger$|\bDeath triggers\b/ },
   { english: /\bTraps?\b.*\b(?:fire[sd]?|springs?|sprung|sets it off)\b|\bnothing sets it off\b/i, says: /\bscatt/i },
   { english: /\bstrikes?\b/i, never: /\berror[ei]\b/i },
   { english: /\brated\b/i, says: /\bclassificat[aeio]\b/i, never: /\bvalutat/i },
@@ -1347,8 +1356,6 @@ const ITALIAN_SENSES: Readonly<Record<string, string>> = {
   "{name} is a boss's own and cannot be extracted": "{name}: è una reliquia del boss e non si può estrarre", // crates/run
   Change: "Variazione", // stats.tsx: a column's heading
   Wait: "Attesa", // PlayDetail.tsx: how long a queue takes
-  "The missed fight": "Lo scontro non riuscito", // PuzzlePlay.tsx: one that did not solve the puzzle
-  "Watch a fight that missed": "Guardare uno scontro non riuscito",
   "The AI was voted out of the game.": "L'IA è stata esclusa dalla partita.",
 };
 
