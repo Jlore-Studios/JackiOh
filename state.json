@@ -28588,6 +28588,13 @@
     "10952": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T09:52:02Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard line holds: one-file e2e/README.md docs edit, not engine/AI/cross-crate/migration/big."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
