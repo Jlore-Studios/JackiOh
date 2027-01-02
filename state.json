@@ -75868,6 +75868,10 @@
       "10989": {
         "at": "2027-01-02T12:50:08Z",
         "why": "Confirmed all six place readings share two strings (Standings.tsx:52); one helper keeps them in sync byte-identically, same family as merged gold/tier helpers."
+      },
+      "10990": {
+        "at": "2027-01-02T12:50:13Z",
+        "why": "Confirmed the three bare-paragraph empties (OwnHero.tsx:42, FinalScreen.tsx:82, YourStatistics.tsx:98) while neighbors use EmptyState; exclusions are by design."
       }
     },
     "auto_approved": [
