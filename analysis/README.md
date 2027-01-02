@@ -201,27 +201,32 @@ training/improve.md's Jlards screen, R4319000), one path or several, into the th
 
 - `games` is one row per game of the report's `gameRows`: `file`, `game`, `seed`, `a_seat` (policy `a`'s
   seat), `winner`, `reason`, `actions` and `score`, the game's score for policy `a` (its win 1, a draw 0.5,
-  anything else 0, `unfinished` included, as `jlards-compare` scores it). The rest are the whole file's
-  figures, repeated on each of its rows, so summing or averaging them over rows is wrong: `a_won` of `a_of`
-  (policy `a`'s share), `draws`, `turns_each` (the turns each player took), `final_valor` (the Valor a side
-  ends on), `nodes` (a decision's mean nodes), `most_nodes`, `decisions` (a count, not the table), `faults`
+  anything else 0, `unfinished` included, as `jlards-compare` scores it). Each row also has the game's
+  slowest AI decision (R10836000): `slowest_decision_ms` (milliseconds), `slowest_decision_seat` and
+  `slowest_decision_at` (the action number it was made at), NaN, "" and NA when the game timed none. The
+  rest are the whole file's figures, repeated on each of its rows, so summing or averaging them over rows is
+  wrong: `a_won` of `a_of` (policy `a`'s share), `draws`, `turns_each` (the turns each player took),
+  `final_valor` (the Valor a side ends on), `nodes` (a decision's mean nodes), `most_nodes`, `decisions` (a
+  count, not the table), `faults`, `slowest_decision_seed` (the seed of the game with the report's slowest
+  decision, "" when it timed none), `mean_decision_ms` (the mean over every timed decision, NaN when none)
   and one `purchases_<kind>` per `jlards_purchase_kinds()` (a side's mean buys of that pile kind).
 - `cards` is one row per card row of the report: `file`, `id`, `name`, `kind`, `offered` (the games its pile
   was on offer), `bought`, `radiant` (the Radiant copies among them), `bought_by_won` of `bought_by_of` (the
   sides that bought one, and how they did), `in_winners` (the winners' decks that held one, of the games it was
   on offer), `alone_won` of `alone_of` (its buyers' wins where the other side bought none), `first_turn` (a
   side's mean own turn of its first copy) and `played` (plays for each copy bought).
-- `decisions` is one row per decision of either policy, in the order made: `file`, `game`, `seed`, `policy`
-  (`a` or `b`), `seat`, `turn` (the game's, which counts both players'), `type` (the action chosen, refused or
-  not; "" when the policy answered nothing), `pile` (the card id a `buy` names, else ""), `radiant` (a bought
-  card's face), `reason` ("" for random play, an End turn the runner made and a policy that answered nothing),
-  `nodes`, `determinizations`, `fallback`, `sim_panics` and `action`, the whole action. A report from before
-  those rows gives none.
+- `decisions` is one row per decision of either policy, in the order made: `file`, `game`, `seed`, `at` (the
+  decision's index within its game, from 0, which `slowest_decision_at` names), `policy` (`a` or `b`),
+  `seat`, `turn` (the game's, which counts both players'), `type` (the action chosen, refused or not; "" when
+  the policy answered nothing), `pile` (the card id a `buy` names, else ""), `radiant` (a bought card's face),
+  `reason` ("" for random play, an End turn the runner made and a policy that answered nothing), `nodes`,
+  `determinizations`, `fallback`, `sim_panics` and `action`, the whole action.
 
 `file` joins `cards` to `games`, and `seed` joins `decisions` to `games`. The screen's before and after runs
 share seeds on purpose (training/improve.md), and a seed read twice, within one file or across files, is
 refused with both rows named: load each run with its own call and pair them on `seed`. A blank file reads as
-no games. A file that is not JSON or holds no `gameRows` asks for a rerun with `--json`, and a row, card or
+no games. A file that is not JSON or holds no `gameRows` asks for a rerun with `--json`. A report or game row
+missing R10836000's timing fields is refused too, so a report from before them needs a rerun. A row, card or
 decision that cannot be read, or a pile kind it does not know, raises a `ValueError` naming the file.
 
 ## The notebooks
