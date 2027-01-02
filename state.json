@@ -29127,7 +29127,7 @@
       "verdict_rounds": 0
     },
     "10961": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -29165,16 +29165,16 @@
           "where": "e2e/cypress/component/battlegrounds-spectator.cy.tsx:74"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2027-01-02T10:36:24Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "53284513571",
+      "run_id": "pending:9038130c-1798886505",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2027-01-02T10:26:30Z",
+      "started_at": "2027-01-02T10:42:27Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -48691,9 +48691,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T10:41:31Z",
+    "at": "2027-01-02T10:42:27Z",
     "url": "",
-    "what": "review #10965 on claude-8"
+    "what": "revise #10961 on claude-8"
   },
   "last_sweep": {
     "at": "2027-01-02T10:28:08Z",
