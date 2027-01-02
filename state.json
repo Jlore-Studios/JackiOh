@@ -29170,11 +29170,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2027-01-02T10:44:11Z",
+        "at": "2027-01-02T11:40:26Z",
         "difficulty": "hard",
-        "provider": "muse-4",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search, crates/ai/src/) decides it because the fix changes decide_jlards_at in crates/ai/src/jlards.rs"
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "Rule 2 (the AI, crates/ai/src/): the fix changes what decide_jlards_at in crates/ai/src/jlards.rs returns for a skill miss"
       },
       "failures": 0,
       "forced": false,
