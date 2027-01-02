@@ -271,6 +271,84 @@ async fn r9257000_a_sweep_reads_its_bots_names_once() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn r9257000_a_fill_reads_its_bots_names_in_the_idle_bots_transaction() {
+    let app = open_app().await;
+    let who = &people(&app, 1).await[0];
+    let bots = bots(&app, 7).await;
+    ticket(&app, &who.id, 1000.0, PAST_FALLBACK).await;
+
+    fake_lock(&app).await.take_counts();
+    sweep(&app).await.expect("a sweep");
+    let (calls, begins) = fake_lock(&app).await.take_counts();
+    // The queue's read, the idle bots' with their names, and the start's two.
+    assert_eq!(begins, 4, "{calls:?}");
+    assert_eq!(calls.get("profiles.getMany"), Some(&2), "the queue's people, then the bots: {calls:?}");
+
+    let game = games(&app).await.pop().expect("a game");
+    let state = registry(&app).get(&game.id).expect("its actor").state();
+    let mut named = 0;
+    for (seat, row) in state.seats.iter().zip(&game.seats) {
+        let Some(id) = &row.bot_profile_id else { continue };
+        let n = bots.iter().position(|bot| bot == id).expect("a ladder bot") + 1;
+        assert_eq!(seat.name, format!("Name{n}"));
+        named += 1;
+    }
+    assert_eq!(named, 7);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9257000_a_sweep_that_seats_no_bots_reads_no_names() {
+    // Too few bots for a due ticket, and a ticket not yet due.
+    for (waited, count, transactions) in [(PAST_FALLBACK, 6, 2), (0, 7, 1)] {
+        let app = open_app().await;
+        let who = &people(&app, 1).await[0];
+        bots(&app, count).await;
+        ticket(&app, &who.id, 1000.0, waited).await;
+
+        fake_lock(&app).await.take_counts();
+        sweep(&app).await.expect("a sweep");
+        let (calls, begins) = fake_lock(&app).await.take_counts();
+        assert_eq!(begins, transactions, "{calls:?}");
+        assert_eq!(calls.get("profiles.getMany"), Some(&1), "the queue's people alone: {calls:?}");
+        assert!(games(&app).await.is_empty());
+    }
+
+    // A career game reads the idle bots and shows no name.
+    let app = open_app().await;
+    bots(&app, 8).await;
+    fake_lock(&app).await.take_counts();
+    assert!(careers::play(&app, now_ms()).await.expect("a game"));
+    let (calls, _) = fake_lock(&app).await.take_counts();
+    assert_eq!(calls.get("profiles.getMany"), None, "{calls:?}");
+}
+
+/// The first lobby asks for more bots than are idle, so the names are read for a later one.
+#[tokio::test(start_paused = true)]
+async fn r9257000_a_later_lobby_of_the_pass_still_names_its_bots() {
+    let app = open_app().await;
+    let people = people(&app, 5).await;
+    let bots = bots(&app, 4).await;
+    ticket(&app, &people[0].id, 1000.0, PAST_FALLBACK + 1_000).await;
+    for who in &people[1..] {
+        ticket(&app, &who.id, 3000.0, PAST_FALLBACK).await;
+    }
+    sweep(&app).await.expect("a sweep");
+
+    let games = games(&app).await;
+    assert_eq!(games.len(), 1);
+    let state = registry(&app).get(&games[0].id).expect("its actor").state();
+    let mut named = 0;
+    for (seat, row) in state.seats.iter().zip(&games[0].seats) {
+        let Some(id) = &row.bot_profile_id else { continue };
+        let n = bots.iter().position(|bot| bot == id).expect("a ladder bot") + 1;
+        assert_eq!(seat.name, format!("Name{n}"));
+        named += 1;
+    }
+    assert_eq!(named, 4);
+    assert_eq!(waiting(&app).await, std::slice::from_ref(&people[0].id));
+}
+
+#[tokio::test(start_paused = true)]
 async fn r9257000_a_bot_whose_profile_is_gone_is_seated_with_an_empty_name() {
     let app = open_app().await;
     let who = &people(&app, 1).await[0];
