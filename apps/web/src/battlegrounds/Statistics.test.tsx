@@ -13,6 +13,7 @@ import type { BgHistoryGame, BgMyStatsView, BgStatsRow, BgStatsView } from "../n
 import { noteBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { paths } from "../net/navigate.ts";
 import { clearReadCache } from "../net/readCache.ts";
+import { parseSheet } from "../test/cssSheet.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { BEST_HEROES_SHOWN } from "./config.ts";
 import { bgContent } from "./content.ts";
@@ -21,6 +22,7 @@ import { bgTestid } from "./testids.ts";
 const { App } = await import("../main.tsx");
 await import("./Statistics.tsx");
 
+const HERE = dirname(fileURLToPath(import.meta.url));
 const STATS = "/api/battlegrounds/stats";
 const MINE = "/api/battlegrounds/me/stats";
 const SLOW = { timeout: 5000 };
@@ -231,6 +233,10 @@ describe("the statistics", () => {
   it("#10879 the About sheet takes the Battlegrounds dialog width, and the page loads its sheet", async () => {
     open();
     await found(bgTestid.statsTable);
+    // The picks sheet makes the body a grid, which leaves an icon at its left edge unless a rule centers it.
+    const centering = parseSheet(readFileSync(join(HERE, "icons.css"), "utf8"))
+      .rules.filter((rule) => rule.media === null && rule.decls.get("justify-self") === "center")
+      .flatMap((rule) => rule.selectors);
     for (const [name, title] of [
       ["heroes", heroes[HERO]?.name ?? ""],
       ["augments", augments[AUGMENT]?.name ?? ""],
@@ -240,12 +246,14 @@ describe("the statistics", () => {
       const about = screen.getByTestId(bgTestid.statsAbout);
       expect(about).toHaveClass("bg-dialog");
       expect(within(about).getByRole("heading", { level: 2 })).toHaveTextContent(title);
+      const icon = within(about).getByRole("img");
+      expect(centering.some((selector) => icon.matches(selector))).toBe(true);
       fireEvent.click(within(about).getByRole("button", { name: "Close" }));
       expect(screen.queryByTestId(bgTestid.statsAbout)).toBeNull();
     }
     // jsdom stubs CSS imports, so the class alone would pass with its sheet missing: a player who opens `/stats`
     // has loaded no other screen that brings it.
-    const page = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "Statistics.tsx"), "utf8");
+    const page = readFileSync(join(HERE, "Statistics.tsx"), "utf8");
     expect(page).toMatch(/^import "\.\/picks\.css";$/mu);
   });
 
