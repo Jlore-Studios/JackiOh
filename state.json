@@ -70353,6 +70353,10 @@
       "10877": {
         "at": "2027-01-02T02:10:19Z",
         "why": "Confirmed ShopBar.tsx:19 squeezes the hint via shop.css:259/274 while stacking lives only under landscape (306/448), so extend the grid to narrow portrait keeping to one stylesheet block plus a viewport test."
+      },
+      "10878": {
+        "at": "2027-01-02T02:10:26Z",
+        "why": "Confirmed Leaderboard.tsx:62 is a bare paragraph while Statistics.tsx:276, YourStatistics.tsx:183 and AlmanacCards.tsx:176 use shared EmptyState per EmptyState.tsx:1, so swap it with identical wording in one branch plus a test."
       }
     },
     "auto_approved": [
