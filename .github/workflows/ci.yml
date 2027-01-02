@@ -19,8 +19,8 @@
 #              request, the classifier (#1360, R1365000, R1370000): its kind and tier as labels, and
 #              its pending fragments held to what it does to the cards; and in the merge queue
 #              the fuzz slice: the first 1,600 seeds of the daily
-#              plain and handicapped waves and 200 of its Duos and Jlards waves, failing a change only for a
-#              seed that passes on its base (scripts/fuzz-slice.sh, the owner's call of 2026-11-25).
+#              plain and handicapped waves and 200 of its Duos, Jlards and Battlegrounds waves, failing a
+#              change only for a seed that passes on its base (scripts/fuzz-slice.sh, the owner's call of 2026-11-25).
 #              On a pull request, when its diff touches them (#6013, #6014): the fuzz slice at twice
 #              the queue's seeds for a change to an invariant, a seam or the fuzz monitor, and the tests
 #              marked `#[ignore = "daily: …"]` in the Rust sources
@@ -58,8 +58,8 @@
 # compiled once per run, not once per job that uses it.
 #
 # Not run per pull request (README §7): e2e on Electron (dropped), the AI gates, coverage, the
-# 13,200-seed fuzz runs, the Duos and the Jlards waves (the merge queue plays their first seeds, `rust (fuzz
-# slice k/K)`),
+# 13,200-seed fuzz runs, the Duos, the Jlards and the Battlegrounds waves (the merge queue plays their first
+# seeds, `rust (fuzz slice k/K)`),
 # every e2e spec beyond the smoke list, the component specs, the web's audio, fx and asset tests,
 # the Rust tests marked `#[ignore = "daily: <why>"]` and the rest of each web sweep
 # apps/web/src/test/daily.ts holds back (many-game sweeps whose rule a cheaper test keeps here);
@@ -865,7 +865,8 @@ jobs:
           job: rust (checks, fuzz 200)
 
   # The merge queue's slice of the daily fuzz (the owner's call of 2026-11-25): seeds 1-FUZZ_SLICE_SEEDS
-  # of the plain and the handicapped wave and 1-DUOS_FUZZ_SLICE_SEEDS of the Duos and Jlards waves, over
+  # of the plain and the handicapped wave, 1-DUOS_FUZZ_SLICE_SEEDS of the Duos and Jlards waves and
+  # 1-BG_FUZZ_SLICE_SEEDS of the Battlegrounds wave (#10731), over
   # scripts/ci-shards.toml's [fuzz] slice shards, on the jackioh rust-build made of the commit the
   # queue would land. From 2026-11-19 every daily super run on `_staging` was red, mostly on fuzz
   # seeds that newer commits broke while the last fix was being built; this stops such a commit at
@@ -892,6 +893,7 @@ jobs:
     env:
       FUZZ_SLICE_SEEDS: ${{ github.event_name == 'pull_request' && '3200' || '1600' }}
       DUOS_FUZZ_SLICE_SEEDS: ${{ github.event_name == 'pull_request' && '400' || '200' }}
+      BG_FUZZ_SLICE_SEEDS: ${{ github.event_name == 'pull_request' && '400' || '200' }}
     strategy:
       fail-fast: false
       matrix:
@@ -905,10 +907,11 @@ jobs:
       - name: unpack the binary
         run: tar -xzf "$RUNNER_TEMP/rust-release-jackioh.tgz"
       - id: play
-        name: this shard's seeds, plain, handicapped and Duos
+        name: this shard's seeds of each wave
         env:
           SEEDS: ${{ env.FUZZ_SLICE_SEEDS }}
           DUOS_SEEDS: ${{ env.DUOS_FUZZ_SLICE_SEEDS }}
+          BG_SEEDS: ${{ env.BG_FUZZ_SLICE_SEEDS }}
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ strategy.job-total }}
         run: bash scripts/fuzz-slice.sh play "$SHARD" "$SHARDS"

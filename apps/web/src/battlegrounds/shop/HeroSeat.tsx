@@ -10,7 +10,7 @@ import { HeroPortrait } from "../HeroPortrait.tsx";
 import { lastOf } from "../Standings.tsx";
 import { AugmentIcon, HeroPowerIcon, PowerLeft, ownPowerShowing } from "../bgIcons.tsx";
 import { entryName } from "../face.ts";
-import { readHealth, seatState } from "../heroState.ts";
+import { readHealth, seatState, vitalsWords } from "../heroState.ts";
 import { powerMove } from "../moves.ts";
 import { bgTestid } from "../testids.ts";
 import { POWER, useShop } from "./table.ts";
@@ -40,7 +40,7 @@ export function HeroSeat({ onOpen }: { onOpen: () => void }): ReactElement {
   useLocale();
   const { view, own, me, hero } = useShop();
   const [health, armor] = [me?.health ?? 0, me?.armor ?? 0];
-  const vitals = t("{health} Health, {armor} Armor", { health: readHealth(health), armor: formatNumber(armor) });
+  const vitals = vitalsWords(health, armor);
   return (
     <div className="bg-seat">
       <button

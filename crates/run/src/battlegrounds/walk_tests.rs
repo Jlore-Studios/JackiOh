@@ -15,12 +15,14 @@ use crate::config::{
     BG_SEATS_MIN, BG_WALK_DAILY_GAMES, BG_WALK_FOLD_EACH, BG_WALK_GAMES, BG_WALK_SHARDS,
 };
 
-/// What no walked lobby has used yet: backrow and spell ids by card, hero ids, augment ids.
+/// What no walked lobby has used yet: backrow and spell ids by card, hero ids, augment ids, and
+/// non-token Unit ids.
 #[derive(Debug, Default)]
 struct Unused {
     cards: BTreeSet<String>,
     heroes: BTreeSet<String>,
     augments: BTreeSet<String>,
+    units: BTreeSet<String>,
 }
 
 impl Unused {
@@ -34,11 +36,17 @@ impl Unused {
                 .collect(),
             heroes: content.heroes.keys().cloned().collect(),
             augments: content.augments.keys().cloned().collect(),
+            units: content
+                .units
+                .values()
+                .filter(|unit| !unit.token)
+                .map(|unit| unit.id.clone())
+                .collect(),
         }
     }
 
     fn is_empty(&self) -> bool {
-        self.cards.is_empty() && self.heroes.is_empty() && self.augments.is_empty()
+        self.cards.is_empty() && self.heroes.is_empty() && self.augments.is_empty() && self.units.is_empty()
     }
 }
 
@@ -70,7 +78,8 @@ fn used_by(state: &BgState, content: &BgContent, step: &BgStep, after: &BgState)
     }
 }
 
-/// A pick the bots took: a hero or an augment id leaves its own set, a card id the cards' one.
+/// A pick the bots took: a hero or an augment id leaves its own set, a bought or fielded Unit id the
+/// Units' one, a card id the cards' one.
 fn mark_used(state: &BgState, content: &BgContent, step: &BgStep, after: &BgState, unused: &mut Unused) {
     match step {
         BgStep::Act {
@@ -84,6 +93,38 @@ fn mark_used(state: &BgState, content: &BgContent, step: &BgStep, after: &BgStat
             ..
         } => {
             unused.augments.remove(id);
+        }
+        BgStep::Act {
+            seat,
+            action: BgAction::Buy { uid },
+        } => {
+            let bought = state
+                .seats
+                .get(*seat)
+                .and_then(|own| {
+                    own.shop
+                        .units
+                        .iter()
+                        .chain(&own.shop.spell)
+                        .chain(&own.shop.backrow)
+                        .find(|card| card.uid == *uid)
+                })
+                .map(|card| card.id.clone());
+            if let Some(id) = bought.filter(|id| content.units.contains_key(id)) {
+                unused.units.remove(&id);
+            }
+        }
+        BgStep::EndPhase if after.phase == BgPhase::Combat => {
+            for id in used_by(state, content, step, after) {
+                unused.cards.remove(&id);
+            }
+            for own in after.seats.iter().filter_map(|own| own.fielded.as_ref()) {
+                for unit in &own.warband.units {
+                    if let Some(entry) = content.unit_of_def(&unit.card) {
+                        unused.units.remove(&entry.id);
+                    }
+                }
+            }
         }
         _ => {
             for id in used_by(state, content, step, after) {
@@ -133,7 +174,36 @@ fn rig_augments(state: &mut BgState, content: &BgContent, unused: &BTreeSet<Stri
     }
 }
 
-/// Deals each seat alive with room for it one of the cards no lobby has used yet.
+/// Offers each living seat one Unit no lobby has used yet that its tavern tier allows, out of the pool.
+/// A Unit of a higher tier than the seat never lands in its shop (SPEC §18.2), and a seat with no legal
+/// unused Unit left keeps the shop it drew.
+fn rig_units(state: &BgState, content: &BgContent, unused: &BTreeSet<String>) -> BgState {
+    let mut table = Table::new(state, content, state.steps, SALT);
+    let mut remaining: Vec<String> = unused.iter().cloned().collect();
+    for seat in 0..table.state.seats.len() {
+        if !table.state.seats[seat].alive() {
+            continue;
+        }
+        let round = table.state.round;
+        if table.state.seats[seat].is_closed(round) {
+            continue;
+        }
+        let tier = table.state.seats[seat].tier;
+        let Some(at) = remaining.iter().position(|id| {
+            content.units.get(id).is_some_and(|unit| unit.tier <= tier)
+                && table.state.pool.get(id).copied().unwrap_or(0) > 0
+        }) else {
+            continue;
+        };
+        let id = remaining.remove(at);
+        let card = table.offer(seat, &id);
+        table.state.seats[seat].shop.units.push(card);
+    }
+    table.done()
+}
+
+/// Deals each seat alive with room for it one of the cards or Units no lobby has used yet: a Unit
+/// dealt to a hand is played from there, and the fielded sweep marks it, whatever its tier.
 fn deal_the_unused(state: &BgState, content: &BgContent, unused: &[&String]) -> BgState {
     let mut table = Table::new(state, content, state.steps, SALT);
     let mut cards = unused.iter().cycle().skip(state.round as usize);
@@ -149,10 +219,10 @@ fn deal_the_unused(state: &BgState, content: &BgContent, unused: &[&String]) -> 
     table.done()
 }
 
-/// Every backrow card fights, every tavern spell is cast, every hero is picked and every augment taken
-/// in one of the lobbies. Some are folded again from their logs, which costs a game as much as playing
-/// it; the others are dealt or offered what the bots did not come by. Returns what is left unused, so a
-/// test can read it without the emptiness assertion.
+/// Every backrow card fights, every tavern spell is cast, every hero is picked, every augment taken and
+/// every Unit bought or fielded in one of the lobbies. Some are folded again from their logs, which costs
+/// a game as much as playing it; the others are dealt or offered what the bots did not come by. Returns
+/// what is left unused, so a test can read it without the emptiness assertion.
 fn run_walk(games: impl Iterator<Item = usize>) -> Unused {
     jackioh_cards::register_all();
     let content = bg_content();
@@ -196,8 +266,12 @@ fn run_walk(games: impl Iterator<Item = usize>) -> Unused {
                 if !unused.augments.is_empty() {
                     rig_augments(&mut state, &content, &unused.augments);
                 }
-                if !unused.cards.is_empty() {
-                    state = deal_the_unused(&state, &content, &unused.cards.iter().collect::<Vec<_>>());
+                if !unused.cards.is_empty() || !unused.units.is_empty() {
+                    let ids: Vec<&String> = unused.cards.iter().chain(unused.units.iter()).collect();
+                    state = deal_the_unused(&state, &content, &ids);
+                }
+                if !unused.units.is_empty() {
+                    state = rig_units(&state, &content, &unused.units);
                 }
             }
             assert_whole(&state, &content);
@@ -253,9 +327,9 @@ fn run_walk(games: impl Iterator<Item = usize>) -> Unused {
     unused
 }
 
-/// Every backrow card fights, every tavern spell is cast, every hero is picked and every augment taken
-/// in one of them. Some are folded again from their logs, which costs a game as much as playing it;
-/// the others are dealt or offered what the bots did not come by.
+/// Every backrow card fights, every tavern spell is cast, every hero is picked, every augment taken and
+/// every Unit bought or fielded in one of them. Some are folded again from their logs, which costs a game
+/// as much as playing it; the others are dealt or offered what the bots did not come by.
 fn walk(games: impl Iterator<Item = usize>) {
     let unused = run_walk(games);
     assert!(unused.is_empty(), "never used: {unused:?}");
@@ -367,6 +441,93 @@ fn the_rig_has_the_bots_pick_what_no_lobby_has() {
             "seat {seat} takes {id}"
         );
     }
+    // Units want empty boards, so a fresh lobby: round 1's shops, every seat at tier 1, nothing dealt
+    // but the rigged Unit, frozen so no refresh takes it.
+    let mut lobby = botted("rig-units", 8);
+    while lobby.state.phase == BgPhase::Hero {
+        assert!(lobby.bot_step(), "heroes settle");
+    }
+    assert_eq!(lobby.state.round, 1);
+    assert_eq!(lobby.state.phase, BgPhase::Shop);
+    let unused_units: BTreeSet<String> = lobby
+        .content
+        .units
+        .values()
+        .filter(|unit| !unit.token)
+        .map(|unit| unit.id.clone())
+        .collect();
+    for seat in 0..lobby.state.seats.len() {
+        let gold = lobby.seat(seat).gold.max(10);
+        lobby.seat_mut(seat).gold = gold;
+    }
+    lobby.with(|table| {
+        for seat in 0..table.state.seats.len() {
+            let mut shop = std::mem::take(&mut table.state.seats[seat].shop);
+            for card in shop.units.drain(..) {
+                table.give_back(&card);
+            }
+            for card in shop.spell.take().into_iter().chain(shop.backrow.take()) {
+                table.give_back(&card);
+            }
+            table.state.seats[seat].shop = shop;
+        }
+    });
+    lobby.state = rig_units(&lobby.state, &lobby.content, &unused_units);
+    let mut rigged_units: Vec<String> = Vec::new();
+    for (seat, own) in lobby.state.seats.iter().enumerate() {
+        assert_eq!(
+            own.shop.units.len(),
+            1,
+            "seat {seat} is offered one unused Unit: {:?}",
+            own.shop.units
+        );
+        let id = own.shop.units.last().expect("a rigged Unit").id.clone();
+        assert!(unused_units.contains(&id), "{id} was unused");
+        let tier = lobby.content.units.get(&id).expect("a Unit").tier;
+        assert!(
+            tier <= own.tier,
+            "seat {seat} at tier {} is offered tier {tier} {id}",
+            own.tier
+        );
+        rigged_units.push(id);
+    }
+    let mut distinct = rigged_units.clone();
+    distinct.sort_unstable();
+    distinct.dedup();
+    assert_eq!(
+        distinct.len(),
+        rigged_units.len(),
+        "each seat a different unused Unit: {rigged_units:?}"
+    );
+    lobby.whole();
+    for seat in 0..lobby.state.seats.len() {
+        lobby.act(seat, BgAction::Freeze { on: true });
+    }
+    let mut bought = vec![false; rigged_units.len()];
+    for _ in 0..500 {
+        if bought.iter().all(|bought| *bought) {
+            break;
+        }
+        assert!(lobby.bot_step(), "shops play out");
+        assert_eq!(lobby.state.phase, BgPhase::Shop, "before the shop closes");
+        for (seat, id) in rigged_units.iter().enumerate() {
+            if bought[seat] {
+                continue;
+            }
+            let own = lobby.seat(seat);
+            let holds = own
+                .hand
+                .iter()
+                .chain(own.board.iter().flatten())
+                .chain(own.backrow.iter().flatten())
+                .any(|card| &card.id == id);
+            bought[seat] = holds;
+        }
+    }
+    assert!(
+        bought.iter().all(|bought| *bought),
+        "the bots buy their rigged Units: {rigged_units:?}"
+    );
 }
 
 #[test]
@@ -380,8 +541,17 @@ fn a_walk_names_the_heroes_and_augments_nobody_picked() {
         unused.augments.len() >= 30,
         "lobby 0 seats 2, so at least 30 augments are left: {unused:?}"
     );
+    assert!(
+        !unused.units.is_empty(),
+        "lobby 0 seats 2 leaves Units unreached: {unused:?}"
+    );
     let report = format!("{unused:?}");
-    for id in unused.heroes.iter().chain(unused.augments.iter()) {
+    for id in unused
+        .heroes
+        .iter()
+        .chain(unused.augments.iter())
+        .chain(unused.units.iter())
+    {
         assert!(report.contains(id), "{id} is named in {report}");
     }
 }

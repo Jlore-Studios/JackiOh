@@ -72,6 +72,15 @@ fuzz-jlards: 1 of 500 seeds failed (1 distinct failure signature(s), 60s).
   seeds: 3007
 """
 
+#: `jackioh battlegrounds fuzz`'s report (battlegrounds/fuzz.rs), in super.yml's fuzz-battlegrounds.log (#10731).
+BATTLEGROUNDS = """\
+fuzz-507: step 41: the pool is not whole: R9249001
+  reproduce: cargo jackioh battlegrounds fuzz --seed fuzz --from 507 --seeds 1
+fuzz-512: panic after 9 steps, the last None: index out of bounds
+  reproduce: cargo jackioh battlegrounds fuzz --seed fuzz --from 512 --seeds 1
+battlegrounds fuzz: 500 lobbies, 300000 steps applied, 20000 refused, 2 faults
+"""
+
 #: cargo test's output with one failed unit test, one failed integration test and the summaries.
 CARGO = """\
 \x1b[1m\x1b[92m     Running\x1b[0m unittests src/lib.rs (target/debug/deps/jackioh_engine-0123abcd)
@@ -217,6 +226,15 @@ class Parse(unittest.TestCase):
         self.assertIn("replay: cargo jackioh fuzz --from 3007 --seeds 1 --jlards", doc["text"])
         self.assertEqual(failures.fuzz(JLARDS.splitlines(), False)[0]["keys"],
                          ["fuzz jlards seed 3007 (I7)"])
+
+    def test_a_daily_battlegrounds_lobby_is_named_with_its_replay(self):
+        """#10731: the fifth wave's, apart from the changed cards' rotation, whose lobbies force ids."""
+        doc, _ = write({"fuzz-plain.log": FUZZ, "fuzz-battlegrounds.log": BATTLEGROUNDS})
+        self.assertEqual(doc["count"], 5)
+        self.assertIn("battlegrounds wave, seed 507\n  step 41: the pool is not whole: R9249001\n"
+                      "  replay: cargo jackioh battlegrounds fuzz --seed fuzz --from 507 --seeds 1", doc["text"])
+        self.assertEqual([found["keys"] for found in failures.fuzz(BATTLEGROUNDS.splitlines(), False)],
+                         [["fuzz battlegrounds seed 507"], ["fuzz battlegrounds seed 512"]])
 
     def test_cargo_names_each_failed_test_its_panic_and_its_binary(self):
         doc, _ = write({"cargo-test.log": CARGO}, "--ignored")

@@ -869,6 +869,34 @@ async fn r9257002_career_bots_are_free_again_after_the_game_ends() {
     assert!(waiting(&app).await.is_empty());
 }
 
+#[tokio::test(start_paused = true)]
+async fn r9257002_a_sweep_during_a_career_game_drafts_none_of_its_bots() {
+    let app = open_app().await;
+    let who = &people(&app, 1).await[0];
+    bots(&app, 8).await;
+
+    // The last read of the idle bots: the next transaction is the one that rates the game, after it is played.
+    let held = hold_after(&app, "battlegrounds.ratingsOf", 1).await;
+    let playing = tokio::spawn({
+        let app = Arc::clone(&app);
+        async move { careers::play(&app, now_ms()).await }
+    });
+    held.reached.notified().await;
+
+    // Only now: a ticket already waiting would keep the career game from starting.
+    ticket(&app, &who.id, 1000.0, PAST_FALLBACK).await;
+    sweep(&app).await.expect("a sweep");
+    assert!(games(&app).await.is_empty(), "every bot is mid career game");
+    assert_eq!(waiting(&app).await, std::slice::from_ref(&who.id));
+
+    held.go.notify_one();
+    assert!(playing.await.expect("the career game's task").expect("a game"));
+    sweep(&app).await.expect("a sweep");
+    let game = games(&app).await.pop().expect("a game");
+    assert_eq!(game.seats.iter().filter(|seat| seat.bot).count(), 7);
+    assert!(waiting(&app).await.is_empty());
+}
+
 async fn board(app: &Arc<App>, who: &Account, after: Option<&str>) -> Value {
     let path = after.map_or(BOARD.to_string(), |after| format!("{BOARD}?after={after}"));
     let (status, _, body) = call(app, "GET", &path, Some(&who.token), Value::Null).await;

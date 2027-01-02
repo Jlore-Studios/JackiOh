@@ -409,6 +409,317 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(faceTexts(cards.cards).flatMap(([at, text]) => (bad(at, text) ? [`${at}: ${text}`] : []))).toEqual([]);
   });
 
+  it("#10604 German says each glossary term one way in both its files", () => {
+    const interfaceWords = JSON.parse(readFileSync(join(HERE, "de.json"), "utf8")) as Dictionary;
+    const { terms } = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/languages/de.json"), "utf8")) as {
+      terms: Record<string, Record<string, string>>;
+    };
+    // A screen's key can carry another sense: "Animated" is moving card art, "Vanilla" the state, "Exile" the zone,
+    // "Unlock" what you earn and "Buy" the button.
+    const homonyms = new Set(["Animated", "Vanilla", "Exile", "Unlock", "Buy"]);
+    const differ = (words: Dictionary): string[] =>
+      ["types", "tags", "rarities", "keywords", "glossary"].flatMap((group) =>
+        Object.entries(terms[group] ?? {}).flatMap(([english, german]) => {
+          const said = words[english];
+          return said === undefined || homonyms.has(english) || said === german ? [] : [`${group} ${english}`];
+        }),
+      );
+    expect(differ({ ...interfaceWords, Taunt: "Provokation" }), "a second word is caught").toContain("keywords Taunt");
+    expect(differ(interfaceWords)).toEqual([]);
+  });
+
+  it("#10604 German says a term the same way inside a sentence", () => {
+    const { terms } = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/languages/de.json"), "utf8")) as {
+      terms: Record<string, Record<string, string>>;
+    };
+    // The rest of a term's forms, where its first word's stem is not in the line: a verb that changes its vowel or
+    // splits, or the word's other sense ("Rush battle", "Plague Counter", what you "Unlock").
+    const forms: Record<string, string> = {
+      Bounce: "schick",
+      Counter: "marke",
+      Dormant: "ruht",
+      Freeze: "frier",
+      Lock: "festleg",
+      Nerf: "schwäch",
+      Rush: "sprint",
+      Steal: "stiehl",
+      Transform: "verwandle",
+      Tribute: "opfer",
+      Unlock: "freischalt|schalte",
+      Vanilla: "verstummt",
+      "Cast on draw": "beim ziehen gewirkt",
+    };
+    // Words of the rules and the shop that are no glossary entry.
+    const others: Array<[english: string, german: string]> = [
+      ["summoning sick(?:ness)?", "beschwörungsschwäche"],
+      ["controller(?:'s)?", "kontrollierenden person"],
+      ["created(?= cards?)|created(?= by)|created(?=:)|created(?= \\{n\\})|not created", "erzeugt"],
+      ["(?:a|pick a|only a) chase|^chase$", "jagdstück"],
+      ["refresh(?:es)?(?! (?:[+−]|gives? 0))", "erneuer"],
+      ["reload", "neu"],
+      ["(?:a|fewer|same) strikes?|(?<=(?:\\}|and|,) )strikes?|^strikes:.*", "fehlversuch"],
+      ["voided", "annulliert"],
+      ["claim(?:ed)?(?! to)", "abhol|abgeholt|abzuholen|hole .* ab"],
+      ["game figures", "partiezahlen"],
+      ["(?:its|default|the) looks?|^looks for.*", "look"],
+      ["exile(?= pile)|(?:your|enemy|either|from) exile", "verbannung(?!szone)"],
+      ["escaped? the universe", "aus dem universum"],
+      ["takes? (?:no |\\{damage\\} )?damage", "erleid"],
+      ["queued moves", "vorgemerkte"],
+      ["moves? (?:wasn't|may not|can't|couldn't)|a move|per move|next move", "spielz"],
+      ["Wagtoggle(?:'s)?", "wackelschalter"],
+      ["how to play(?! jackioh\\.)", "so (?:wird|spielt)"],
+      ["^defend$|(?:beats|loses to|guess) defend", "verteidigung"],
+      ["new deal|today's deal", "blatt"],
+      ["featured", "vorgestellt"],
+      ["CN Golem", "china-golem"],
+      ["leftmost", "ganz links|ganz linke"],
+      ["rightmost", "ganz rechts"],
+      ["trades? left", "-mal handeln|kein handel"],
+      ["trio name|free trio (?:slot|slots)", "trio-(?:name|pl[aä]tz)"],
+      ["^show .*", "anzeigen"],
+      ["(?:keeps|is) your score", "punktzahl"],
+      ["removal", "vernichtung"],
+      ["preset decks?", "vorgefertigt"],
+      // The label reads like a card's own "Zu Kampfbeginn:".
+      ["start of combat", "zu kampfbeginn"],
+      // "Vollbild" is the art, so the button that fills the screen is "Vollbildmodus".
+      ["full[- ]art", "vollbild(?!-artwork)"],
+      ["full screen", "vollbildmodus"],
+      ["majors?", "hauptpatch"],
+    ];
+    // Names and art, where the English word is not the term.
+    const names =
+      /^(?:Animated(?: foil)?|Armor Up|The Long Fuse|Under Lock)$|Buff Billy|Mr\. Vanilla|GIGA Felinor, or/u;
+    const rules = [
+      ...Object.entries({ ...terms.keywords, ...terms.glossary }).map(([english, german]): [RegExp, RegExp] => {
+        const first = (german.split(/[ ,]/u)[0] ?? "").toLowerCase();
+        const stem = first.slice(0, Math.max(4, first.length - 2));
+        const form = forms[english];
+        return [
+          new RegExp(String.raw`(?<!\p{L})${english}(?!\p{L})`, "u"),
+          new RegExp(form === undefined ? stem : `${stem}|${form}`, "u"),
+        ];
+      }),
+      ...others.map(([english, german]): [RegExp, RegExp] => [
+        new RegExp(String.raw`(?<!\p{L})(?:${english})(?!\p{L})`, "iu"),
+        new RegExp(german, "u"),
+      ]),
+    ];
+    const differ = (lines: Array<[string, string]>): string[] =>
+      lines.flatMap(([key, text]) =>
+        !names.test(key) && rules.some(([english, german]) => english.test(key) && !german.test(text.toLowerCase()))
+          ? [`${key}: ${text}`]
+          : [],
+      );
+    const bad: Array<[string, string]> = [
+      ["It waits on summoning sickness", "Es wartet die Einsatzverzögerung ab"],
+      ["Return to controller's hand", "Kehrt auf die Hand des Kontrolleurs zurück"],
+      ["Created by {name}", "Erschaffen durch {name}"],
+      ["the bar buys only a chase", "die Leiste kauft nur eine Jagdbeute"],
+      ["A refresh costs {refresh}", "Neu laden kostet {refresh}"],
+      ["Give it Taunt.", "Gib ihr Provokation."],
+      ["{strikes} strikes and it ends", "Bei {strikes} Fehlern ist Schluss"],
+      ["a Glitch voided it", "ein Glitch hat sie ungültig gemacht"],
+      ["it was claimed already", "sie wurde schon eingefordert"],
+      ["The game figures didn't load.", "Die Spielzahlen konnten nicht geladen werden."],
+      ["Default looks on the board", "Standardaussehen auf dem Spielfeld"],
+      ["Enemy exile", "Feindliche Verbannungszone"],
+      ["You take {damage} damage.", "Du nimmst {damage} Schaden."],
+      ["{min} to {max} days a move", "{min} bis {max} Tage pro Zug"],
+      ["Wagtoggle's roar", "Wagtoggles Gebrüll"],
+      ["How to play", "Spielweise"],
+      ["Guess Defend", "Auf Verteidigen tippen"],
+      ["New deal in {time}.", "Neue Runde in {time}."],
+      ["that cosmetic is no longer featured", "diese Kosmetik ist nicht mehr im Angebot"],
+      ["Summon a CN Golem", "Rufe einen CN-Golem herbei"],
+      ["the Unit in your leftmost lane", "die Einheit auf deiner linken Bahn"],
+      ["the rightmost card", "die rechte Karte"],
+      ["{left} Trades left", "Noch {left} Handel"],
+      ["Trio name", "Trioname"],
+      ["Show older games", "Ältere Partien zeigen"],
+      ["Puzzle Rush keeps your score", "Der Rätsel-Sprint speichert deinen Punktestand"],
+      ["Removal", "Removal"],
+      ["Preset decks", "Fertige Decks"],
+      ["Start of combat", "Kampfbeginn"],
+      ["Full art, animated", "Vollbild-Artwork, animiert"],
+      ["Full screen", "Vollbild"],
+      ["over this major's patches", "über die Patches dieser Hauptversion"],
+    ];
+    expect(differ(bad), "a second word is caught").toHaveLength(bad.length);
+    expect(differ(germanLines())).toEqual([]);
+  });
+
+  it("#10604 German gives a count no plural verb where the line has one form", () => {
+    // "1 warten auf dich": a line whose English has no singular of its own shows for 1 too.
+    const plural =
+      /\{(?:count|won|met)\}(?: von \{\w+\})? (?:\p{Lu}\p{L}+ )?(?:warten|haben|sind|werden|wurden|brauchen|bleiben|fehlen|kommen)(?!\p{L})/u;
+    const wrong = (words: Dictionary): string[] =>
+      Object.entries(words).flatMap(([key, text]) => (typeof text === "string" && plural.test(text) ? [key] : []));
+    const bad = ["Freunde, {count} warten auf dich", "{won} von {total} haben eine Partie gewonnen"];
+    expect(wrong(Object.fromEntries(bad.map((text) => [text, text]))), "each is caught").toEqual(bad);
+    expect(wrong(JSON.parse(readFileSync(join(HERE, "de.json"), "utf8")) as Dictionary)).toEqual([]);
+  });
+
+  it("#10604 German prints a count in a sentence, never in the brackets of a Cost", () => {
+    // "herbei (2)" reads as a mana Cost: a count whose English has two forms keeps them.
+    const wrong = (lines: Array<[string, string]>): string[] =>
+      lines.flatMap(([key, text]) =>
+        [...key.matchAll(/\{(\w+)\|/gu)].some(([, name]) => text.includes(`({${name ?? ""}})`)) ? [key] : [],
+      );
+    const pieces = "Summon {pieces|random Starship Piece|random Starship Pieces}.";
+    expect(wrong([[pieces, "Rufe zufällige Sternenschiffteile herbei ({pieces})."]]), "it is caught").toEqual([pieces]);
+    expect(wrong(germanLines())).toEqual([]);
+  });
+
+  it("#10604 German says which cards a price rule reaches once, and reads right for each of them", () => {
+    // crates/engine/src/cost_rules.rs `cost_rule_text`: `{what}` is "cards" or the kinds it covers.
+    const words = JSON.parse(readFileSync(join(HERE, "de.json"), "utf8")) as Dictionary;
+    const label = (english: string): string => inLanguage("de", words, () => t(english));
+    expect(label("Your cards cost (1) more (next turn)")).toBe("Bei dir kosten Karten jeweils (1) mehr (nächster Zug)");
+    expect(label("Your Traps or Field Spells cost (2) less")).toBe("Bei dir kosten Fallen oder Feldzauber jeweils (2) weniger");
+    expect(label("Your Created cards cost (0)")).toBe("Bei dir kosten Erzeugte Karten jeweils (0)");
+    expect(label("Your cards that started in your opponent's deck cost (1) less")).toBe(
+      "Bei dir kosten Karten aus dem ursprünglichen Deck deines Gegners jeweils (1) weniger",
+    );
+  });
+
+  it("#10604 German reads one sentence the same in both files", () => {
+    const interfaceWords = JSON.parse(readFileSync(join(HERE, "de.json"), "utf8")) as Dictionary;
+    const { sentences } = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/languages/de.json"), "utf8")) as {
+      sentences: Record<string, string>;
+    };
+    const differ = (words: Dictionary): string[] =>
+      Object.entries(sentences).flatMap(([key, text]) => {
+        const entry = words[key];
+        return entry === undefined || (typeof entry === "string" ? entry : entry.other) === text ? [] : [key];
+      });
+    expect(differ({ ...interfaceWords, Loss: "Verlust" }), "one that differs is caught").toEqual(["Loss"]);
+    expect(differ(interfaceWords)).toEqual([]);
+  });
+
+  it("#10604 German writes Radiant, and an adjective keyword or tag, with a capital", () => {
+    // Each is the game's name for a thing, so it keeps its capital where German grammar would drop it. A rarity does
+    // not: "eine legendäre Karte" is the plain adjective.
+    const { terms } = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/languages/de.json"), "utf8")) as {
+      terms: Record<string, Record<string, string>>;
+    };
+    const names = ["Radiant", "Immutable", "Flying", "GIGA", "Brittle", "Animated", "Temporary", "Cloaked", "Evasive"];
+    names.push("Wide", "Flexible", "Heroic", "Acclaimed", "Prime");
+    const words = { ...terms.keywords, ...terms.tags, ...terms.glossary };
+    const small = (lines: Array<[string, string]>): string[] =>
+      lines.flatMap(([key, text]) =>
+        names.flatMap((english) => {
+          const german = words[english] ?? "";
+          const named = new RegExp(String.raw`(?<!\p{L})${english}(?!\p{L})`, english === "Radiant" ? "iu" : "u");
+          const lower = new RegExp(String.raw`(?<!\p{L})${german.charAt(0).toLowerCase()}${german.slice(1)}`, "u");
+          return german !== "" && named.test(key) && lower.test(text) ? [`${english}: ${text}`] : [];
+        }),
+      );
+    expect(small([["Discover a Radiant Unit.", "Entdecke eine strahlende Einheit."]])).toHaveLength(1);
+    expect(names.filter((english) => words[english] === undefined)).toEqual([]);
+    expect(small(germanLines())).toEqual([]);
+    const rarity = /(?<=\p{L},? |\/)(?:Gewöhnlich|Selten|Episch|Legendär|Mythisch)(?:e|en|em|er|es)(?!\p{L})/u;
+    expect(rarity.test("nur eine Legendäre Kosmetik"), "a rarity with a capital is caught").toBe(true);
+    expect(germanLines().filter(([, text]) => rarity.test(text))).toEqual([]);
+  });
+
+  /** Every German sentence of both files, with its English key. */
+  function germanLines(): Array<[key: string, text: string]> {
+    const interfaceWords = JSON.parse(readFileSync(join(HERE, "de.json"), "utf8")) as Dictionary;
+    const { sentences } = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/languages/de.json"), "utf8")) as {
+      sentences: Record<string, string>;
+    };
+    return [...Object.entries(interfaceWords), ...Object.entries(sentences)].flatMap(([key, entry]) =>
+      (typeof entry === "string" ? [entry] : Object.values(entry)).map((text): [string, string] => [key, text]),
+    );
+  }
+
+  it("#10604 German puts no article, possessive or ending against a filled-in word", () => {
+    // The word's gender is unknown: nothing may agree with it.
+    const determiner =
+      "(?:der|die|das|den|dem|des|(?:ein|kein|mein|dein|sein|ihr)(?:e|en|em|er|es)?|(?:dies|jed|nächst|neu|strahlend|zufällig)(?:e|en|em|er|es)|zur|zum|vom|beim|im|am|ins)";
+    const filled = String.raw`\{(?:name|card|type|tag|tribe|what)\}`;
+    const agrees = new RegExp(
+      String.raw`(?<!\p{L})${determiner} ${filled}|${filled}(?:s|n|e|en|er|es)(?!\p{L})|${filled}-\p{L}`,
+      "iu",
+    );
+    for (const bad of ["Wähle den {name}", "Dein {card} ist weg", "{name}s Zug", "{type}-Karte", "Strahlende {name}"]) {
+      expect(agrees.test(bad), bad).toBe(true);
+    }
+    expect(agrees.test("Wähle die Karte {name}"), "a noun between").toBe(false);
+    expect(germanLines().filter(([, text]) => agrees.test(text))).toEqual([]);
+  });
+
+  it("#10604 German names a card, a zone and a ghost so that the sentence around them holds", () => {
+    const wrong = (lines: Array<[string, string]>): string[] =>
+      lines.flatMap(([key, text]) => {
+        // foeName() fills these in after "gegen": a masculine article or possessive would change its ending.
+        const ghost = ["your ghost", "The enemy"].includes(key) && /^(?:der|ein|kein|mein|dein|sein|ihr)(?!\p{L})/iu.test(text);
+        // A zone reads "Bahn 2" or "Hinterreihe, Bahn 2": no preposition reads before both.
+        const zone = /(?<!\p{L})(?:auf|in|an|nach|zu|von|aus) \{zone\}/iu.test(text);
+        // A lone "diese" names the last noun, not the card the text is on.
+        const lone = /(?<!\p{L})diese (?:erneut )?herbei/iu.test(text);
+        // "du" is the reader, and it is the card that stands beside the Unit.
+        const stand = /(?<!\p{L})stelle dich(?!\p{L})/iu.test(text);
+        // An abandon is counted apart from a concession (R9413000).
+        const abandon = key === "Games abandoned" && /aufg(?:a|e|ege)b/iu.test(text);
+        return ghost || zone || lone || stand || abandon ? [text] : [];
+      });
+    const bad: Array<[string, string]> = [
+      ["your ghost", "dein Geist"],
+      ["The enemy", "Der Gegner"],
+      ["{card} came back in {whose} {zone}", "{card}: zurück auf {zone} {whose}"],
+      ["resummon this.", "rufe diese erneut herbei."],
+      ["Stand to the Unit's left", "Stelle dich links neben die Einheit"],
+      ["Games abandoned", "Aufgegebene Partien"],
+    ];
+    expect(wrong(bad), "each is caught").toEqual(bad.map(([, text]) => text));
+    expect(wrong(germanLines())).toEqual([]);
+  });
+
+  it("#10604 German keeps a card game's words apart from their other senses", () => {
+    const wrong = (lines: Array<[string, string]>): string[] =>
+      lines.flatMap(([key, text]) => {
+        // "Auffrischen" is the keyword Replenish; the next turn's mana refill is not that keyword.
+        const refill = /auffrisch/iu.test(text) && !/replenish/i.test(key);
+        // A bare "Karte" is a playing card: a map is a "Dungeonkarte", a "Sternenkarte" and so on.
+        const map = /\bmaps?\b/i.test(key) && /(?<!\p{L})Karte(?!\p{L})/u.test(text.replace(/„[^„“]*“/gu, ""));
+        // A card name that reads as part of its sentence ("a card to the fleet", "summon the state of the match") is
+        // quoted inside one. A label that is only names is not a sentence.
+        const named =
+          !["Map to the Ancient Fleet", "Chosen by the Sun", "State of the Game", "State of the Game and The Rock"].includes(key) &&
+          /(?<!„)(?:Karte zur uralten Flotte|Von der Sonne erwählt|Lage der Partie|Bereit… ich bin)/u.test(text);
+        // A card's stats are its Attack and Health, not statistics.
+        const stats = key === "Stats" && /statisti/iu.test(text);
+        return refill || map || named || stats ? [text] : [];
+      });
+    const bad: Array<[string, string]> = [
+      ["Your next refresh gives 0 mana", "Dein nächstes Auffrischen gibt 0 Mana"],
+      ["A run is a map of fights against the AI.", "Ein Lauf ist eine Karte voller Kämpfe gegen die KI."],
+      ["add a Map to the Ancient Fleet to your hand", "Füge deiner Hand eine Karte zur uralten Flotte hinzu"],
+      ["Stats", "Statistiken"],
+      ["Summon State of the Game.", "Rufe Lage der Partie herbei."],
+      ["Summon a Ready… I'm.", "Rufe die Karte Bereit… ich bin herbei."],
+    ];
+    expect(wrong(bad), "each is caught").toEqual(bad.map(([, text]) => text));
+    expect(wrong(germanLines())).toEqual([]);
+  });
+
+  it("#10604 German says du, never Ihr or Sie, to the reader", () => {
+    // "sie" and "ihr" as she, it and they are fine: the formal "Sie" inside a sentence and the plural "ihr" are not.
+    const formal =
+      /(?<![.!?:…„"(] )(?<!^)(?<!\n)(?<!\p{L})(?:Sie|Ihnen)(?!\p{L})|(?<!\p{L})(?:[Ii]hr (?:habt|seid|spielt|beginnt|bekommt|teilt|kauft|könnt|müsst|wollt|werdet)|[Ee]uch|[Ee]uer|[Ee]ure[nmrs]?|[Tt]retet|[Nn]ehmt|[Ss]eht|[Ll]est)(?!\p{L})|(?<=^|[.!?:] |\n)Klärt(?!\p{L})/u;
+    for (const bad of ["Bitte melden Sie sich an", "Ihr seid befreundet", "Wähle euer Deck", "Lade sie ein und tretet gemeinsam an.", "Klärt das."]) expect(formal.test(bad), bad).toBe(true);
+    expect(formal.test("Sie bleibt. Ihr Text ist weg."), "she or it").toBe(false);
+    expect(germanLines().filter(([, text]) => formal.test(text))).toEqual([]);
+  });
+
+  it("#10604 German nouns keep their capital inside a sentence", () => {
+    expect(inLanguage("de", {}, () => openingSmall("Reihenfolge verdeckt"))).toBe("Reihenfolge verdeckt");
+    expect(inLanguage("es", {}, () => openingSmall("Orden oculto"))).toBe("orden oculto");
+  });
+
   it("#9673 French card faces elide before a vowel, address one reader and keep their lines", () => {
     const { cards } = JSON.parse(
       readFileSync(join(HERE, "..", "..", "..", "..", "crates", "cards", "languages", "fr.json"), "utf8"),

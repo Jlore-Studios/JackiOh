@@ -144,8 +144,8 @@
 //!
 //! The daily run deals each pool card `DAILY_DEALS_PER_CARD` deck slots (`daily_seeds(pool)`). super.yml
 //! asks the binary under test, `fuzz --daily k/K --minutes T`, for shard k's seeds of the plain and
-//! handicapped, the Duos and the Jlards waves, new each week past shard 1 (R9227000); time is the one
-//! limit (K and T: scripts/super-limits.toml). Each wave's summary has `Coverage::deals_line`.
+//! handicapped, the Duos, the Jlards and the Battlegrounds waves, new each week past shard 1 (R9227000);
+//! time is the one limit (K and T: scripts/super-limits.toml). Each duel wave's summary has `Coverage::deals_line`.
 //!
 //! # Pool coverage (#2426)
 //!
@@ -801,6 +801,7 @@ fn bg_lobby_args(content: &BgContent, seed: u32, window: &[String]) -> (FuzzArgs
         augments,
         backrow,
         spells,
+        json: false,
     };
     let reproduce = crate::battlegrounds::fuzz::reproduce_line(&args, seed);
     (args, reproduce)
@@ -868,7 +869,7 @@ fn play_changed_bg_with(content: &BgContent, bg_ids: &[String], stepper: Stepper
         let (lobbies, failed) = play_bg_wave(content, &args, stepper);
         held.extend(lobbies.iter().flat_map(|lobby| lobby.held.iter().cloned()));
         for fault in &failed {
-            println!("{fault}");
+            println!("{}", fault.display(&args));
             faults += 1;
         }
     }
@@ -994,6 +995,12 @@ pub const DAILY_JLARDS_SEEDS: u32 = 4_000;
 /// One Jlards seed there: run 53059463349's `rust (fuzz slice 1/4)`, 164 ms, the slowest of 12 shards.
 pub const DAILY_JLARDS_MS_A_SEED: u64 = 170;
 
+/// The daily Battlegrounds wave's lobbies (§18, #10731), twenty times the merge queue's slice.
+pub const DAILY_BG_SEEDS: u32 = 4_000;
+
+/// One Battlegrounds lobby there: run 53142525656's `rust (fuzz slice 3/4)`, 140 ms, the slowest of 4 shards.
+pub const DAILY_BG_MS_A_SEED: u64 = 150;
+
 /// A shard's job's time before its first seed.
 pub const DAILY_SHARD_SETUP_MS: u64 = 120_000;
 
@@ -1027,14 +1034,23 @@ pub struct DailyPlan {
     pub duos_seeds: u32,
     pub jlards_from: u32,
     pub jlards_seeds: u32,
+    pub bg_from: u32,
+    pub bg_seeds: u32,
 }
 
 impl DailyPlan {
     /// The plan as super.yml reads it.
     pub fn lines(&self) -> String {
         format!(
-            "from={}\nseeds={}\nduos_from={}\nduos_seeds={}\njlards_from={}\njlards_seeds={}\n",
-            self.from, self.seeds, self.duos_from, self.duos_seeds, self.jlards_from, self.jlards_seeds
+            "from={}\nseeds={}\nduos_from={}\nduos_seeds={}\njlards_from={}\njlards_seeds={}\nbg_from={}\nbg_seeds={}\n",
+            self.from,
+            self.seeds,
+            self.duos_from,
+            self.duos_seeds,
+            self.jlards_from,
+            self.jlards_seeds,
+            self.bg_from,
+            self.bg_seeds
         )
     }
 }
@@ -1044,6 +1060,7 @@ fn daily_shard_minutes(seeds: u32, shards: u32) -> u64 {
     let ms = u64::from(seeds.div_ceil(shards)) * DAILY_PAIR_MS_A_SEED
         + u64::from(DAILY_DUOS_SEEDS.div_ceil(shards)) * DAILY_DUOS_MS_A_SEED
         + u64::from(DAILY_JLARDS_SEEDS.div_ceil(shards)) * DAILY_JLARDS_MS_A_SEED
+        + u64::from(DAILY_BG_SEEDS.div_ceil(shards)) * DAILY_BG_MS_A_SEED
         + DAILY_SHARD_SETUP_MS;
     ms.div_ceil(MS_PER_MINUTE)
 }
@@ -1075,15 +1092,17 @@ pub fn daily_plan(
             |more| format!("{more} shards fit"),
         );
         return Err(format!(
-            "the pool of {pool} cards needs {seeds} seeds a day: one of {shards} shards would play {} of them plain and handicapped, {} Duos seeds and {} Jlards seeds, about {needs} minutes of its job's {minutes}. Raise `fuzz` under [shards] in scripts/super-limits.toml ({ask})",
+            "the pool of {pool} cards needs {seeds} seeds a day: one of {shards} shards would play {} of them plain and handicapped, {} Duos seeds, {} Jlards seeds and {} Battlegrounds lobbies, about {needs} minutes of its job's {minutes}. Raise `fuzz` under [shards] in scripts/super-limits.toml ({ask})",
             seeds.div_ceil(shards),
             DAILY_DUOS_SEEDS.div_ceil(shards),
             DAILY_JLARDS_SEEDS.div_ceil(shards),
+            DAILY_BG_SEEDS.div_ceil(shards),
         ));
     }
     let per = seeds.div_ceil(shards);
     let duos_per = DAILY_DUOS_SEEDS.div_ceil(shards);
     let jlards_per = DAILY_JLARDS_SEEDS.div_ceil(shards);
+    let bg_per = DAILY_BG_SEEDS.div_ceil(shards);
     Ok(DailyPlan {
         from: shard_start(per, shard, shards, week)?,
         seeds: per,
@@ -1091,6 +1110,8 @@ pub fn daily_plan(
         duos_seeds: duos_per,
         jlards_from: shard_start(jlards_per, shard, shards, week)?,
         jlards_seeds: jlards_per,
+        bg_from: shard_start(bg_per, shard, shards, week)?,
+        bg_seeds: bg_per,
     })
 }
 
@@ -11049,7 +11070,7 @@ pub(crate) mod tests {
                 "{reproduce}"
             );
             let (lobbies, faults) = play_bg_wave(&content, &args, bg_step);
-            assert!(faults.is_empty(), "{}", faults.join("\n"));
+            assert!(faults.is_empty(), "{faults:?}");
             assert!(!lobbies.is_empty(), "a forced lobby held");
         }
 
@@ -11124,7 +11145,8 @@ pub(crate) mod tests {
                 );
                 let (_, faults) = play_bg_wave(content, &args, stepper);
                 assert_eq!(faults.len(), 1, "{faults:?}");
-                let (first, line) = faults[0].split_once("\n  reproduce: ").expect("a reproduce line");
+                let rendered = faults[0].display(&args);
+                let (first, line) = rendered.split_once("\n  reproduce: ").expect("a reproduce line");
                 assert_eq!(line, reproduce);
                 assert!(first.contains(words), "{first}");
                 assert!(failures_py_pattern("BG_LOBBY").is_match(first), "{first}");
@@ -11200,7 +11222,7 @@ pub(crate) mod tests {
                     "{reproduce}"
                 );
                 let (_, faults) = play_bg_wave(&content, &args, wrong);
-                replayed.extend(faults);
+                replayed.extend(faults.iter().map(|fault| fault.display(&args)));
             }
             assert!(!replayed.is_empty(), "the reproduce lines replay no fault");
             assert!(
@@ -11213,9 +11235,10 @@ pub(crate) mod tests {
                 let caught = failures_py_pattern("BG_LOBBY")
                     .captures(first)
                     .unwrap_or_else(|| panic!("BG_LOBBY rejects the fault: {fault}"));
+                assert_eq!(&caught[1], "changed-bg", "{fault}");
                 assert_eq!(
                     first,
-                    format!("changed-bg-{}: {}", &caught[1], &caught[2]),
+                    format!("changed-bg-{}: {}", &caught[2], &caught[3]),
                     "{fault}"
                 );
             }
@@ -12005,16 +12028,18 @@ pub(crate) mod tests {
                 let mut next = 1;
                 let mut duos_next = 1;
                 let mut jlards_next = 1;
+                let mut bg_next = 1;
                 for shard in 1..=shards {
                     let plan = daily_plan(1_279, shard, shards, u32::MAX, 0).expect("no time limit");
                     assert_eq!(
-                        (plan.from, plan.duos_from, plan.jlards_from),
-                        (next, duos_next, jlards_next),
+                        (plan.from, plan.duos_from, plan.jlards_from, plan.bg_from),
+                        (next, duos_next, jlards_next, bg_next),
                         "{shard}/{shards}"
                     );
                     next += plan.seeds;
                     duos_next += plan.duos_seeds;
                     jlards_next += plan.jlards_seeds;
+                    bg_next += plan.bg_seeds;
                 }
                 assert!(
                     (19_953..19_953 + shards).contains(&(next - 1)),
@@ -12028,10 +12053,14 @@ pub(crate) mod tests {
                     (DAILY_JLARDS_SEEDS..DAILY_JLARDS_SEEDS + shards).contains(&(jlards_next - 1)),
                     "{shards}: {jlards_next}"
                 );
+                assert!(
+                    (DAILY_BG_SEEDS..DAILY_BG_SEEDS + shards).contains(&(bg_next - 1)),
+                    "{shards}: {bg_next}"
+                );
             }
             assert_eq!(
-                daily_plan(1_279, 2, 4, 125, 0).expect("four shards fit").lines(),
-                "from=4990\nseeds=4989\nduos_from=501\nduos_seeds=500\njlards_from=1001\njlards_seeds=1000\n"
+                daily_plan(1_279, 2, 4, 128, 0).expect("four shards fit").lines(),
+                "from=4990\nseeds=4989\nduos_from=501\nduos_seeds=500\njlards_from=1001\njlards_seeds=1000\nbg_from=1001\nbg_seeds=1000\n"
             );
             assert_eq!(daily_shard("2/4").expect("k/K"), (2, 4));
             for bad in ["", "2", "a/4", "2/"] {
@@ -12075,6 +12104,10 @@ pub(crate) mod tests {
                 grown.jlards_seeds, today.jlards_seeds,
                 "the Jlards wave does not grow"
             );
+            assert_eq!(
+                grown.bg_seeds, today.bg_seeds,
+                "the Battlegrounds wave does not grow"
+            );
         }
 
         /// R6079000: no file states the day's size.
@@ -12093,11 +12126,11 @@ pub(crate) mod tests {
         /// R6079000: passing the time limit asks for a shard.
         #[test]
         fn r6079000_a_shard_past_its_minutes_asks_for_the_shards_that_fit() {
-            // 4,989 seeds at 1,270 ms, 500 Duos seeds at 1,700 ms, 1,000 Jlards seeds at 170 ms and the
-            // setup: 125 minutes, 122 without the Jlards seeds.
-            assert_eq!(daily_shard_minutes(19_953, 4), 125);
-            assert!(daily_plan(1_279, 1, 4, 125, 0).is_ok());
-            let message = daily_plan(1_279, 1, 4, 124, 0).expect_err("124 minutes are one short");
+            // 4,989 seeds at 1,270 ms, 500 Duos seeds at 1,700 ms, 1,000 Jlards seeds at 170 ms, 1,000
+            // Battlegrounds lobbies at 150 ms and the setup: 128 minutes, 125 without the lobbies.
+            assert_eq!(daily_shard_minutes(19_953, 4), 128);
+            assert!(daily_plan(1_279, 1, 4, 128, 0).is_ok());
+            let message = daily_plan(1_279, 1, 4, 127, 0).expect_err("127 minutes are one short");
             for part in [
                 "1279 cards",
                 "19953 seeds",
@@ -12105,7 +12138,8 @@ pub(crate) mod tests {
                 "4989 of them",
                 "500 Duos seeds",
                 "1000 Jlards seeds",
-                "about 125 minutes of its job's 124",
+                "1000 Battlegrounds lobbies",
+                "about 128 minutes of its job's 127",
                 "Raise `fuzz` under [shards] in scripts/super-limits.toml (5 shards fit)",
             ] {
                 assert!(message.contains(part), "{part}: {message}");
@@ -12121,7 +12155,7 @@ pub(crate) mod tests {
 
         type Range = std::ops::Range<u32>;
 
-        fn ranges(shards: u32, week: u32) -> [Vec<Range>; 3] {
+        fn ranges(shards: u32, week: u32) -> [Vec<Range>; 4] {
             let plans: Vec<DailyPlan> = (1..=shards)
                 .map(|shard| daily_plan(1_279, shard, shards, u32::MAX, week).expect("the week fits"))
                 .collect();
@@ -12135,6 +12169,7 @@ pub(crate) mod tests {
                     .iter()
                     .map(|p| p.jlards_from..p.jlards_from + p.jlards_seeds)
                     .collect(),
+                plans.iter().map(|p| p.bg_from..p.bg_from + p.bg_seeds).collect(),
             ]
         }
 
@@ -12184,12 +12219,12 @@ pub(crate) mod tests {
 
         #[test]
         fn r9227000_the_week_moves_no_count_and_no_time_estimate() {
-            let refusal = |week| daily_plan(1_279, 2, 4, 124, week).expect_err("124 minutes are one short");
+            let refusal = |week| daily_plan(1_279, 2, 4, 127, week).expect_err("127 minutes are one short");
             for week in WEEKS {
-                let plan = daily_plan(1_279, 2, 4, 125, week).expect("four shards fit");
+                let plan = daily_plan(1_279, 2, 4, 128, week).expect("four shards fit");
                 assert_eq!(
-                    (plan.seeds, plan.duos_seeds, plan.jlards_seeds),
-                    (4_989, 500, 1_000),
+                    (plan.seeds, plan.duos_seeds, plan.jlards_seeds, plan.bg_seeds),
+                    (4_989, 500, 1_000, 1_000),
                     "week {week}"
                 );
                 assert_eq!(refusal(week), refusal(0), "week {week}");
