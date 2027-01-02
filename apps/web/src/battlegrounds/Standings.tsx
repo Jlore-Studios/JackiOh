@@ -15,6 +15,7 @@ import { bgConstants, bgContent } from "./content.ts";
 import { entryName, tribeWord } from "./face.ts";
 import { SpectatorContext } from "./store.ts";
 import { readHealth, seatState, vitalsWords } from "./heroState.ts";
+import { placeWords } from "./words.ts";
 import { useNote } from "./shop/Note.tsx";
 import { bgTestid } from "./testids.ts";
 import "./standings.css";
@@ -49,7 +50,7 @@ function seatWords(view: BgView, seat: BgRivalView, last: BgResult | undefined, 
   if (seat.bot === true) who.push(t("Bot"));
   if (hero !== undefined) who.push(entryName(hero));
   const lines = last === undefined ? [] : [resultWords(last)];
-  if (seat.place !== null) return { who, lines: [...lines, t("Place {place}", { place: formatNumber(seat.place) })] };
+  if (seat.place !== null) return { who, lines: [...lines, placeWords(seat.place)] };
   lines.push(
     vitalsWords(seat.health, seat.armor),
     tierWords(seat.tier),
@@ -110,7 +111,7 @@ export function Seat({ view, seat, last }: { view: BgView; seat: BgRivalView; la
           </span>
         ) : (
           <span className="bg-standing__place" aria-hidden="true">
-            {t("Place {place}", { place: formatNumber(seat.place) })}
+            {placeWords(seat.place)}
           </span>
         )}
       </button>

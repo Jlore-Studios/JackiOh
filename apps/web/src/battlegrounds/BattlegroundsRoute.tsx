@@ -28,6 +28,7 @@ import { END_READ_ATTEMPTS, END_RETRY_MS } from "./config.ts";
 import { useOnlineGame } from "./online.ts";
 import { BattlegroundsContext, WayOutContext } from "./store.ts";
 import { bgTestid } from "./testids.ts";
+import { placeOfWords } from "./words.ts";
 
 const CONNECTION: ConnectionLineTestids = {
   status: bgTestid.connection,
@@ -158,7 +159,7 @@ function Gone({ gameId }: { gameId: string }): ReactElement {
   }
   return (
     <ShellPanel testId={bgTestid.ended}>
-      <h2>{t("Place {place} of {count}", { place: formatNumber(end.place), count: formatNumber(end.seats) })}</h2>
+      <h2>{placeOfWords(end.place, end.seats)}</h2>
       <p className="notice">{t("This game is over.")}</p>
       <RatingChange end={{ ...end, lobby: null }} />
       <div className="row">

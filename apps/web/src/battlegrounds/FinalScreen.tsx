@@ -18,6 +18,7 @@ import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
 import { seatState } from "./heroState.ts";
 import { SpectatorContext, useBattlegrounds } from "./store.ts";
+import { placeOfWords, placeWords } from "./words.ts";
 import { bgTestid } from "./testids.ts";
 import { useSeatLoadout } from "./wear.ts";
 
@@ -31,9 +32,9 @@ export type FinalScreenProps = {
   result?: ReactNode;
 };
 
-export function placeWords(view: BgView): string {
+export function viewPlaceWords(view: BgView): string {
   const place = view.seats[view.seat]?.place ?? 1;
-  return t("Place {place} of {count}", { place: formatNumber(place), count: formatNumber(view.seats.length) });
+  return placeOfWords(place, view.seats.length);
 }
 
 export function Ways({ onAgain, onLeave, againLabel }: FinalScreenProps): ReactElement {
@@ -66,7 +67,7 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
   return (
     <li className="bg-placed" data-testid={key} data-self={seat.seat === view.seat ? "true" : undefined}>
       <span className="bg-placed__place">
-        <span className="bg-heard">{t("Place {place}", { place: formatNumber(seat.place ?? 1) })}</span>
+        <span className="bg-heard">{placeWords(seat.place ?? 1)}</span>
         <span aria-hidden="true">{formatNumber(seat.place ?? 1)}</span>
       </span>
       <HeroPortrait hero={seat.hero} state={seatState(seat)} />
@@ -132,7 +133,7 @@ function Places({ result, ...ways }: FinalScreenProps): ReactElement {
   return (
     <div className="bg-final" data-testid={bgTestid.place}>
       <header className="bg-final__head">
-        <PageTitle>{seated ? placeWords(view) : t("Final places")}</PageTitle>
+        <PageTitle>{seated ? viewPlaceWords(view) : t("Final places")}</PageTitle>
         <Bartender />
         {result}
         <Ways {...ways} />
@@ -158,7 +159,7 @@ export function FinalScreen(props: FinalScreenProps): ReactElement {
       <Standings view={view} />
       <div className="bg-between__card">
         <HeroPortrait hero={own?.hero} state={own === undefined ? "idle" : seatState(own)} />
-        <PageTitle>{placeWords(view)}</PageTitle>
+        <PageTitle>{viewPlaceWords(view)}</PageTitle>
         <p>{t("You're out. Stay to watch the standings, or leave.")}</p>
         {props.result}
         <Bartender />
