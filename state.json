@@ -72035,6 +72035,10 @@
       "10902": {
         "at": "2027-01-02T04:30:48Z",
         "why": "Confirmed on main: careers.rs:96-120 never marks career bots while queue.rs:135-163 cannot see them, so a sweep can draft a bot mid-career-game; the in-memory filter fixes that wrong list."
+      },
+      "10903": {
+        "at": "2027-01-02T04:30:53Z",
+        "why": "Verified queue.rs:218-231 and :135-143 each hold one checkout across several reads on a 3s beat against a small pool, so the per-read checkout keeps behaviour identical while the plan must report pool-wait lines and sweep milliseconds."
       }
     },
     "auto_approved": [
