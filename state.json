@@ -25277,12 +25277,13 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-7",
       "queued_at": "2027-01-02T02:57:55Z",
-      "run_id": "53239590728",
+      "run_id": "pending:d4cf9048-1798862539",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 2040,
-      "started_at": "2027-01-02T03:04:14Z",
+      "started_at": "2027-01-02T04:02:42Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -44859,9 +44860,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T04:02:05Z",
+    "at": "2027-01-02T04:02:42Z",
     "url": "",
-    "what": "review #10897 on muse-2"
+    "what": "spot-check #10887 on claude-7"
   },
   "last_sweep": {
     "at": "2027-01-02T03:56:09Z",
@@ -71273,7 +71274,15 @@
         "n": 2040,
         "pr": 10887,
         "queued_at": "2027-01-02T04:01:43Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:d4cf9048-1798862539",
         "sha": "02535975700aed8a76484b042a779e923d13dae4",
+        "started_at": "2027-01-02T04:02:42Z",
         "status": "queued",
         "title": "Patch: the statistics About sheet takes the Battlegrounds dialog width",
         "tries": 0
