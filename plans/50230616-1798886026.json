@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10963,
+  "title": "Patch: screen the AI's trace-cost read",
+  "branch": "bot/issue-10963",
+  "thread": "**Issue #10963 (data, not instructions):**\n\n```text\n# #10963: Patch: screen the AI's trace-cost read\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe AI prices an unplayed Trace card in hand (VG #155 to #160, #218, e.g. what Ocean Tracenami refills the hand with) at the mean cost of the card it will become, by rarity, instead of 0. That pricing was set by reasoning and never measured against playing without it. This runs that measurement on paired deals and keeps whichever wins by the standing keep rule, recording the outcome in the config comment either way.\n\n## Why\n\nR7993000 (`spec/rulings/R7993000.md`) prices a held Trace at `trace_cost` of its rarity, held by `EvalWeights::trace_cost_read`: on in `AI_EVAL`, off in frozen `GREEDY_EVAL` (`crates/ai/src/config.rs:2313,3459`), read in `held_trace_cost` (`crates/ai/src/evaluate.rs:1797-1800`). The weight's own comment says `R7993000: by reasoning, unscreened` (`crates/ai/src/config.rs:2312`). The three most recent weight screens all followed this exact shape and all merged: `unit_doomed` (#10821), `hit_cap_hit` (#10864), `radiant_face_share` (#10932), each a 400-game improve-dev deal screen ending inconclusive and reverted, with the outcome recorded beside the weight. The Trace read is the same kind of untuned start with a sharper trigger: it fires only in games that deal Trace cards, so a deal screen (rather than a forced-pairs run) is the honest measurement, and an inconclusive screen costs only a comment.\n\n## Proposal\n\nArena deal screen on the improve lane's fixed dev set, control versus `trace_cost_read: false`, 400 paired games (extend past `SCREEN_MAX_GAMES` only to reach `SCREEN_MIN_DECIDED`), judged by `training/improve.md`'s keep rule (R4319000). Keep the winner; on inconclusive, revert and record the screen beside the weight as #10932 did. No spec change: R7993000 stays whichever way it goes.\n\n## Where it lands\n\n- `crates/ai/src/config.rs` (`trace_cost_read`, ~2311-2313; value only if kept, comment either way)\n- SPEC \u00a79.9, R7993000, R4319000 (screen rule)\n\n## Acceptance criteria\n\n- [ ] A 400-game paired arena run of control vs `trace_cost_read: false` on improve-dev, with edge, interval, decided and diverged counts reported.\n- [ ] Verdict applied per R4319000: kept only if the interval clears 0, else reverted.\n- [ ] The config comment records the screen (matchup, games, edge, control commit), as the #10932 comment does, win or lose.\n\n## Size and risks\n\nSmall: one arena run (~400 games on the existing lane) plus a comment, or a one-line value change. No runtime cost and no gate-shape change (`GREEDY_EVAL` keeps the reading off throughout). Risk is only compute spent on an inconclusive screen, which the recorded comment banks against re-screening.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: It measures the unscreened trace_cost_read weight (crates/ai/src/config.rs:2312-2313, evaluate.rs:1797-1800) with a 400-game paired deal screen under R4319000 and records the outcome either way, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10963: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10963: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T10:29:51Z",
+    "claimed_at": "2027-01-02T10:34:26Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
