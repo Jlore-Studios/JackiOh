@@ -27796,6 +27796,13 @@
     "10944": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T08:53:37Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "no hard line holds: one pure web helper in apps/web, three call sites and two test files, with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
