@@ -27160,7 +27160,7 @@
       "started_at": "2027-01-02T09:27:02Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 3
     },
     "10930": {
       "failures": 0,
