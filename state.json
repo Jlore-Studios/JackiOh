@@ -70330,6 +70330,10 @@
       "10873": {
         "at": "2027-01-02T01:32:19Z",
         "why": "Confirmed stats.rs:63 holds its Mutex across the database reads at 67-70 and the answer build at 99 while board.rs:236-255 shares the same kind of read through Flights without holding a lock across I/O."
+      },
+      "10874": {
+        "at": "2027-01-02T01:32:24Z",
+        "why": "Confirmed queue.rs:360 opens one extra transaction per filled lobby for bot names while idle_bots at 135-143 already batches its own read, so one batched names read per sweep keeps identical lobbies."
       }
     },
     "auto_approved": [
