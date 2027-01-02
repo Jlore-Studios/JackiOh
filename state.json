@@ -29360,6 +29360,7 @@
     "10967": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2027-01-02T12:21:40Z",
         "difficulty": "medium",
