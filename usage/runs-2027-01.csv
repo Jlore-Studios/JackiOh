@@ -322,3 +322,8 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2027-01-02T00:13:32Z,53221175586,claude-6,sonnet+opus,review,10733,medium,built,,0,0,0,0,,14,14,,,340.8,claude-6,none,,0,,,
 2027-01-02T00:19:52Z,53221671417,claude-8,opus,review,10733,medium,reviewed,,1.7,22,11507,1353118,1.7475,3,6,,,1.6,claude-6,none,,1,,,
 2027-01-02T00:21:20Z,53220276955,muse-1,muse-spark-1.3-contributor,suggest,,,suggested,,11.6,0,0,0,,,,,,,,none,,2,1,1,4
+2027-01-02T00:32:06Z,53215027359,claude-6,opus,revise,10761,hard,approved,,13.2,20,8729,1442182,2.0015,14,18,,,0.3,claude-6,none,,1,,,
+2027-01-02T00:41:40Z,53220714949,claude-8,opus,revise,10859,medium,built,,16.8,22,8544,721757,0.8384,2,7,,,1.2,claude-8,none,,1,,,
+2027-01-02T00:39:17Z,53205968439,claude-3,opus,build,10603,hard,built,,74.1,152,115421,16722218,26.0773,3,68,,,1186,claude-1,none,cap,1,,,
+2027-01-02T00:44:03Z,53204972886,muse-2,muse-spark-1.3-contributor,revise,10735,medium,approved,,66.6,0,0,0,,,,,,2.6,muse-2,none,,4,,,
+2027-01-02T00:52:49Z,53225347874,claude-7,opus,review,10735,medium,reviewed,,1.8,20,12482,1469566,2.3892,4,9,,,1.1,muse-2,none,,1,,,
