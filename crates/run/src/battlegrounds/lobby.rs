@@ -28,7 +28,7 @@ pub fn bg_create(setup: &BgSetup, content: &BgContent) -> Result<BgState, String
         .filter_map(|seat| seat.bot)
         .find(|bot| !is_strength(*bot))
     {
-        return Err(format!("There is no bot strength {bot}."));
+        return Err(no_strength(bot));
     }
     let pool: BTreeMap<String, i32> = content
         .units
@@ -92,7 +92,7 @@ pub fn bg_step(state: &BgState, content: &BgContent, entry: &BgEntry) -> Result<
         BgStep::Seat { seat, bot } => {
             let own = table.state.seats.get_mut(*seat).ok_or(NO_SEAT)?;
             if let Some(bot) = bot.filter(|bot| !is_strength(*bot)) {
-                return Err(format!("There is no bot strength {bot}."));
+                return Err(no_strength(bot));
             }
             own.bot = *bot;
             own.ready = false;
@@ -121,6 +121,10 @@ pub fn bg_all_ready(state: &BgState) -> bool {
 
 const NO_SEAT: &str = "There is no such seat.";
 const PAST: &str = "That came too late: the game has moved on.";
+
+fn no_strength(bot: usize) -> String {
+    format!("There is no bot strength {bot}.")
+}
 
 impl Table<'_> {
     fn living(&self) -> Vec<usize> {
