@@ -26142,6 +26142,7 @@
           }
         ],
         "head": "bbf07ca037ec144d32792ca0377a00005a639353",
+        "interruptions": 0,
         "kind": "build",
         "model": "sonnet",
         "provider": "claude-7",
