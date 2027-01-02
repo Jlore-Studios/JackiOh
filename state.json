@@ -24943,7 +24943,16 @@
       "failures": 0,
       "feedback_since": "2027-01-02T01:15:42Z",
       "issue": 10864,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "aec4eb685f60ff2231d10a1559a156dc48ea2786",
+        "tiers": {}
+      }
     },
     "8519": {
       "action": "build",
