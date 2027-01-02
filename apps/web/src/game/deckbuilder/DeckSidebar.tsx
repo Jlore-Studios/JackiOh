@@ -23,6 +23,7 @@ import { ariaKeyshortcuts, SHORTCUTS } from "../../shortcuts/shortcuts.ts";
 import { useToastClearance } from "../../toast/Toast.tsx";
 import { DECK_SIZE } from "./deckSize.ts";
 import { deckListOrder, tileCost } from "./filters.ts";
+import ClassCounts from "./ClassCounts.tsx";
 import ManaCurve from "./ManaCurve.tsx";
 import { DB_SIDEBAR, DECK_CARDS, DECK_COUNT, DECK_DROP, DECK_FOLD, deckCardId } from "./testids.ts";
 import type { Holder } from "./workshop.ts";
@@ -238,6 +239,7 @@ export default function DeckSidebar(props: DeckSidebarProps): ReactElement {
           </span>
         </header>
         <ManaCurve cardIds={cards} catalog={catalog} />
+        <ClassCounts cardIds={cards} />
         <ul ref={list} id={listId} className="db-deck-list" data-testid={DECK_CARDS}>
           {tileKeys(ordered).map(([cardId, key]) => (
             <DeckTile

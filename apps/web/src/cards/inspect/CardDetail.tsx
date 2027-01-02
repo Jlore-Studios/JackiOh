@@ -8,6 +8,8 @@ import type { ReactElement, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { CardDef, CardType } from "@jackioh/shared";
 import { CardFace, faceText } from "../CardFace.tsx";
+import { classOf } from "../cardClass.ts";
+import { ClassMark } from "../ClassMark.tsx";
 import { readerName, readerTerms } from "../chinese.ts";
 import { textTier } from "../fit.ts";
 import { isGlitch } from "../glitch.ts";
@@ -32,6 +34,7 @@ import { t, useLocale } from "../../i18n/i18n.ts";
 import { DialogClose } from "../../game/Dialog.tsx";
 import { closeInspect, registerDetail, useModalOverlay } from "./store.ts";
 import {
+  INSPECT_CLASS,
   INSPECT_CLOSE,
   INSPECT_DETAIL,
   INSPECT_FACE_BASE,
@@ -183,6 +186,7 @@ export function CardDetail({
   // R5558000: the level beside the lines of code carries the LocLine tooltip; an uncounted card shows neither.
   const showComplexity = def.loc !== undefined && base.complexity !== undefined && base.complexity !== null;
   const radiant = faceModel({ defId: def.id, def, radiant: true, chinese: easter });
+  const cardClass = classOf(def.id);
   const glossary = mergeGlossary(base.glossary, radiant.glossary);
 
   const fsBase = useFullScreenTrigger(base, { worn: own });
@@ -231,6 +235,12 @@ export function CardDetail({
                   detailMetaLine(def, base.complexity)
                 )}
               </p>
+              {/* R10929000: nothing for a card with no class: a token, a mode's own card. */}
+              {cardClass === null ? null : (
+                <p className="inspect-meta" data-testid={INSPECT_CLASS}>
+                  <ClassMark cardClass={cardClass} />
+                </p>
+              )}
               <FullScreenButton card={base} worn={own} />
               <DetailRules base={base} radiant={radiant} />
               <DetailLong base={base} radiant={radiant} />

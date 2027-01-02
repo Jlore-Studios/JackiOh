@@ -6,6 +6,8 @@ export const INSPECT_HOVER = "inspect-hover";
 export const INSPECT_SHEET = "inspect-sheet";
 export const INSPECT_DETAIL = "inspect-detail";
 export const INSPECT_SCRIM = "inspect-scrim";
+/** R10929000: the card's class. */
+export const INSPECT_CLASS = "inspect-class";
 export const INSPECT_CLOSE = "inspect-close";
 export const INSPECT_FACE = "inspect-face";
 export const INSPECT_FACE_BASE = "inspect-face-base";

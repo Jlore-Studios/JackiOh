@@ -22,6 +22,7 @@ import { detailMetaLine } from "./CardDetail.tsx";
 import { CardDetail } from "./CardDetail.tsx";
 import { closeInspect } from "./index.ts";
 import {
+  INSPECT_CLASS,
   INSPECT_CLOSE,
   INSPECT_COMPLEXITY,
   INSPECT_DETAIL,
@@ -105,6 +106,14 @@ describe("CardDetail (B29)", () => {
     expect(def.tags).toEqual(["Felinor"]);
     render(<CardDetail def={def} onClose={() => undefined} />);
     expect(screen.getByTestId(INSPECT_DETAIL)).toHaveTextContent(`${metaOf(def)}${SEP}Felinor`);
+  });
+
+  it("R10929000 the detail view names the card's class", () => {
+    render(<CardDetail def={defOf("core-004")} onClose={() => undefined} />);
+    expect(screen.getByTestId(INSPECT_CLASS)).toHaveTextContent("Hustler");
+    cleanup();
+    render(<CardDetail def={defOf("core-t-sheep")} onClose={() => undefined} />);
+    expect(screen.queryByTestId(INSPECT_CLASS)).toBeNull();
   });
 
   it("B29 E36 a card with no tags goes from its type to its lines of code and its level, which end the line", () => {

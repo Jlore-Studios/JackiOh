@@ -20,6 +20,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState, type ReactElement 
 import { RULE_MADE_DEF_IDS } from "@jackioh/engine/config";
 import type { CardDef } from "@jackioh/shared";
 
+import { CARD_CLASSES, type CardClass } from "../cards/cardClass.ts";
 import { loadCardTables, readerName } from "../cards/chinese.ts";
 import { AlwaysFullText, CardDefsProvider, closeInspect } from "../cards/index.ts";
 import { currentCatalog } from "../game/currentCatalog.ts";
@@ -64,6 +65,9 @@ import { routeChunk } from "./routeChunk.tsx";
 import "../auth/tavern.css";
 import "../game/deckbuilder/deckbuilder.css";
 import "./almanac.css";
+
+/** R10929000: only the card game's cards have a class. */
+const NO_CLASSES: readonly CardClass[] = [];
 
 const battlegroundsCards = routeChunk(() => import("../battlegrounds/AlmanacCards.tsx"));
 
@@ -128,8 +132,9 @@ export default function AlmanacRoute({ notFound }: AlmanacRouteProps): ReactElem
   const tab: CardTab = shown === "battlegrounds" ? "cards" : shown;
   const sets = almanacSets(tab);
   const tags = ALMANAC_CHIP_TAGS[tab];
+  const classes = tab === "cards" ? CARD_CLASSES : NO_CLASSES;
   // The chips chosen on another tab are kept for it, and hide nothing here.
-  const filter = useMemo(() => keepOffered(chosen, sets, tags), [chosen, sets, tags]);
+  const filter = useMemo(() => keepOffered(chosen, sets, tags, classes), [chosen, sets, tags, classes]);
 
   const pool = useMemo(
     () => almanacPool(catalog, filter, sort, winRates.rates ?? undefined, locale, tab),
@@ -231,6 +236,7 @@ export default function AlmanacRoute({ notFound }: AlmanacRouteProps): ReactElem
                   ownedControl={false}
                   tags={tags}
                   sets={sets}
+                  classes={classes}
                   onInspect={openDetail}
                   own={own ?? undefined}
                   // #2334: about 700 cards, of which a screen shows a dozen.

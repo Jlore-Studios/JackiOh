@@ -24,6 +24,7 @@ import {
 } from "@jackioh/shared";
 import type { CatalogSnapshot, Collection } from "@jackioh/validator";
 
+import { CARD_CLASSES, classOf, type CardClass } from "../../cards/cardClass.ts";
 import { readerDef, readerName, readerTerms, type ReaderTerms } from "../../cards/chinese.ts";
 import { isGlitch } from "../../cards/glitch.ts";
 import { getLocale, nameCollator, type Locale } from "../../i18n/i18n.ts";
@@ -167,6 +168,9 @@ function shippedKeywords(cards: readonly CardDef[]): readonly KeywordKind[] {
 export type PoolFilter = {
   sets: ReadonlySet<SetName>;
   excludedSets: ReadonlySet<SetName>;
+  /** R10929000: a card with no class (a token, a mode's own) is in none, Neutral included. */
+  classes: ReadonlySet<CardClass>;
+  excludedClasses: ReadonlySet<CardClass>;
   costs: ReadonlySet<CostBucket>;
   excludedCosts: ReadonlySet<CostBucket>;
   types: ReadonlySet<CardType>;
@@ -187,6 +191,8 @@ export type ChipState = "off" | "include" | "exclude";
 export const DEFAULT_FILTER: PoolFilter = {
   sets: new Set<SetName>(),
   excludedSets: new Set<SetName>(),
+  classes: new Set<CardClass>(),
+  excludedClasses: new Set<CardClass>(),
   costs: new Set<CostBucket>(),
   excludedCosts: new Set<CostBucket>(),
   types: new Set<CardType>(),
@@ -371,6 +377,11 @@ function termsMatch(def: CardDef, terms: readonly string[]): boolean {
  * job, not this function's. `terms` is `searchTerms(filter.search)`, for a caller that filters many cards.
  */
 export function matchesFilter(def: CardDef, filter: PoolFilter, terms: readonly string[] = searchTerms(filter.search)): boolean {
+  if (filter.classes.size > 0 || filter.excludedClasses.size > 0) {
+    const cardClass = classOf(def.id);
+    if (cardClass !== null && filter.excludedClasses.has(cardClass)) return false;
+    if (filter.classes.size > 0 && (cardClass === null || !filter.classes.has(cardClass))) return false;
+  }
   if (filter.excludedSets.has(def.set)) return false;
   if (filter.excludedCosts.has(costBucket(def.cost))) return false;
   if (filter.excludedTypes.has(def.type)) return false;
@@ -508,9 +519,14 @@ export function visiblePool(
   return filteredAndSorted(poolFrom(catalog, filter.ownedOnly ? collection : null), catalog, filter, sort, winRates, locale);
 }
 
-/** R10561001: `filter` with the set and tag chips a tab does not offer turned off, so none it cannot show empties the
+/** R10561001, R10929000: `filter` with the set, tag and class chips a tab does not offer turned off, so none it cannot show empties the
  *  grid. */
-export function keepOffered(filter: PoolFilter, sets: readonly SetName[], tags: readonly Tag[]): PoolFilter {
+export function keepOffered(
+  filter: PoolFilter,
+  sets: readonly SetName[],
+  tags: readonly Tag[],
+  classes: readonly CardClass[] = CARD_CLASSES,
+): PoolFilter {
   const kept = <T>(chosen: ReadonlySet<T>, offered: readonly T[]): ReadonlySet<T> => new Set(offered.filter((item) => chosen.has(item)));
   return {
     ...filter,
@@ -518,6 +534,8 @@ export function keepOffered(filter: PoolFilter, sets: readonly SetName[], tags: 
     excludedSets: kept(filter.excludedSets, sets),
     tags: kept(filter.tags, tags),
     excludedTags: kept(filter.excludedTags, tags),
+    classes: kept(filter.classes, classes),
+    excludedClasses: kept(filter.excludedClasses, classes),
   };
 }
 
@@ -592,6 +610,19 @@ export function manaCurve(
     counts[costBucket(def.cost)] += 1;
   }
   return counts;
+}
+
+/** R10929000: how many of a deck's cards each class has, in `CARD_CLASSES`' order, the classes with none left out. */
+export function classCounts(cardIds: readonly string[]): readonly (readonly [CardClass, number])[] {
+  const counts = new Map<CardClass, number>();
+  for (const id of cardIds) {
+    const cardClass = classOf(id);
+    if (cardClass !== null) counts.set(cardClass, (counts.get(cardClass) ?? 0) + 1);
+  }
+  return CARD_CLASSES.flatMap((cardClass) => {
+    const count = counts.get(cardClass);
+    return count === undefined ? [] : [[cardClass, count] as const];
+  });
 }
 
 /**

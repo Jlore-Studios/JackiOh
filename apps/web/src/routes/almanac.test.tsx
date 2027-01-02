@@ -15,6 +15,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { GLITCH_DEF_ID } from "@jackioh/engine/config";
 
 import { PUBLIC_PAGES, sitemapXml } from "../../static-pages.ts";
+import { CARD_CLASSES, classOf } from "../cards/cardClass.ts";
 import { CHINESE } from "../cards/chinese.ts";
 import { resetCosmeticsForTests, writeCardPick } from "../cards/cosmetics.ts";
 import { INSPECT_CLOSE, INSPECT_DETAIL, closeInspect } from "../cards/index.ts";
@@ -38,6 +39,7 @@ import {
   DB_SORT_DIR,
   DB_WINRATE_NOTICE,
   DB_WINRATE_RETRY,
+  filterClassId,
   filterCostId,
   filterRarityId,
   filterSetId,
@@ -677,6 +679,20 @@ describe("R10561001 the Infinite Assault's tab", SLOW_GRID, () => {
     expect(screen.queryByTestId(DB_EMPTY)).toBeNull();
     fireEvent.click(tab("cards"));
     expect(count()).toBe(core);
+  });
+
+  it("R10929000 the Almanac filters by class, and a mode's tab offers none", () => {
+    at(paths.almanac);
+    render(<AlmanacRoute />);
+    fireEvent.click(screen.getByTestId(filterClassId("Occultist")));
+    const occultists = CARDS.filter((def) => classOf(def.id) === "Occultist").length;
+    expect(occultists).toBeGreaterThan(0);
+    expect(count()).toBe(String(occultists));
+    fireEvent.click(tab("infinite-assault"));
+    for (const cardClass of CARD_CLASSES) expect(screen.queryByTestId(filterClassId(cardClass)), cardClass).toBeNull();
+    expect(count()).toBe(String(ASSAULT.length));
+    fireEvent.click(tab("cards"));
+    expect(count()).toBe(String(occultists));
   });
 
   it("R10561001 a link to one of its cards opens the detail over its tab, and closing it leaves the tab", async () => {

@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOG as CORE_CATALOG } from "@jackioh/cards";
 import { SHIPPED_SETS, setShips } from "@jackioh/shared";
+import { classOf, type CardClass } from "../../cards/cardClass.ts";
 import { CHINESE, CHINESE_TERMS, loadCardTables, readerName, resetCardTablesForTests } from "../../cards/chinese.ts";
 import { resetLocaleForTests, setLocale } from "../../i18n/i18n.ts";
 import { GLITCH_DEF_ID, RULE_MADE_DEF_IDS } from "@jackioh/engine/config";
@@ -29,6 +30,7 @@ import {
   OWNERSHIPS,
   SORT_KEYS,
   almanacPool,
+  classCounts,
   collectionPool,
   costBucket,
   costOrder,
@@ -1112,6 +1114,28 @@ describe("the almanac's pool (R630)", () => {
     // A tag two games' cards carry has its chip on both tabs.
     expect(ALMANAC_CHIP_TAGS.cards).toContain("Token");
     expect(ALMANAC_CHIP_TAGS["infinite-assault"]).toContain("Token");
+  });
+
+  it("R10929000 a class chip keeps its class, Neutral included, and an excluded one hides it", () => {
+    for (const cardClass of ["Engineer", "Neutral"] as const) {
+      const kept = almanacTab("cards", filter({ classes: new Set<CardClass>([cardClass]) }), DEFAULT_SORT);
+      expect([...kept].sort()).toEqual(SHOWN.filter((d) => classOf(d.id) === cardClass).map((d) => d.id).sort());
+      const left = almanacTab("cards", filter({ excludedClasses: new Set<CardClass>([cardClass]) }), DEFAULT_SORT);
+      // A token has no class, so excluding one never hides it (Glitch is on no tab, R674).
+      expect([...left].sort()).toEqual(
+        SHOWN.filter((d) => classOf(d.id) !== cardClass && d.id !== GLITCH_DEF_ID).map((d) => d.id).sort(),
+      );
+    }
+    const chosen = filter({ classes: new Set<CardClass>(["Engineer"]), excludedClasses: new Set<CardClass>(["Cleric"]) });
+    const kept = keepOffered(chosen, almanacSets("infinite-assault"), ALMANAC_CHIP_TAGS["infinite-assault"], []);
+    expect(kept.classes.size + kept.excludedClasses.size).toBe(0);
+  });
+
+  it("R10929000 classCounts counts a deck's cards by class", () => {
+    // Two Hustlers, a Warlord, two Neutral cards and a token, which has no class.
+    const deck = ["core-004", "core-002", "core-001", "core-t-sheep", "core-006", "core-005"];
+    expect(classCounts(deck)).toEqual([["Warlord", 1], ["Hustler", 2], ["Neutral", 2]]);
+    expect(classCounts([])).toEqual([]);
   });
 
   it("R10561001 keepOffered turns off a set or tag chip no longer offered, included or excluded, and keeps the rest", () => {

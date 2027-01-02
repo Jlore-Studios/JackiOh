@@ -383,6 +383,8 @@ const STRUCTURAL_READERS: &[&str] = &[
     "crates/cards/tests/cross/radiant_standard.rs",
     // The audit's tables of numbers a Buff and a Nerf reach or leave (R8854001).
     "crates/cards/tests/cross/tune_audit.rs",
+    // `docs/card-classes.md`'s table of cards and its tables of counts (R10929000).
+    "crates/cards/tests/cross/classes.rs",
     // SPEC §7's table of tokens (R1177001).
     "crates/cards/tests/cross/catalog.rs",
     // SPEC §8's card tables, each row's Stats cell and its Radiant `A/B` (#3804).

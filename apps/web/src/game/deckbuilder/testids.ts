@@ -8,6 +8,7 @@
 import type { CardType, Rarity, Tag } from "@jackioh/shared";
 import type { LoadoutRule } from "@jackioh/validator";
 
+import type { CardClass } from "../../cards/cardClass.ts";
 import type { CostBucket } from "./filters.ts";
 
 // The workshop
@@ -98,6 +99,9 @@ export function deckCardId(cardId: string): string {
 }
 
 export const DECK_CURVE = "deck-curve";
+
+/** R10929000: the deck's count by class, one `data-class`, `data-count` entry a class it holds. */
+export const DECK_CLASSES = "deck-classes";
 
 export const DECK_FOLD = "deck-fold";
 
@@ -316,6 +320,10 @@ export const DB_SEARCH = "db-search";
 
 export function filterCostId(bucket: CostBucket): string {
   return `db-filter-cost-${bucket}`;
+}
+
+export function filterClassId(cardClass: CardClass): string {
+  return `db-filter-class-${slugOf(cardClass)}`;
 }
 
 export function filterTypeId(type: CardType): string {

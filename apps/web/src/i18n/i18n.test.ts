@@ -13,6 +13,7 @@ import { CATALOG } from "@jackioh/cards";
 import { SERIES_WINS_NEEDED } from "@jackioh/server-config";
 import { SHIPPED_SETS } from "@jackioh/shared";
 import { faceModel } from "../cards/model.ts";
+import { CARD_CLASSES } from "../cards/cardClass.ts";
 import { drawnName } from "../cards/chinese.ts";
 import { CardDetail } from "../cards/inspect/CardDetail.tsx";
 import { LINE_LABELS } from "../cards/inspect/VoicePreview.tsx";
@@ -1026,6 +1027,7 @@ describe("R711000 internationalisation and reader language", () => {
     fed.push({ table: "modeText", value: cell.label });
     if (cell.detail !== undefined) fed.push({ table: "modeText", value: cell.detail });
     for (const anomaly of Object.values(ANOMALIES)) fed.push({ table: "ANOMALIES", value: anomaly.name });
+    for (const value of CARD_CLASSES) fed.push({ table: "CARD_CLASSES", value });
     for (const { id } of COSMETICS) fed.push({ table: "COSMETICS", value: COSMETIC_NAMES[id] ?? "" });
     for (const words of [...Object.values(MARK_WORDS), UNKNOWN_MARK_WORDS]) {
       fed.push({ table: "MARK_WORDS", value: words.name });

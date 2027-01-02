@@ -11,6 +11,7 @@ import type { SetName, Tag } from "@jackioh/shared";
 import type { CatalogSnapshot } from "@jackioh/validator";
 
 import { TryAgainButton } from "../../auth/AccountError.tsx";
+import type { CardClass } from "../../cards/cardClass.ts";
 import { CardDetail } from "../../cards/inspect/CardDetail.tsx";
 import { t } from "../../i18n/i18n.ts";
 import FilterBar from "./FilterBar.tsx";
@@ -42,6 +43,8 @@ export type CardBrowserProps = {
   tags?: readonly Tag[];
   /** FilterBar's: the set chips, the deck builder's when absent (R5131000). */
   sets?: readonly SetName[];
+  /** FilterBar's: the class chips, every class when absent (R10929000). */
+  classes?: readonly CardClass[];
   /** The grid's deck half; absent, the grid is read-only. */
   deck?: PoolGridDeckProps;
   /** R1956000: a read-only grid's cards that are the viewer's own copies, and what they own on them. */
@@ -61,7 +64,7 @@ export type CardBrowserProps = {
 };
 
 export default function CardBrowser(props: CardBrowserProps): ReactElement {
-  const { catalog, pool, filter, onFilter, sort, onSort, ownedControl, ownedUnavailable, tags, sets, showStats } = props;
+  const { catalog, pool, filter, onFilter, sort, onSort, ownedControl, ownedUnavailable, tags, sets, classes, showStats } = props;
   const { deck, own, virtual, onInspect, detail, onCloseDetail, winRates } = props;
   // R6124000: the rates that sort the pool, once they are in, are the ones each card wears.
   const shownRates = sort.key === "winRate" && winRates?.status === "ready" ? (winRates.rates ?? undefined) : undefined;
@@ -79,6 +82,7 @@ export default function CardBrowser(props: CardBrowserProps): ReactElement {
         ownedUnavailable={ownedUnavailable}
         tags={tags}
         sets={sets}
+        classes={classes}
       />
       {sort.key === "winRate" && winRates !== undefined && (winRates.status === "loading" || winRates.status === "failed") ? (
         <div

@@ -72,6 +72,22 @@ describe("savedBrowse", () => {
     expect(isDefaultFilter(DEFAULT_FILTER)).toBe(true);
   });
 
+  it("R10929000 a class filter is saved, and a copy from before it still loads", () => {
+    const storage = memoryStorage();
+    const filter: PoolFilter = { ...DEFAULT_FILTER, classes: new Set(["Scholar"]), excludedClasses: new Set(["Neutral"]) };
+    saveBrowse(storage, { filter, sort: DEFAULT_SORT });
+    expect(loadBrowse(storage).filter).toEqual(filter);
+    expect(isDefaultFilter({ ...DEFAULT_FILTER, classes: new Set(["Scholar"]) })).toBe(false);
+    expect(isDefaultFilter({ ...DEFAULT_FILTER, excludedClasses: new Set(["Scholar"]) })).toBe(false);
+
+    storage.setItem(SAVED_BROWSE_KEY, JSON.stringify({ tags: ["Human"], sort: { key: "cost", dir: "asc" } }));
+    const old = loadBrowse(storage).filter;
+    expect([...old.tags]).toEqual(["Human"]);
+    expect(old.classes.size + old.excludedClasses.size).toBe(0);
+    storage.setItem(SAVED_BROWSE_KEY, JSON.stringify({ classes: ["Scholar", "Retired class"] }));
+    expect([...loadBrowse(storage).filter.classes]).toEqual(["Scholar"]);
+  });
+
   it("removes the key when filter and sort are both back at their defaults", () => {
     const storage = memoryStorage();
     saveBrowse(storage, { filter: FILTERED, sort: DEFAULT_SORT });

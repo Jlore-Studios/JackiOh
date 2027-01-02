@@ -206,12 +206,14 @@ export default function OwnedCards({
   const total = completions.reduce((sum, set) => sum + set.total, 0);
   const activeFilters =
     filter.sets.size +
+    filter.classes.size +
     filter.costs.size +
     filter.types.size +
     filter.tags.size +
     filter.keywords.size +
     filter.rarities.size +
     filter.excludedSets.size +
+    filter.excludedClasses.size +
     filter.excludedCosts.size +
     filter.excludedTypes.size +
     filter.excludedTags.size +
