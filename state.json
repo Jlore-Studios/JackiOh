@@ -74564,7 +74564,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10956": {
+        "at": "2027-01-02T09:56:23Z",
+        "why": "Confirmed the same four counter refusals in five places (crates/run/src/lib.rs:1952, crates/run/src/invariants.rs:1415), so one shared helper keeps behavior identical."
+      }
+    },
     "auto_approved": [
       "2027-01-01T09:37:30Z",
       "2027-01-01T11:44:32Z",
