@@ -25549,6 +25549,13 @@
     "10892": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T05:53:47Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "tools-only per-fight integer check in two files of one crate: no engine rules, AI, migration, or cross-crate design, and far under 40 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
