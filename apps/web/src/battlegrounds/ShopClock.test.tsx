@@ -118,6 +118,7 @@ describe("the shop clock's repaint pace", () => {
     const deadline = monoNow + 65_000;
     render(<ShopClock deadline={deadline} monotonic={monotonic} />);
     const before = clockText();
+    expect(before).toContain("1:05");
     act(() => {
       vi.setSystemTime(NOW + 120_000);
       vi.advanceTimersByTime(1_000);

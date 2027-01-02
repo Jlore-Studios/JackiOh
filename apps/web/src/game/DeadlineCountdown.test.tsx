@@ -120,31 +120,31 @@ describe("the deadline countdown", () => {
     expect([shop.textContent, rush.textContent]).toEqual(["Time left 1:00", "Time left 1:00"]);
   });
 
-  it("a server deadline anchored at receipt survives a wall-clock step, like the pre-battle countdown", () => {
-    // A battle starting in 20 s on the server's clock, anchored the way BattleScreen anchors it.
+  it("a server deadline anchored at receipt survives a wall-clock step", () => {
+    // 20 s left on a server whose clock is an hour ahead of this device's.
     const serverNow = NOW + 3_600_000;
-    const startsAtMono = anchorDeadline(serverNow + 20_000, serverNow, monotonic);
-    expect(startsAtMono).toBe(monoNow + 20_000);
+    const anchored = anchorDeadline(serverNow + 20_000, serverNow, monotonic);
+    expect(anchored).toBe(monoNow + 20_000);
     render(
       <DeadlineCountdown
-        deadline={startsAtMono}
+        deadline={anchored}
         tickMs={MS_PER_SECOND}
         urgentMs={10_000}
         className="puzzle-clock"
-        testid="pre-battle"
+        testid="anchored"
         monotonic={monotonic}
       />,
     );
-    expect(screen.getByTestId("pre-battle").textContent).toContain("0:20");
+    expect(screen.getByTestId("anchored").textContent).toContain("0:20");
     act(() => {
       vi.setSystemTime(NOW + 60_000);
       vi.advanceTimersByTime(1_000);
     });
-    expect(screen.getByTestId("pre-battle").textContent).toContain("0:20");
+    expect(screen.getByTestId("anchored").textContent).toContain("0:20");
     act(() => {
       vi.setSystemTime(NOW - 60_000);
       vi.advanceTimersByTime(1_000);
     });
-    expect(screen.getByTestId("pre-battle").textContent).toContain("0:20");
+    expect(screen.getByTestId("anchored").textContent).toContain("0:20");
   });
 });

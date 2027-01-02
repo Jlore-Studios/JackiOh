@@ -111,6 +111,8 @@ describe("the Rush clock's repaint pace", () => {
     render(<RushClock deadline={deadline} monotonic={monotonic} />);
     const before = clockText();
     const calm = urgent();
+    expect(before).toContain(shown(deadline));
+    expect(calm).toBe("false");
     act(() => {
       vi.setSystemTime(NOW + 60_000);
       vi.advanceTimersByTime(RUSH_TICK_MS);

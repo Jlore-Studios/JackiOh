@@ -8,7 +8,7 @@ import type { BgAction, BgFightView, BgView } from "@jackioh/run";
 
 import { cardsPicksOf, seatPicksOf, type SeatLoadout } from "../cards/loadouts.ts";
 import { INITIAL_SOCKET_STATE, createGameSocket, type SocketSeams, type SocketState } from "../game/gameSocket.ts";
-import { defaultMonotonic, defaultTimers, isNumberOrNull, type SocketFactory, type SocketLike } from "../game/net.ts";
+import { anchorDeadline, defaultMonotonic, defaultTimers, isNumberOrNull, type SocketFactory, type SocketLike } from "../game/net.ts";
 import { matchSocketUrl, serverSocketUrl } from "../net/api.ts";
 import type { BgServerMessage } from "../wire/generated/BgServerMessage.ts";
 import { COSMETIC_KINDS } from "../wire/generated/cosmetics.ts";
@@ -190,7 +190,7 @@ export function createOnlineGame(options: OnlineGameOptions): OnlineGame {
       case "clock":
         // The server's clock may be off this device's, so its deadline is anchored to the monotonic clock at
         // receipt; a later wall-clock step moves neither the readout nor the alarm.
-        patch({}, { deadline: frame.deadline === null ? null : monotonic() + frame.deadline - frame.now });
+        patch({}, { deadline: anchorDeadline(frame.deadline, frame.now, monotonic) });
         return;
       case "ack":
         socket.acked(frame.nonce);

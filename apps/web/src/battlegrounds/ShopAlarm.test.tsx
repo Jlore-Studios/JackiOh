@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BgView } from "@jackioh/run";
 
 import { writeAudioSettings } from "../audio/settings.ts";
+import { DEADLINE_ALARM_TICK_MS } from "../game/clockConstants.ts";
 import { pass, TEN_TICKS, watchAlarm, type AlarmWatch } from "../test/deadlineAlarm.ts";
 import { setVisibility } from "../test/setup.ts";
 import { watchTestid } from "../together/testids.ts";
@@ -145,31 +146,36 @@ describe("the shop clock's warning", () => {
   });
 
   it("a wall-clock step moves neither the shop clock nor its alarm beats", async () => {
-    const mono = 1_000_000;
+    let mono = 1_000_000;
     const monotonic = (): number => mono;
-    const deadline = mono + 35_000;
+    // Inside the warning, so a beat is there to be moved: 8 s left is the third of the ten ticks.
+    const deadline = mono + 8_000;
     render(
       <>
         <ShopClock deadline={deadline} monotonic={monotonic} />
         <ShopAlarm deadline={deadline} monotonic={monotonic} />
       </>,
     );
-    await pass(24_000);
-    const text = screen.getByTestId(bgTestid.clock).textContent;
-    expect(alarm.beats()).toEqual([]);
+    await pass(2_000);
+    const text = (): string | null => screen.getByTestId(bgTestid.clock).textContent;
+    expect(text()).toBe("Time left 0:08");
+    const before = alarm.beats();
+    expect(before.length).toBeGreaterThan(0);
     const wall = Date.now();
-    act(() => {
-      vi.setSystemTime(wall + 60_000);
-    });
-    await pass(1_000);
-    expect(screen.getByTestId(bgTestid.clock).textContent).toBe(text);
-    expect(alarm.beats()).toEqual([]);
-    act(() => {
-      vi.setSystemTime(wall - 60_000);
-    });
-    await pass(1_000);
-    expect(screen.getByTestId(bgTestid.clock).textContent).toBe(text);
-    expect(alarm.beats()).toEqual([]);
+    for (const step of [60_000, -60_000]) {
+      act(() => {
+        vi.setSystemTime(wall + step);
+      });
+      await pass(2_000);
+      expect(text(), String(step)).toBe("Time left 0:08");
+      expect(alarm.beats(), String(step)).toEqual(before);
+    }
+    for (let gone = 0; gone < 8_500; gone += DEADLINE_ALARM_TICK_MS) {
+      mono += DEADLINE_ALARM_TICK_MS;
+      await pass(DEADLINE_ALARM_TICK_MS);
+    }
+    expect(alarm.beats()).toEqual(TEN_TICKS.slice(2));
+    expect(alarm.vibrate).toHaveBeenCalledTimes(1);
   });
 });
 
