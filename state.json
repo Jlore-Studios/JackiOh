@@ -27586,6 +27586,13 @@
     "10939": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T08:44:26Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: four files in apps/web/src/i18n only, no engine rules, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
