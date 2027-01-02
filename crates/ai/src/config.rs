@@ -2309,7 +2309,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // diverged vs control cdec01743: inconclusive (R4319000), reverted. From 0.65 a scene fails: Hard ends its turn
     // holding a Radiant Whisperer of KY (`tests/ai/fvh_bomb_whisperer_bans.rs`).
     radiant_face_share: 0.5,
-    // R7993000: by reasoning, unscreened.
+    // R7993000. #10963: false: 400 games on improve-dev, 200-199 (1 drawn), edge +0.003 (-0.008 to +0.013), 2
+    // decided (1–0, the other a loss and a draw), 9 diverged vs control 3300405e9: inconclusive (R4319000),
+    // reverted. Of #7993's tests only the price test fails at false; its play scenes pass (`tests/ai/vg_traces_hand.rs`).
     trace_cost_read: true,
     plague_counter: 0.5,
     grade_counter: 1.5,
