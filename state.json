@@ -69693,7 +69693,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10864": {
+        "at": "2027-01-02T01:06:44Z",
+        "why": "Confirmed unscreened 0.5 at crates/ai/src/config.rs:2305-2307 under R7980000, and training/improve.md prescribes exactly this deal screen with edgeLow>0 as the keep rule."
+      }
+    },
     "auto_approved": [
       "2027-01-01T01:08:44Z",
       "2027-01-01T01:08:44Z",
