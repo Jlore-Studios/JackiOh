@@ -55568,10 +55568,6 @@
       "refused_until": "2027-01-02T07:50:00Z",
       "spent": [
         {
-          "at": "2026-12-29T12:34:55Z",
-          "minutes": 7.1
-        },
-        {
           "at": "2026-12-29T13:09:05Z",
           "minutes": 0.3
         },
@@ -56366,16 +56362,13 @@
         {
           "at": "2027-01-02T11:39:24Z",
           "minutes": 0.4
+        },
+        {
+          "at": "2027-01-02T12:03:45Z",
+          "minutes": 59.7
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-29T11:37:07Z",
-          "cache": 1434208,
-          "cost": 2.3039,
-          "input": 24,
-          "output": 23583
-        },
         {
           "at": "2026-12-29T11:42:35Z",
           "cache": 1404118,
@@ -57768,14 +57761,21 @@
           "cost": 0.299,
           "input": 6,
           "output": 2313
+        },
+        {
+          "at": "2027-01-02T12:03:45Z",
+          "cache": 911366,
+          "cost": 2.2817,
+          "input": 28,
+          "output": 9708
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2027-01-02T12:50:00Z",
-          "utilization": 0.11
+          "utilization": 0.12
         },
-        "observed_at": "2027-01-02T11:39:24Z",
+        "observed_at": "2027-01-02T12:03:45Z",
         "status": "allowed"
       }
     },
@@ -78285,7 +78285,13 @@
     "pinned": true
   },
   "usage_spool": {
-    "readings": [],
+    "readings": [
+      "2027-01-02T10:36:36Z,claude-3,stream,call,53285347257,8,2027-01-02T12:50:00Z,,,allowed,,,",
+      "2027-01-02T10:37:21Z,claude-3,stream,call,53285347257,9,2027-01-02T12:50:00Z,,,allowed,,,",
+      "2027-01-02T11:02:18Z,claude-3,stream,call,53285347257,10,2027-01-02T12:50:00Z,,,allowed,,,",
+      "2027-01-02T11:27:03Z,claude-3,stream,call,53285347257,11,2027-01-02T12:50:00Z,,,allowed,,,",
+      "2027-01-02T11:36:03Z,claude-3,stream,call,53285347257,12,2027-01-02T12:50:00Z,,,allowed,,,"
+    ],
     "runs": [
       "2027-01-02T11:55:44Z,53292459731,claude-7,opus,review,10978,hard,approved,,11.3,8,2938,185595,0.4744,15,16,,,1.5,,none,,1,,,",
       "2027-01-02T11:53:38Z,53289624593,muse-2,muse-spark-1.3-contributor,build,10973,medium,built,,20.5,0,0,0,,,,,,3.3,,none,other,2,,,"
