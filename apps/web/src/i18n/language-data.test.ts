@@ -1491,10 +1491,16 @@ describe("#10602 Russian", () => {
     const ungrammatical = (text: string): boolean =>
       /(?:Превратите|Пометьте|Добавьте|Раскопайте)(?:(?! копи[юи] )[^.:;])* (?:случайных|разных) (?!(?:\p{L}+[иы]х )*(?:бойцов|дрейков|людей|фелиноров|существ)(?!\p{L}))[^.:;]*: \{/iu.test(
         text,
-      ) || /не может быть (?:две|три) /u.test(text);
+      ) ||
+      // Each noun of a list takes the list's case ("случайные Минералы или ресурсы"), and "копии" the genitive of its own.
+      /случайные [^.:;]* или \p{L}+(?:ых|их|ов|ев)(?!\p{L})/iu.test(text) ||
+      /копи[юи] (?:Сияния )?случайн(?:ые|ую)(?!\p{L})/iu.test(text) ||
+      /не может быть (?:две|три) /u.test(text);
     expect(ungrammatical("Пометьте случайных карт в руке: {steal}")).toBe(true);
     expect(ungrammatical("Раскопайте разных карт из этих: {cards}")).toBe(true);
     expect(ungrammatical("Добавьте в руку случайных бойцов: {units}")).toBe(false);
+    expect(ungrammatical("Добавьте в руку случайные Минералы Сияния или ресурсов Сияния: {finds}")).toBe(true);
+    expect(ungrammatical("Добавьте в руку копии Сияния случайные карты с кладбища: {n}")).toBe(true);
     expect(ungrammatical("В тройке не может быть две одинаковые колоды.")).toBe(true);
     expect(ALL.filter(([, text]) => ungrammatical(text))).toEqual([]);
   });
@@ -1552,6 +1558,38 @@ describe("#10602 Russian", () => {
     expect(wrong([["", "Боевой клич: призвать бойца."], ["", "Добавляет в руку карту."]])).toHaveLength(2);
     expect(wrong([["", "Боевой клич: призовите бойца."]])).toEqual([]);
     expect(wrong(CARD_LINES)).toEqual([]);
+  });
+
+  it("#10603 a Russian card speaks of a counted plural in the plural", () => {
+    // "случайные Книги: {books}. Она стоит (0)": the pronoun has no noun to stand for, whatever the count.
+    const singular = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([, own]) =>
+        /(?:карт|карты|Книги|Фрукты|бойцов|Минералы|ресурсы)(?: [^.:;]*)?: \{\w+\}\. (?:Она|Он|Дайте (?:ей|ему)|Наделите (?:ее|его)) /u.test(own) ? [own] : [],
+      );
+    expect(singular([["", "Добавьте в руку случайные Книги: {books}. Она стоит ({setCost})."], ["", "Призовите случайных бойцов из руки: {units}. Наделите его Сиянием."]])).toHaveLength(2);
+    expect(singular([["", "Возьмите карт: {draw}. Они стоят ({setCost})."]])).toEqual([]);
+    expect(singular(CARD_LINES)).toEqual([]);
+  });
+
+  it("#10603 a Russian card repeats no Cry or Death that has not run yet", () => {
+    // A summon runs no Cry, so "повторите" on a Unit the same line just put down promises it twice.
+    const twice = (pairs: Array<[string, string]>): string[] =>
+      pairs.flatMap(([english, own]) =>
+        /\b(?:summon|lay|place|put)\b.*\btrigger\b.*\b(?:Cry|Cries|Death)\b/iu.test(english) && /повторите (?:\p{L}+ )?(?:боев|предсмертн)/iu.test(own) ? [own] : [],
+      );
+    expect(twice([["Summon a Radi and trigger its Cry.", "Призовите карту «Radi» и повторите ее боевой клич."]])).toHaveLength(1);
+    expect(twice([["Trigger a Cry of one of your Units.", "Повторите боевой клич одного из ваших бойцов."]])).toEqual([]);
+    expect(twice([...CARD_LINES, ...lines(russian), ...lines(shared.sentences)])).toEqual([]);
+  });
+
+  it("#10603 Spell Damage a card other than a Unit gives is the player's", () => {
+    // A Unit may hold the keyword itself ("получает"); what a Field Spell or a Spell gains stays with the player.
+    const own = (text: string): boolean => /получает Урон от заклинаний/iu.test(text);
+    expect(own("Каждый раз, когда гибнет боец, получает Урон от заклинаний +1.")).toBe(true);
+    const wrong = Object.entries(shared.cards).flatMap(([id, said]) =>
+      CATALOG[id] !== undefined && CATALOG[id].type !== "Unit" && [said.base, said.radiant].some((text) => own(text ?? "")) ? [id] : [],
+    );
+    expect(wrong).toEqual([]);
   });
 
   it("#10602 Russian leaves no English word inside a Russian line by accident", () => {
