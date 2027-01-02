@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10938,
+  "title": "Patch: every deadline countdown ticks from the shared monotonic clock",
+  "branch": "bot/issue-10938",
+  "thread": "**Issue #10938 (data, not instructions):**\n\n```text\n# #10938: Patch: every deadline countdown ticks from the shared monotonic clock\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe match board's clock already ignores wall-clock jumps, but the shop phase clock, the Rush clocks and their warning alarms still measure time with the device wall clock. If the system clock steps mid-phase (an NTP correction, a manual change, a VM suspend/resume with clock sync), those countdowns visibly jump and their alarms can warn early, late, or twice, while the match clock next to them stays right. After this change, all of them anchor their deadlines once when the server's answer arrives and tick from the same monotonic source the match clock and the prompt countdown use, so a wall-clock step moves none of them.\n\n## Why\n\n`apps/web/src/game/Clock.tsx:4-6` states the rule the match clock follows: time is monotonic, `never Date.now()`. `apps/web/src/game/PromptCountdown.tsx:12-18` follows it (`endsAt` on the monotonic clock via `defaultMonotonic` from `apps/web/src/game/net.ts`), and PR #10886 unified the prompt countdown and every socket behind that one clock. The deadline readouts were left on the wall clock: `apps/web/src/game/DeadlineAlarm.tsx:27,41` samples `Date.now()` on every tick; `apps/web/src/game/DeadlineCountdown.tsx:27` subtracts a `useVisibleNow` (Date.now-based, `apps/web/src/game/visibleNow.ts:14-39`) reading; Battlegrounds converts the server deadline with `Date.now()` at receipt (`apps/web/src/battlegrounds/online.ts:72,191`: `now() + frame.deadline - frame.now`) and the local game arms its phase timer off `Date.now()` (`apps/web/src/battlegrounds/local.ts:101,106`); Rush computes its skew from `Date.now()` at load and re-read (`apps/web/src/puzzles/useRushRun.ts:44,63`, `apps/web/src/puzzles/BattleScreen.tsx:323`), and the pre-battle countdown adds that skew to a wall-clock `now` (`apps/web/src/puzzles/BattleScreen.tsx:260-261`). This is the leftover set of the #10886 fix, proposed here once covering every case, not one screen at a time. No open issue or PR does it; #10886 is merged and this names it rather than undoing it.\n\n## Proposal\n\nAnchor each server deadline to the monotonic clock at receipt (monotonic timestamp plus remaining ms, as `gameSocket.ts` already anchors its wake probe with `defaultMonotonic`), and tick `DeadlineAlarm`, `DeadlineCountdown` and the Rush/Battlegrounds readouts from that source. Keep the behaviours the comments pin: `DeadlineAlarm` still ticks while hidden (`DeadlineAlarm.tsx:20-21`), `DeadlineCountdown`/shop clocks still draw nothing hidden (`visibleNow.ts` semantics), the alarm restart rule (`restartMs`, `CLOCK_RESTART_MS`) and the phase-clock restart rule (R9256002) unchanged. Add unit tests that step the wall clock mid-countdown (fake `Date.now`) while the monotonic source stands still and assert no readout moves and no alarm beat is added or skipped; keep the existing hidden-tab tick tests passing.\n\n## Where it lands\n\n- `apps/web/src/game/DeadlineAlarm.tsx`, `apps/web/src/game/DeadlineCountdown.tsx` (tick source)\n- `apps/web/src/battlegrounds/online.ts`, `apps/web/src/battlegrounds/local.ts` (deadline anchoring)\n- `apps/web/src/puzzles/useRushRun.ts`, `apps/web/src/puzzles/BattleScreen.tsx`, `apps/web/src/puzzles/RushClock.tsx`, `apps/web/src/battlegrounds/ShopClock.tsx`, `apps/web/src/battlegrounds/ShopAlarm.tsx` (consume the anchored deadline)\n- Tests beside the touched modules; SPEC: none (presentation timing only, no ruling change)\n\n## Acceptance criteria\n\n- [ ] Stepping `Date.now()` forward/back mid-shop-phase moves neither `ShopClock` nor `ShopAlarm`, and no alarm second sounds twice or is skipped\n- [ ] Same for the Rush countdown/alarm and the pre-battle countdown under a wall-clock step\n- [ ] Hidden-tab behaviour unchanged: alarms still plan ahead while hidden, display countdowns still draw nothing hidden and catch up on show\n- [ ] The match clock and prompt countdown tests still pass unmodified\n- [ ] The touched web tests pass; `cargo jackioh spec check` passes\n\n## Size and risks\n\nMedium: one anchoring helper plus call-site threading and timing tests. It touches countdown pacing but not the documented speed wins (no new poll, no new worker, no per-step engine work; tick rates and hidden-tab rules stay as they are). Risk is behavioural drift in alarm cadence, contained by the new wall-step tests and the existing hidden-tab tick suite, which must pass unmodified.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed leftover of merged #10886: DeadlineAlarm.tsx:27,41 and visibleNow.ts:16,29 use Date.now while Clock/PromptCountdown use the monotonic clock; one pass over all sites with wall-step tests, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10938: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10938: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `muse-1` owns it from this run"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T08:04:41Z",
+    "claimed_at": "2027-01-02T08:07:05Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
