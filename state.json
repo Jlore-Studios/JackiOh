@@ -25281,6 +25281,7 @@
       "queued_at": "2027-01-02T02:57:55Z",
       "run_id": "53239590728",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 2040,
       "started_at": "2027-01-02T03:04:14Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -71239,9 +71240,33 @@
         "title": "Patch: the fight sum's tiers read through TierStar, as the tally's do",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "53ea374b0336020bbbb2f73c558123ac03fd6dad",
+        "issue": 10879,
+        "merged_at": "2027-01-02T04:01:43Z",
+        "n": 2040,
+        "pr": 10887,
+        "queued_at": "2027-01-02T04:01:43Z",
+        "sha": "02535975700aed8a76484b042a779e923d13dae4",
+        "status": "queued",
+        "title": "Patch: the statistics About sheet takes the Battlegrounds dialog width",
+        "tries": 0
       }
     ],
-    "count": 2039
+    "count": 2040
   },
   "statistics": {
     "at": "2027-01-02T03:56:55Z"
