@@ -26840,6 +26840,7 @@
       "forced": false,
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-8",
       "owner_since": "2027-01-02T06:10:11Z",
@@ -26849,15 +26850,19 @@
       "planned_by": "`claude-8` (claude, `opus`, strong)",
       "planned_by_id": "claude-8",
       "planned_tier": "strong",
+      "pr": 10924,
       "provider": "claude-8",
+      "question": "",
       "queued_at": "2027-01-02T06:08:25Z",
       "requested_by": "jgoetzmann-bot",
+      "round_tier": "medium",
       "run_id": "53258364152",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 10911,
       "started_at": "2027-01-02T06:10:11Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "10922": {
       "action": "build",
