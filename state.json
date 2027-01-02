@@ -24841,6 +24841,13 @@
     "10874": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T02:28:56Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "No hard line holds: one server file (crates/server/src/battlegrounds/queue.rs) and its test file change, with no engine, AI, migration or cross-crate contract involved."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
