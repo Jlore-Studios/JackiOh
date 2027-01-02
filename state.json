@@ -26784,9 +26784,11 @@
     "10927": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T06:25:54Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T07:22:39Z",
         "family": "muse",
@@ -26796,6 +26798,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds walks meet every Unit\"} -->\n- The Battlegrounds bot-walks now track the 135 non-token shop Units, and a walk fails if any is never bought or fielded. All in `crates/run/src/battlegrounds/walk_tests.rs`, test-only, no ruling.\n- What changed:\n- - `Unused` gains `units`, seeded from non-token `content.units`; `walk()` asserts it empty across the 210 lobbies.\n- - `mark_used` removes a Unit on `BgAction::Buy` (resolved through the pre-step shop, spells/backrow excluded) and sweeps fielded warbands through `content.unit_of_def` at `EndPhase` into combat, mirroring the backrow sweep.\n- - New `rig_units` offers each living seat one unused Unit at or below its tavern tier with pool copies left, via `Table::offer` into `shop.units`.\n- - The dealt cycle now includes unused Units alongside cards, so high-tier Units reach hands at any tier and get fielded; shop rigging still proves tier legality and the buy path.\n- How I tested it:\n- - `cargo test -p jackioh-run --lib battlegrounds::walk_tests` \u2014 6 passed, 1 ignored (the daily thousand-lobby sweep), in about 13 seconds, well inside the CI budget.\n- - Extended `the_rig_has_the_bots_pick_what_no_lobby_has` shows 8 distinct tier-legal Units offered and bought by the bots; extended `a_walk_names_the_heroes_and_augments_nobody_picked` names every unreached Unit id.\n- - `cargo fmt --check` clean; `cargo jackioh comments check` passes (11 units under ceilings).\n- Decisions the issue left open:\n- - Departed from the plan's shop-only rig: shard 1 deterministically left tier-6 `bg-splicing-matrix` unused, since only tier-6 seats with full boards were ever offered it and their bots never buy. Rejected high-tier-first ordering as still buy-gated. The hand deal covers such Units through the fiel\u2026\n- - The rig test uses a fresh round-1 lobby with cleared, frozen shops so each rigged Unit is its seat's only buy. Rejected extending the round-3 augments lobby: developed boards left strict bots with no room and the shop closed first.\n- - Kept the naming test's old name though it now covers Units, since nothing filters on it.\n- One flag for the reviewer: `cargo clippy -p jackioh-run --all-targets -- -D warnings` fails on `chooser_options` dead code in `crates/engine/src/view_for.rs:2372`, which this diff does not touch (`git diff --name-only` shows only `walk_tests.rs`). I did not fix it since the task forbids unrelated e\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10923 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10923/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10923,
       "kind": "review",
       "live": "reviewing",
