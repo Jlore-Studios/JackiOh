@@ -75442,16 +75442,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10972": {
-        "at": "2027-01-02T11:11:54Z",
-        "why": "Confirmed routeChunk.tsx:26-38 memoizes a bare import with no deadline and PanelErrorBoundary.tsx:58-71 awaits it with no timeout, so a stalled chunk hangs Try again busy, matching the loadWithin template at i18n.ts:637-649."
-      },
-      "10973": {
-        "at": "2027-01-02T11:12:00Z",
-        "why": "Confirmed DeckEditor.tsx:235-252, TrioEditor.tsx:87-106 and lobby/shared.tsx:142-165 hand-write the clipboard guard while useCopied.ts:19-57 already serves the same shape elsewhere."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2027-01-01T11:44:32Z",
       "2027-01-01T13:39:54Z",
@@ -75527,7 +75518,9 @@
       "2027-01-02T10:29:36Z",
       "2027-01-02T10:29:36Z",
       "2027-01-02T10:46:39Z",
-      "2027-01-02T10:59:32Z"
+      "2027-01-02T10:59:32Z",
+      "2027-01-02T11:12:03Z",
+      "2027-01-02T11:12:03Z"
     ],
     "decided": [
       {
