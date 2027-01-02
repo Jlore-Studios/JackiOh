@@ -24938,6 +24938,13 @@
       "suggestion": true,
       "taken_asks": []
     },
+    "10881": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2027-01-02T01:15:42Z",
+      "issue": 10864,
+      "kind": "revise"
+    },
     "8519": {
       "action": "build",
       "died": 0,
