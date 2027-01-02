@@ -5718,6 +5718,8 @@
   "You're out": "你已出局",
   "Previous player": "上一位玩家",
   "Next player": "下一位玩家",
+  "Previous": "上一步",
+  "Next": "下一步",
   "Tab: next player. Enter: these buttons.": "Tab鍵：下一位玩家。Enter鍵：這些按鈕。",
   "{name} is picking a hero": "{name}正在選擇英雄",
   "The board, seen from {name}'s side": "從{name}一方看到的場面",

@@ -136,6 +136,7 @@ export function KeywordIcons({
   armor,
   foldOpens = false,
   most,
+  namedOnly = false,
 }: {
   keywords: readonly Keyword[];
   /** Each keyword in the face's words, in `keywords`' order (`FaceModel.keywordWords`; R1301: a Chinese unit's are the table's). */
@@ -147,6 +148,8 @@ export function KeywordIcons({
   foldOpens?: boolean;
   /** The most it names where there is less room than on a face (#10444); the "+n" counts the rest. */
   most?: number;
+  /** Draw no mark past that: the duel's off-face stack, whose measure and tests read every mark it holds. */
+  namedOnly?: boolean;
 }): ReactElement | null {
   // R3548001: the keyword the stamp blurs draws blurred.
   const blur = useWoozyBlur();
@@ -157,7 +160,7 @@ export function KeywordIcons({
   const wordsOf = (keyword: Keyword): string => words[keywords.indexOf(keyword)] ?? keywordKey(keyword);
   return (
     <span className="keywords">
-      {keywords.map((keyword, index) => (
+      {(namedOnly ? shown : keywords).map((keyword, index) => (
         <span
           key={`${keywordKey(keyword)}-${index}`}
           className="keyword keyword-icon"
