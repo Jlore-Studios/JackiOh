@@ -72366,41 +72366,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-26T03:05:01Z",
-        "every": 5,
-        "findings": 0,
-        "head": "1d12f4bdbfe55b20bc365e7b7fc51f708ea3bc73",
-        "issue": 9365,
-        "merged_at": "2026-12-26T02:59:19Z",
-        "n": 1575,
-        "pr": 9378,
-        "queued_at": "2026-12-26T02:59:19Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51887370263",
-        "sha": "bca0c53a03b6da79fda9be840f2e2da3e8b5228a",
-        "started_at": "2026-12-26T02:59:58Z",
-        "status": "done",
-        "title": "Patch: the home screen fan's card back is the one you have equipped",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-4",
           "tier": "strong"
         },
@@ -75888,7 +75853,9 @@
           "provider": "claude-7"
         },
         "difficulty": "hard",
+        "done_at": "2027-01-02T12:42:31Z",
         "every": 5,
+        "findings": 0,
         "head": "8d04884a2d556a752e9c303bb0ade3d18461dbe4",
         "issue": 10962,
         "merged_at": "2027-01-02T12:24:21Z",
@@ -75901,12 +75868,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:379eac21-1798892698",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53297114105",
         "sha": "150170732dc1e411b1f10e65b7b22b372c141a09",
         "started_at": "2027-01-02T12:25:38Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: count a Jlards skill miss's probe panics instead of dropping them",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 2075
