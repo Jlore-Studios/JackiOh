@@ -70203,7 +70203,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10876": {
+        "at": "2027-01-02T02:01:46Z",
+        "why": "Confirmed duplicate defaultMonotonic helpers with divergent fallbacks (net.ts:68 vs Clock.tsx:535) and PromptCountdown.tsx:5 importing the Clock copy; unifying is behavior-preserving."
+      }
+    },
     "auto_approved": [
       "2027-01-01T02:12:48Z",
       "2027-01-01T02:12:48Z",
