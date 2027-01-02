@@ -24793,6 +24793,13 @@
     "10873": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T02:24:15Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Not engine/AI/cross-crate/migration/big per the rule, so medium: one server file refactored onto the leaderboard's existing Flights shape."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
