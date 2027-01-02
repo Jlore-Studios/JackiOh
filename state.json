@@ -24944,6 +24944,13 @@
     "10877": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T03:00:43Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "One stylesheet block plus a sheet test: it touches no engine rules, no AI, no cross-crate design, no migration, and far fewer than 40 files, so no hard line holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
