@@ -172,6 +172,10 @@ built client while you edit; a plain `build` strips `window.__jackioh` and every
   (`infra/github.json`). Pull requests land through its merge queue: merge `main` into one only when GitHub
   shows a conflict or the queue took it out, and turn auto-merge on once it is ready. A run that shows
   "Waiting" is held by the runner gate (`bot/README.md`, The runner gate).
+- A session marks its pull request ready and turns auto-merge on without asking, then fixes CI until it merges.
+  `.claude/settings.json` allows these two commands, as written here, with the number spelled out:
+  `gh api -X POST repos/Jlore-Studios/JackiOh/pulls/<N>/ccr/ready_for_review` and
+  `gh api -X PUT repos/Jlore-Studios/JackiOh/pulls/<N>/ccr/auto_merge -f merge_method=squash`.
 - A pull request runs only the jobs that read what it changes (`scripts/ci-scope.sh`'s map): a file a test
   newly reads from outside its crate goes in the script's map in the same pull request (a scan in
   `crates/scans` needs no row, since it runs for every diff past the skip list), and a path joins its skip
