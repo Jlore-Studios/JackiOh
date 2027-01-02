@@ -26445,6 +26445,15 @@
       "failures": 0,
       "feedback_since": "2027-01-02T07:21:18Z",
       "forced": false,
+      "handoff": {
+        "at": "2027-01-02T07:59:23Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\nCross-review revision of #10918 done: cap check exact (fight-time alive counted from `fights`), one probe per check asserting its own message. Tests, clippy, fmt, spec/comments check, sim 200 and fuzz 40 green; engine mutant `>=` caught by the sim (reverted). Nothing left.\n",
+        "provider": "claude-8",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; git diff 76cfad30a6be94c9d27ce993e130552cf4f0d49b...HEAD\"}\n- Bash: {\"command\": \"sed -n 255,420p crates/run/src/battlegrounds/fights.rs; grep -n \\\"ghost\\\" crates/run/src/battlegrounds/{fights,lobby}.rs; sed -n 300,400p crates/run/src/battlegrounds/lobby.rs\"}\n- Bash: {\"command\": \"sed -n 485,620p crates/run/src/battlegrounds/lobby.rs; grep -n \\\"Concede\\\\|fn leave\\\\|fn place\\\\b\\\\|fn place(\\\\|fn after\\\" -A14 crates/run/src/battlegrounds/{lobby,mod,state}.rs crates/r\u2026\n- Bash: {\"command\": \"head -c 200 .bot-journal.md; grep -n \\\"## State\\\" -A25 .bot-journal.md | head -90; grep -n \\\"fn walk\\\" -A30 crates/tools/src/battlegrounds.rs; cat comment-density.json | head -40\"}\n- Bash: {\"command\": \"grep -n \\\"fn alive\\\" -B3 -A6 crates/run/src/battlegrounds/mod.rs; sed -n 425,490p crates/run/src/battlegrounds/lobby.rs; sed -n 1903,1925p crates/tools/src/battlegrounds.rs; grep -n \\\"^#\u2026\n- Bash: {\"command\": \"nproc; free -g | sed -n 2p\\necho \\\"- damage probes compiled; now release build + clippy + test binary in parallel\\\" >> .bot-notes.md\\n(cargo build --release -p jackioh-tools > /tmp/rel.l\u2026\n- Bash: {\"command\": \"tail -n 2 /tmp/rel.log; tail -n 2 /tmp/clip.log\\nB=$(cargo metadata --format-version 1 --no-deps | python3 -c 'import json,sys;print(json.load(sys.stdin)[\\\"target_directory\\\"])')/release\u2026\n- Bash: {\"command\": \"F=crates/run/src/battlegrounds/fights.rs\\ntrap \\\"git checkout -- $F\\\" EXIT\\nsed -i 's/cap: (alive > BG_DAMAGE_UNCAPPED_ALIVE/cap: (alive >= BG_DAMAGE_UNCAPPED_ALIVE/' $F; git diff --stat\u2026\n- said: The broken rule is caught by the sim in 3 of 4 games, and the engine file is restored. The fuzz missed it in 4 lobbies, so I'm trying the full 40, split across processes.\n- Bash: {\"command\": \"for s in 0 10 20 30; do timeout 170 /tmp/jkmut battlegrounds fuzz --from $s --seeds 10 --seed issue-10892 >/tmp/mf$s.log 2>&1 & done; wait\\ngrep -hE \\\"its cap|faults$\\\" /tmp/mf?*.log | c\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds waves hold each fight's damage to its parts and the round's cap\"} --> Both cross-review findings were right, and both are fixed in `crates/tools/src/battlegrounds.rs`. **1. The no-cap rule was never checked with four or fewer alive.** \u2026"
+      },
       "interruptions": 0,
       "issue": 10892,
       "kind": "revise",
