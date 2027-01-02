@@ -49171,21 +49171,15 @@
     "what": "review #10978 on claude-7"
   },
   "last_sweep": {
-    "at": "2027-01-02T11:17:05Z",
+    "at": "2027-01-02T11:35:04Z",
     "notes": [
-      "#10926 is held for `claude-6` until 05:20 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "#10954 is held for `claude-6` until 05:20 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "delivered review #10968 on claude-8 (run 53289426496): reviewed",
-      "delivered revise #10961 on claude-8 (run 53286170511): built",
-      "delivered review #10935 on claude-8 (run 53278260099): approved",
-      "delivered review #10863 on claude-4 (run 53259436122): approved",
-      "started review #10926 on claude-6 (run 53290534064)",
-      "started review #10954 on claude-6 (run 53290629242)",
-      "started review #10961 on claude-8 (run 53290730481)",
-      "started revise #10968 on claude-8 (run 53290830940)",
+      "delivered build #10977 on claude-8 (run 53291666510): false_positive",
+      "delivered review #10969 on claude-3 (run 53291564982): reviewed",
+      "delivered build #10962 on claude-7 (run 53286857297): built",
+      "started review #10978 on claude-7 (run 53292459731)",
       "nothing more to start: nothing is queued",
-      "#10973: typed it Task",
-      "#10972: typed it Bug"
+      "#10976: typed it Task",
+      "#10975: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -49906,7 +49900,7 @@
     "53291875699": "2027-01-02T11:37:00Z",
     "53292459731": "2027-01-02T11:42:34Z"
   },
-  "loop_tick": "2027-01-02T11:17:05Z",
+  "loop_tick": "2027-01-02T11:35:04Z",
   "machine_disk": {
     "issue": null,
     "reading": {
