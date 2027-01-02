@@ -73974,15 +73974,6 @@
         "run_id": "53241894515",
         "taken_asks": []
       },
-      "2": {
-        "area": "battlegrounds",
-        "count": 4,
-        "last_run": "2027-01-02T03:08:16Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "53240003359",
-        "taken_asks": []
-      },
       "3": {
         "area": "rules",
         "count": 4,
