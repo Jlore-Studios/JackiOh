@@ -71785,7 +71785,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10906": {
+        "at": "2027-01-02T05:06:53Z",
+        "why": "Confirmed ShopBar.tsx:43,67 read Buy/Sell ({price}) while TavernBar.tsx:31, HeroPick.tsx:22, BgCard.tsx:71 and Purse.tsx:21 name gold; tiny wording fix, plan checks upright-phone width."
+      }
+    },
     "auto_approved": [
       "2027-01-01T06:12:44Z",
       "2027-01-01T06:12:44Z",
