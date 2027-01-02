@@ -26168,6 +26168,13 @@
     "10904": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T05:29:24Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "no hard line holds: one request timeout and its constant in crates/server, with tests and a README clause; no engine, AI, cross-crate design or migration, and 4 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
