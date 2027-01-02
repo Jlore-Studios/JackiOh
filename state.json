@@ -26120,6 +26120,13 @@
     "10903": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T05:26:50Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "no hard line holds: one server test and a comment in crates/server, with no engine, AI, migration or cross-crate design; measured, the proposed split raises a sweep from 16 to 40 round trips, so the plan pins the current reads instead"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
