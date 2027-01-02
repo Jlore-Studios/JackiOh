@@ -145,7 +145,7 @@ function ShellNav({ path }: { path: string }): ReactElement {
 
 /**
  * R3728002: the live game, unless this is its own screen, or the bot's (R8982000); else the queue search (R3729001);
- * else, with no game at all and off the live screens, the language offer (R9600000).
+ * else, with no game at all and on Home alone, the language offer (R9600000).
  */
 function ShellStatus({
   game,
@@ -161,7 +161,7 @@ function ShellStatus({
   const offer = useLanguageOffer();
   if (game !== null && (game.kind === "bot" || game.path !== path)) return <LiveGameBanner game={game} />;
   if (queued !== null && token !== null) return <QueueBanner mode={queued} token={token} />;
-  if (offer !== null && game === null && !isLivePath(path)) return <offer.Row tag={offer.tag} />;
+  if (offer !== null && game === null && path === paths.landing) return <offer.Row tag={offer.tag} />;
   return null;
 }
 

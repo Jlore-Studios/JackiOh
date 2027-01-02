@@ -9,7 +9,7 @@ import { bgTestid } from "../battlegrounds/testids.ts";
 import { loadFailedTestid } from "../failed/LoadFailed.tsx";
 import { lobbyTestid } from "../lobby/testids.ts";
 import { noteBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
-import { GUEST_STORAGE_KEY, keepGuest, readGuest } from "../net/guest.ts";
+import { GUEST_STORAGE_KEY, forgetGuest, keepGuest, readGuest } from "../net/guest.ts";
 import { announceAccountChange } from "../net/gate.ts";
 import { BATTLEGROUNDS_LINK_STORAGE_KEY, ROOM_LINK_STORAGE_KEY } from "../net/roomLink.ts";
 import { clearSession, writeSession } from "../net/session.ts";
@@ -26,6 +26,7 @@ const CODE = "K7Q2XM";
 const LINK = `/lobby/${CODE}`;
 const KEY = `${DEVICE_KEY_PREFIX}first`;
 const NEXT_KEY = `${DEVICE_KEY_PREFIX}second`;
+const OLD_TERMS = "2020-01-01/2020-01-01";
 const OLD_ENOUGH = utcToday().year - MIN_ACCOUNT_AGE_YEARS - 1;
 
 const ME = {
@@ -163,7 +164,7 @@ describe("R10420000 a lobby's link opened with no account", () => {
   });
 
   it("R10420000 asks again when the terms change, or the account is gone", async () => {
-    window.localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify({ key: KEY, termsVersion: "2020-01-01/2020-01-01" }));
+    window.localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify({ key: KEY, termsVersion: OLD_TERMS }));
     const keys = new Set([KEY]);
     const server = serve(keys);
     await openLink();
@@ -176,6 +177,78 @@ describe("R10420000 a lobby's link opened with no account", () => {
     expect(readGuest(), "a key that names nobody is dropped").toBeNull();
   });
 
+  it("R10420000 new terms leave a guest's key in place until the visitor agrees, so a game under way still resumes", async () => {
+    window.localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify({ key: KEY, termsVersion: OLD_TERMS }));
+    const server = serve(new Set([KEY]));
+    await openLink();
+    expect(readGuest()).toEqual({ key: KEY, termsVersion: OLD_TERMS });
+    cleanup();
+
+    at("/match/m-1");
+    render(<App />);
+    await waitFor(() => {
+      expect(server.to("GET", "/api/auth/me").map((call) => call.headers.authorization)).toContain(`Device ${KEY}`);
+    }, SLOW);
+    expect(window.location.pathname, "no sign-in: the game's tab plays on").toBe("/match/m-1");
+    cleanup();
+
+    await openLink();
+    await check.pass();
+    answer();
+    play();
+    expect(await screen.findByTestId(lobbyTestid.enter, undefined, SLOW)).toBeEnabled();
+    expect(readGuest(), "the agreement makes the next guest").toEqual({ key: NEXT_KEY, termsVersion: TERMS_VERSION });
+  });
+
+  it("R10420000 a guest another tab makes while this one asks the server is kept, and plays here too", async () => {
+    let tell = (): void => undefined;
+    const told = new Promise<Reply>((resolve) => {
+      tell = () => {
+        resolve({ status: 200, body: { open: true, siteKey: SITE_KEY } });
+      };
+    });
+    const server = serve(new Set([KEY]), ({ method, path }) => (method === "GET" && path === "/api/device-accounts" ? told : undefined));
+    at(LINK);
+    render(<App />);
+    await waitFor(() => {
+      expect(server.to("GET", "/api/device-accounts")).not.toHaveLength(0);
+    }, SLOW);
+    window.localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify({ key: KEY, termsVersion: TERMS_VERSION }));
+    tell();
+    expect(await screen.findByTestId(lobbyTestid.enter, undefined, SLOW)).toBeEnabled();
+    expect(readGuest()?.key).toBe(KEY);
+    expect(made(server)).toHaveLength(0);
+  });
+
+  it("R10420000 Play after another tab has made the guest plays as that guest and makes no second one", async () => {
+    const server = serve(new Set([KEY]));
+    await openLink();
+    await check.pass();
+    answer();
+    window.localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify({ key: KEY, termsVersion: TERMS_VERSION }));
+    play();
+    expect(await screen.findByTestId(lobbyTestid.enter, undefined, SLOW)).toBeEnabled();
+    expect(readGuest()?.key).toBe(KEY);
+    expect(made(server)).toHaveLength(0);
+  });
+
+  it("R10420000 a guest the browser will not store plays in this page alone", async () => {
+    const server = serve(new Set());
+    await openLink();
+    await check.pass();
+    answer();
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    play();
+    expect(await screen.findByTestId(lobbyTestid.enter, undefined, SLOW)).toBeEnabled();
+    vi.restoreAllMocks();
+    expect(window.localStorage.getItem(GUEST_STORAGE_KEY)).toBeNull();
+    expect(readGuest()?.key).toBe(NEXT_KEY);
+    expect(made(server)).toHaveLength(1);
+    forgetGuest();
+  });
+
   it("R10420000 asks again when the account goes while its lobby is open", async () => {
     keepGuest(KEY);
     const keys = new Set([KEY]);
@@ -186,6 +259,25 @@ describe("R10420000 a lobby's link opened with no account", () => {
     keys.delete(KEY);
     announceAccountChange();
     expect(await screen.findByTestId(guestTestid.screen, undefined, SLOW)).toBeInTheDocument();
+  });
+
+  it("R10420000 a guest who is in stays in when the server does not answer a later read", async () => {
+    keepGuest(KEY);
+    let down = false;
+    const server = serve(new Set([KEY]), ({ path }) => (down && path === "/api/auth/me" ? refusal(500, "internal", "no") : undefined));
+    at(LINK);
+    render(<App />);
+    await screen.findByTestId(lobbyTestid.enter, undefined, SLOW);
+    down = true;
+    const before = server.to("GET", "/api/auth/me").length;
+    announceAccountChange();
+    await waitFor(() => {
+      expect(server.to("GET", "/api/auth/me").length).toBeGreaterThan(before);
+    }, SLOW);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByTestId(lobbyTestid.enter)).toBeEnabled();
+    expect(screen.queryByTestId(guestTestid.error)).toBeNull();
+    expect(readGuest()?.key).toBe(KEY);
   });
 
   it("R10420000 a sign-in takes the device from its guest, and signing out does not bring it back", () => {

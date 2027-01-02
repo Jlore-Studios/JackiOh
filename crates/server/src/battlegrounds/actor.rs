@@ -775,6 +775,10 @@ impl BgActor {
             match written {
                 Ok(true) => {
                     self.lock().version = save.held + 1;
+                    // R10801000: before anyone hears of the end, so the door shows its new ratings.
+                    if counts {
+                        app.battlegrounds_boards.forget();
+                    }
                     release(&self.shared.app, &self.shared.id, &self.shared.seats, |seat| {
                         save.seats[seat].over
                     });

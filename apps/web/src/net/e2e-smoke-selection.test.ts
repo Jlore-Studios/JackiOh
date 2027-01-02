@@ -14,7 +14,7 @@ const SCRIPT = join(E2E, "scripts/shard-specs.mjs");
 const ROOT = join(E2E, "..");
 
 interface ReachedInfo {
-  how: "names" | "deals" | "edited" | "mapped";
+  how: "names" | "deals" | "edited" | "mapped" | "mode";
   cards: string[];
   decks?: string[];
 }
@@ -58,6 +58,7 @@ interface Script {
     world: World,
     fixtures?: string[],
     mapped?: Map<string, string[]>,
+    weight?: (spec: string) => number,
   ) => Selection;
   fixtureSpecs: (fixtures: string[], specs: string[], world: World) => Map<string, string[]>;
   COMPONENT_CHANGED_BUDGET_S: number;
@@ -236,7 +237,7 @@ describe("e2e-smoke-selection", () => {
     expect(script.smokeSelection(every, [], [], 4, script.readWorld(E2E, [])).added).toEqual([]);
 
     const ranked = script.smokeSelection(every, ["core-025"], ["27-account-tutorial-and-email-link.cy.ts"], 4, script.readWorld(E2E, ["core-025"]), [], mapped);
-    const rank = { edited: 0, names: 1, mapped: 2, deals: 3 } as const;
+    const rank = { edited: 0, names: 1, mode: 1, mapped: 2, deals: 3 } as const;
     const order = ranked.added.map((spec) => rank[ranked.reached.get(spec)?.how ?? "deals"]);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(ranked.reached.get("27-account-tutorial-and-email-link.cy.ts")?.how).toBe("edited");
@@ -1033,6 +1034,62 @@ describe("e2e-smoke-selection", () => {
     expect(res.status, res.stderr).toBe(0);
     expect(res.stderr).toContain("changed-cards failed (specs is no array)");
     expect(res.stderr).not.toContain("no ids and notes");
+  });
+
+  const JLARDS_SPEC = "73-jlards-game.cy.ts";
+  const [COPPER, SILVER] = ["jlorejlards-001", "jlorejlards-002"];
+
+  /** `smokeSelection` over the real tree at 4 shards, with `mapped` and `weight` as given. */
+  function jlards(ids: string[], edited: string[] = [], mapped = new Map<string, string[]>(), weight = script.specWeight): Selection {
+    return script.smokeSelection(every, ids, edited, 4, script.readWorld(E2E, ids), [], mapped, weight);
+  }
+
+  it("#10820 CLI with a changed Jlards card other than Copper adds spec 73 on exactly one shard and logs how", () => {
+    const stub = makeStub(`#!/bin/sh\necho '{"ids":["${SILVER}"],"notes":[],"warning":null}'\n`);
+    const runs = [1, 2, 3, 4].map((k) =>
+      spawnSync(process.execPath, [SCRIPT, "--smoke", String(k), "4"], {
+        cwd: E2E,
+        env: { ...process.env, JACKIOH_BIN: stub, JACKIOH_CHANGED_PATHS: "" },
+        encoding: "utf8",
+      }),
+    );
+    for (const res of runs) expect(res.status, res.stderr).toBe(0);
+    expect(runs[0]?.stderr).toContain(`smoke: + ${JLARDS_SPEC}`);
+    expect(runs[0]?.stderr).toContain(`mode ${SILVER}`);
+    const all = runs.flatMap((res) => res.stdout.trim().split(","));
+    expect(all.sort()).toEqual([...script.smokeSpecs(every), JLARDS_SPEC].map((s) => `cypress/e2e/${s}`).sort());
+  });
+
+  it("#10820 every changed Jlards id is listed, Copper among them", () => {
+    const res = jlards([COPPER, SILVER]);
+    expect(res.reached.get(JLARDS_SPEC)).toEqual({ how: "mode", cards: [COPPER, SILVER] });
+    expect(res.added).toContain(JLARDS_SPEC);
+  });
+
+  it("#10820 duel ids alone never reach spec 73", () => {
+    for (const ids of [["core-077"], ["core-025"], ["core-077", "core-025"]]) {
+      const res = jlards(ids);
+      expect(res.reached.has(JLARDS_SPEC), ids.join()).toBe(false);
+      expect([...res.added, ...res.left], ids.join()).not.toContain(JLARDS_SPEC);
+      expect([...res.reached.values()].map(({ how }) => how)).not.toContain("mode");
+    }
+  });
+
+  it("#10820 an edited 73 stays edited, and a mapped one stays mode", () => {
+    expect(jlards([SILVER], [JLARDS_SPEC]).reached.get(JLARDS_SPEC)?.how).toBe("edited");
+    const mapped = script.mappedSpecs(script.readSpecMap(E2E).e2e, ["apps/web/src/jlards/Shop.tsx"]);
+    expect(jlards([SILVER], [], mapped).reached.get(JLARDS_SPEC)?.how).toBe("mode");
+    expect(jlards([], [], mapped).reached.get(JLARDS_SPEC)?.how).toBe("mapped");
+  });
+
+  it("#10820 a spec 73 heavier than one shard's budget is left to the daily run", () => {
+    const at = (seconds: number) => (spec: string) => (spec === JLARDS_SPEC ? seconds : script.specWeight(spec));
+    for (const id of [SILVER, COPPER]) {
+      const over = jlards([id], [], new Map(), at(script.SMOKE_EXTRA_BUDGET_S + 1));
+      expect(over.left, id).toContain(JLARDS_SPEC);
+      expect(over.added, id).not.toContain(JLARDS_SPEC);
+      expect(jlards([id], [], new Map(), at(script.SMOKE_EXTRA_BUDGET_S)).added, id).toContain(JLARDS_SPEC);
+    }
   });
 
   it("#7814 --smoke fails when the binary exists but errors under JACKIOH_SMOKE_DIFF, and stays SMOKE without a binary", () => {

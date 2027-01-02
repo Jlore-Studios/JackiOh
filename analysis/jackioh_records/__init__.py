@@ -1145,6 +1145,14 @@ def _duos_decision_row(seed: str, row: dict) -> dict:
     }
 
 
+def _with_slowest(rows: list[dict] | None, slowest: dict | None) -> list[dict]:
+    """A gate line's kept `rows`, with its `slowest` row added unless its action number is kept (R7219000)."""
+    kept = list(rows or [])
+    if slowest is not None and all(row["at"] != slowest["at"] for row in kept):
+        kept.append(slowest)
+    return kept
+
+
 def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
     """The Duos gate's game lines (`cargo jackioh gate --duos`'s output, R6382000) as two tables.
 
@@ -1194,10 +1202,7 @@ def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
                     if "games" in parsed and "seed" not in parsed:
                         continue
                     game = _duos_game_row(parsed)
-                    kept = list(parsed.get("decisions") or [])
-                    slowest = parsed.get("slowestDecision")
-                    if slowest is not None and all(row["at"] != slowest["at"] for row in kept):
-                        kept.append(slowest)
+                    kept = _with_slowest(parsed.get("decisions"), parsed.get("slowestDecision"))
                     rows = [
                         _duos_decision_row(game["seed"], row) for row in sorted(kept, key=lambda row: row["at"])
                     ]
@@ -1450,10 +1455,7 @@ def load_1v1_gate(paths: str | Path | Iterable[str | Path]) -> OneVOneGate:
                     else:
                         matchup = _gate_seed_matchup(parsed["seed"])
                     game = _gate_game_row(matchup, parsed)
-                    kept = list(parsed.get("flagged") or [])
-                    slowest = parsed.get("slowestDecision")
-                    if slowest is not None and all(row["at"] != slowest["at"] for row in kept):
-                        kept.append(slowest)
+                    kept = _with_slowest(parsed.get("flagged"), parsed.get("slowestDecision"))
                     rows = [_gate_decision_row(game["seed"], row) for row in kept]
                 except (AttributeError, KeyError, TypeError, ValueError) as error:
                     raise ValueError(f"{here}: not a 1v1 gate game ({error!r})") from error

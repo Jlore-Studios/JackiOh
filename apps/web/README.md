@@ -65,8 +65,8 @@ lanes for them (`arena.css`), a shorter one has none to give. Every number is in
 
 The web fonts (`src/fonts.css`, imported first by `index.css`): Alegreya for display
 (`--font-display`, which `--tavern-serif` names) and Inter for text (`--font-text`), both OFL,
-variable over weight, self-hosted in `public/fonts` with their licenses, in three subsets a browser fetches
-only for a letter it draws: Latin, `latin-ext` and `vietnamese` (R9598000; `src/fonts.test.ts` holds the ranges to
+variable over weight, self-hosted in `public/fonts` with their licenses, in four subsets a browser fetches
+only for a letter it draws: Latin, `latin-ext`, `vietnamese` and `cyrillic` (R9598000; `src/fonts.test.ts` holds the ranges to
 the Fontsource packages and to what an English or Chinese reader is shown). Each is
 `font-display: swap` behind a metric-matched local fallback, so text measures the same before and
 after a face lands, and `cards/fit.ts` refits every mounted box once `document.fonts` reports
@@ -2093,7 +2093,7 @@ game in your browser`, which the owner allows for search engines only: it is in 
 
 ## Internationalisation
 
-The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `pt-BR`, `id`, `zh-TW`, `ja`, `ko`, `th`, `vi`, `tr` and `fr` are on, and none is `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
+The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `pt-BR`, `id`, `zh-TW`, `ja`, `ko`, `th`, `vi`, `tr` and `fr` are on, and `ru` is `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
 
 1. Write its sentences in `src/i18n/<tag>.json`: a key of `zh-CN.json` to the words, or to `{ "one": …, "other": … }` where they agree with a number, with the plural forms `Intl.PluralRules` names for the language.
 2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates, and under `spellings` the other ways the card texts write a glossary term, which is how a keyword is found and printed bold, R10101000), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.
@@ -2109,7 +2109,7 @@ The language button (`src/i18n/LanguageButton.tsx`) stays only until the device 
 
 Room for a language (R9598000). `src/fonts.css` gives each `[lang]` its font stacks and its line rules: `--line-floor`, the least line height its marks need, and `--word-break` and `--line-break`. A new `line-height` under 1.5 on words the client prints is written `max(<number>, var(--line-floor, 0))` (`src/typescale.test.ts` fails on one that is not), and a part of the page in another language than the page's carries its `lang`; a card's comes from `flaggedLang` (`cards/model.ts`), or from `FlaggedName` (`cards/FlaggedName.tsx`) for its name inside a sentence. `src/test/stretched.ts` is a made-up language about 35% longer than English, and `e2e/support/room.ts` `expectRoomInStretched` draws a screen in English and then in it and fails on any words that are newly cut, spilled or over others, and on any left in English. A screen whose labels change belongs in one of its specs (`languages`, `deckbuilder-layout` and `shop-screen`).
 
-A first-time English reader is offered their country's language (R9600000). `net/languageOffer.ts` decides when (nothing chosen, the browser's best match English, English shown and no other language owed, off the live screens), asks the Worker's `GET /api/country` once after the first paint (`net/countryPath.ts`; the dev server and `vite preview` have no such route, so nothing is offered there), and loads the row (`src/i18n/LanguageOffer.tsx`) with its countries and words (`offerTable.ts`) only when there is something to offer. `MenuShell`'s status row draws it, after the live game and the queue search. The words are not `t()`'s: their language is not loaded yet. Yes or the ✕ is kept in `localStorage["jackioh.locale.offerAnswered"]`, which settings' reset leaves.
+A first-time English reader is offered their country's language (R9600000). `net/languageOffer.ts` decides when (nothing chosen, the browser's best match English, English shown and no other language owed, on Home alone), asks the Worker's `GET /api/country` once after the first paint (`net/countryPath.ts`; the dev server and `vite preview` have no such route, so nothing is offered there), and loads the row (`src/i18n/LanguageOffer.tsx`) with its countries and words (`offerTable.ts`) only when there is something to offer. `MenuShell`'s status row draws it, after the live game and the queue search. The words are not `t()`'s: their language is not loaded yet. Yes or the ✕ is kept in `localStorage["jackioh.locale.offerAnswered"]`, which settings' reset leaves.
 
 A language can also come with the address (R9232000): `/zh-cn/…` opens in Chinese whatever the device chose and saves nothing. `net/navigate.ts` reads the path without the prefix, so no screen learns of it (`currentPath`, `plainPathOf`), and `net/addressLanguage.ts`, which `main.tsx` calls at boot, drops the prefix in place when the language becomes another one. `net/head.ts` `alternatesFor` names each pair in `hreflang`, for `static-pages.ts` and for `writeHead`.
 

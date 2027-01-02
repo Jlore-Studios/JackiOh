@@ -67,3 +67,15 @@ pub const JLARDS_SEED: &str = "215";
 
 /// The state hash the Jlards record ends on.
 pub const JLARDS_HASH: &str = "0672e51f";
+
+/// The Battlegrounds record's lobby (`BG_SEED` in the bin, #10819).
+pub const BG_SEED: &str = "1";
+
+/// The state hash the Battlegrounds record ends on.
+pub const BG_HASH: &str = "74c1650c";
+
+/// The day the Assault record plays (`ASSAULT_DATE` in the bin, #10819).
+pub const ASSAULT_DATE: &str = "2026-11-23";
+
+/// The hash the Assault record ends on.
+pub const ASSAULT_HASH: &str = "bfff4b3c";

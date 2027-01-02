@@ -136,7 +136,7 @@ impl Served {
         path_and_query: &str,
         protocols: &[&str],
     ) -> (WsClient, Option<String>) {
-        let (stream, head) = self.handshake(path_and_query, protocols).await;
+        let (stream, head) = self.handshake(path_and_query, protocols, "").await;
         assert!(head.starts_with("HTTP/1.1 101"), "the upgrade of {path_and_query} was not accepted: {head}");
         let protocol = head.lines().find_map(|line| {
             let (name, value) = line.split_once(':')?;
@@ -146,14 +146,28 @@ impl Served {
     }
 
     pub(crate) async fn upgrade_status(&self, path_and_query: &str, protocols: &[&str]) -> u16 {
-        let (_stream, head) = self.handshake(path_and_query, protocols).await;
+        let (_stream, head) = self.handshake(path_and_query, protocols, "").await;
         head.split_whitespace()
             .nth(1)
             .and_then(|status| status.parse().ok())
             .unwrap_or_else(|| panic!("no status in {head}"))
     }
 
-    async fn handshake(&self, path_and_query: &str, protocols: &[&str]) -> (DuplexStream, String) {
+    /// `connect` from `ip`, as the proxy in front of the server names it. From no address otherwise.
+    pub(crate) async fn connect_from(&self, ip: &str, path: &str, token: &str) -> WsClient {
+        let forwarded = format!("X-Forwarded-For: {ip}\r\n");
+        let offered = [WS_SUBPROTOCOL, &bearer_protocol(token)];
+        let (stream, head) = self.handshake(path, &offered, &forwarded).await;
+        assert!(head.starts_with("HTTP/1.1 101"), "the upgrade of {path} was not accepted: {head}");
+        WsClient::start(stream)
+    }
+
+    async fn handshake(
+        &self,
+        path_and_query: &str,
+        protocols: &[&str],
+        header: &str,
+    ) -> (DuplexStream, String) {
         let (mut stream, server_end) = tokio::io::duplex(PIPE_BYTES);
         self.streams.send(server_end).expect("the listener is serving");
         let mut request = format!(
@@ -163,6 +177,7 @@ impl Served {
         if !protocols.is_empty() {
             request.push_str(&format!("Sec-WebSocket-Protocol: {}\r\n", protocols.join(", ")));
         }
+        request.push_str(header);
         request.push_str("\r\n");
         stream.write_all(request.as_bytes()).await.expect("the handshake is written");
         let mut head = Vec::new();

@@ -464,6 +464,7 @@ declare
   -- `rush_battle_challenges` (0127, R8359002).
   -- `battlegrounds_puzzles`, `battlegrounds_puzzle_attempts` and `battlegrounds_puzzle_profiles` (0154, R9973002): as
   -- `puzzles` and its two.
+  -- `uncounted_games` (0155, R10638000): the games left out of the card statistics, which nobody is told.
   forbidden constant text[] := array['invite_codes', 'account_activations', 'matches', 'match_actions', 'match_checkpoints',
                                      'series', 'game_records', 'player_stats',
                                      'seasons', 'season_ranks', 'bot_ratings', 'rated_games',
@@ -484,7 +485,8 @@ declare
                            'battlegrounds_ratings', 'battlegrounds_tickets', 'battlegrounds_card_totals',
                            'battlegrounds_histories', 'battlegrounds_player_heroes',
                            'battlegrounds_published_stats', 'battlegrounds_puzzles',
-                           'battlegrounds_puzzle_attempts', 'battlegrounds_puzzle_profiles'];
+                           'battlegrounds_puzzle_attempts', 'battlegrounds_puzzle_profiles',
+                           'uncounted_games'];
   missing   text := coalesce(current_setting('rls3.missing', true), 'unknown');
   t         text;
   n         bigint;

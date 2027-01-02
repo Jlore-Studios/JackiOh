@@ -19,6 +19,7 @@ use indexmap::IndexMap;
 
 use crate::arena::{SCREEN_MIN_DECIDED, decided_of, paired_interval};
 use crate::duos_gate::score_of;
+use crate::screen_verdict::{Verdict, signed, verdict_of};
 
 /// Two `gate --duos` runs over the same seeds compared (R8199000).
 #[derive(clap::Args, Debug, Clone, PartialEq)]
@@ -114,25 +115,6 @@ fn diverged(before: &DuosGame, after: &DuosGame) -> bool {
         || before.actions != after.actions
 }
 
-/// The screen's verdict (R8199000, R4319000): inconclusive below `SCREEN_MIN_DECIDED`
-/// decided deals, else kept only when the interval's low end is above 0.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Verdict {
-    Keep,
-    Drop,
-    Inconclusive,
-}
-
-fn verdict_of(edge_low: f64, decided: usize) -> Verdict {
-    if decided < SCREEN_MIN_DECIDED {
-        Verdict::Inconclusive
-    } else if edge_low > 0.0 {
-        Verdict::Keep
-    } else {
-        Verdict::Drop
-    }
-}
-
 /// Two `gate --duos` runs compared, the candidate team's edge deal by deal (R8199000).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Comparison {
@@ -191,11 +173,6 @@ fn compare(before: &IndexMap<String, DuosGame>, after: &IndexMap<String, DuosGam
         left_out_after,
         verdict: verdict_of(edge_low, decided),
     })
-}
-
-/// An edge share with its sign.
-fn signed(share: f64) -> String {
-    format!("{share:+.3}")
 }
 
 /// The comparison as text lines (R8199000).
