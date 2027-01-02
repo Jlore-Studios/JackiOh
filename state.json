@@ -67760,41 +67760,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-1"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-25T09:58:24Z",
-        "every": 5,
-        "findings": 0,
-        "head": "6cf35e8dec7c2ffb6fc901e6b29193a189aeba54",
-        "issue": 9182,
-        "merged_at": "2026-12-25T09:37:55Z",
-        "n": 1535,
-        "pr": 9195,
-        "queued_at": "2026-12-25T09:37:55Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51765659441",
-        "sha": "ce36ab0ed2d655f882dc72b62c4b94aac0036826",
-        "started_at": "2026-12-25T09:49:03Z",
-        "status": "done",
-        "title": "Patch: the fuzz stops replaying and rebuilding what it has just worked out",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-3",
           "tier": "strong"
         },
@@ -71280,7 +71245,9 @@
           "provider": "claude-6"
         },
         "difficulty": "medium",
+        "done_at": "2027-01-02T03:28:50Z",
         "every": 5,
+        "findings": 0,
         "head": "4c6e7df154e9a34a0cb78d4b9d760ad23bab352b",
         "issue": 10880,
         "merged_at": "2027-01-02T03:23:42Z",
@@ -71293,12 +71260,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:e62a939c-1798860304",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53241825021",
         "sha": "62a733dee6635677db01b2e523a1c48b81c07f65",
         "started_at": "2027-01-02T03:25:29Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the fight sum's tiers read through TierStar, as the tally's do",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 2035
