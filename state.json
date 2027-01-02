@@ -28132,9 +28132,11 @@
         "by": "`claude` (strong)",
         "sha": "0c0110a6db50422d617b153614dadd9e437cc95b"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T08:33:12Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T08:52:43Z",
         "family": "claude",
@@ -28144,6 +28146,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10944/apps/web/src/battlegrounds; cat .. 2>/dev/null; cat ../../../../.bot-notes.md; cat heroState.ts heroState.test.ts shop/HeroSeat.tsx; grep -n \\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10944/apps/web/src/battlegrounds; sed -n 40,60p Standings.tsx; sed -n 85,100p FightResult.tsx; sed -n 870,955p screens.test.tsx; sed -n 19,75p screen\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10944 && cat > /tmp/edit_10944.py <<'EOF'\\nimport re\\nB=\\\"apps/web/src/battlegrounds/\\\"\\ndef sub(f, old, new):\\n p=B+f; s=open(p).read(); assert s.co\u2026\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -15; echo \\\"exit ${PIPESTATUS[0]}\\\"; NODE_OPTIONS=--max-old-space-size=8192 pnpm exec eslint apps/web/src\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared vitals-words helper behind the hero Health/Armor readings\"} --> The standings, your hero's seat and a fight result now all build the Health/Armor sentence with one function, `vitalsWords(health, armor)`, in `apps/web/src/battlegrounds/heroSta\u2026"
       },
+      "interruptions": 0,
       "issue": 10944,
       "kind": "review",
       "live": "reviewing",
