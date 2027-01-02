@@ -30722,9 +30722,11 @@
         "by": "`claude` (strong)",
         "sha": "213a58393169d6f59011f120d2e46c9064accace"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T12:55:59Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T13:16:31Z",
         "family": "claude",
@@ -30734,6 +30736,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; cd apps/web/src/battlegrounds && ls; cat words.ts; cat Door.tsx; cat Leaderboard.tsx; cat Door.test.tsx | sed -n 1,140p\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10991/apps/web/src/battlegrounds/words.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10991/apps/web/src/battlegrounds/Door.tsx\", \"limit\": 110}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10991/apps/web/src/battlegrounds/Leaderboard.tsx\", \"limit\": 70}\n- Grep: {\"pattern\": \"1,042|const RATING|needed\", \"path\": \"/home/runner/work/_temp/work/item-10991/apps/web/src/battlegrounds/Door.test.tsx\", \"output_mode\": \"content\", \"-C\": 6}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10991 && python3 -I - <<'EOF'\\ndef sub(p, a, b):\\n s = open(p).read()\\n assert s.count(a) == 1, (p, a)\\n open(p, \\\"w\\\").write(s.replace(a, b))\\nd = \\\u2026\n- Bash: {\"command\": \"echo -e \\\"\\\\n## State\\\\nImplemented per plan (words.ts seasonWords, both screens, Door.test assertion). 3 web test files: 106 passed. Next: typecheck, eslint, fmt, comments check, report\u2026\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=6144 pnpm --dir apps/web typecheck 2>&1 | tail -15; echo \\\"tc=${PIPESTATUS[0]}\\\"; git status --porcelain; git diff\", \"timeout\": 600000}\n- said: The change is in: both screens now call `seasonWords`, and the three related test files pass (106 tests). I cited R9263000 in the new comment, so I'm running the ruling check before I report.\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -8; echo \\\"spec=${PIPESTATUS[0]}\\\"; echo \\\"- typecheck (6G heap), eslint, fmt, comments check green; spec check run; writing report\\\" >> .bot-notes.m\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared season-words helper behind the Door and leaderboard season readings\"} --> The Battlegrounds door and the leaderboard's own-row panel each had their own copy of \"Games this season: {games}. {needed} more to be on the leaderboard.\" Both now cal\u2026"
       },
+      "interruptions": 0,
       "issue": 10991,
       "kind": "review",
       "live": "reviewing",
