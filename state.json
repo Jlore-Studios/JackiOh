@@ -49638,21 +49638,19 @@
     "what": "build #10991 on claude-8"
   },
   "last_sweep": {
-    "at": "2027-01-02T12:25:09Z",
+    "at": "2027-01-02T12:46:56Z",
     "notes": [
-      "delivered review #10979 on claude-6 (run 53297009974): reviewed",
-      "delivered review #10980 on muse-2 (run 53295044276): approved",
-      "delivered suggest on muse-3 (run 53294179633): suggested",
-      "delivered revise #10968 on claude-8 (run 53290830940): built",
-      "delivered review #10953 on claude-4 (run 53285979435): approved",
-      "started review #10968 on claude-8 (run 53298197126)",
-      "started revise #10979 on claude-6 (run 53298310423)",
-      "started review #10980 on claude-7 (run 53298423961)",
-      "started build #10986 on muse-3 (run 53298524334)",
-      "started build #10987 on muse-2 (run 53298627289)",
+      "delivered review #10968 on claude-8 (run 53298197126): approved",
+      "delivered suggest on muse-4 (run 53297223798): suggested",
+      "delivered revise #10974 on muse-1 (run 53295880813): built",
+      "started review #10974 on muse-1 (run 53300068651)",
+      "started build #10989 on muse-4 (run 53300169330)",
+      "started build #10990 on claude-3 (run 53300269466)",
+      "started build #10991 on claude-8 (run 53300370271)",
       "nothing more to start: nothing is queued",
-      "#10987: typed it Task",
-      "#10986: typed it Task"
+      "#10991: typed it Feature",
+      "#10990: typed it Task",
+      "#10989: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -50373,7 +50371,7 @@
     "53300269466": "2027-01-02T12:55:13Z",
     "53300370271": "2027-01-02T12:56:10Z"
   },
-  "loop_tick": "2027-01-02T12:25:09Z",
+  "loop_tick": "2027-01-02T12:46:56Z",
   "machine_disk": {
     "issue": null,
     "reading": {
