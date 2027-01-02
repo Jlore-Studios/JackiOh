@@ -562,8 +562,10 @@ impl Bot<'_> {
             };
             return Some(worth + self.stirred(BgTrigger::Bought, card) - price);
         }
+        // A spell nothing can cast yet is worth holding; the play path never plays it.
         self.spell(card)
             .map(|(worth, _)| worth + self.stirred(BgTrigger::SpellCast, card) - price)
+            .or_else(|| self.hold_worth(card))
     }
 
     /// A gold short of a Unit much better than the weakest: that one pays for it.

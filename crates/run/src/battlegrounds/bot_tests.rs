@@ -301,6 +301,115 @@ fn a_bot_sells_its_weakest_for_a_hero_power() {
     assert_eq!(done[..2], [BgAction::Sell { uid: token }, power], "{done:?}");
 }
 
+/// A dead aimed shop spell: +4/+4 for an unfielded tribe.
+fn dead_aimed_buff(lobby: &mut Lobby, price: i32) -> u32 {
+    let id = "bg-book-of-stats";
+    let entry = lobby.content.spells.get_mut(id).expect("a spell");
+    entry.price = price;
+    entry.rules = vec![
+        serde_json::from_value(serde_json::json!({
+            "on": "cast", "target": {"tribe": "Beast"},
+            "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 4, "health": 4}]
+        }))
+        .expect("a rule"),
+    ];
+    lobby.with(|table| {
+        let card = table.take(0, id);
+        let uid = card.uid;
+        table.seat_mut(0).shop.spell = Some(card);
+        uid
+    })
+}
+
+/// A bot holds a dead aimed shop spell with spare gold and room, not over a better Unit.
+#[test]
+fn a_bot_buys_a_tavern_spell_it_cannot_cast_yet() {
+    let mut lobby = bare("holds-spell", 1, 3);
+    let spell = dead_aimed_buff(&mut lobby, 3);
+    let done = plays(&mut lobby, BEST);
+    assert_eq!(done[0], BgAction::Buy { uid: spell }, "{done:?}");
+    assert!(
+        !done
+            .iter()
+            .any(|action| matches!(action, BgAction::Play { uid, .. } if *uid == spell)),
+        "{done:?}"
+    );
+
+    let mut lobby = bare("holds-spell-open", 1, 3);
+    let spell = dead_aimed_buff(&mut lobby, 3);
+    lobby.content.units.get_mut(STRONG[0]).expect("a Unit").price = Some(3);
+    let unit = lobby.show(0, STRONG[0]);
+    let done = plays(&mut lobby, BEST);
+    assert_eq!(done[0], BgAction::Buy { uid: unit }, "{done:?}");
+    assert!(!done.contains(&BgAction::Buy { uid: spell }), "{done:?}");
+}
+
+/// With a full hand the same dead spell is left alone.
+#[test]
+fn a_bot_leaves_a_dead_spell_with_a_full_hand() {
+    let mut lobby = bare("holds-spell-full", 1, 3);
+    let spell = dead_aimed_buff(&mut lobby, 3);
+    for _ in 0..BG_HAND_MAX {
+        lobby.give(0, "bg-rewind");
+    }
+    let done = plays(&mut lobby, BEST);
+    assert!(!done.contains(&BgAction::Buy { uid: spell }), "{done:?}");
+}
+
+fn dead_trap_setter(lobby: &mut Lobby, price: i32, buff: bool) -> u32 {
+    let id = "bg-the-coin";
+    let entry = lobby.content.spells.get_mut(id).expect("a spell");
+    entry.price = price;
+    let arm = serde_json::from_value(serde_json::json!({
+        "on": "cast", "effects": [{"type": "armTrap"}]
+    }))
+    .expect("a rule");
+    entry.rules = vec![arm];
+    if buff {
+        entry
+            .rules
+            .push(serde_json::from_value(feast("cast")).expect("a rule"));
+    }
+    lobby.with(|table| {
+        let card = table.take(0, id);
+        let uid = card.uid;
+        table.seat_mut(0).shop.spell = Some(card);
+        uid
+    })
+}
+
+/// A bot holds a trap setter with no open slot, selling its token when a gold short.
+#[test]
+fn a_bot_holds_a_trap_setter_with_no_open_slot() {
+    let mut lobby = bare("holds-trap", 1, 1);
+    fill_backrow(&mut lobby);
+    let spell = dead_trap_setter(&mut lobby, 1, false);
+    let done = plays(&mut lobby, BEST);
+    assert_eq!(done[0], BgAction::Buy { uid: spell }, "{done:?}");
+    assert!(
+        !done
+            .iter()
+            .any(|action| matches!(action, BgAction::Play { uid, .. } if *uid == spell)),
+        "{done:?}"
+    );
+
+    let (mut lobby, token) = three_and_a_token("holds-trap-short", 6, 2);
+    fill_backrow(&mut lobby);
+    let spell = dead_trap_setter(&mut lobby, 3, true);
+    let done = plays(&mut lobby, BEST);
+    assert_eq!(
+        done[..2],
+        [BgAction::Sell { uid: token }, BgAction::Buy { uid: spell }],
+        "{done:?}"
+    );
+    assert!(
+        !done
+            .iter()
+            .any(|action| matches!(action, BgAction::Play { uid, .. } if *uid == spell)),
+        "{done:?}"
+    );
+}
+
 /// Sells `token`, then buys the card and plays it.
 fn sells_then_plays(done: &[BgAction], token: u32, card: u32) {
     assert_eq!(
