@@ -28552,6 +28552,8 @@
       }
     },
     "10951": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2027-01-02T07:45:34Z",
@@ -28565,8 +28567,11 @@
         "trail": "- said: I'll build the control binary from the base commit before touching the knob.\n- Bash: {\"command\": \"git status --short; git rev-parse --short HEAD; cat >> .bot-notes.md <<'E'\\n\\n## State\\nBuilding #10932 from the plan above. Order: control at $HOME/control-jackioh (base cdec01743) -> k\u2026\n- Bash: {\"command\": \"timeout 590 bash -c 'until [ -x $HOME/control-jackioh ] || grep -q \\\"^.*error\\\" /tmp/ctl.log; do sleep 1; done'; sleep 1; tail -2 /tmp/ctl.log; ls -la $HOME/control-jackioh\", \"descriptio\u2026\n- said: The control is saved. Next I'll set the candidate value and build the AI's tests and the release arena side by side.\n- Bash: {\"command\": \"sed -i 's/^ radiant_face_share: 0.5,/ radiant_face_share: 0.6,/' crates/ai/src/config.rs; git diff --stat; echo \\\"- Control built ($HOME/control-jackioh). Knob at 0.6; building the candi\u2026\n- Bash: {\"command\": \"sleep 5; timeout 590 bash -c 'until grep -q \\\"^exit\\\" /tmp/ai06.log && grep -q \\\"^exit\\\" /tmp/cand.log; do sleep 1; done'; tail -2 /tmp/cand.log; grep -a \\\"FAILED\\\\|test result\\\\|^exit\\\"\u2026\n- said: Every AI test passes at the real 0.6. Now for the single 400-game screen. It uses all the cores by itself, and nothing else will run beside it.\n- Bash: {\"command\": \"cp \\\"$CARGO_TARGET_DIR/release/jackioh\\\" $HOME/cand-jackioh; cmp -s $HOME/cand-jackioh $HOME/control-jackioh && echo SAME\\necho \\\"- cargo test -p jackioh-ai at 0.6: all green (234, 2105,\u2026\n- Bash: {\"command\": \"sleep 50; cat /tmp/screen.err | tail -3; wc -l .screen-10932.save /tmp/screen.log; git status --short\", \"description\": \"Check the screen started properly\"}\n- Bash: {\"command\": \"timeout 595 bash -c 'until grep -q \\\"^exit\\\" /tmp/screen.err; do sleep 2; done'; wc -l < .screen-10932.save\", \"description\": \"Wait for the screen to exit\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 595 bash -c 'until grep -q \\\"^exit\\\" /tmp/screen.err; do sleep 2; done'; wc -l < .screen-10932.save\", \"description\": \"Wait for the screen to exit\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 595 bash -c 'until grep -q \\\"^exit\\\" /tmp/screen.err; do sleep 2; done'; wc -l < .screen-10932.save\", \"description\": \"Wait for the screen to exit\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat /tmp/screen.err; tail -1 /tmp/screen.log | cut -c1-900; grep -n '\\\"inconclusive\\\"\\\\|edgeLow\\\\|wonBoth\\\\|diverged\\\\|aWins\\\\|draws' /tmp/screen.log | tail -8 | cut -c1-700\", \"descripti\u2026\n- said: The screen is inconclusive: 15 decided deals against the 20 it needs, with an interval that spans 0. By the rule set beforehand, 0.5 stays. I'll restore it, record the tally and run the checks.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/src/config.rs';s=open(p).read()\\nold=\\\"\\\"\\\" // #1143: an untuned start, as `animated_share` and `marked_share` are.\\n radiant_face_share: 0.6,\\n\\\"\\\"\\\"\\nnew=\u2026\n- Bash: {\"command\": \"pgrep -fa \\\"cargo|ai-2a07\\\" | cut -c1-120 | head; timeout 500 bash -c 'until grep -q \\\"^exit\\\" /tmp/ai05.log && [ $(grep -c \\\"^exit\\\" /tmp/com.log) = 2 ]; do sleep 1; pgrep -x cargo >/de\u2026\n- Bash: {\"command\": \"echo \\\"- All final checks green. Done: 0.5 kept, comment recorded.\\\" >> .bot-notes.md; git status --short\", \"description\": \"Close the notes and confirm the final diff\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: screen the AI's Radiant face share\"} --> `radiant_face_share` stays at 0.5. The 400-game screen was inconclusive, so this pull request only changes the constant's comment in `crates/ai/src/config.rs`. The comment now records the screen and the highest s\u2026"
       },
       "issue": 10932,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T09:16:59Z",
         "from_run": "53267978968",
         "gates": [
           {
@@ -28700,7 +28705,14 @@
         "source": "build",
         "until": "2027-01-02T09:43:15Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2027-01-02T09:13:15Z",
+      "run_id": "pending:914bed1b-1798881376",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T09:16:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -47843,9 +47855,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T09:16:01Z",
+    "at": "2027-01-02T09:16:59Z",
     "url": "",
-    "what": "review #10926 on claude-6"
+    "what": "review #10951 on claude-8"
   },
   "last_sweep": {
     "at": "2027-01-02T08:54:55Z",
