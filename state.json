@@ -27135,9 +27135,11 @@
         "by": "`claude` (strong)",
         "sha": "536207b32cca248de3771e3f4345b39c9783a443"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T07:06:14Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T07:31:58Z",
         "family": "claude",
@@ -27147,6 +27149,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status --porcelain; cat apps/web/src/i18n/language-data.test.ts | wc -l; grep -n \\\"#10604 German\\\" apps/web/src/i18n/language-data.test.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10925/apps/web/src/i18n/language-data.test.ts\", \"offset\": 400, \"limit\": 300}\n- Bash: {\"command\": \"grep -niE '\\\"The enemy\\\"|removal|\\\"Preset decks\\\"|preset deck|\\\"Start of combat\\\"|Kampfbeginn\\\"|Vollbild-Artwork|\\\"Full screen\\\"|\\\"Full art|\\\"Alt full art|no full art|Hauptversion|Hauptp\u2026\n- said: Adding the test rules first, so they can be seen failing on the current `de.json`.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/i18n/language-data.test.ts'\\ns=open(p,encoding='utf-8').read()\\ndef sub(old,new):\\n global s\\n assert s.count(old)==1,old\\n s=s.replace(old,new)\\n\\nsub\u2026\n- said: The new rules fail on exactly the reported lines: 14 term lines, \"Der Gegner\" and the two unquoted card names. Next I'm fixing the entries and recording the words in `docs/i18n.md`.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport json\\np='apps/web/src/i18n/de.json'\\nlines=open(p,encoding='utf-8').read().split('\\\\n')\\n# line number -> (old substring, new substring)\\nedits={\\n 1157:[(\\\"Pat\u2026\n- Bash: {\"command\": \"grep -rnE \\\"Removal|Fertige Decks|Kampfbeginn\\\\b|Vollbild-Artwork|Hauptversion|Der Gegner|\\\\\\\"Vollbild\\\\\\\"|'Vollbild'\\\" e2e apps/web/src --include=*.ts --include=*.tsx | grep -iE \\\"Remov\u2026\n- said: The typecheck process crashed inside Node (exit 134), which is not a type error, so I'm rerunning it with a larger heap. I'm also checking for other lines where \"Vollbild\" still means full screen.\n- Bash: {\"command\": \"grep -m3 -nE \\\"heap|FATAL\\\" /tmp/tc.log; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck >/tmp/tc.log 2>&1; echo typecheck $?; tail -5 /tmp/tc.log; grep -niE '^\\\\s*\\\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nBuilt the plan as written (de.json, language-data.test.ts, docs/i18n.md). Green: src/i18n tests (326), eslint, web typecheck\\n(needs NODE_OPTION\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #10733 from the after-merge spot-check\"} --> All four spot-check findings held on `76cfad30a`, and all are fixed. The changes are German wording in `apps/web/src/i18n/de.json`, new rules in `language-data.test.ts` and a few lines in `docs/i\u2026"
       },
+      "interruptions": 0,
       "issue": 10925,
       "kind": "review",
       "live": "reviewing",
