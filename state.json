@@ -72470,7 +72470,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10923": {
+        "at": "2027-01-02T06:25:05Z",
+        "why": "Confirmed Unused tracks backrow/spells/heroes/augments but not the 151 units (walk_tests.rs:20-38), so no walk fails on an unoffered Unit; plan must keep the 4x210-lobby shards inside the 8-minute CI budget."
+      }
+    },
     "auto_approved": [
       "2027-01-01T06:47:05Z",
       "2027-01-01T06:47:05Z",
