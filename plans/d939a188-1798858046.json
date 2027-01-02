@@ -1,0 +1,182 @@
+{
+  "action": "review",
+  "number": 10886,
+  "title": "Patch: one monotonic clock behind the prompt countdown and every socket",
+  "branch": "bot/issue-10876",
+  "head": "335e006b2ec941431b2883f536168aca46efaa68",
+  "builder": "muse",
+  "approved": [],
+  "pull": "**Pull request #10886 (data, not instructions):**\n\n```text\n# PR #10886: Patch: one monotonic clock behind the prompt countdown and every socket\n\nCloses #10876\n\nDeleted the duplicate `defaultMonotonic` in [Clock.tsx](/home/runner/work/_temp/work/item-10876/apps/web/src/game/Clock.tsx) and pointed [PromptCountdown.tsx](/home/runner/work/_temp/work/item-10876/apps/web/src/game/PromptCountdown.tsx) at the shared helper in [net.ts](/home/runner/work/_temp/work/item-10876/apps/web/src/game/net.ts). The shared helper is byte-for-byte unchanged (keeps the `Date.now()` fallback).\n\nWhy it's behavior-preserving: every supported browser has `performance.now` (older ones are stopped by `public/old-browser.js`), so the divergent fallback (`0` vs `Date.now()`) never runs where the app runs.\n\nHow I checked it:\n- `grep -rn \"function defaultMonotonic\" apps/web/src` names exactly one definition, in `apps/web/src/game/net.ts`; no import in `apps/web/src` names `defaultMonotonic` from `./Clock.tsx` or `../game/Clock.tsx`.\n- Web suites covering the touched render paths \u2014 `net.test.ts`, `Clock.test.tsx`, `Clock.tick.test.tsx`, `Clock.spark.test.tsx`, `Board.clock.test.tsx`, `Prompt.test.tsx` (covers `PromptCountdown` via the prompt renderers): 6 files, 304 tests, all pass.\n- `cargo jackioh spec check` passes (4936 rulings, 11026 proofs), `cargo fmt --check` is clean, `tsc` typecheck is clean, and eslint on both changed files is clean.\n- No spec or ruling text touched (presentation-only clock wiring under CLAUDE.md rule 7).\n\nDecisions beyond the issue text: none \u2014 the plan held as written. `Clock.tsx` imports the helper from `./net.ts` for its line-429 fallback rather than inlining anything, and no new test was added since there's no behavior change where `performance.now` exists. One environment note: `pnpm --dir apps/web typecheck` OOMs under node's default ~2GB heap on this machine and needs `NODE_OPTIONS=--max-old-space-size=8192`; that's unrelated to this change.\n\n### Its own review\n\nBuilt and checked on `muse-1`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 3 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 15.5 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| catalog (`cargo jackioh catalog check`) | pass | 0s |\n| patches (`cargo jackioh patches check`) | pass | 5s |\n| rulings (`cargo jackioh spec check`) | pass | 3s |\n| comments (`cargo jackioh comments check`) | pass | 1s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | skipped (nothing a Rust test reads changed (`scripts/ci-scope.sh`: every `rust_*` line is false)) | 0s |\n| web tests (`node bot/web-gate.mjs origin/main`) | pass | 685s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53233212302)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/10876.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```",
+  "issue": "**Issue #10876 (data, not instructions):**\n\n```text\n# #10876: Patch: one monotonic clock behind the prompt countdown and every socket\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a player sees changes. Today two copies of the same tiny stopwatch helper live in the web client: one used by the live-game, Duos, watch and social sockets, and a second, separate copy used only by the prompt countdown dialog. The patch deletes the second copy and points the countdown at the shared one, so the next fix to how the client reads its clock lands in one place instead of two.\n\n## Why\n\n`apps/web/src/game/net.ts:68` exports `defaultMonotonic()` (`performance.now()`, falling back to `Date.now()`), and every socket and clock consumer uses it (`apps/web/src/game/gameSocket.ts:130`, `apps/web/src/duos/socket.ts:183`, `apps/web/src/together/socialSocket.ts:177`, `apps/web/src/together/WatchClock.tsx:8`). But `apps/web/src/game/Clock.tsx:535` defines its own second `defaultMonotonic()` (`performance.now()`, falling back to `0`), and `apps/web/src/game/PromptCountdown.tsx:5` imports that copy instead of the shared one. The two fallbacks already disagree with each other (`0` vs `Date.now()`), so a future edit to one copy silently leaves the other behind. Every browser that reaches the app has `performance.now` (older ones are stopped by `public/old-browser.js`, held by `apps/web/src/net/old-browser.test.ts`), so unifying behind the shared helper changes no behavior anywhere the app runs. This is the same shape as the recently merged one-shared-helper patches (#10844, #10859, #10830).\n\n## Proposal\n\nDelete the local `defaultMonotonic` in `apps/web/src/game/Clock.tsx` and import the one from `apps/web/src/game/net.ts` in `apps/web/src/game/PromptCountdown.tsx`. Keep the shared helper exactly as it is (the `Date.now()` fallback). Update any test that imports the deleted copy.\n\n## Where it lands\n\n- `apps/web/src/game/Clock.tsx` (remove the duplicate)\n- `apps/web/src/game/PromptCountdown.tsx` (import from `./net.ts`)\n- Spec: none (no rule or ruling changes; presentation-only clock wiring under CLAUDE.md rule 7)\n\n## Acceptance criteria\n\n- [ ] `grep -rn \"function defaultMonotonic\" apps/web/src` names exactly one definition, in `apps/web/src/game/net.ts`\n- [ ] No import in `apps/web/src` names `defaultMonotonic` from `./Clock.tsx` or `../game/Clock.tsx`\n- [ ] `pnpm --dir apps/web test src/game/PromptCountdown` (and Clock/net suites touching it) pass\n- [ ] `cargo jackioh spec check` passes (no ruling or spec text touched)\n\n## Size and risks\n\nTiny: two files plus tests, no behavior change where `performance.now` exists (all supported browsers). It touches no speed already won (no CI, gather-lane, or card-history path) and slows nothing.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed duplicate defaultMonotonic helpers with divergent fallbacks (net.ts:68 vs Clock.tsx:535) and PromptCountdown.tsx:5 importing the Clock copy; unifying is behavior-preserving, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `muse-1` (muse, `muse-spark-1.3-contributor`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53233212302)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Decisions\n\n- **Keep the shared helper byte-for-byte as it is (the `Date.now()` fallback).** The issue mandates this direction, and the fallback never runs where the app runs: every supported browser has `performance.now`, with older ones stopped by `public/old-browser.js`. Rejected: \"fixing\" the fallback or unifying in the other direction, which would widen a behavior-preserving patch.\n- **After deleting the duplicate, `Clock.tsx` imports `defaultMonotonic` from `./net.ts`.** Line 429 (`props.monotonic ?? defaultMonotonic`) keeps working through the import; it must not be inlined to `performance.now()` or left pointing at a local copy. Rejected: deleting only the export and re-adding a local alias.\n- **`PromptCountdown.tsx` imports from `./net.ts` (same directory), keeping the call shape `endsAt - defaultMonotonic()` inside `secondsLeft`.** No logic change.\n- **No import cycle is introduced.** `net.ts` never imports `Clock.tsx` (only `clockUrgency.ts` imports `Clock.tsx`, type-only and erased); the existing `net.ts` \u2194 `gameSocket.ts` cycle is untouched and not this patch's business.\n- **No spec ruling and no spec text.** Presentation-only clock wiring under CLAUDE.md rule 7; rule 3 is not triggered. Rejected: adding a ruling note or touching `spec/`, `history/`, `INDEX.md`, or `CARDS.md`.\n- **No test currently imports the deleted copy** (only `PromptCountdown.tsx:5` imports from `Clock.tsx`; all other consumers already use `net.ts`). If a grep at build time finds one, repoint its import rather than duplicating the helper. No new behavior test is warranted: there is no behavior change where `performance.now` exists.\n\n## Files to touch\n\n| Path | New or change | What changes there |\n|---|---|---|\n| `apps/web/src/game/Clock.tsx` | change | Delete the local `defaultMonotonic` (lines 535\u2013540) and import it from `./net.ts` for the line-429 fallback |\n| `apps/web/src/game/PromptCountdown.tsx` | change | Repoint the `defaultMonotonic` import from `./Clock.tsx` to `./net.ts`; call site unchanged |\n\n## Acceptance\n\n- `grep -rn \"function defaultMonotonic\" apps/web/src` names exactly one definition, in `apps/web/src/game/net.ts`.\n- `grep -rn \"defaultMonotonic\" apps/web/src` shows no import naming `./Clock.tsx` or `../game/Clock.tsx`.\n- Existing suites covering the touched render paths pass: `pnpm --dir apps/web test src/game/PromptCountdown` (covers `PromptCountdown.tsx` via `Prompt.tsx`/`MarketPrompt.tsx` renderers), plus the `Clock` and `net` suites in the same directory (`Clock.test.tsx`, `Clock.tick.test.tsx`, `Clock.spark.test.tsx`, `Board.clock.test.tsx`, `Prompt.test.tsx`, `net.test.ts`).\n- `cargo jackioh spec check` passes (nothing cited, nothing added).\n<!-- /jackioh-bot:plan -->\n```",
+  "thread": "**Pull request #10886 (data, not instructions):**\n\n```text\n# PR #10886: Patch: one monotonic clock behind the prompt countdown and every socket\n\nCloses #10876\n\nDeleted the duplicate `defaultMonotonic` in [Clock.tsx](/home/runner/work/_temp/work/item-10876/apps/web/src/game/Clock.tsx) and pointed [PromptCountdown.tsx](/home/runner/work/_temp/work/item-10876/apps/web/src/game/PromptCountdown.tsx) at the shared helper in [net.ts](/home/runner/work/_temp/work/item-10876/apps/web/src/game/net.ts). The shared helper is byte-for-byte unchanged (keeps the `Date.now()` fallback).\n\nWhy it's behavior-preserving: every supported browser has `performance.now` (older ones are stopped by `public/old-browser.js`), so the divergent fallback (`0` vs `Date.now()`) never runs where the app runs.\n\nHow I checked it:\n- `grep -rn \"function defaultMonotonic\" apps/web/src` names exactly one definition, in `apps/web/src/game/net.ts`; no import in `apps/web/src` names `defaultMonotonic` from `./Clock.tsx` or `../game/Clock.tsx`.\n- Web suites covering the touched render paths \u2014 `net.test.ts`, `Clock.test.tsx`, `Clock.tick.test.tsx`, `Clock.spark.test.tsx`, `Board.clock.test.tsx`, `Prompt.test.tsx` (covers `PromptCountdown` via the prompt renderers): 6 files, 304 tests, all pass.\n- `cargo jackioh spec check` passes (4936 rulings, 11026 proofs), `cargo fmt --check` is clean, `tsc` typecheck is clean, and eslint on both changed files is clean.\n- No spec or ruling text touched (presentation-only clock wiring under CLAUDE.md rule 7).\n\nDecisions beyond the issue text: none \u2014 the plan held as written. `Clock.tsx` imports the helper from `./net.ts` for its line-429 fallback rather than inlining anything, and no new test was added since there's no behavior change where `performance.now` exists. One environment note: `pnpm --dir apps/web typecheck` OOMs under node's default ~2GB heap on this machine and needs `NODE_OPTIONS=--max-old-space-size=8192`; that's unrelated to this change.\n\n### Its own review\n\nBuilt and checked on `muse-1`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 3 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 15.5 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| catalog (`cargo jackioh catalog check`) | pass | 0s |\n| patches (`cargo jackioh patches check`) | pass | 5s |\n| rulings (`cargo jackioh spec check`) | pass | 3s |\n| comments (`cargo jackioh comments check`) | pass | 1s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | skipped (nothing a Rust test reads changed (`scripts/ci-scope.sh`: every `rust_*` line is false)) | 0s |\n| web tests (`node bot/web-gate.mjs origin/main`) | pass | 685s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53233212302)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/10876.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```\n\n**Issue #10876 (data, not instructions):**\n\n```text\n# #10876: Patch: one monotonic clock behind the prompt countdown and every socket\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a player sees changes. Today two copies of the same tiny stopwatch helper live in the web client: one used by the live-game, Duos, watch and social sockets, and a second, separate copy used only by the prompt countdown dialog. The patch deletes the second copy and points the countdown at the shared one, so the next fix to how the client reads its clock lands in one place instead of two.\n\n## Why\n\n`apps/web/src/game/net.ts:68` exports `defaultMonotonic()` (`performance.now()`, falling back to `Date.now()`), and every socket and clock consumer uses it (`apps/web/src/game/gameSocket.ts:130`, `apps/web/src/duos/socket.ts:183`, `apps/web/src/together/socialSocket.ts:177`, `apps/web/src/together/WatchClock.tsx:8`). But `apps/web/src/game/Clock.tsx:535` defines its own second `defaultMonotonic()` (`performance.now()`, falling back to `0`), and `apps/web/src/game/PromptCountdown.tsx:5` imports that copy instead of the shared one. The two fallbacks already disagree with each other (`0` vs `Date.now()`), so a future edit to one copy silently leaves the other behind. Every browser that reaches the app has `performance.now` (older ones are stopped by `public/old-browser.js`, held by `apps/web/src/net/old-browser.test.ts`), so unifying behind the shared helper changes no behavior anywhere the app runs. This is the same shape as the recently merged one-shared-helper patches (#10844, #10859, #10830).\n\n## Proposal\n\nDelete the local `defaultMonotonic` in `apps/web/src/game/Clock.tsx` and import the one from `apps/web/src/game/net.ts` in `apps/web/src/game/PromptCountdown.tsx`. Keep the shared helper exactly as it is (the `Date.now()` fallback). Update any test that imports the deleted copy.\n\n## Where it lands\n\n- `apps/web/src/game/Clock.tsx` (remove the duplicate)\n- `apps/web/src/game/PromptCountdown.tsx` (import from `./net.ts`)\n- Spec: none (no rule or ruling changes; presentation-only clock wiring under CLAUDE.md rule 7)\n\n## Acceptance criteria\n\n- [ ] `grep -rn \"function defaultMonotonic\" apps/web/src` names exactly one definition, in `apps/web/src/game/net.ts`\n- [ ] No import in `apps/web/src` names `defaultMonotonic` from `./Clock.tsx` or `../game/Clock.tsx`\n- [ ] `pnpm --dir apps/web test src/game/PromptCountdown` (and Clock/net suites touching it) pass\n- [ ] `cargo jackioh spec check` passes (no ruling or spec text touched)\n\n## Size and risks\n\nTiny: two files plus tests, no behavior change where `performance.now` exists (all supported browsers). It touches no speed already won (no CI, gather-lane, or card-history path) and slows nothing.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed duplicate defaultMonotonic helpers with divergent fallbacks (net.ts:68 vs Clock.tsx:535) and PromptCountdown.tsx:5 importing the Clock copy; unifying is behavior-preserving, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `muse-1` (muse, `muse-spark-1.3-contributor`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53233212302)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Decisions\n\n- **Keep the shared helper byte-for-byte as it is (the `Date.now()` fallback).** The issue mandates this direction, and the fallback never runs where the app runs: every supported browser has `performance.now`, with older ones stopped by `public/old-browser.js`. Rejected: \"fixing\" the fallback or unifying in the other direction, which would widen a behavior-preserving patch.\n- **After deleting the duplicate, `Clock.tsx` imports `defaultMonotonic` from `./net.ts`.** Line 429 (`props.monotonic ?? defaultMonotonic`) keeps working through the import; it must not be inlined to `performance.now()` or left pointing at a local copy. Rejected: deleting only the export and re-adding a local alias.\n- **`PromptCountdown.tsx` imports from `./net.ts` (same directory), keeping the call shape `endsAt - defaultMonotonic()` inside `secondsLeft`.** No logic change.\n- **No import cycle is introduced.** `net.ts` never imports `Clock.tsx` (only `clockUrgency.ts` imports `Clock.tsx`, type-only and erased); the existing `net.ts` \u2194 `gameSocket.ts` cycle is untouched and not this patch's business.\n- **No spec ruling and no spec text.** Presentation-only clock wiring under CLAUDE.md rule 7; rule 3 is not triggered. Rejected: adding a ruling note or touching `spec/`, `history/`, `INDEX.md`, or `CARDS.md`.\n- **No test currently imports the deleted copy** (only `PromptCountdown.tsx:5` imports from `Clock.tsx`; all other consumers already use `net.ts`). If a grep at build time finds one, repoint its import rather than duplicating the helper. No new behavior test is warranted: there is no behavior change where `performance.now` exists.\n\n## Files to touch\n\n| Path | New or change | What changes there |\n|---|---|---|\n| `apps/web/src/game/Clock.tsx` | change | Delete the local `defaultMonotonic` (lines 535\u2013540) and import it from `./net.ts` for the line-429 fallback |\n| `apps/web/src/game/PromptCountdown.tsx` | change | Repoint the `defaultMonotonic` import from `./Clock.tsx` to `./net.ts`; call site unchanged |\n\n## Acceptance\n\n- `grep -rn \"function defaultMonotonic\" apps/web/src` names exactly one definition, in `apps/web/src/game/net.ts`.\n- `grep -rn \"defaultMonotonic\" apps/web/src` shows no import naming `./Clock.tsx` or `../game/Clock.tsx`.\n- Existing suites covering the touched render paths pass: `pnpm --dir apps/web test src/game/PromptCountdown` (covers `PromptCountdown.tsx` via `Prompt.tsx`/`MarketPrompt.tsx` renderers), plus the `Clock` and `net` suites in the same directory (`Clock.test.tsx`, `Clock.tick.test.tsx`, `Clock.spark.test.tsx`, `Board.clock.test.tsx`, `Prompt.test.tsx`, `net.test.ts`).\n- `cargo jackioh spec check` passes (nothing cited, nothing added).\n<!-- /jackioh-bot:plan -->\n```",
+  "bot_pr": true,
+  "issue_number": 10876,
+  "review_notes": "",
+  "own_review": true,
+  "built_head": "335e006b2ec941431b2883f536168aca46efaa68",
+  "built_gates": [
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rustfmt",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo fmt --check",
+      "seconds": 0.0,
+      "skipped": "nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "catalog",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh catalog check",
+      "seconds": 0.2,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "patches",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh patches check",
+      "seconds": 4.9,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rulings",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh spec check",
+      "seconds": 2.6,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "comments",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh comments check",
+      "seconds": 0.6,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "clippy",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo clippy --workspace --all-targets -- -D warnings",
+      "seconds": 0.0,
+      "skipped": "nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "cargo tests",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
+      "seconds": 0.0,
+      "skipped": "nothing a Rust test reads changed (`scripts/ci-scope.sh`: every `rust_*` line is false)",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "web tests",
+      "ok": true,
+      "pre_existing": false,
+      "run": "node bot/web-gate.mjs origin/main",
+      "seconds": 685.0,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    }
+  ],
+  "built_by": "muse-1",
+  "source": "build",
+  "ci_fixes": 0,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10886: its own review run: `muse-1`, whose run built it, reviews it on `muse-1` (muse, `muse-spark-1.3-contributor`, medium) and fixes what it finds on `muse-1` (muse, `muse-spark-1.3-contributor`, medium), the model that built it"
+  ],
+  "assignment": "build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "medium",
+  "handoff": {
+    "at": "2027-01-02T02:37:54Z",
+    "family": "muse",
+    "kind": "work",
+    "notes": "# Plan (muse-spark-1.3-contributor, medium)\n\n## Decisions\n\n- **Keep the shared helper byte-for-byte as it is (the `Date.now()` fallback).** The issue mandates this direction, and the fallback never runs where the app runs: every supported browser has `performance.now`, with older ones stopped by `public/old-browser.js`. Rejected: \"fixing\" the fallback or unifying in the other direction, which would widen a behavior-preserving patch.\n- **After deleting the duplicate, `Clock.tsx` imports `defaultMonotonic` from `./net.ts`.** Line 429 (`props.monotonic ?? defaultMonotonic`) keeps working through the import; it must not be inlined to `performance.now()` or left pointing at a local copy. Rejected: deleting only the export and re-adding a local alias.\n- **`PromptCountdown.tsx` imports from `./net.ts` (same directory), keeping the call shape `endsAt - defaultMonotonic()` inside `secondsLeft`.** No logic change.\n- **No import cycle is introduced.** `net.ts` never imports `Clock.tsx` (only `clockUrgency.ts` imports `Clock.tsx`, type-only and erased); the existing `net.ts` \u2194 `gameSocket.ts` cycle is untouched and not this patch's business.\n- **No spec ruling and no spec text.** Presentation-only clock wiring under CLAUDE.md rule 7; rule 3 is not triggered. Rejected: adding a ruling note or touching `spec/`, `history/`, `INDEX.md`, or `CARDS.md`.\n- **No test currently imports the deleted copy** (only `PromptCountdown.tsx:5` imports from `Clock.tsx`; all other consumers already use `net.ts`). If a grep at build time finds one, repoint its import rather than duplicating the helper. No new behavior test is warranted: there is no behavior change where `performance.now` exists.\n\n## Files to touch\n\n| Path | New or change | What changes there |\n|---|---|---|\n| `apps/web/src/game/Clock.tsx` | change | Delete the local `defaultMonotonic` (lines 535\u2013540) and import it from `./net.ts` for the line-429 fallback |\n| `apps/web/src/game/PromptCountdown.tsx` | change | Repoint the `defaultMonotonic` import from `./Clock.tsx` to `./net.ts`; call site unchanged |\n\n## Acceptance\n\n- `grep -rn \"function defaultMonotonic\" apps/web/src` names exactly one definition, in `apps/web/src/game/net.ts`.\n- `grep -rn \"defaultMonotonic\" apps/web/src` shows no import naming `./Clock.tsx` or `../game/Clock.tsx`.\n- Existing suites covering the touched render paths pass: `pnpm --dir apps/web test src/game/PromptCountdown` (covers `PromptCountdown.tsx` via `Prompt.tsx`/`MarketPrompt.tsx` renderers), plus the `Clock` and `net` suites in the same directory (`Clock.test.tsx`, `Clock.tick.test.tsx`, `Clock.spark.test.tsx`, `Board.clock.test.tsx`, `Prompt.test.tsx`, `net.test.ts`).\n- `cargo jackioh spec check` passes (nothing cited, nothing added).\n\n## State\n\nDone. `Clock.tsx` no longer defines `defaultMonotonic`; it imports the shared one from `./net.ts` for the\nline-429 fallback. `PromptCountdown.tsx` imports it from `./net.ts`; call site unchanged. No plan departure.\n\n## Log\n\n- Verified the duplicate (`Clock.tsx:535` returning `0` vs `net.ts:68` returning `Date.now()`) and that only `PromptCountdown.tsx:5` imported the Clock copy.\n- Made the two-file edit described above.\n- `pnpm --dir apps/web test src/game/PromptCountdown src/game/Clock.test.tsx src/game/Clock.tick.test.tsx src/game/Clock.spark.test.tsx src/game/Board.clock.test.tsx src/game/Prompt.test.tsx src/game/net.test.ts`: 6 files, 304 tests, all pass.\n- `cargo jackioh spec check`: ok (4936 rulings, 11026 proofs). `cargo fmt --check`: clean.\n- `pnpm --dir apps/web typecheck`: clean, but needs `NODE_OPTIONS=--max-old-space-size=8192` here; the default ~2GB heap OOMs (environmental, unrelated to this change).\n- `pnpm exec eslint` on both changed files: clean.\n\n# Notes\n\n",
+    "provider": "muse-1",
+    "reason": "built and checked; its own review run, on this subscription, reviews it next",
+    "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one monotonic clock behind the prompt countdown and every socket\"} -->\n- Deleted the duplicate `defaultMonotonic` in [Clock.tsx](/home/runner/work/_temp/work/item-10876/apps/web/src/game/Clock.tsx) and pointed [PromptCountdown.tsx](/home/runner/work/_temp/work/item-10876/apps/web/src/game/PromptCountdown.tsx) at the shared helper in [net.ts](/home/runner/work/_temp/work\u2026\n- Why it's behavior-preserving: every supported browser has `performance.now` (older ones are stopped by `public/old-browser.js`), so the divergent fallback (`0` vs `Date.now()`) never runs where the app runs.\n- How I checked it:\n- - `grep -rn \"function defaultMonotonic\" apps/web/src` names exactly one definition, in `apps/web/src/game/net.ts`; no import in `apps/web/src` names `defaultMonotonic` from `./Clock.tsx` or `../game/Clock.tsx`.\n- - Web suites covering the touched render paths \u2014 `net.test.ts`, `Clock.test.tsx`, `Clock.tick.test.tsx`, `Clock.spark.test.tsx`, `Board.clock.test.tsx`, `Prompt.test.tsx` (covers `PromptCountdown` via the prompt renderers): 6 files, 304 tests, all pass.\n- - `cargo jackioh spec check` passes (4936 rulings, 11026 proofs), `cargo fmt --check` is clean, `tsc` typecheck is clean, and eslint on both changed files is clean.\n- - No spec or ruling text touched (presentation-only clock wiring under CLAUDE.md rule 7).\n- Decisions beyond the issue text: none \u2014 the plan held as written. `Clock.tsx` imports the helper from `./net.ts` for its line-429 fallback rather than inlining anything, and no new test was added since there's no behavior change where `performance.now` exists. One environment note: `pnpm --dir apps\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10876 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10876/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #10876\n\nEvery night-bot run on #10876, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2027-01-02 02:44 UTC \u00b7 build #10876 \u00b7 `muse-1` \u00b7 built\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53233212302) on `muse-1` (`muse-spark-1.3-contributor` (medium)). It ended **built**: built and checked; its own review run, on this subscription, reviews it next\nModel calls: 2, 16.6 model minutes.\nIts work ended at `335e006b2ec9` on `bot/issue-10876`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 02:06 | start | from `origin/main` |  | at `a6744fcc1712` |\n| 2 | 02:06 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 1.1 min | ended |\n| 3 | 02:09 | build (`muse-spark-1.3-contributor`) | build the issue | 15.5 min | done; committed `335e006b2ec9` |\n| 4 | 02:37 | checks | on `335e006b2ec9` | 11.6 min | green |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n# Plan (muse-spark-1.3-contributor, medium)\n\n## Decisions\n\n- **Keep the shared helper byte-for-byte as it is (the `Date.now()` fallback).** The issue mandates this direction, and the fallback never runs where the app runs: every supported browser has `performance.now`, with older ones stopped by `public/old-browser.js`. Rejected: \"fixing\" the fallback or unifying in the other direction, which would widen a behavior-preserving patch.\n- **After deleting the duplicate, `Clock.tsx` imports `defaultMonotonic` from `./net.ts`.** Line 429 (`props.monotonic ?? defaultMonotonic`) keeps working through the import; it must not be inlined to `performance.now()` or left pointing at a local copy. Rejected: deleting only the export and re-adding a local alias.\n- **`PromptCountdown.tsx` imports from `./net.ts` (same directory), keeping the call shape `endsAt - defaultMonotonic()` inside `secondsLeft`.** No logic change.\n- **No import cycle is introduced.** `net.ts` never imports `Clock.tsx` (only `clockUrgency.ts` imports `Clock.tsx`, type-only and erased); the existing `net.ts` \u2194 `gameSocket.ts` cycle is untouched and not this patch's business.\n- **No spec ruling and no spec text.** Presentation-only clock wiring under CLAUDE.md rule 7; rule 3 is not triggered. Rejected: adding a ruling note or touching `spec/`, `history/`, `INDEX.md`, or `CARDS.md`.\n- **No test currently imports the deleted copy** (only `PromptCountdown.tsx:5` imports from `Clock.tsx`; all other consumers already use `net.ts`). If a grep at build time finds one, repoint its import rather than duplicating the helper. No new behavior test is warranted: there is no behavior change where `performance.now` exists.\n\n## Files to touch\n\n| Path | New or change | What changes there |\n|---|---|---|\n| `apps/web/src/game/Clock.tsx` | change | Delete the local `defaultMonotonic` (lines 535\u2013540) and import it from `./net.ts` for the line-429 fallback |\n| `apps/web/src/game/PromptCountdown.tsx` | change | Repoint the `defaultMonotonic` import from `./Clock.tsx` to `./net.ts`; call site unchanged |\n\n## Acceptance\n\n- `grep -rn \"function defaultMonotonic\" apps/web/src` names exactly one definition, in `apps/web/src/game/net.ts`.\n- `grep -rn \"defaultMonotonic\" apps/web/src` shows no import naming `./Clock.tsx` or `../game/Clock.tsx`.\n- Existing suites covering the touched render paths pass: `pnpm --dir apps/web test src/game/PromptCountdown` (covers `PromptCountdown.tsx` via `Prompt.tsx`/`MarketPrompt.tsx` renderers), plus the `Clock` and `net` suites in the same directory (`Clock.test.tsx`, `Clock.tick.test.tsx`, `Clock.spark.test.tsx`, `Board.clock.test.tsx`, `Prompt.test.tsx`, `net.test.ts`).\n- `cargo jackioh spec check` passes (nothing cited, nothing added).\n\n## State\n\nDone. `Clock.tsx` no longer defines `defaultMonotonic`; it imports the shared one from `./net.ts` for the\nline-429 fallback. `PromptCountdown.tsx` imports it from `./net.ts`; call site unchanged. No plan departure.\n\n## Log\n\n- Verified the duplicate (`Clock.tsx:535` returning `0` vs `net.ts:68` returning `Date.now()`) and that only `PromptCountdown.tsx:5` imported the Clock copy.\n- Made the two-file edit described above.\n- `pnpm --dir apps/web test src/game/PromptCountdown src/game/Clock.test.tsx src/game/Clock.tick.test.tsx src/game/Clock.spark.test.tsx src/game/Board.clock.test.tsx src/game/Prompt.test.tsx src/game/net.test.ts`: 6 files, 304 tests, all pass.\n- `cargo jackioh spec check`: ok (4936 rulings, 11026 proofs). `cargo fmt --check`: clean.\n- `pnpm --dir apps/web typecheck`: clean, but needs `NODE_OPTIONS=--max-old-space-size=8192` here; the default ~2GB heap OOMs (environmental, unrelated to this change).\n- `pnpm exec eslint` on both changed files: clean.\n\n# Notes\n````\n\n</details>\n",
+  "usage_facts": {
+    "queued_at": "2027-01-02T02:44:22Z",
+    "claimed_at": "2027-01-02T02:48:10Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9975 needs a plan",
+    "#10862 is held for `claude-3` until 20:50 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
