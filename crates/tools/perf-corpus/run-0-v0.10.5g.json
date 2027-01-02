@@ -1,0 +1,497 @@
+{
+  "kind": "run",
+  "seed": 0,
+  "catalogVersion": "v0.10.5g",
+  "runFile": {
+    "setup": {
+      "seed": "FZPJIW",
+      "starter": [
+        "traininggrounds-001",
+        "traininggrounds-002",
+        "traininggrounds-004",
+        "traininggrounds-006",
+        "traininggrounds-007",
+        "traininggrounds-008",
+        "traininggrounds-011",
+        "traininggrounds-017",
+        "traininggrounds-020",
+        "traininggrounds-023"
+      ],
+      "artifacts": [],
+      "curses": []
+    },
+    "unlocks": {
+      "level": 1,
+      "cards": [],
+      "artifacts": [],
+      "owned": null
+    },
+    "log": [
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "fightOver",
+        "won": true,
+        "hp": 30,
+        "damageDealt": 25,
+        "healingDone": 5,
+        "cardsDrawn": 5,
+        "turns": 10
+      },
+      {
+        "type": "openPack",
+        "index": 0
+      },
+      {
+        "type": "keep",
+        "cards": [
+          "vainglorious-132",
+          "vainglorious-102",
+          "stinkyscape-157"
+        ]
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "choose",
+        "index": 1
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "fightOver",
+        "won": true,
+        "hp": 30,
+        "damageDealt": 25,
+        "healingDone": 5,
+        "cardsDrawn": 5,
+        "turns": 10
+      },
+      {
+        "type": "openPack",
+        "index": 0
+      },
+      {
+        "type": "keep",
+        "cards": [
+          "stinkyscapeplus-104",
+          "vainglorious-064",
+          "felinorsvshumans-157"
+        ]
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "fightOver",
+        "won": true,
+        "hp": 35,
+        "damageDealt": 25,
+        "healingDone": 5,
+        "cardsDrawn": 5,
+        "turns": 10
+      },
+      {
+        "type": "openPack",
+        "index": 0
+      },
+      {
+        "type": "keep",
+        "cards": [
+          "felinorsvshumans-133",
+          "felinorsvshumans-041",
+          "stinkyscape-006"
+        ]
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "fightOver",
+        "won": true,
+        "hp": 40,
+        "damageDealt": 25,
+        "healingDone": 5,
+        "cardsDrawn": 5,
+        "turns": 10
+      },
+      {
+        "type": "openPack",
+        "index": 0
+      },
+      {
+        "type": "keep",
+        "cards": [
+          "classicplus-032",
+          "stinkyscape-097",
+          "vainglorious-047"
+        ]
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "fightOver",
+        "won": true,
+        "hp": 45,
+        "damageDealt": 25,
+        "healingDone": 5,
+        "cardsDrawn": 5,
+        "turns": 10
+      },
+      {
+        "type": "openPack",
+        "index": 0
+      },
+      {
+        "type": "keep",
+        "cards": [
+          "meditative-030",
+          "classic-055",
+          "classic-089"
+        ]
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "fightOver",
+        "won": true,
+        "hp": 50,
+        "damageDealt": 25,
+        "healingDone": 5,
+        "cardsDrawn": 5,
+        "turns": 10
+      },
+      {
+        "type": "takeArtifact",
+        "take": false
+      },
+      {
+        "type": "openPack",
+        "index": 0
+      },
+      {
+        "type": "keep",
+        "cards": [
+          "traininggrounds-039",
+          "vainglorious-069",
+          "stinkyscapeplus-116"
+        ]
+      },
+      {
+        "type": "extract",
+        "index": null
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "leave"
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "fightOver",
+        "won": true,
+        "hp": 55,
+        "damageDealt": 25,
+        "healingDone": 5,
+        "cardsDrawn": 5,
+        "turns": 10
+      },
+      {
+        "type": "openPack",
+        "index": 0
+      },
+      {
+        "type": "keep",
+        "cards": [
+          "stinkyscapeplus-079",
+          "stinkyscapeplus-139",
+          "classic-014"
+        ]
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "choose",
+        "index": 0
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "fightOver",
+        "won": true,
+        "hp": 60,
+        "damageDealt": 25,
+        "healingDone": 5,
+        "cardsDrawn": 5,
+        "turns": 10
+      },
+      {
+        "type": "openPack",
+        "index": 0
+      },
+      {
+        "type": "keep",
+        "cards": [
+          "traininggrounds-005",
+          "vainglorious-052",
+          "classicplus-052"
+        ]
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "fightOver",
+        "won": true,
+        "hp": 65,
+        "damageDealt": 25,
+        "healingDone": 5,
+        "cardsDrawn": 5,
+        "turns": 10
+      },
+      {
+        "type": "openPack",
+        "index": 0
+      },
+      {
+        "type": "keep",
+        "cards": [
+          "stinkyscape-108",
+          "vainglorious-195",
+          "stinkyscape-013"
+        ]
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "choose",
+        "index": 0
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "fightOver",
+        "won": true,
+        "hp": 70,
+        "damageDealt": 25,
+        "healingDone": 5,
+        "cardsDrawn": 5,
+        "turns": 10
+      },
+      {
+        "type": "takeArtifact",
+        "take": false
+      },
+      {
+        "type": "openPack",
+        "index": 0
+      },
+      {
+        "type": "keep",
+        "cards": [
+          "meditative-035",
+          "felinorsvshumans-152",
+          "meditative-026"
+        ]
+      },
+      {
+        "type": "extract",
+        "index": null
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "fightOver",
+        "won": true,
+        "hp": 75,
+        "damageDealt": 25,
+        "healingDone": 5,
+        "cardsDrawn": 5,
+        "turns": 10
+      },
+      {
+        "type": "openPack",
+        "index": 0
+      },
+      {
+        "type": "keep",
+        "cards": [
+          "core-026",
+          "stinkyscapeplus-090",
+          "classicplus-016"
+        ]
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "fightOver",
+        "won": true,
+        "hp": 80,
+        "damageDealt": 25,
+        "healingDone": 5,
+        "cardsDrawn": 5,
+        "turns": 10
+      },
+      {
+        "type": "openPack",
+        "index": 0
+      },
+      {
+        "type": "keep",
+        "cards": [
+          "stinkyscapeplus-019",
+          "vainglorious-115",
+          "stinkyscapeplus-022"
+        ]
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "choose",
+        "index": 0
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "choose",
+        "index": 0
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "fightOver",
+        "won": true,
+        "hp": 77,
+        "damageDealt": 25,
+        "healingDone": 5,
+        "cardsDrawn": 5,
+        "turns": 10
+      },
+      {
+        "type": "openPack",
+        "index": 0
+      },
+      {
+        "type": "keep",
+        "cards": [
+          "felinorsvshumans-106",
+          "meditativeplus-011",
+          "traininggrounds-042"
+        ]
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "fightOver",
+        "won": true,
+        "hp": 82,
+        "damageDealt": 25,
+        "healingDone": 5,
+        "cardsDrawn": 5,
+        "turns": 10
+      },
+      {
+        "type": "takeArtifact",
+        "take": false
+      },
+      {
+        "type": "openPack",
+        "index": 0
+      },
+      {
+        "type": "keep",
+        "cards": [
+          "vainglorious-208",
+          "vainglorious-012",
+          "felinorsvshumans-142"
+        ]
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "leave"
+      },
+      {
+        "type": "go",
+        "col": 0
+      },
+      {
+        "type": "fightOver",
+        "won": true,
+        "hp": 87,
+        "damageDealt": 25,
+        "healingDone": 5,
+        "cardsDrawn": 5,
+        "turns": 10
+      },
+      {
+        "type": "takeArtifact",
+        "take": false
+      },
+      {
+        "type": "openPack",
+        "index": 0
+      },
+      {
+        "type": "keep",
+        "cards": [
+          "felinorsvshumans-009",
+          "felinorsvshumans-165",
+          "stinkyscapeplusplus-013"
+        ]
+      },
+      {
+        "type": "extract",
+        "index": null
+      }
+    ]
+  }
+}

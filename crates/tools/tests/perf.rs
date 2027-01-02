@@ -132,6 +132,8 @@ fn perf_smoke_times_the_corpus_once() {
         "format",
         "bg",
         "jlards",
+        "assault",
+        "run",
     ] {
         assert!(
             live.iter()
@@ -248,4 +250,14 @@ fn perf_holds_every_budget() {
         .find(|line| line.starts_with("jlards"))
         .unwrap_or_else(|| panic!("no jlards row: {table}"));
     assert!(row.contains("us/action"), "{row}");
+    let row = table
+        .lines()
+        .find(|line| line.starts_with("assault"))
+        .unwrap_or_else(|| panic!("no assault row: {table}"));
+    assert!(row.contains("us/step"), "{row}");
+    let row = table
+        .lines()
+        .find(|line| line.starts_with("run"))
+        .unwrap_or_else(|| panic!("no run row: {table}"));
+    assert!(row.contains("us/step"), "{row}");
 }
