@@ -29360,6 +29360,13 @@
     "10967": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T12:21:40Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "No line of the rule holds: one statement moves into an existing transaction in crates/server's Battlegrounds queue (3 files), with no engine, AI, migration or cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
