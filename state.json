@@ -29422,6 +29422,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "10968": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T10:03:09Z",
@@ -29435,8 +29437,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the map fuzz forges negative fight counters, as it forges bad extractions\"} -->\n- ## What changed\n- Test-only change in [crates/run/src/map_fuzz_tests.rs](/home/runner/work/_temp/work/item-10957/crates/run/src/map_fuzz_tests.rs), following the plan at the top of `.bot-notes.md` exactly:\n- - The `RunPhase::Fight` arm of `illegal_action` no longer always returns `RunAction::Leave`. It now rotates on `rng.int(5)` between `Leave` and four forged `FightOver` reports, each with one negative counter (`damage_dealt`, `healing_done`, `cards_drawn`, or `turns` set to `-1`) and the other three\u2026\n- - New test `map_fuzz_fight_probe_rotates_between_leave_and_negative_reports` mirrors the Shop rotation test: it builds a `Fight`-phase state, sweeps 500 seeds, asserts every probe returns `Err` (forged reports must say \"no fewer than 0\" plus the counter noun), and asserts the seen set covers `Leave\u2026\n- No spec, production, or ruling changes: the refusal rule is unchanged and already pinned by `walk_negative_fight_counters_fail` (covers `run_reduce` and `check_run_step` for won/lost \u00d7 all four counters).\n- ## How I tested it\n- - `cargo test -p jackioh-run map_fuzz` \u2014 4 passed, 1 ignored (the daily sweep), including the existing walk test and the new rotation test.\n- - `cargo test -p jackioh-run` (full crate) \u2014 943 passed, 0 failed, 14 ignored.\n- - `cargo fmt --check` \u2014 clean.\n- - `cargo clippy -p jackioh-run --all-targets -- -D warnings` \u2014 fails on `chooser_options` dead_code in `crates/engine/src/view_for.rs`, which this diff does not touch (it also warns in a plain test build), so it's pre-existing and reported, not fixed here.\n- ## Decisions\n- None beyond the plan. The only point the plan left open was the exact counter nouns in the new test's assertions; I used `damage`/`heals`/`cards`/`turns` to match both the refusal strings and `walk_negative_fight_counters_fail`, and rejected asserting holder failure inside the fuzz walk since `driv\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10957 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10957/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10957,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T10:56:02Z",
         "from_run": "53282043765",
         "gates": [
           {
@@ -29560,7 +29565,14 @@
         "source": "build",
         "until": "2027-01-02T11:24:31Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2027-01-02T10:54:31Z",
+      "run_id": "pending:6448f8c3-1798887320",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T10:56:02Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48703,9 +48715,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T10:51:02Z",
+    "at": "2027-01-02T10:56:02Z",
     "url": "",
-    "what": "suggestions (client) on muse-4"
+    "what": "review #10968 on muse-2"
   },
   "last_sweep": {
     "at": "2027-01-02T10:42:11Z",
