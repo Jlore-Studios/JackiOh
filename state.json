@@ -75156,12 +75156,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10967": {
-        "at": "2027-01-02T10:46:37Z",
-        "why": "Confirmed idle_bots holds one transaction (crates/server/src/battlegrounds/queue.rs:138) while Fill::take opens a second for names (queue.rs:382); folding it in keeps behaviour with before/after counts."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2027-01-01T11:44:32Z",
       "2027-01-01T13:39:54Z",
@@ -75236,7 +75231,8 @@
       "2027-01-02T09:57:53Z",
       "2027-01-02T10:29:36Z",
       "2027-01-02T10:29:36Z",
-      "2027-01-02T10:46:39Z"
+      "2027-01-02T10:46:39Z",
+      "2027-01-02T10:59:32Z"
     ],
     "decided": [
       {
