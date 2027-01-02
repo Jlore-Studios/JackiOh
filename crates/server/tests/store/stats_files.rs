@@ -1,9 +1,11 @@
 //! The development lanes' statistics as files (`src/db/stats_files.rs`, SPEC §11 R8150000).
 
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use indexmap::{IndexMap, IndexSet};
 use serde_json::{Value, json};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use jackioh_engine::wire::stats::{PatchStep, PatchTier};
 use jackioh_engine::wire::{CardTotal, GameMode, GameRecord, GameSource, SourceFilter, StatsTotals};
@@ -11,7 +13,7 @@ use jackioh_server::cli::import_dev_records::{batch_named, import_dev_records_to
 use jackioh_server::cli::stats_files::{
     FoldArgs, FoldReport, SeedReport, fold_file, fold_lines, parse_fold_args, seed,
 };
-use jackioh_server::config::STATS_FILES_FORMAT;
+use jackioh_server::config::{STATS_FILE_TIMEOUT_SECONDS, STATS_FILES_FORMAT};
 use jackioh_server::db::stats_files::{
     INDEX_FILE, STAMP_FILE, StatsFilesAt, StatsIndex, StatsStamp, StatsTables, TotalsSource,
 };
@@ -495,6 +497,66 @@ fn r8150003_the_stamp_holds_the_index_s_format_and_generation() {
     let stamp: StatsStamp =
         serde_json::from_slice(&std::fs::read(dir.join(STAMP_FILE)).expect("the stamp")).expect("a stamp");
     assert_eq!(stamp.generation, index_of(&dir).generation);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// A peer that reads each request, sends `sends` and then holds the connection open in silence.
+async fn quiet_peer(sends: &'static str) -> String {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a port");
+    let address = format!("http://{}", listener.local_addr().expect("its address"));
+    tokio::spawn(async move {
+        let mut held = Vec::new();
+        loop {
+            let (mut stream, _) = listener.accept().await.expect("a connection");
+            let mut request = [0; 1024];
+            assert!(stream.read(&mut request).await.expect("the request") > 0);
+            stream.write_all(sends.as_bytes()).await.expect("sent");
+            held.push(stream);
+        }
+    });
+    address
+}
+
+/// R8150003: a file that never arrives, whole or in part, fails the read rather than holding its readers.
+#[tokio::test(start_paused = true)]
+async fn r8150003_a_site_that_never_answers_fails_the_read_within_its_timeout() {
+    let bound = Duration::from_secs(STATS_FILE_TIMEOUT_SECONDS);
+    for sends in ["", "HTTP/1.1 200 OK\r\ncontent-length: 64\r\n\r\n{\"format\""] {
+        let files = StatsFilesAt::at(&quiet_peer(sends).await, reqwest::Client::new());
+        let asked = tokio::time::Instant::now();
+        let read = tokio::time::timeout(bound * 2, files.generation()).await;
+        assert!(read.expect("the read ends by itself").is_err(), "{sends:?}");
+        assert!(asked.elapsed() >= bound, "{sends:?} failed early: {:?}", asked.elapsed());
+    }
+}
+
+/// R8150003: a site's files answer over HTTP as their directory does.
+#[tokio::test]
+async fn r8150003_files_served_over_http_read_as_their_directory_does() {
+    let dir = temp_dir();
+    tables().write_dir(&dir).expect("written");
+    let served = dir.clone();
+    let app = axum::Router::new().fallback(move |uri: axum::http::Uri| {
+        let path = served.join(uri.path().trim_start_matches('/'));
+        async move { std::fs::read(path).map_err(|_| axum::http::StatusCode::NOT_FOUND) }
+    });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("a port");
+    let address = format!("http://{}", listener.local_addr().expect("its address"));
+    tokio::spawn(async move { axum::serve(listener, app).await });
+
+    let over_http = StatsFilesAt::at(&address, reqwest::Client::new());
+    let local = StatsFilesAt::Dir(dir.clone());
+    assert_eq!(
+        over_http.generation().await.expect("the generation"),
+        local.generation().await.expect("the generation")
+    );
+    for query in queries() {
+        assert_eq!(
+            over_http.read(&query).await.expect("over HTTP"),
+            local.read(&query).await.expect("off the disk"),
+            "{query:?}"
+        );
+    }
     std::fs::remove_dir_all(&dir).ok();
 }
 

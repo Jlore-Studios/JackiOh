@@ -1080,6 +1080,10 @@ pub const STATS_FILES_FORMAT: u32 = 1;
 /// (`apps/web/scripts/check-assets.mjs`) even at a third of that.
 pub const STATS_FILE_PART_BYTES: usize = 48 * 1024 * 1024;
 
+/// R8150003: one file not read whole over HTTP within this fails the read. Room for a large part on a slow
+/// link, and under `API_REQUEST_TIMEOUT_SECONDS`.
+pub const STATS_FILE_TIMEOUT_SECONDS: u64 = 30;
+
 /// Cache-Control max-age, in seconds, of the public player statistics endpoints.
 pub const PLAYER_STATS_CACHE_TTL_SECONDS: i64 = 60;
 
