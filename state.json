@@ -28857,6 +28857,13 @@
     "10958": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T10:37:11Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "no hard line holds: a web-only helper, three call sites and two test files in apps/web, with no engine, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
