@@ -26028,9 +26028,11 @@
         "sha": "afd44c332e0297e65e2d378ec132b6dadb484907"
       },
       "cross_rounds": 0,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T03:33:34Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T05:16:54Z",
         "family": "claude",
@@ -26040,6 +26042,7 @@
         "reason": "`claude-7` stops mid-call: 5-hour usage is 50%, at or over its 50% cap outside its hours; it resets at 2027-01-02T08:30:00Z",
         "trail": ""
       },
+      "interruptions": 0,
       "issue": 10893,
       "kind": "review",
       "live": "reviewing",
