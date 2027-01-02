@@ -42957,9 +42957,12 @@
     "what": "revise #10733 on claude-8"
   },
   "last_sweep": {
-    "at": "2027-01-02T00:31:49Z",
+    "at": "2027-01-02T00:27:47Z",
     "notes": [
-      "#10861: typed it Task"
+      "#10733: `web (unit 2/6)`, `web` red in CI run 53221028643; stopped the rest of it; queued a CI fix",
+      "started revise #10733 on claude-8 (run 53223898549)",
+      "nothing more to start: nothing is queued",
+      "pruned 3 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -43674,7 +43677,7 @@
     "53222488088": "2027-01-02T00:23:56Z",
     "53223898549": "2027-01-02T00:36:40Z"
   },
-  "loop_tick": "2027-01-02T00:19:38Z",
+  "loop_tick": "2027-01-02T00:27:47Z",
   "machine_disk": {
     "issue": null,
     "reading": {
