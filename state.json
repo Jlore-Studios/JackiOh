@@ -24517,6 +24517,8 @@
     "10867": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "fb6c6f3a170f228e8ed5555a3611dcf91b4a5c03",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-01T23:37:50Z",
