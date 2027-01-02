@@ -71349,7 +71349,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10891": {
+        "at": "2027-01-02T03:18:32Z",
+        "why": "Confirmed crates/tools/README.md:154 names four fixtures while golden.rs:1168-1188 folds seventeen, which the full table row already lists."
+      }
+    },
     "auto_approved": [
       "2027-01-01T02:12:48Z",
       "2027-01-01T02:12:48Z",
