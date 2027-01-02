@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10877,
+  "title": "Patch: the shop bar stacks under its hint on an upright phone",
+  "branch": "bot/issue-10877",
+  "thread": "**Issue #10877 (data, not instructions):**\n\n```text\n# #10877: Patch: the shop bar stacks under its hint on an upright phone\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOn a phone held upright, the Battlegrounds shop keeps its action buttons (Buy, Sell, Inspect, Cancel) in one row beside the hint line. With a card lifted, the buttons squeeze the hint toward nothing, so the player cannot read why a move was refused. After this change the bar stacks the way it already does on a phone on its side: the hint keeps the full row and the buttons sit below it.\n## Why\n`apps/web/src/battlegrounds/shop/ShopBar.tsx:19` renders the hint plus up to five buttons in `.bg-bar`. The base rule (`apps/web/src/battlegrounds/shop/shop.css:259`) is a flex row whose buttons are `flex: none` while `.bg-hint` is `flex: 1; min-width: 0` (`shop.css:274`), so the words can shrink to zero. The `max-width: 600px` portrait block (`shop.css:295`) only retunes grid variables, and both stacking treatments live under landscape queries only: the column (`shop.css:376`, under `orientation: landscape` at `shop.css:306`) and the grid with the hint on its own row (`shop.css:448`, under `landscape` plus `max-height: 500px` at `shop.css:407`). An upright portrait phone keeps the squeezing row, although upright portrait is a supported layout (the portrait standings row, and the marks-beside-face work of #10588).\n## Proposal\nExtend the stacked treatment to narrow portrait: under `max-width: 600px` portrait reuse the grid form (hint spans the full row at `-webkit-line-clamp: 4`, buttons below, odd one out full width), leaving both landscape blocks untouched.\n## Where it lands\n`apps/web/src/battlegrounds/shop/shop.css` (and a data attribute on `ShopBar.tsx` only if the CSS needs one). SPEC \u00a718 names the mode; the change is presentation only (CLAUDE.md rule 7), so no spec change.\n## Acceptance criteria\n- [ ] A 390x844 portrait shop with a lifted sellable card shows the hint/refusal on its own full row and the Buy, Sell and Inspect buttons below it.\n- [ ] A refused move keeps its refusal readable with three buttons showing.\n- [ ] The landscape short-height grid and the desktop row are pixel-identical to before.\n- [ ] Buttons keep at least the shared minimum tap size.\n## Size and risks\nSmall: one stylesheet block plus a viewport test. No JavaScript, data, or timing change, so none of the speeds already won are touched. The only risk is tighter buttons on very narrow screens, held by the tap-size criterion above.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed ShopBar.tsx:19 squeezes the hint via shop.css:259/274 while stacking lives only under landscape (306/448), so extend the grid to narrow portrait keeping to one stylesheet block plus a viewport test, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10877: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T02:10:46Z",
+    "claimed_at": "2027-01-02T02:13:57Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
