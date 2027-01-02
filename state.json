@@ -28262,6 +28262,8 @@
       }
     },
     "10949": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T08:32:33Z",
@@ -28275,8 +28277,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared gold-words helper behind every Battlegrounds gold reading\"} -->\n- ## What changed\n- Added `goldWords(amount)` in [gold.ts](/home/runner/work/_temp/work/item-10943/apps/web/src/battlegrounds/gold.ts) \u2014 one helper calling the existing `t(\"{amount} gold\")` key with `formatNumber` inside \u2014 and pointed all eight Battlegrounds bare-gold readings through it: [TavernBar.tsx](/home/runner/\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/battlegrounds/gold.test.ts` \u2014 1 passed.\n- - `pnpm --dir apps/web test src/battlegrounds/screens.test.tsx` \u2014 all 118 passed unchanged, so every gold figure renders exactly as before.\n- - `pnpm --dir apps/web test src/battlegrounds/bgIcons.test.tsx` \u2014 6 passed.\n- - `eslint` on all eight touched files \u2014 clean; `tsc -p tsconfig.json` \u2014 clean.\n- - `grep -rn '{amount} gold' apps/web/src/battlegrounds` shows the literal key only in `gold.ts`.\n- ## Decisions the issue left open\n- - **Helper lives in a new `gold.ts`, not in `Coin.tsx`**, per the plan: `Coin.tsx` is presentational and imports no `t()`, and `BgCard`/`HeroPick` need words without importing a component. Rejected exporting from `Coin.tsx`.\n- - **`game/MarketPrompt.tsx` keeps its own copy.** It has the same `{amount} gold` phrase but belongs to the 1v1 duel mode, not Battlegrounds, so it's outside the issue's stated scope.\n- - **`tsc` needed `NODE_OPTIONS=--max-old-space-size=8192`.** With the default heap the compiler core-dumped (environmental, not a type error); with the larger heap it passes clean.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10943 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10943/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10943,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T09:17:55Z",
         "from_run": "53272741145",
         "gates": [
           {
@@ -28395,7 +28400,14 @@
         "source": "build",
         "until": "2027-01-02T09:40:08Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2027-01-02T09:10:08Z",
+      "run_id": "pending:1e6ca712-1798881434",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T09:17:55Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -47855,9 +47867,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T09:16:59Z",
+    "at": "2027-01-02T09:17:55Z",
     "url": "",
-    "what": "review #10951 on claude-8"
+    "what": "review #10949 on muse-3"
   },
   "last_sweep": {
     "at": "2027-01-02T08:54:55Z",
