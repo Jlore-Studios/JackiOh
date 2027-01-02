@@ -67925,41 +67925,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-25T12:55:05Z",
-        "every": 5,
-        "findings": 0,
-        "head": "87b710cc159f4548d1d85dd137ab8156b62dcc71",
-        "issue": 9243,
-        "merged_at": "2026-12-25T12:16:34Z",
-        "n": 1540,
-        "pr": 9270,
-        "queued_at": "2026-12-25T12:16:34Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51784800287",
-        "sha": "bb3192c8fd1bf0f5ee95896c9a866d851dad27dd",
-        "started_at": "2026-12-25T12:25:55Z",
-        "status": "done",
-        "title": "Patch: a Unit Frozen for two turns stays Frozen that long after it changes sides",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-8",
           "tier": "strong"
         },
@@ -71445,7 +71410,9 @@
           "provider": "claude-4"
         },
         "difficulty": "medium",
+        "done_at": "2027-01-02T04:06:37Z",
         "every": 5,
+        "findings": 0,
         "head": "53ea374b0336020bbbb2f73c558123ac03fd6dad",
         "issue": 10879,
         "merged_at": "2027-01-02T04:01:43Z",
@@ -71458,12 +71425,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:d4cf9048-1798862539",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/53245601169",
         "sha": "02535975700aed8a76484b042a779e923d13dae4",
         "started_at": "2027-01-02T04:02:42Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the statistics About sheet takes the Battlegrounds dialog width",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 2040
