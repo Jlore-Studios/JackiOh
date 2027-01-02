@@ -27163,7 +27163,7 @@
       "question": "",
       "queued_at": "2027-01-02T07:33:15Z",
       "requested_by": "jgoetzmann-bot",
-      "round_tier": "medium",
+      "round_tier": "",
       "run_id": "53267143308",
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-02T07:37:03Z",
