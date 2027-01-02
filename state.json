@@ -71306,7 +71306,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10892": {
+        "at": "2027-01-02T03:31:46Z",
+        "why": "Confirmed the damage assembly in crates/run/src/battlegrounds/fights.rs:383-413 is covered only by pinned tests at lobby_tests.rs:204 while check_after in crates/tools/src/battlegrounds/fuzz.rs:854-870 never checks the sum."
+      }
+    },
     "auto_approved": [
       "2027-01-01T04:28:06Z",
       "2027-01-01T04:28:06Z",
