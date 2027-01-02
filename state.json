@@ -25469,6 +25469,8 @@
       }
     },
     "10886": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T02:02:58Z",
@@ -25482,8 +25484,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one monotonic clock behind the prompt countdown and every socket\"} -->\n- Deleted the duplicate `defaultMonotonic` in [Clock.tsx](/home/runner/work/_temp/work/item-10876/apps/web/src/game/Clock.tsx) and pointed [PromptCountdown.tsx](/home/runner/work/_temp/work/item-10876/apps/web/src/game/PromptCountdown.tsx) at the shared helper in [net.ts](/home/runner/work/_temp/work\u2026\n- Why it's behavior-preserving: every supported browser has `performance.now` (older ones are stopped by `public/old-browser.js`), so the divergent fallback (`0` vs `Date.now()`) never runs where the app runs.\n- How I checked it:\n- - `grep -rn \"function defaultMonotonic\" apps/web/src` names exactly one definition, in `apps/web/src/game/net.ts`; no import in `apps/web/src` names `defaultMonotonic` from `./Clock.tsx` or `../game/Clock.tsx`.\n- - Web suites covering the touched render paths \u2014 `net.test.ts`, `Clock.test.tsx`, `Clock.tick.test.tsx`, `Clock.spark.test.tsx`, `Board.clock.test.tsx`, `Prompt.test.tsx` (covers `PromptCountdown` via the prompt renderers): 6 files, 304 tests, all pass.\n- - `cargo jackioh spec check` passes (4936 rulings, 11026 proofs), `cargo fmt --check` is clean, `tsc` typecheck is clean, and eslint on both changed files is clean.\n- - No spec or ruling text touched (presentation-only clock wiring under CLAUDE.md rule 7).\n- Decisions beyond the issue text: none \u2014 the plan held as written. `Clock.tsx` imports the helper from `./net.ts` for its line-429 fallback rather than inlining anything, and no new test was added since there's no behavior change where `performance.now` exists. One environment note: `pnpm --dir apps\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10876 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10876/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10876,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T02:48:10Z",
         "from_run": "53233212302",
         "gates": [
           {
@@ -25602,7 +25607,14 @@
         "source": "build",
         "until": "2027-01-02T03:14:22Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2027-01-02T02:44:22Z",
+      "run_id": "pending:d939a188-1798858046",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T02:48:10Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -44715,9 +44727,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T02:47:11Z",
+    "at": "2027-01-02T02:48:10Z",
     "url": "",
-    "what": "review #10885 on claude-6"
+    "what": "review #10886 on muse-1"
   },
   "last_sweep": {
     "at": "2027-01-02T02:27:40Z",
