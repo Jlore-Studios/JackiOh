@@ -1,0 +1,62 @@
+{
+  "action": "build",
+  "number": 10919,
+  "title": "Patch: the perf budgets hold an Assault attempt and a full dungeon run",
+  "branch": "bot/issue-10919",
+  "thread": "**Issue #10919 (data, not instructions):**\n\n```text\n# #10919: Patch: the perf budgets hold an Assault attempt and a full dungeon run\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery tap a player makes in the dungeon-run screen and in Infinite Assault runs game code in the browser, and today nothing times that code. The nightly speed check times duel turns, co-op turns, Battlegrounds lobby steps and Jlards games, each against a fixed budget, but an Assault attempt and a full dungeon run have no budget at all. Once this is built, a change that makes either mode slower fails the nightly check the same way a slower duel turn does, and the pull-request check stays exactly as fast as it is now.\n\n## Why\n\n`cargo jackioh perf` times one sample per player-facing path and holds each median to a budget (`crates/tools/src/perf.rs`: `REDUCE_US_BUDGET_TEST` through `JLARDS_US_PER_ACTION_BUDGET_RELEASE`, and the per-PR smoke judges only the clock-free `view_for bytes` budget so shared runners never flake it, #4196). The Battlegrounds lobbies and the Jlards games joined that corpus in #10562 precisely because they were new per-action browser paths with no timing. The two per-action paths left untimed are the Assault attempt (`assault_reduce`/`assault_fold` per action, bound in `crates/wasm/README.md`'s bindings table) and the full dungeon run (`run_reduce`/`run_fold`, same table; the dungeon-run screen runs them in the browser). `grep -n \"run_reduce\\|assault_reduce\" crates/tools/src/perf.rs` prints nothing; `MEASURES` in `crates/tools/tests/perf.rs:19-32` lists twelve engine/co-op measures plus the `view_for bytes` work measure, and the smoke test at `crates/tools/tests/perf.rs:124-141` requires one live record of each of ten kinds (`plain`, `handicapped`, `run-start`, `coop`, `dealt`, `last-boards`, `glitch-boards`, `format`, `bg`, `jlards`) with no assault or run-machine kind. The budgets were last measured 2026-12-27 (#9558, `crates/tools/src/perf.rs:108-115`), so the file already documents the re-measure-in-the-same-patch rule a deliberate slowdown follows. This completes #10562's set, covering every case it left, rather than carrying the check to one more set later.\n\n## Proposal\n\nAdd two timed samples to `perf`, mirroring the Battlegrounds/Jlards ones: an Assault attempt over a pinned day (ten-turn fixed-deck shape like `tests/fixtures/assault-golden.json`, so the deal never moves the medians) timed as microseconds per `assault_reduce` step, and a full dungeon run from a pinned seed timed as microseconds per `run_reduce` step. Add `PERF_ASSAULT_*`/`PERF_RUN_*` constants, `*_US_PER_STEP_BUDGET_TEST`/`*_RELEASE` budgets measured the file's own way (twelve runs, 5x the largest median), `perf-corpus` records plus README rows, and `reported()`/`judge()` wiring that skips playing both under `--smoke` exactly as Battlegrounds and Jlards are skipped (`crates/tools/src/perf.rs:1954-1958`). Extend the smoke test's kinds assertion to require the two records live without playing them.\n\n## Where it lands\n\n`crates/tools/src/perf.rs` (measures near the `Measure` enum and `timed_jlards_games`, budgets near `BG_US_PER_STEP_BUDGET_TEST`, `reported()` filter, corpus assembly near `PerfKind::Jlards`), `crates/tools/perf-corpus/` (two records) and its `README.md` (kinds table and the #10562 paragraph), `crates/tools/tests/perf.rs` (`MEASURES`, `perf_smoke_times_the_corpus_once` kinds assertion). SPEC needs no change and no ruling: no rule moves, so `cargo jackioh spec check` is unaffected.\n\n## Acceptance criteria\n\n- [ ] Daily `cargo jackioh perf` prints `assault` and run-machine rows with medians, p95s and budgets, and exits 1 when either median crosses its budget.\n- [ ] `cargo jackioh perf --smoke` still judges only the `view_for bytes` work budget and plays neither new sample, but fails if either new record is missing or retired.\n- [ ] `cargo test -p jackioh-tools --test perf` passes, including the extended kinds assertion.\n- [ ] The four new budget constants carry a measurement-date comment in the style of the 2026-12-27 block.\n\n## Size and risks\n\nMedium: about two hundred lines plus two small corpus records, all inside `crates/tools`. It slows no PR check: smoke skips playing the new samples and only reads two more JSON records. It lengthens the daily perf job by two timed samples (seconds) and grows the corpus by two files. It touches none of the already-won speeds (gather lane, CI sharding, card history): it adds no per-step, per-copy, or per-node work to any game or search path.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed assault_reduce/run_reduce are live WASM bindings (crates/wasm/README.md:43,56) with no perf timing or corpus kind (crates/tools/src/perf.rs:165-170; crates/tools/tests/perf.rs:124-141), completing #10562's set with smoke still clock-free, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10919: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T05:58:13Z",
+    "claimed_at": "2027-01-02T06:01:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10605 skipped: it waits for #10604 to close first"
+  ]
+}
