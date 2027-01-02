@@ -29390,6 +29390,13 @@
     "10972": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T11:54:56Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard line holds: a two-file client stall deadline in routeChunk plus its tests, not engine rules, AI, cross-crate design, a migration, or 40+ files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
