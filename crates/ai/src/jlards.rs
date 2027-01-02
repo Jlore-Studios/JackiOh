@@ -24,7 +24,7 @@ use crate::evaluate::{Prices, expected_turns_left, face_worth};
 use crate::observe::HIDDEN_DEF_ID;
 use crate::simulate::create_tally_counter;
 use crate::skill::{plays_best, skill_miss_action_counted};
-use crate::types::{AiOptions, AiStyle, Decision, DecisionReason, SearchBudget, SearchStats};
+use crate::types::{AiOptions, AiStyle, Decision, DecisionReason, NodeCounter, SearchBudget, SearchStats};
 
 /// The numbers of the mode's score, in the evaluation's points (a point of a hero's Health is about one).
 /// A screen is training/improve.md's Jlards screen (SPEC §19.7).
@@ -1120,7 +1120,12 @@ pub fn decide_jlards_at(
         line: vec![action.clone()],
         action,
         reason: DecisionReason::Search,
-        stats: SearchStats::default(),
-        first_sim_panic: None,
+        // R7672000: a miss searches nothing, but the panics its probes caught count as a search's do.
+        stats: SearchStats {
+            sim_errors: tally.sim_errors(),
+            sim_panics: tally.sim_panics(),
+            ..SearchStats::default()
+        },
+        first_sim_panic: tally.first_sim_panic(),
     })
 }
