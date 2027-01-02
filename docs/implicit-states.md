@@ -4,7 +4,7 @@ Some of the code's states have no name: several fields read together (an `Option
 "pending" field beside what it guards) hold them, where one enum would. This file maps them: for each, its
 fields, every combination of their values, what moves it between them, and whether each combination can
 happen. It was started by #3678. The code audit's fourth part (`.github/hygiene/code.md` section 4, #3719)
-extends it on each run: #3899's mapped states 4 to 6 and checked states 1 to 3 again; #4114's mapped states 7 to 9 and checked 1 to 6 again; #4291's mapped states 10 to 12 and checked 1, 2, 6 and 8 again; #4550's mapped states 13 to 15 and checked 1 to 3, 6 to 8 and 10 to 12 again; #5005's mapped states 16 to 18 and checked 1 to 3 and 6 to 14 again; #5399's mapped states 19 to 21 and checked 2, 6, 8 to 11, 14 and 16 to 18 again; #5675's mapped states 22 to 24 and checked none again (see For a person); #5962's mapped states 25 to 27 and checked 1 to 24 again (7, 22 and 23 unchanged); #6533's mapped states 28 to 30 and checked 1 to 27 again from each one's own **Checked at** commit (4 and 7 unchanged); #7207's mapped states 31 to 33 and checked 1 to 30 again from `1cea938867`, less #6533's own pull request; #7929's mapped states 34 to 36 and checked 1 to 33 again from `2b4d87b333`, less #7207's own pull request; #8441's mapped states 37 to 39 and checked 1 to 36 again from `80b465c377`, less #7929's own pull request (`df93de40a`, #7940); #8870's mapped states 40 to 42 and checked 1 to 39 again from `80a25850fa`, less #8441's own pull request (`5bb594e85`, #8453); #9376's mapped states 43 to 45 and checked 1 to 42 again from `21399d6f3`, less #8870's own pull request (`6dc74c0a4`, #8961); #10131's mapped states 46 to 48 and checked 1 to 45 again from `693a50910`, less #9376's own pull request (`54e91fdca`, #9400); #10716's mapped states 49 to 51 and checked 1 to 48 again from `c77a79f07` or `4619dcf4e`, less #10131's own pull request (`a299d9a87`, #10173).
+extends it on each run: #3899's mapped states 4 to 6 and checked states 1 to 3 again; #4114's mapped states 7 to 9 and checked 1 to 6 again; #4291's mapped states 10 to 12 and checked 1, 2, 6 and 8 again; #4550's mapped states 13 to 15 and checked 1 to 3, 6 to 8 and 10 to 12 again; #5005's mapped states 16 to 18 and checked 1 to 3 and 6 to 14 again; #5399's mapped states 19 to 21 and checked 2, 6, 8 to 11, 14 and 16 to 18 again; #5675's mapped states 22 to 24 and checked none again (see For a person); #5962's mapped states 25 to 27 and checked 1 to 24 again (7, 22 and 23 unchanged); #6533's mapped states 28 to 30 and checked 1 to 27 again from each one's own **Checked at** commit (4 and 7 unchanged); #7207's mapped states 31 to 33 and checked 1 to 30 again from `1cea938867`, less #6533's own pull request; #7929's mapped states 34 to 36 and checked 1 to 33 again from `2b4d87b333`, less #7207's own pull request; #8441's mapped states 37 to 39 and checked 1 to 36 again from `80b465c377`, less #7929's own pull request (`df93de40a`, #7940); #8870's mapped states 40 to 42 and checked 1 to 39 again from `80a25850fa`, less #8441's own pull request (`5bb594e85`, #8453); #9376's mapped states 43 to 45 and checked 1 to 42 again from `21399d6f3`, less #8870's own pull request (`6dc74c0a4`, #8961); #10131's mapped states 46 to 48 and checked 1 to 45 again from `693a50910`, less #9376's own pull request (`54e91fdca`, #9400); #10716's mapped states 49 to 51 and checked 1 to 48 again from `c77a79f07` or `4619dcf4e`, less #10131's own pull request (`a299d9a87`, #10173); #10884's mapped states 52 to 54 and checked 1 to 51 again from `fe3546e3f`, less #10716's own pull request (`7d9e3c48c`, #10750).
 
 How to read and extend it:
 
@@ -27,7 +27,7 @@ How to read and extend it:
 
 ## 1. A match actor's seat
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `c110a4f23` (#10071) sends a seat's favorite hero and `a2ad05a6f` (#10083) its picked hand of emotes, both frozen with the match; `a8187dca8` (#10383) gives each mode its own limit of actions a second (`SeatGuard::of`); `18343efd7` (#10577) lets a device's key open the socket, refused or admitted before `attach` like any other. None writes a seat's socket, its generation, `hello_pending` or the machine's marks another way, so no row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `6c52d204a` (#10792, R10638001) has a match socket say which network its player is on, `b7ba53724` (#10755, R10637002) lets a device's key open the co-op socket too, and `d9ae3e2f0` (#10701, R10421003) gives the upgrade's check of a player a function of its own (`authenticate_player`). All three run before `attach`, and none writes a seat's socket, its generation, `hello_pending` or the machine's marks, so no row moves.
 
 **Files:** `crates/server/src/actor/match_actor.rs` (`Core`, `attach`, `on_frame`, `on_socket_gone`,
 `detach`, `halt`), `crates/server/src/duos/actor.rs` (the same for a co-op person's seat, and in a 2v2 for team B's people's),
@@ -74,7 +74,7 @@ actor, G = 0, no socket). `Core` is never serialized, so a JSON round trip does 
 
 ## 2. The engine's paused action
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): Jlore Jlards (`c00659ade`, #10390, and `1befb0578`, #10400) opens with no mulligan (E5 narrowed) and owes its rewards as an owed step, which waits as any other does; `f2727db03` (#10446, Two-Man) and `adefa115d` (#10324, Wide) change what a zone holds, and I35 (#10585) checks their shape. `809f0772b` (#10150) and `3d9d49a09` (#10507) group and step the events a view carries, `4ba80f6b6` (#10523) moves two invariants, and the card, AI and comment changes beside them touch `state.rs`, `work.rs` or `ai_policy.rs` without a new owed shape. No other row moves. The engine's rules were read for this table alone.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `f7e033aae` (#10762) and `77dc0487a` (#10751) are balance changes: a card's `element` is a field of the card, and a play's way into a zone (`place`) is part of the action, no prompt of its own. `05c974b39` (#10581) sets a Jlards hero's Health at the deal. `6cdd57d57` (#10752), `77dc0487a` and `85dfcd0d8` (#10711) add to the fuzz's invariants alone. None writes `pending`, `mulligan`, `work`, its cursor or `result`, so no row moves.
 
 **Files:** `crates/engine/src/work.rs` (read its header first), `crates/engine/src/state.rs` (`pending`,
 `work`, `work_cursor`, `mulligan`, `result`), `crates/engine/src/setup.rs` (`open_mulligans`,
@@ -120,7 +120,7 @@ out. No shape is changed here.
 
 ## 3. The dungeon run's position
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `a2ad05a6f` (#10083) starts a fight with the picked hand of emotes, and `27167ba76` (#10402) is words. The run is unchanged, so no row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `af7ecdde3` (#10869) has the walk's invariants refuse a fight's negative counters, which no fight reports. The run's position is as it was, so no row moves.
 
 **Files:** `crates/run/src/lib.rs` (`RunState`, `run_create`, `apply`, `fight_won`, `with_max_hp`, `run_node`, `run_enemy`), `apps/web/src/dungeon/store.ts` (the device keeps a run as its `RunFile`, the setup, the unlocks and the log, and folds it with `runFold`; it never keeps a `RunState`; since #4748 it holds a finished fight's report beside it: `holdFightReport`, `loadCore`, `step`, `startRun`, `abandonRun`, `reloadCore`; since #7086 it holds U in memory: `persistRun`, `setSession`, `useDungeon`'s `runUnkept`), `apps/web/src/dungeon/fight/FightScreen.tsx` (the report held on arrival, and sent on unmount when Continue has not sent it).
 
@@ -162,11 +162,11 @@ device never keeps a `RunState`, only the log it folds, so no run file reaches t
 
 ## 4. The web's stored session
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `f52d9050f` (#10645, R10420000) has `writeSession` and `clearSession` also forget this device's guest (state 51, GU12). T, S, U and E are written as before, so no row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): no commit touched the files below. `a47f1003b` (#10729) has `apps/web/src/net/gate.ts`, now among them, end a session by itself (W16, new).
 
 **Files:** `apps/web/src/net/session.ts` (`readSession`, `writeSession`, `clearSession`),
 `apps/web/src/net/storage.ts` (`sessionStorageOrNull`, `localStorageOrNull`: a storage that throws on
-touch reads as none).
+touch reads as none), `apps/web/src/net/gate.ts` (`resolveAccount`, `endRefused`).
 
 **Fields:** the tab's session T (`sessionStorage["jackioh.session"]`), the copy an older build left in
 `localStorage` under the same key (S), the end-to-end fixtures' session E (`localStorage["jackioh.e2e.session"]`,
@@ -182,7 +182,7 @@ them); a reload (T kept); a new tab or a browser closed and opened (no T and no 
 its original's T); a tab still on an older build, which writes S. The pending sign-up and reset addresses (R192,
 R193) are records of their own, with their own TTL, and not part of this state.
 
-Its rows are W1 to W15 (W for the web's session), never `R<n>`.
+Its rows are W1 to W16 (W for the web's session), never `R<n>`.
 
 | # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
 |---|---|---|---|---|
@@ -201,10 +201,11 @@ Its rows are W1 to W15 (W for the web's session), never `R<n>`.
 | W13 | U beside an older T the refusal could not remove | Not shown: it needs a storage whose `setItem` and `removeItem` throw while `getItem` still reads; a browser that blocks storage throws on touch, which `sessionStorageOrNull` reads as none | U for the page; no older session after a reload (R6985000) | — |
 | W14 | U and S (an older build's copy in `localStorage`) | Reachable: S left by a tab on an older build, then a sign-in or renewal whose write the tab's storage refuses; S is deleted only after a kept write | U for the page (R6985000). **Unspecified** after a reload: S moves in again (W3), so an older session, whose refresh token a renewal may have rotated (R194), comes back; R6985000 removes "any older session left in the tab's storage" only, though its "so a reload cannot resurrect a session R194 revoked" is not met for S | `session.test.ts` › "R6985000 a refused write leaves an older build's shared copy, which a reload reads again" (new) |
 | W15 | U and E | Reachable in an end-to-end spec: E seeded, then a sign-in the tab's storage refuses | U wins, read first (R632 reads E only "when the tab has no session of its own"); E stays | `session.test.ts` › "R6985000 a refused session is read before the end-to-end fixtures' session, which stays" (new) |
+| W16 | T, renewed, and still refused by the server | Reachable: the login signed its player out everywhere, or shut them out | The session has ended: T is cleared, the login told, and the sign-in screen says so (R194, R10222008). A session stored since is left alone | `apps/web/src/net/gate-refresh.test.tsx` › "R194 a session renewed %s that the API still refuses has ended, and the sign-in screen says so" (both of its cases); the last sentence is read from `endRefused` |
 
 ## 5. The web's live game
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `935edcebd` (#10654, R10420005) follows a visitor's Casual wait with their guest's key, which narrows L9 and adds L23 and L24; `bc801e561` (#10583) and `f52d9050f` (#10645) are the sign-up and the guest it reads (state 51). `b3f01ae5b` (#10487, R3792000) counts the follow's unreachable reads and says so (L25, new). `d8be32a2b` (#10495, R10378000) adds Jlore Jlards' queue, kept and followed as Battlegrounds' is (L26, new). The rest change looks and words. No other row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `a47f1003b` (#10729) ends a session the server still refuses once renewed (state 4's W16), which the follow reads as L12. `d9ae3e2f0` (#10701, R10421004) counts only a card game a guest's wait finds as Casual, and words L23 so. `b7ba53724` (#10755, R10637000) lets a guest's wait be for Jlards (L23), and `eb6bb9703` (#10875) holds `/play`'s line until guest play is known. No other row moves.
 
 **Files:** `apps/web/src/net/liveGame.ts` (`useQueueFollow`, `useLiveGame`, `rememberQueued`,
 `forgetQueued`, `readQueuedSince`), `apps/web/src/routes/play.tsx` (the lobby's own watch, which `/play`
@@ -261,14 +262,14 @@ the banner's.
 | B4 | a poll's answer, then a fresh account read | Reachable: the poll says the game ended, then the account is read again (a sign-in, a renewal) | The fresh account read is shown, never the older poll's (R765; `polled.after`) | › "R765 a fresh account read wins over the last poll's answer" (new) |
 | B5 | no game of the player's own, the account's bot in one (`botGame`) | Reachable since #8982: a bot token plays the account's online game | One line naming the bot, polled as B2 and gone once a read says it ended, when the wallet is read again; the player's own game, a co-op one too, comes first, and the queue follow goes nowhere for it (R8982000). **Unspecified**: the read names no id, so a bot's second game begun between two polls reads as the first, and the wallet is read again only when that one ends | › "R8982000 a bot's game is read again every LIVE_GAME_POLL_SECONDS and goes once a read says it ended", › "R8982000 the player's own game comes before their bot's", › "R8982000 each bot game that ends announces the wallet, a second one by the same bot included" (each end seen by a read) |
 | B6 | no match, series or co-op game, a live Battlegrounds one | Reachable: leave a Battlegrounds game's screen while still playing in it | "You're in a Battlegrounds game", its link back, polled as B2; before the bot's game (B5). The queue follow goes there only for a Battlegrounds wait (L20) (R9256005: a person in one is in a game; the order is **unspecified**) | `apps/web/src/battlegrounds/around.test.tsx` › "leads back to a game that is still on, and is silent without one"; the order, read from the code |
-| L23 | queued in Casual, no session, this device's guest | Reachable: Play now with no account (R10420005) | Followed on every screen with the guest's key, and the game it finds is counted on the device (R10420005) | `apps/web/src/net/liveGame.test.tsx` › "R10420005 a guest's Casual search is followed with their key, and its game counted on the device" |
+| L23 | queued in Casual or at a door, no session, this device's guest | Reachable: Play now with no account (R10420005) | Followed on every screen with the guest's key, and a card game it finds is counted on the device, a Battlegrounds one not (R10420005) | `apps/web/src/net/liveGame.test.tsx` › "R10420005 a guest's Casual search is followed with their key, and its game counted on the device", › "R10421004 a guest's Battlegrounds game is not counted as Casual, and a duel is" |
 | L24 | L23, then a sign-in in the tab | Reachable: the sign-in drops the guest (GU12), whose ticket still stands | **Unspecified**: R10420000 drops the guest and says nothing of a wait. The follow reads the account, which is not queued, and its reads end the wait as an expired one; the guest's ticket goes unheard, and the server cancels it (Z3) | `apps/web/src/net/liveGame.test.tsx` › "a sign-in during a guest's search has the follow read the account, whose reads end the wait" (new) |
 | L25 | queued, the follow's reads unreachable in a row | Reachable: the network or the server goes away in a wait | The banner says so after as many as R3792000 counts; an answer clears the count, a failed read between two "not queued" answers does not save the wait, and the notice ends with it (R3792000) | `apps/web/src/net/liveGame.test.tsx` › "R3792000 the follow counts unreachable reads in a row and one answered read clears them", › "R3792000 failed reads between two gone reads still end the wait", › "R3792000 the follow's notice ends with its wait" |
 | L26 | queued in Jlore Jlards | Reachable: Find a match at its door | As L20 and L21: followed on every screen, in memory if the storage is blocked, and said at its door if it ends with no game (R9262002, which names Battlegrounds alone; the door queues share its code) | `apps/web/src/jlards/Door.test.tsx` › "queues with no deck, says so on every menu screen, and cancels", › "says a wait that ended with no game has expired"; the blocked storage: read from the code (L21's `unstored`) |
 
 ## 6. `Game.tsx`'s layers
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `3d9d49a09` (#10507, R10440001) moves the shown board on a step at a time while a burst plays (G43, new); `50cb90425` (#10465) has a click or a drop on the other player's turn queued in Jlore Jlards (G44, new; the queue itself is state 50), and `1e4a23a4c` (#10531) loads that part only there. `7fee9d489`, `43c5c93f8`, `b8b3046c9`, `81ebf919f`, `8db2d753a`, `d20ae497c` and `809f0772b` (#10396, #10345, #10243, #10237, #10241, #10239, #10150) retime and redraw entries of the burst, `368d2f1a9` (#10519) and `d113127b6` (#10651) show a prompt's countdown and a refusal's words. No other row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `f7e033aae` (#10762, R10742011) asks how a card enters a zone where a Unit acts, where the engine lists more than one way in. It is one more step of the play under way, chosen in the same menu as the face-down choice and dropped with the rest of the play, so G1 to G44 hold with it. `6cdd57d57` (#10752) adds an event's animation. No row moves.
 
 **Files:** `apps/web/src/game/Game.tsx` (`interaction`, `selectionKey`, the runner with `shown` against
 `view`, `legal`, `lastSent`, `promptOver`), `apps/web/src/game/drag/DragLayer.tsx` (`press`, `flight`,
@@ -341,7 +342,7 @@ piece, the opening deal); a prompt opening or answered; a setting changed. A dai
 
 ## 7. The web's match socket
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `af5e2e62a` (#10590) put the 1v1 client on `game/gameSocket.ts`, the core the co-op and Battlegrounds clients share, and brought this section up to date itself, and `408bd98bc` (#10670) gave it its words for no token; both checked here. `a8187dca8` (#10383), `7e15c8721` (#10107) and `c110a4f23` (#10071) add frames that write neither the socket, its step nor its refusals. No row moves.
+**Checked at** `a6d0a84aa`. No commit since `fe3546e3f`, so no row moves.
 
 **Files:** `apps/web/src/game/gameSocket.ts` (`createGameSocket`: the one machine, for a 1v1 seat as for
 a co-op seat, `apps/web/src/duos/socket.ts`'s `createDuosClient`, and for a Battlegrounds one,
@@ -403,7 +404,7 @@ as here with "co-op".
 
 ## 8. A match's registry entry
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `a8187dca8` (#10383, R10375001) freezes a Jlore Jlards match's edition, and a rebuild under another one makes no actor (A15, new). `e54e2cfc4` (#10473), `bc801e561` (#10583), `17c0fdc24` (#10364), `ebd28d0c5` (#10596), `b19f0abec` (#10314) and `1aa59897f` (#10323) add routes, sign-ins and the shop to `app.rs`. None writes the registry, so no other row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `6c52d204a` (#10792) has the reaper's beat forget idle networks after it has reaped, `e0ff1606d` (#10787) adds an end-to-end switch for Jlards, and `a7ab71b77` (#10822) and `52a04bb9f` (#10680) add to `App` what the registry does not read. None touches an entry, so no row moves.
 
 **Files:** `crates/server/src/actor/registry.rs` (`start`, `rebuild`, `actor_for`, `attach`, `stop`,
 `stop_all`, `drain`, `reap_finished`, `forget`, `starting`), `crates/server/src/actor/starts.rs` (`Starts`, the 1v1 starts in flight), `crates/server/src/duos/registry.rs` (the same for a
@@ -471,7 +472,7 @@ without the mark: "left live after the drain").
 
 ## 9. The practice game kept for a resume
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `ee2ecfc95` (#10401, R10376000) keeps a Jlore Jlards game in the same record, offered only as a banner by the other mode's page (K32, new), and `c00659ade` (#10390) and `cdc082b49` (#10408) have `host.rs` refuse a save of another mode. `a2ad05a6f` (#10083) and `c110a4f23` (#10071) keep the picked emotes and the favorite hero with the game, as its portraits are. No other row moves.
+**Checked at** `a6d0a84aa`. No commit since `fe3546e3f`, so no row moves.
 
 **Files:** `apps/web/src/practice/resume.ts` (R, read as untrusted input), `apps/web/src/practice/saveStore.ts`
 (W's IndexedDB store), `apps/web/src/practice/controller.ts` (`begin`, `applySnapshot`),
@@ -520,7 +521,7 @@ without the mark: "left live after the drain").
 
 ## 10. A live match's stored checkpoint
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `a8187dca8` (#10383, R10375001) refuses a checkpoint of another Jlards edition than its row's (C22, new). The other changes to the two stores and to `seal.rs` are other columns and tables (profile faces, guests, bans, accounts, shop, Battlegrounds), and `42244493d` (#9897) is a toolchain. None writes a checkpoint another way, so no other row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `6c52d204a` (#10792) and `a432bbd83` (#10767) add store reads and one table that no checkpoint is in (`uncounted_games`), so no row moves.
 
 **Files:** `crates/server/src/actor/match_actor.rs` (`Task::Checkpoint`, `checkpoint`, `write_checkpoint`),
 `crates/server/src/actor/checkpoint.rs` (`checkpoint_row`, `verify`), `crates/server/src/actor/registry.rs`
@@ -575,7 +576,7 @@ always folds the whole log after a refusal, R8433000) and C21, through the same 
 
 ## 11. A notification's read mark
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `72ee526d7` (#10140) reads a replay page's row once, with the same readers; `e54e2cfc4` (#10473), `d8be32a2b` (#10495) and `48fa8f57a` (#10618) add a visitor and a mode to a friend's row; `8a4cbc992` (#10518) and `1d3046afe` (#10387) change a lobby's code and its reaping; the rest are words and looks. None writes a mark or a page, so no row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `a5787df5c` (#10778) and `47f5cd233` (#10810) share the daily screens' tab title and the lists' markup, and `b7ba53724` and `d9ae3e2f0` change `main.tsx`'s routes. None writes `read` or reads it another way, so no row moves.
 
 **Files:** `crates/server/src/notifications/mod.rs` (`notify`, `mark_subject`, `list`, `mark_read`) and
 `store.rs`; R4233000's callers (`crates/server/src/daily/games.rs`, `daily/invites.rs`, `daily/told.rs`, `social/friends.rs`,
@@ -644,7 +645,7 @@ never `R<n>`; N is state 7's.
 
 ## 12. The web's social socket
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `af5e2e62a` (#10590) moved the match client out of `game/net.ts`, whose helpers this socket still takes, and `408bd98bc`, `a8187dca8`, `c110a4f23` and `f294ff6e4` (#10670, #10383, #10071, #10069) change the match client's frames and the types of `net/social.ts`. None writes the socket, `live` or the poll, so no row moves.
+**Checked at** `a6d0a84aa`. No commit since `fe3546e3f`, so no row moves.
 
 **Files:** `apps/web/src/together/socialSocket.ts` (`openSocialSocket`: `open`, `replace`, `afterClose`, `retry`, `close`), `apps/web/src/together/socialPoll.ts` (`start`, `stop`, `tick`, `keepPolling`, `onLive`, `onQuiet`, `openSocket`), `apps/web/src/game/net.ts` (`createBackoff`, `createWakeProbe`, `letGo`, `pollWhileVisible`, `quietWhileAway`), `apps/web/src/game/idle.ts` (`watchIdle`, `tabIdle`). `net/social.ts` is REST only.
 
@@ -695,7 +696,7 @@ view), never `R<n>`.
 
 ## 13. The match clock
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `351eddace` (#10247, R10197000) gives a turn a clock that grows with the turn's number (T24, new). `3d9d49a09` (#10507) and `18343efd7` (#10577) touch the host's views and seats. No other row moves.
+**Checked at** `a6d0a84aa`. No commit since `fe3546e3f`, so no row moves.
 
 **Files:** `crates/shared/src/host/clock.rs` (`MatchClock`: `sync`, `start_grace`, `clear_grace`, `retry`, `fire`,
 `stop`, `arm_ceiling`), `crates/shared/src/host/timer.rs` (`Fx`, `Countdown`), `crates/shared/src/host/snapshot.rs`
@@ -743,7 +744,7 @@ T17 is also **representable when serialized**: a `DuelHost` read back holds time
 
 ## 14. The rematch book
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `a8187dca8` (#10383, R10375003) refuses a rematch while Jlore Jlards is closed (O21, new, its offer fixed here); `48fa8f57a` (#10618, R10419001) lets two visitors rematch, each having agreed to the terms, and `92dfc76f0` (#10658, R10639000) may refuse the new game's places (O22, new). No other row moves.
+**Checked at** `a6d0a84aa`. No commit since `fe3546e3f`, so no row moves.
 
 **Files:** `crates/shared/src/host/rematch.rs` (`RematchBook`: `offer`, `seen`, `made`, `release`, `sweep`, `live_entry`;
 `in_rematch_window`), `crates/shared/src/host/again.rs` (`in_again_window`, the one window check),
@@ -788,7 +789,7 @@ Its rows are O1 to O20 (O for offer), never `R<n>`.
 
 ## 15. The undo hold
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): One commit, `bc801e561` (#10583), which changes no line of it but a comment's. No row moves.
+**Checked at** `a6d0a84aa`. No commit since `fe3546e3f`, so no row moves.
 
 **Files:** `apps/web/src/undo/hold.ts` (`useUndoHold`: `release`, `send`, `hold`, `undo`, `sendNow` and its page
 listeners) and `apps/web/src/undo/UndoToast.tsx`; its callers `apps/web/src/game/deckbuilder/DeckWorkshop.tsx` and
@@ -828,7 +829,7 @@ at once, two deletions are held at once, where R2119000 has "one is held at a ti
 
 ## 16. The Infinite Assault's attempt
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `c110a4f23` (#10071) and `a2ad05a6f` (#10083) start a fight with the favorite hero and the picked emotes, and `ae709f536` (#10017) is a look. `store.ts` and the run's part are unchanged, so no row moves.
+**Checked at** `a6d0a84aa`. No commit since `fe3546e3f`, so no row moves.
 
 **Files:** `crates/run/src/assault/mod.rs` (`AssaultState`, `AssaultPhase`, `AssaultFile`, `AssaultRecord`, `assault_constants`, `checkpoints`), `crates/run/src/assault/attempt.rs` (`assault_create`, `assault_reduce`, `assault_record`, `assault_fold`, `assault_fight_setup`, `assault_fight_report`), `crates/run/src/assault/day.rs` (`assault_day`, the deal a file's date names) and `apps/web/src/assault/store.ts` (`loadCore`, `foldAttempt`, `startAttempt`, `tryAgain`, `commitAction`, `persistAttempt`, `holdAttemptReport`, `dismissResult`, `reloadCore`, `onStorage`, `subscribe`'s `pageWasOpen` and `useAssault`'s `unkept`), read with `apps/web/src/assault/AssaultPage.tsx` (the screen each phase shows, and `away`, a fight its Menu left), `apps/web/src/assault/day/DayScreen.tsx` (U's notice, since #7086) and `apps/web/src/assault/fight/FightScreen.tsx` (the report, the hold and the send on unmount).
 
@@ -915,7 +916,7 @@ deck the build no longer takes); and H25 (no test leaves a hold beside an unread
 
 ## 17. A private lobby
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `48fa8f57a` (#10618, R10419000) added J35 itself and has a Start refused when no guest's place is free (J36, new), and `a8187dca8` (#10383, R10375003) refuses the Start of a Jlore Jlards lobby once that mode is closed (J37, new). `1d3046afe` (#10387) stopped a create from reaping expired lobbies and `8a4cbc992` (#10518) shares how a code is made. `92dfc76f0` (#10658) counts a visitor's place by network (state 33). The rest change accounts, bans and sign-in. No other row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `b7ba53724` (#10755, R10637001) opens co-op and 2v2 lobbies to a visitor and lets either take a ready-made deck, so J35 and J36 hold in every format but Conquest. `d9ae3e2f0` (#10701) gives the refusal of a visitor a name (`refuse_shut_out`), which state 46 shares, and `52a04bb9f` (#10680) adds to the retention pass. The pick is still one field and Ready still needs it, so no other row moves.
 
 **Files:** `crates/server/src/lobby/mod.rs` (`load`, `write`, `tell`, and the routes `create`, `mine`, `get_lobby`,
 `enter`, `leave`, `remove`, `settings`, `pick`, `ready`, `team_switch`, `move_member`, `invite` and `start`),
@@ -980,7 +981,7 @@ it started never moves it again. Its rows are J1 to J35 (J for join), never `R<n
 | J32 | started, under an older catalog | Reachable: a card patch deployed after the Start | Left alone, its game having pinned its catalog (R4072000, R767000) | `crates/server/tests/api/lobbies.rs::r4072000_catalog_move::r4072000_a_started_lobby_under_an_older_catalog_is_left_alone` |
 | J33 | the Start in flight, its request cut off | Reachable: the host's client times out or a proxy closes the connection after the Start's write (the tests hold the game's start at its room's `rooms.create` and abort the request) | The game's start runs on to its end on a task of its own (`app::spawn_start`): the lobby holds its game, every seat in it, and a second Start is `409 started` (J22); or, the game failing, the Start is taken back off, every seat let go and every Ready kept, so the next Start starts it (J26's revert); the shutdown drain waits for it (R5296000). Before #5340 the Start ran inside its request, so one cut off midway could leave the lobby started with no game behind it until its TTL (R5296000) | `crates/server/tests/api/lobbies.rs::r5296000_a_start_outlives_its_request::r5296000_a_start_whose_request_is_dropped_still_starts_its_game`, `…::r5296000_a_start_outlives_its_request::r5296000_a_start_whose_request_is_dropped_and_whose_game_fails_is_taken_back` (new in #5340) |
 | J34 | a card format other than `all` on a lobby that is not an All Random 1v1 (a Best of 1 or Conquest duel; a co-op lobby or a 2v2 has no such field) | Unreachable: create and `settings` refuse a `cardFormat` outside an All Random 1v1 (`no_card_format`, `400`), and a change of mode reads the card format afresh, absent being `all`. **Representable when serialized**: a `Duel`'s `settings` JSON holds `cardFormat` beside any `mode` (serde reads it on every mode), which `begin_game`'s `in_card_format` ignores for a deck or trio pick and the lobby's read would still show | — | `crates/server/tests/api/lobbies.rs::r6370000_a_card_format_outside_all_random_is_refused` |
-| J35 | a visitor seated, `GUEST_PLAY` off | Reachable: the server is started again with the switch off while the lobby is open | The visitor reaches no route of it; the host's Start is refused `guest_play_off` and seats nobody, and the host may remove them (R10419000). A lobby the visitor hosts closes at its TTL | `crates/server/tests/api/guest_lobbies.rs::r10419000_no_start_seats_a_visitor_while_guest_play_is_off` |
+| J35 | a visitor seated, `GUEST_PLAY` off | Reachable: the server is started again with the switch off while the lobby is open | The visitor reaches no route of it; the host's Start is refused `guest_play_off` and seats nobody, and the host may remove them (R10419000). A lobby the visitor hosts closes at its TTL | `crates/server/tests/api/guest_lobbies.rs::r10419000_no_start_seats_a_visitor_while_guest_play_is_off`; in a co-op and a 2v2 lobby: `crates/server/tests/api/guest_lobbies.rs::r10637001_with_guest_play_off_every_lobby_refuses_a_visitor` |
 | J36 | a Start with a visitor seated and no guest's place free | Reachable: the places fill while the lobby waits | Refused and taken back, every Ready kept, as J26 (R10419000, R10639000) | `crates/server/tests/api/guest_lobbies.rs::r10419000_a_full_cap_gives_the_start_back` |
 | J37 | a Jlore Jlards lobby, every seat ready, the mode closed | Reachable: a deploy with `JLARDS` off while it waits | The Start is 409 "Jlore Jlards is closed right now." and no game is made (R10375003) | `crates/server/tests/api/jlards.rs::r10375003_what_was_opened_before_the_mode_closed_starts_nothing` |
 
@@ -993,7 +994,7 @@ request, which no hook does.
 
 ## 18. A room code and its challenge
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `a8187dca8` (#10383, R10375003) adds the Jlards room, whose join is refused once the mode is closed (Q31, new). `8a4cbc992` (#10518) shares how a code is made, `92dfc76f0` (#10658) asks for a visitor's place as the game starts, and the rest change accounts, profiles and sign-in. No other row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `6c52d204a` (#10792) and `a432bbd83` (#10767) add store reads apart from the rooms', so no row moves.
 
 **Files:** `crates/server/src/actor/rooms.rs` (`open_room`, `joinable_room`, `join`, `claim_and_start`, `cancel`, `mine`,
 `release_room`, `HostSide::format_on`, `with_format`; `seeds()`, with `remember_seed` and `take_seed_for_room`), `crates/server/src/social/challenges.rs`
@@ -1063,7 +1064,7 @@ Q15's push: R3214000 names none for a deletion, so the challenger's tab shows it
 
 ## 19. The card statistics' kept values
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): Only `config.rs` changed, in other parts' constants (guests, the shop, Jlards, the shared login, the turn clock). `stats.rs` is unchanged, so no row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `6c52d204a` (#10792, R10638000) leaves some unranked games out of the card statistics, by a mark written in place of the game's record. A kept value is cut from the records as before, so no row moves. `a47f1003b` and `52a04bb9f` change other settings.
 
 **Files:** `crates/server/src/api/stats.rs` (`kept_snapshot` and `CutFrom`, `Keep`, `kept_value`, `refresh`, `LoadStep`,
 `SnapshotLoad`, `LoadTicket`, `SnapshotSource::load`, `WindowCut::window`, `TotalsCells`, and `KeptReports` with
@@ -1135,7 +1136,7 @@ load alone, so it is let go the TTL and the idle span past that load however man
 
 ## 20. A queue ticket
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `18343efd7` (#10577, R10418000, R10418001) opens Casual to a visitor and moved Z10 itself; a visitor's ticket is canceled once `GUEST_PLAY` is off (Z23, new) and waits while no guest's place is free, which `92dfc76f0` (#10658, R10639000) counts by network too (Z24, new). `a8187dca8` (#10383, R10375003) cancels a ticket of a closed Jlore Jlards (Z25, new). `72b8fb1c8` (#10719) is about Battlegrounds' own sweep and `1481725a5` (#10665) about what a game against a visitor pays, and the rest change accounts, sign-in, and other routes and store functions. None writes `status` or `match_id` another way, so no other row moves. Battlegrounds' own ranked ticket (`battlegrounds_tickets`) is still not mapped.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `b7ba53724` (#10755, R10637000) opens Casual Jlards to a visitor, whose ticket Z23 to Z25 already cover. `6c52d204a` (#10792) and `a432bbd83` (#10767) add store reads, `0929bf233` (#10816) counts the bot pool's failures, and the rest add routes and fields of `App`. None writes `status` or `match_id` another way, so no row moves. Battlegrounds' own ticket is state 54.
 
 **Files:** `crates/server/src/api/queue.rs` (`enqueue_ticket`; the routes `enqueue` and `dequeue`; `try_pair` and its `cancel_fenced`, with `crates/server/src/bot_api/people.rs`'s `people_tickets`,
 `pair_with_bots`, `start_paired_match`, `start_paired_series`, `start_bot_match`, `start_bot_series`,
@@ -1213,7 +1214,7 @@ by the drain's abort of the matchmaker's loop reach no test.
 
 ## 21. `/stats` while the server loads
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `9a31e6007` (#10566) gives each game its own tab above this page's and `095695c66` (#10675) subscribes to the address before the first paint, so a press then is not lost; `c4b379f7b` (#10275) says an experimental view's explanation on the page and `1620f0c2d` (#10448) translates rows. The bar, the chip and the reads are unchanged, so no row moves.
+**Checked at** `a6d0a84aa`. No commit since `fe3546e3f`, so no row moves.
 
 **Files:** `apps/web/src/stats/LoadProgress.tsx` (`StatsLoadProgress`: its first wait, its redraw and its poll of
 `GET /api/stats/loading`; `loadShare`, `loadWords` and `askAgain`) and its numbers in `apps/web/src/stats/config.ts`
@@ -1290,7 +1291,7 @@ unmounts the bar as a tab change does.
 
 ## 22. The settings' account sync
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `a2ad05a6f` (#10083) adds the `emotes` group, whose hand the server may keep out (M27, new), and `c110a4f23` (#10071) the favorite `portrait` inside the cosmetics' group. `accountSync.ts` is unchanged, so no other row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `35e46551b` (#10839), `b7ba53724` and `d9ae3e2f0` change `main.tsx`'s gates and routes, and `97e582720` (#10838) where the shell draws the language offer. None touches the sync, so no row moves.
 
 **Files:** `apps/web/src/settings/accountSync.ts` (`startSettingsAccountSync`, `attach`, `useAccountSync`, `recordSettingsChanges`, which `apps/web/src/main.tsx` holds), `apps/web/src/shell/MenuShell.tsx` (`ShellSettingsSync`), the stores whose groups it carries (`apps/web/src/settings/groups.ts`: `apps/web/src/settings/store.ts`, `apps/web/src/audio/settings.ts`, `apps/web/src/fx/settings.ts`, `apps/web/src/cards/settings.ts` and `apps/web/src/cards/cosmetics.ts`), `apps/web/src/settings/StorageNotice.tsx` (`useKeptNotice`, R6984000) and `apps/web/src/settings/SettingsPanel.tsx` (Try again, R1758000; each switch's kept notice, R6984000).
 
@@ -1333,7 +1334,7 @@ second a no-op); `cards/cardPicksSync.ts` and `tutorial/accountSync.ts` share M1
 
 ## 23. The deck workshop's sync
 
-**Checked at** `fe3546e3f`. No commit since `c77a79f07`, so no row moves.
+**Checked at** `a6d0a84aa`. No commit since `fe3546e3f`, so no row moves.
 
 **Files:** `apps/web/src/game/deckbuilder/sync.ts` (`createDeckStore`: `pass`, `run`, `flush`, `importTrio` and its
 page listeners) and `apps/web/src/undo/hold.ts` (the held deletion that calls it, §15).
@@ -1371,7 +1372,7 @@ account's mirror.
 
 ## 24. A pack's opening
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `485a14441` (#10250, R10189000), `fa7d06351` (#10289, R10191000) and `ab868ea62` (#10436) added I17 to I33 and their fields themselves, checked here; `95825c3b2` (#10281) gives each set's pack its own swell and burst, over the same phases. No other row moves.
+**Checked at** `a6d0a84aa`. No commit since `fe3546e3f`, so no row moves.
 
 **Files:** `apps/web/src/packs/PackOpening.tsx` (`PackScene`: the placing, the rest, the tear, the slots' holds and flips, Reveal all, Skip to haul; the page's `start`, `done` and `tear`, whose Open all asks in batches while `toOpen` is above zero, R7052000).
 
@@ -1421,7 +1422,7 @@ mid-tear, and Skip to haul under reduced motion on a sealed pack (R5627000).
 
 ## 25. The tutorial's account sync
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): Only `net/api.ts` changed of its files, in other routes' calls and types. No row moves.
+**Checked at** `a6d0a84aa`. No commit since `fe3546e3f`, so no row moves.
 
 **Files:** `apps/web/src/tutorial/accountSync.ts` (`startTutorialAccountSync`: `take`, `sendIfLacking`, `run`,
 `onDeviceChange`; `useTutorialAccountSync`), `apps/web/src/tutorial/progress.ts` (the store's `snapshot`, `commit`,
@@ -1465,7 +1466,7 @@ Not checked: two tabs each running a sync and sending the same lesson (the serve
 
 ## 26. This device's push subscription
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `17c0fdc24` (#10364) ends a sign-out on the shared login's page where that login is used, and `signOut.ts` lets go of this browser's subscription as before; its `notify.rs` line is state 37's. The rest change accounts and the two stores' other tables. No row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `6c52d204a` (#10792) and `a432bbd83` (#10767) add store reads apart from the subscriptions', so no row moves.
 
 **Files:** `apps/web/src/daily/push.ts` (`enablePush`, `disablePush`, `pushOnHere`, `forgetPushOnSignOut`),
 `apps/web/src/daily/NotificationSettings.tsx` (`pushOn`, `togglePush`), `apps/web/src/auth/signOut.ts`,
@@ -1507,7 +1508,7 @@ push).
 
 ## 27. A spend's idempotency key
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `1aa59897f` (#10323) and `b19f0abec` (#10314) add the shop's purchases, which keep their keys in the same table as the others do. The rest change retention's other steps, other calls of `net/api.ts` and the store's other functions. None reads or writes a key another way, so no row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `52a04bb9f` (#10680) keeps a Battlegrounds puzzle's attempt by its key in the attempt's own row, as R9529000 has the card game's, and uses none of this state's keys. `b7ba53724` and `a6d0a84aa` change the web's paths and puzzle screens. No row moves.
 
 **Files:** `apps/web/src/net/api.ts` (`spendRequest`, `unansweredKeys`), `apps/web/src/net/spending.ts`
 (`whileSpending`), `crates/server/src/economy/idempotency.rs` (`RequestKey`, `replayed`, `keep`, `sweep_expired`), the
@@ -1561,7 +1562,7 @@ finished could run again); an account's deletion taking its keys (`crates/server
 
 ## 28. The live-game banner's Abandon
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `af5e2e62a` (#10590) put the 1v1 client on the shared socket core with its refusals as they were, `935edcebd` (#10654) and `d8be32a2b` (#10495) name a guest's and a Jlards game to the banner, and `b3f01ae5b` (#10487) counts a wait's reads (L25). None writes the abandon, so no row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `d9ae3e2f0` (#10701) gives `liveGame.ts`'s follow one more condition (L23), which the banner does not read, so no row moves.
 
 **Files:** `apps/web/src/routes/GameBanner.tsx` (`LiveGameBanner`, keyed by `game.path`; `LiveBanner`'s `AbandonStage`),
 `apps/web/src/net/abandon.ts` (`concedeMatch`: `sent`, `settled`, its `ABANDON_TIMEOUT_MS` timer; `abandonLiveGame`),
@@ -1612,7 +1613,7 @@ Gone with the dev dashboard's app (R9312000). The number stays, so the others ke
 
 ## 30. The recent-games list's pages
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `72ee526d7` (#10140) reads the page's row once, to the same readers, and `f294ff6e4` (#10069), `d8be32a2b` (#10495) and `17c0fdc24` (#10364) add a face and a mode's words to the list's rows. `wanted` is as it was, so no row moves.
+**Checked at** `a6d0a84aa`. No commit since `fe3546e3f`, so no row moves.
 
 **Files:** `apps/web/src/routes/replays.tsx` (`ReplaysRoute`: its online `Listed` (`kind`, `rows`, `next`,
 `loadingMore`, `moreFailed`), `token`, `onlineRound`, `onlineRead`, the first read's effect, `loadMore` and, since #9056,
@@ -1653,7 +1654,7 @@ rows are RG1 to RG19 (RG for the recent games).
 
 ## 31. The replay player's position
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `e5d7d0383` (#10305) has the label follow the scrubber's thumb while it is held (RP16, new). It writes neither `at` nor the failure, so no other row moves.
+**Checked at** `a6d0a84aa`. No commit since `fe3546e3f`, so no row moves.
 
 **Files:** `apps/web/src/replay/ReplayPlayer.tsx` (`show`, `goTo`, `goTurn`, `retry`, `handlePlaying`, the key handler and
 Play's timer), over `apps/web/src/replay/steps.ts` (`createStepCache`: `load`, `prefetch`, `nextTurn`, `previousTurn`;
@@ -1693,7 +1694,7 @@ Gone with the dev dashboard's app (R9312000). The number stays, so the others ke
 
 ## 33. The server's seat ledger
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `92dfc76f0` (#10658, R10639000) added SL17 to SL20 itself, checked here; `18343efd7` (#10577) and `48fa8f57a` (#10618) ask for a visitor's place; `1481725a5` (#10665) changes what a game against a visitor pays, and `7e15c8721` (#10107) what a Battlegrounds seat wears; `a8187dca8` (#10383) adds a mode. No other row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `b7ba53724` (#10755, R10637002) seats visitors in co-op and 2v2 games, through the same reservation and by the same places (R10417003, R10639000) as a 1v1's. `6c52d204a` reads the ledger to keep a seated player's network. Neither writes a seat another way, so no row moves.
 
 **Files:** `crates/server/src/seats.rs` (`Seats`: `reserve`, `release`, `end_game`, `fill`, `mark` and
 `Reading::settle`, `Lease::commit` and its drop; `Inner`'s `held`, `clock`, `changed` and `reading`), its doors
@@ -1733,7 +1734,7 @@ between games, or over the same seat (a retry), or a committed seat; and the clo
 
 ## 34. The language switch
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): Eleven changes put more languages live (#10328, #10327, #10367, #10340, #10311, #10412, #10384, #10205, #10286, #10290 and #10200), which the offer and the list take from the same table; `1620f0c2d` (#10448) translates the engine's words, and `a2ad05a6f` (#10083) adds the emotes' section to the settings. The stored choice and the offer are written as before, so no row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): Japanese (`824f86f98`, #10530) and Russian (`4d6d5dae9`, #10737) are live. `97e582720` (#10838) asks for the offer and draws it on Home alone, and `9c9e8fa21` (#10788) closes it by a ✕: each moved LS17 and LS18 itself. No other row moves.
 
 **Files:** `apps/web/src/i18n/i18n.ts` (`state`, `latest`, `localeSwitch`, `localeUnsaved`, `settled`; `apply`,
 `loadWithin`, `setLocale`, `initLocale`, `resetLocale`, `retryLocalePersist`, `countLocaleVisit`), read by
@@ -1780,7 +1781,7 @@ clears a switch's busy state); Try again (`retryLocalePersist`); a chunk landing
 
 ## 35. The app-update prompt
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): Only `main.tsx` and `net/navigate.ts` changed, in new pages and addresses: `935edcebd` (#10654), `f52d9050f` (#10645), `bc801e561` (#10583), `d8be32a2b` (#10495), `ee2ecfc95` (#10401), `9a31e6007` (#10566), `b19f0abec` (#10314), `f294ff6e4` (#10069) and `dea9559d6` (#10441). The reload and its key are unchanged, so no row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `35e46551b` (#10839), `b7ba53724`, `d9ae3e2f0`, `4c5f3b320` (#10681) and `a6d0a84aa` (#10761) change gates, routes and paths, not what the prompt reads, so no row moves.
 
 **Files:** `apps/web/src/net/update.ts` (`waiting`, `lastCheckMs`, `checkForUpdate`, `readDeployedEntry`,
 `noteReloadedEntry`, `claimUpdateReload`, `UPDATE_RELOAD_KEY`), read by `apps/web/src/net/navigate.ts` (`go`: a full load while an update
@@ -1826,7 +1827,7 @@ Gone with the dev dashboard's app (R9312000). The number stays, so the others ke
 
 ## 37. A daily game's reminder email and push
 
-**Checked at** `fe3546e3f`. Since `4619dcf4e` (`git log 4619dcf4e.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `17c0fdc24` (#10364, R10222003) asks the shared login where a player's mail goes, which may answer none (DN15, new). The rest of the two stores' changes are other tables. No other row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `6c52d204a` (#10792) and `a432bbd83` (#10767) add store reads apart from the notices', so no row moves.
 
 **Files:** `crates/server/src/daily/notify.rs` (`notify_one`, `claim_email`, `release_email`, `email_key`,
 `send_email`, `send_pushes`, `NotifyQueue`, `sweep`), `crates/server/src/daily/mod.rs` (`DailyState`'s `notify_lock`
@@ -1867,7 +1868,7 @@ DN14 (DN for the daily notice).
 
 ## 38. A bot token's conduct standing
 
-**Checked at** `fe3546e3f`. No commit since `4619dcf4e`, so no row moves.
+**Checked at** `a6d0a84aa`. No commit since `fe3546e3f`, so no row moves.
 
 **Files:** `crates/server/src/bot_api/conduct.rs` (`reassess`, `admission`, `admit`, `HourTally`, `flush_hour`,
 `note_block`, `get_standing`), `crates/shared/src/bot_conduct.rs` (`standing`, `lapse`, `admits`), the standing's
@@ -1903,7 +1904,7 @@ BC15 (BC for bot conduct).
 
 ## 39. A token's Bot Arena ticket
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): One commit, `17c0fdc24` (#10364), which leaves out an owner who has left. No row moves.
+**Checked at** `a6d0a84aa`. No commit since `fe3546e3f`, so no row moves.
 
 **Files:** `crates/server/src/bot_api/arena.rs` (`post_queue`, `get_queue`, `delete_queue`, `sweep`,
 `start_house_game`), `crates/server/src/bot_api/arena_store.rs` (`bot_arena_tickets_*`),
@@ -1937,7 +1938,7 @@ matchmaker's beat (a pair, a house fill after `BOT_ARENA_WAIT_MS`, or a cancel);
 
 ## 40. A bot token's bound seat
 
-**Checked at** `fe3546e3f`. Since `4619dcf4e` (`git log 4619dcf4e.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `e54e2cfc4` (#10473) shares how a socket offers its credential, `17c0fdc24` (#10364) leaves out a person who has left, `18343efd7` (#10577, R10418001) never pairs a token with a visitor, and `a8187dca8` (#10383) lets a token name Jlore Jlards where it is open. The rest are the registry's (A15), the rooms' and the queue's own rows. No row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `b7ba53724` (#10755) names more modes a visitor may queue in; a bound seat is a token's, so no row moves.
 
 **Files:** `crates/server/src/bot_api/people.rs` (`bind_seats`, `bindings_of`, `seat_binding`, `get_match`,
 `post_report`), `crates/server/src/bot_api/people_store.rs` (`bot_people_seats_*`, `queue_terms_*`),
@@ -1973,7 +1974,7 @@ none. Its rows are BS1 to BS12 (BS for a bound seat).
 
 ## 41. A Puzzle Rush run
 
-**Checked at** `fe3546e3f`. No commit since `4619dcf4e`, so no row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `b7ba53724` (#10755, R10637004) deals a guest's Rush through the same `pick`, with no player and no row: that run is the page's (state 44's RC15 to RC20). `52a04bb9f` (#10680) shares helpers with the Battlegrounds puzzles. An account's run is written as before, so no row moves.
 
 **Files:** `crates/server/src/puzzles/rush.rs` (`RushRun`, `deal`, `drop_held`, `end`, `end_lapsed`, `post_start`,
 `get_run`, `post_submit`, `record`, `sweep`), `crates/server/src/puzzles/mod.rs` (`PuzzleState.judging`, `Judging`) and
@@ -2007,7 +2008,7 @@ the account's delete; a restart (J gone, with the requests it counted). Its rows
 
 ## 42. A Rush battle and its queue
 
-**Checked at** `fe3546e3f`. Since `4619dcf4e` (`git log 4619dcf4e.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): One commit, `e4bf6ecc3` (#10431), which has a challenge counted by the function every challenge uses, with the same limit and words. No row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): as state 41: `pick` takes a player or none, and a battle still gives both, so no row moves.
 
 **Files:** `crates/server/src/puzzles/battles.rs` (`Battle`, `open_battle`, `settle`, `rate`, `get_battle`, `sweep`,
 `BattleQueue`, `Forming`, `post_queue`, `delete_queue`), `crates/server/src/puzzles/rush.rs` (each side's run, state 41)
@@ -2042,7 +2043,7 @@ the grace; a ghost's last strike passing on the clock; an account's delete; a re
 
 ## 43. The Daily puzzle's slot and the streak
 
-**Checked at** `fe3546e3f`. No commit since `4619dcf4e`, so no row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `52a04bb9f` (#10680, R9973001) has the slots, the walk and the streak serve two games by one code (`DailyKind`, `Slots`): the card game's slots and Battlegrounds' are apart, as are their rows and a player's two streaks. Every row holds for each. `b7ba53724` changes the guests' deals alone. No row moves.
 
 **Files:** `crates/server/src/puzzles/daily.rs` (`DailyMaker`'s `making` and `tried`, `start`, `make`, `walk`, `store_candidate`,
 `live_of`, `get_daily`, `make_today`, `in_time`, `extend_streak`, `standing_streak`), `crates/server/src/puzzles/mod.rs`
@@ -2082,7 +2083,7 @@ to DZ21.
 
 ## 44. The client's Rush run
 
-**Checked at** `fe3546e3f`. Since `4619dcf4e` (`git log 4619dcf4e.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `ae709f536` (#10017) and `b54ef79e0` (#10625) redraw the two screens' cards and share a countdown's rounding. `useRushRun.ts` and `RushPlay.tsx` are unchanged, so no row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `b7ba53724` (#10755, R10637004) adds a guest's Rush, which the page keeps (`apps/web/src/puzzles/useGuestRush.ts`): RC15 to RC20, new. `useRushRun.ts` gains that run's `undealt` and nothing else, so no other row moves.
 
 **Files:** `apps/web/src/puzzles/useRushRun.ts` (`held`, `asked`, `sending`, `pending`, `last`, `failure`, `take`, `post`, `resend`,
 `nextReadIn`), read by `RushPlay.tsx`, `RushScreen.tsx` and `BattleScreen.tsx`. The server's side is state 41.
@@ -2092,7 +2093,7 @@ to DZ21.
 
 **What moves it:** a read's answer or failure; a Submit; its answer, its 409 (which reads the run) or its loss; Send it again; Try
 again; the timer `nextReadIn` sets; the screen's unmount. Nothing is stored: a reload reads the run its address names. Its rows
-are RC1 to RC14.
+are RC1 to RC20 (RC15 to RC20 are a guest's run, `apps/web/src/puzzles/useGuestRush.ts`).
 
 | # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
 |---|---|---|---|---|
@@ -2110,10 +2111,16 @@ are RC1 to RC14.
 | RC12 | the screen gone, an answer out | Reachable: Leave, then Leave again in the question | The server's run goes on, and a later visit reads it (R9032000, R9110000) | › "R9032000 a Rush left midway and reached by Back is read again" (left with no answer out; with one: not checked) |
 | RC13 | `pending` set, `sending` `no` | Unreachable: `post` sets both, and every end of it clears `pending` first or sets `failed` | — | — |
 | RC14 | `failure` with a run held | Unreachable to the screen: `failure` is answered only while nothing is held; the held run is asked for again in its turn | — | — |
+| RC15 | a guest's run: a puzzle up, no answer out | Reachable: a start with no account, while `GUEST_PLAY` is on | The page keeps the run by a kept run's numbers, and the server only deals (R10637004) | `apps/web/src/puzzles/Rush.test.tsx` › "R10637004 runs in the page, sends the server no answer, and says at its end that an account keeps the score" |
+| RC16 | RC15 answered, `between` set, the next puzzle on its way (`sending`) | Reachable: a Submit that ends nothing | Counted once, whatever is pressed meanwhile (R10637004) | › "R10637004 a next puzzle that comes after the deadline is not dealt: the run ends, its answer counted" (new; its second press) |
+| RC17 | RC16, the next puzzle refused (`undealt`) | Reachable: the server away | The clock runs on, the answer stays counted once, and Try again asks for the next (R10637004) | › "R10637004 a next puzzle that does not come counts nothing twice, and Try again asks for it" |
+| RC18 | RC16, the puzzle arriving past the deadline | Reachable: an answer in the last second | Not dealt, and the run ends with its answer counted: "Nothing is dealt past the deadline" (R8358000, whose numbers R10637004 takes) | › "R10637004 a next puzzle that comes after the deadline is not dealt: the run ends, its answer counted" (new) |
+| RC19 | RC15 or RC17 as the deadline and its grace pass | Reachable | The run ends, its answers counted (R10637004) | › "R10637004 the clock ends it, with its grace for an answer on its way", › "R10637004 the clock ends a run whose next puzzle never came, its answer counted" (new) |
+| RC20 | RC15, then a reload or Leave | Reachable | The run is lost; leaving asks first and says so (R10637004) | › "R10637004 leaving a live one asks first, and says the score is not kept"; the reload is read from the code, which stores nothing |
 
 ## 45. The daily board's sends and the opponent's turn
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): Only `main.tsx` changed, in other pages' entries (the commits of state 35). `opponentTurn.ts` and the board are unchanged, so no row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `a5787df5c` (#10778) shares the tab's title and `16b7abe95` (#10775) the way back to the list. Neither sends or plays anything, so no row moves.
 
 **Files:** `apps/web/src/daily/DailyBoard.tsx` (`sending`, `out`, `waiting`, `heldAutoEndTurn`, `owesRead`, `send` and the two
 effects that send later) and `apps/web/src/daily/opponentTurn.ts` (`playback`, `opening`, `loading`, `wanted`). The board is
@@ -2146,7 +2153,7 @@ Skip; the playback's timer and end; the unmount. Nothing is stored. Its rows are
 
 ## 46. A Battlegrounds custom lobby
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `1d86274c0` (#10586) has `mine` and `create` drop a blocked member and moved BL12 and BL13 itself; `8a5ed6ee3` (R10542000) refuses an invite to a friend who is busy or offline, which writes nothing; `827b05d94` (#10471) and `a858d9066` (#10616) read a lobby with its names in one transaction; `0cf99705c` (#10284) stops a create or join from reaping strangers' lobbies (BL18 as it reads); `49e0c76ab`, `0ce71b48b` and `b875d4145` (#10628, #10720, #10722) change reads, `8a4cbc992` (#10518) shares how a code is made, `7e15c8721` (#10107) and `92dfc76f0` (#10658) what a start takes along. No other row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `d9ae3e2f0` (#10701, R10421003, R10421004) opens the lobby to a visitor and added BL19 itself; the screen shows a guest no friends list. `52a04bb9f` adds the puzzles beside it. No other row moves.
 
 **Files:** `crates/server/src/battlegrounds/lobby.rs`, `crates/server/src/battlegrounds/lobby_store.rs` (`BgLobby`, `BgLobbySeat`,
 `people`, `is_host`, `open_at`, `stamped`), `crates/server/src/battlegrounds/mod.rs` (`run_start`, `sweep`),
@@ -2184,7 +2191,7 @@ between two members; the write that ends or voids its game; the time running out
 
 ## 47. A live Battlegrounds game's seat and row
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `7e15c8721` (#10107, R9962000, R9962001) gives each seat what it wears, kept on the row, and each socket the cards whose picks it has been told (BG29, new). `92dfc76f0` (#10658), `e54e2cfc4` (#10473) and `b19f0abec` (#10314) touch a seat's start and its credential. No other row moves. A friend's watch is state 49.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `a7ab71b77` (#10822, R10801000) lets go the kept leaderboard once a ranked game's end is written, and `52a04bb9f` (#10680) adds the puzzles' tables to the mode's. Neither touches a game's seats or row, so no row moves.
 
 **Files:** `crates/server/src/battlegrounds/actor.rs` (`Core`, `SeatIo`, `attach`, `on_frame`, `save`, `let_go`, `halt`),
 `crates/server/src/battlegrounds/registry.rs` (`start`, `resume`, `forget`, `reap_finished`, `drain`), `crates/shared/src/host/battlegrounds.rs`
@@ -2233,7 +2240,7 @@ concession; a save's answer; the drain; the sweep; a restart (a new actor from t
 
 ## 48. The online Battlegrounds client
 
-**Checked at** `fe3546e3f`. Since `c77a79f07` (`git log c77a79f07.. -- <its files>`, less `a299d9a87`, #10131's own pull request, #10173): `7e15c8721` (#10107, R9962001) adds the two loadout frames (OC22, new), `af5e2e62a` (#10590) has the 1v1 client share `gameSocket.ts` with its machine as it was, and `b426af9cd` (#10694) changes the page's loading. No other row moves.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `d9ae3e2f0` (#10701, R10421003) has the socket take a device's key and Play again queue as the game was queued for. The client's own fields are as they were, so no row moves.
 
 **Files:** `apps/web/src/battlegrounds/online.ts` (`table`, `seen`, `sayingAgain`, `show`, `saySeen`, `saySeenAgain`, `refusalAfter`) and
 `apps/web/src/game/gameSocket.ts` (`socket`, `pending`, `awaitingFirstView`, `refusedToken`), the core the 1v1, co-op and Battlegrounds clients share. The page over
@@ -2273,7 +2280,7 @@ timer `SEEN_AGAIN_MS`; the page's unmount. Nothing is stored: a reload starts at
 
 ## 49. A friend's watch of a Battlegrounds game
 
-**Checked at** `fe3546e3f`, plus #10716's pull request: mapped by it.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `a432bbd83` (#10767) asks whether a viewer may watch in fewer reads, with the same answers, and `a7ab71b77` (#10822) the leaderboard alone. No row moves.
 
 **Files:** `crates/server/src/battlegrounds/spectate.rs` (`Spectate`, `Watcher`, `Shown`) and the actor's part of it,
 `crates/server/src/battlegrounds/actor.rs` (`attach_watcher`, `spectate`, `arm_spectate`, `revoke_watchers`, `has_open_socket`, `halt`).
@@ -2307,7 +2314,7 @@ closed socket; an unfriend, a block or a deleted account (`revoke`); the actor's
 
 ## 50. The queue of premoves
 
-**Checked at** `fe3546e3f`, plus #10716's pull request: mapped by it.
+**Checked at** `a6d0a84aa`. No commit since `fe3546e3f`, so no row moves.
 
 **Files:** `apps/web/src/jlards/premoves.ts` (`stepQueue`, `queueMove`, `takeBack`, `narrow`) and `apps/web/src/jlards/usePremoves.ts` (one
 queue a seat, `take`, the effect that runs it). The board's side is state 6's G44.
@@ -2344,7 +2351,7 @@ board. It lives in the page alone: a reload drops it. The source is JJ9 of `docs
 
 ## 51. This device's guest
 
-**Checked at** `fe3546e3f`, plus #10716's pull request: mapped by it.
+**Checked at** `a6d0a84aa`. Since `fe3546e3f` (`git log fe3546e3f.. -- <its files>`, less `7d9e3c48c`, #10716's own pull request, #10750): `eb6bb9703` (#10875) tells an answer still out from a no (GU1). `d9ae3e2f0` (#10701, R10421004) has the gate serve a Battlegrounds lobby's link too, spent with the other (GU3), and `b7ba53724` (#10755, R10637000) the Jlards door. `a47f1003b` (#10729) dates new terms (GU9). No other row moves.
 
 **Files:** `apps/web/src/net/guest.ts` (the stored guest, `unkept`), `apps/web/src/net/guestPlay.ts` with `apps/web/src/net/toldFlag.ts`,
 `apps/web/src/auth/GuestGate.tsx` (`resolveGuest`, `Step`), `apps/web/src/auth/GuestScreen.tsx` (`check`, `playing`, `refused`) and
@@ -2359,9 +2366,9 @@ tab's write of the same key, which this tab sees at its next read. Its rows are 
 
 | # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
 |---|---|---|---|---|
-| GU1 | no guest, `guestPlay` unknown | Reachable: a first visit | Off to the client until an answer says it is on, and a read that fails says nothing (R10420004) | `apps/web/src/routes/play-guest.test.tsx` › "R10420004 a read that fails says nothing, and the page stands as it is" |
+| GU1 | no guest, `guestPlay` unknown | Reachable: a first visit | Off to the client until an answer says it is on, and a read that fails says nothing (R10420004) | `apps/web/src/routes/play-guest.test.tsx` › "R10420004 a read that fails says nothing, and the page stands as it is", › "R10420004 before the answer, the Play page doesn't say that playing online needs an account" |
 | GU2 | no guest, guest play off | Reachable | The link leads to sign in, as before (R10420000) | `apps/web/src/auth/GuestGate.test.tsx` › "R10420000 goes to sign in, as before, while guest play is off, and keeps a key it may need again"; `apps/web/src/routes/play-guest.test.tsx` › "R10420004 while it is off, a visitor's Play page and title screen are as they were" |
-| GU3 | no guest, `asking` | Reachable: a lobby's link, or Play now | One screen, then in; the key is kept, and a second visit asks nothing (R10420000) | `apps/web/src/auth/GuestGate.test.tsx` › "R10420000 asks once, then opens the lobby as the device's own guest, and a second visit asks nothing" |
+| GU3 | no guest, `asking` | Reachable: a lobby's link, or Play now | One screen, then in; the key is kept, and a second visit asks nothing (R10420000) | `apps/web/src/auth/GuestGate.test.tsx` › "R10420000 asks once, then opens the lobby as the device's own guest, and a second visit asks nothing"; a Battlegrounds lobby's: › "R10421004 a Battlegrounds lobby's link is a guest's too, and is spent once the guest is in" |
 | GU4 | `asking`, `playing`, the check `running` | Reachable: Play before the check has passed | The answers go up once it passes (R10420001) | › "R10420001 pressing Play before the check has passed waits for it" |
 | GU5 | `asking`, the check `failed` | Reachable | Said, with the answers kept; Try again is a press and a new check, after the server's wait if it gave one (R10420002) | › "R10420002 a check that fails says so, keeps the answers, and Try again draws a new one", › "R10420002 a network that made too many waits as long as the server says" |
 | GU6 | `asking`, `refused` for age | Reachable: an answer under the age, here or at sign-up | Sign-up's refusal, and no check is run (R10420001) | › "R10420001 a device sign-up refused is refused here too, and runs no check" |
@@ -2378,6 +2385,107 @@ tab's write of the same key, which this tab sees at its next read. Its rows are 
 | GU17 | `unkept` | Reachable: a browser that refuses storage | Plays in this page alone; a reload asks again | › "R10420000 a guest the browser will not store plays in this page alone" (new) |
 | GU18 | `ready`, a later read failing | Reachable: the server away as the gate reads again | The guest stays where they are; only a 401 ends it (GU10) | › "R10420000 a guest who is in stays in when the server does not answer a later read" (new) |
 | GU19 | a game's own address, no guest | Reachable | Asks nobody, and signs in (R10420000) | › "R10420000 a game's address asks nobody: a device with no guest signs in" |
+
+## 52. A puzzle's board
+
+**Checked at** `a6d0a84aa`, plus #10884's pull request: mapped by it.
+
+**Files:** `apps/web/src/puzzles/PuzzleBoard.tsx`, `apps/web/src/puzzles/useAttempt.ts` and `apps/web/src/puzzles/useSolution.ts`.
+A Rush's board is this one too; its answers are state 44's. The worker's game is state 9's controller, kept for no resume here.
+
+**Fields:** the machine (`machine`) and the puzzle it holds (`held`, `newer`); the game's phase and its snapshot (`over` once it has
+ended); `finished` (the ended snapshot already judged) and `report` (the one whose verdict is in, or `problem`, the one whose
+verdict failed); `settled` and `folded` (the result shown, or put away); `solution` with `shown` and its `shows` mark (a line asked
+for, and being played); and the try's send (`tried`: sending, answered or failed).
+
+**What moves it:** a deal; a move; Submit, by press or by itself (R9269002); the worker's report; Undo, Reset and Try again; the
+server's answer to the try and to the solution; Play it yourself; the next puzzle. Its rows are PB1 to PB18.
+
+| # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
+|---|---|---|---|---|
+| PB1 | no puzzle held, none before | Reachable: the first deal | The setup screen (§17.12) | `apps/web/src/puzzles/PuzzlesPage.test.tsx` › "the first puzzle shows the setup screen" |
+| PB2 | no puzzle held, the last board still drawn | Reachable: Next puzzle | The last board stays and takes no move (§17.12) | › "Next puzzle in Infinite keeps the board until the next one is ready" |
+| PB3 | a puzzle newer than the page | Reachable: a deploy since the page loaded | Never started: the newer build is loaded once, or asked for (R9308000) | › "R9308000 a puzzle newer than the page shows the update notice and reloads once, at the same address", › "R9308000 Infinite's next puzzle newer than the page replaces the held board with the notice" |
+| PB4 | held, in play, no move made | Reachable | Undo and Reset are off (R8355001) | › "R8355001 Undo and Reset are off at the opening, on after an accepted move, and off again once it is taken back" |
+| PB5 | held, in play, moves made | Reachable | Undo and Reset go to the machine, and send nothing (R8360001) | › "Undo and Reset go to the machine" |
+| PB6 | PB5, and a Submit would solve it | Reachable: the last winning move | It submits itself once, after the board settles, and takes no other move (R9269002) | › "R9269002 a board that Submit solves submits itself, once, and takes no other move meanwhile" |
+| PB7 | over, its report out | Reachable: any finished try | No result until this board's own verdict is in (R8360001) | › "R8360001 a second try's result waits for its own report" |
+| PB8 | PB7, then Undo, Reset or Try again | Reachable: a press before the report lands | "each finished try is sent once" (R8360001): sent, and no result is shown over the board that goes on | › "R8360001 a try undone while its report is out is still sent, once, and shows no result" (new) |
+| PB9 | PB7, then the solution asked for earlier arrives | Reachable: miss, Show the solution, View the board, Undo and Submit again before the line comes | As PB8 (R8360001) | **#10884: was a mismatch, fixed**: the solution's arrival canceled the wait on the report, so the finished try was never sent. › "R8360001 a try whose report is out as the solution arrives is still sent, once" (new; failed before the fix, one send of two) |
+| PB10 | PB7, then the next puzzle is dealt | Reachable: Next puzzle asked for, and another try of this one made while it is on its way | Never sent as the new puzzle's. **Unspecified** whether it should be sent as its own: R8360001 has each finished try sent once, and the board drops this one | › "R8360001 a report that lands after the next puzzle is dealt is not sent as that puzzle's" (new) |
+| PB11 | over, its report failed | Reachable: the worker stops | The board's notice, no result, and nothing is sent, since there is no verdict | › "R8360001 a report that failed leaves the board's notice and no result" |
+| PB12 | over, reported, not yet settled | Reachable | A solved Submit plays its execution first, and an unsolved one waits for nothing (R9269003) | › "R9269003 a solved Submit plays its execution before its result, and an unsolved one waits for nothing" |
+| PB13 | the result shown, the try sending, answered or failed | Reachable | The machine's verdict at once, then the server's; a failed send is sent again with its key (R8360001, R9529000) | › "R8360001 an account's Submit sends the judged log once, and shows the server's verdict and the rating's move", › "R9529000 a try sent again carries its first send's key, and a new try another" |
+| PB14 | the result folded | Reachable: View the board | The board stands with Undo and Reset on (R8355001) | › "R8355001 both stay on after a Submit that missed" |
+| PB15 | the solution asked for: out, or failed | Reachable: a try by an account | One request a press, and a failure said in the result, dropped by the next try (R8360003) | › "R8360003 one press asks for the solution once, and the button waits for the answer", › "R8360003 a solution that did not load says so inside the result, and is asked for again" |
+| PB16 | the solution's line playing, or ended by its last move | Reachable | Played from the opening, a press a move; its own end is no try (R8360003) | › "R8360003 the solution is played from the opening a move at a time, and is no try" |
+| PB17 | PB16's ended board, Play it yourself pressed, the reset out | Reachable | No result and no try (R8360003) | › "R8360003 Play it yourself opens no result while the reset is out, and sends no try" |
+| PB18 | the machine failed | Reachable: the worker dies | The failure, with Try again on a new worker | › "a next puzzle that fails to start shows the failure, and Try again the setup screen" |
+
+## 53. A Battlegrounds puzzle's board
+
+**Checked at** `a6d0a84aa`, plus #10884's pull request: mapped by it.
+
+**Files:** `apps/web/src/puzzles/BgPuzzleBoard.tsx`, `apps/web/src/puzzles/bgPuzzleStore.ts`, with state 52's `useAttempt.ts` and
+`useSolution.ts`.
+
+**Fields:** the store's `log` (the moves on the table), `held` (an answer is with the server), `fight` with `seen` (the fight on show
+and what follows it) and `playback` (the solution's line); the board's `sent` (the try: sending, answered or failed), `watched` (the
+answer whose fight has been seen), `put` (its result folded, or done with) and `solution`.
+
+**What moves it:** a move; Submit; the server's answer; the fight's end or its Skip (`next`); Undo, Reset and Try again; the
+solution's arrival, its steps and Play it yourself. Its rows are BP1 to BP13.
+
+| # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
+|---|---|---|---|---|
+| BP1 | playing, no try | Reachable | The mode's tavern, its moves a line of their own (R9974000) | `apps/web/src/puzzles/BgPuzzle.test.tsx` › "R9974000 draws the goal, the enemy and the next Refresh, with no clock, Ready, Freeze or standings", › "R9974000 aims the hero power and a spell, sets a Trap, moves a Unit and sells one, each a move of the line sent" |
+| BP2 | playing, a move refused | Reachable: every lane taken | The engine's words, and the table as it was (R9974000) | › "R9974000 with every lane taken a spell is still cast, and a Unit is refused in the engine's words" |
+| BP3 | playing, moves taken back | Reachable: Undo, Reset | One, or all, told as no sale (R9974000) | › "R9974000 Undo takes back one move and Reset all of them, and neither is told as a sale" |
+| BP4 | `sending`, `held` | Reachable: Submit | No move until the server's verdict (R9974000) | › "R9974000 a solve plays its fight, then says so and moves the rating" |
+| BP5 | answered, the fight on show | Reachable | The fight the verdict names, then the result (R9974000) | the BP4 test, › "R9974000 a miss plays a fight that missed and counts the fights won" |
+| BP6 | answered and watched | Reachable | The result, or the board once it is folded (R9974000) | the BP5 tests |
+| BP7 | the send failed | Reachable: offline | No verdict claimed, the board free, and the same key sent again (R9974000, R9529000) | › "R9974000 a send that failed claims no verdict and is sent again with its key" |
+| BP8 | BP7, the board played on, then sent again | Reachable | The fight of the moves that were sent, then the board as it stood (R9974000) | › "R9974000 a try sent again after the board was played on shows the fight of the moves sent, and keeps the board" |
+| BP9 | the solution playing | Reachable | A press a move, from the opening; the board takes no move of the player's (R9974000, R8360003) | › "R9974000 the solution is played a move at a time, after an attempt and for an account alone" |
+| BP10 | the solution arriving while a try is `sending` | Reachable: View the board, then Submit, before the line comes | The try's fight is seen first and the line is there after it (R9974000: the fight, then the result; R8360003) | › "R9974000 a solution that comes in while another try is out is still there after that try's fight" |
+| BP11 | the solution arriving during a try's fight | Reachable: BP10, the answer first | As BP10 | **#10884: was a mismatch, fixed**: the line's start took the fight down without its end, so the answer was never marked seen: after Play it yourself the board read "Checking your solve…" and took no move until it was left. › "R9974000 a solution that comes in during another try's fight waits for that fight, and leaves the board playable" (new; failed before the fix) |
+| BP12 | a puzzle of content or a catalog this build lacks, or whose rules changed since the deal | Reachable: a deploy | The newer build is loaded or asked for; a refused try says so and goes on to the next (R9974000, R9308000) | › "R9974000 a puzzle of other content loads the newer build or says so", › "R9974000 a puzzle whose rules have changed says so and offers the next" |
+| BP13 | a `fight` and a `seen` apart | Unreachable: `fightOut` sets both, and `next` clears both; since #10884 nothing else clears `fight` while one is on, for Reset and the solution's buttons are not on the fight's screen | — | — |
+
+## 54. A Battlegrounds ticket
+
+**Checked at** `a6d0a84aa`, plus #10884's pull request: mapped by it.
+
+**Files:** `crates/server/src/battlegrounds/queue.rs` (`post_queue`, `delete_queue`, `sweep`, `read_queue`, `expel`, `start`, `empty`),
+`crates/server/src/battlegrounds/ranked_store.rs` (the tickets' reads and writes) and `crates/server/src/battlegrounds/mod.rs`
+(`run_start`). Both queues, ranked and unranked, are one table. The card game's ticket is state 20.
+
+**Fields:** the row in `battlegrounds_tickets` (there, or not: it has no status); its `ranked`, `enqueued_at` and `rating`; and, read
+with it, its owner's presence (R897000), seat, standing and card ticket, whether the mode, guest play and the ladder bots are
+on, the free guest places, and the live games' cap.
+
+**What moves it:** a join; a Leave; a sweep, on a join or on the matchmaker's beat; a start in any door of the mode. Its rows are TK1
+to TK17.
+
+| # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
+|---|---|---|---|---|
+| TK1 | no ticket | Reachable | A join takes one, unless its owner holds a card ticket (R9257000) | `crates/server/tests/api/battlegrounds_ranked.rs::r9257000_one_ticket_across_both_queues` |
+| TK2 | a ticket beside its owner's open card ticket | Unreachable since #10131: both joins take one lock for the account (state 20's Z22) | One ticket across the queues (R9257000, R10421000) | `…::r9257000_a_join_of_each_queue_at_once_leaves_one_ticket` |
+| TK3 | ranked, fewer than eight in reach, in its time | Reachable | It waits, and its window widens (R9257000, R640001) | `…::r9257000_the_window_widens_with_the_wait` |
+| TK4 | ranked, eight in each other's reach | Reachable | One lobby starts (R9257000) | `…::r9257000_eight_people_start_one_lobby` |
+| TK5 | ranked, past its fallback time | Reachable: `LADDER_BOTS` on | It starts with whoever fits and with bots near them; with too few bots free it waits (R9257000, R1453) | `…::r9257000_one_person_starts_with_seven_bots_after_the_fallback_time`, `…::r9257000_no_bot_fills_a_lobby_while_ladder_bots_is_off_or_too_few_are_free` |
+| TK6 | unranked | Reachable: `GUEST_PLAY` on | The longest waits start together, whatever their ratings and never with a ranked ticket; bots past the fallback time (R10421001) | `crates/server/tests/api/battlegrounds_unranked.rs::r10421001_the_longest_waits_start_whatever_their_ratings_and_never_with_a_ranked_ticket`, `…::r10421001_past_the_fallback_bots_take_the_empty_seats_unmarked` |
+| TK7 | unranked, a visitor's, no guest place free | Reachable: the places fill | Passed over and kept, holding nobody up (R10421001, R10639000) | `…::r10421001_a_visitor_with_no_guest_place_holds_nobody_up` |
+| TK8 | unranked, `GUEST_PLAY` off | Reachable: the server is started again with it off | The next sweep drops it, and the ranked ones stay (R10421000) | `…::r10421000_guest_play_turned_off_empties_the_unranked_queue_alone` |
+| TK9 | its owner silent past the window | Reachable: a closed tab | It starts nothing; dropped once this server has listened a whole window (R897000, R9574000, R8775000) | `crates/server/tests/api/battlegrounds_ranked.rs::r9257000_a_silent_busy_or_banned_players_ticket_starts_nothing` |
+| TK10 | TK9 as the sweep read it, its owner heard before the drop | Reachable: a slow store | Kept (R9574000) | `…::r9574000_a_battlegrounds_ticket_heard_just_before_the_drop_stays`, `…::r9574000_a_poll_waiting_for_the_store_keeps_its_battlegrounds_ticket` |
+| TK11 | its owner banned, or in another game | Reachable: a duel, a co-op game or a series begun through a lobby while they wait | It starts nothing and goes with the next sweep (R9257000). A start in Battlegrounds itself takes it in its own write | the TK9 test, `…::r9257000_a_custom_lobbys_start_takes_its_peoples_tickets` |
+| TK12 | read by two sweeps at once | Reachable: two servers, or a join beside the beat | One start takes it; the other finds it gone (R9257000) | `…::r9257000_two_sweeps_start_a_ticket_once` |
+| TK13 | read by a start, its owner gone since | Reachable: Leave while the sweep runs | The start is called off: no game, no seat held, and the other seven keep their tickets (R9257000: "A start that fails keeps its tickets") | `…::r9257000_a_leave_during_a_start_keeps_the_others_tickets` (new) |
+| TK14 | taken, its game started, its owner pressing Leave | Reachable | `cancelled: false`, and the game stays (R167; `delete_queue`'s doc) | read from the code: the drop finds no row |
+| TK15 | in reach of a start, the live games at their cap | Reachable | It waits for a later sweep (R9258005) | `…::r9257000_at_the_cap_on_live_games_tickets_wait_for_the_next_sweep` |
+| TK16 | a ticket, the mode closed | Reachable: a deploy with `BATTLEGROUNDS` off | Told to nobody and dropped by the beat (R9257000), unless a newer server has fenced this one (R1523000) | `…::r9257000_a_ticket_goes_when_the_mode_closes` |
+| TK17 | a join whose sweep outlasts `QUEUE_JOIN_WAIT_MS`, or fails | Reachable: a slow store | The join answers `matched: false` and its ticket stands (R9573000) | `…::r9573000_a_battlegrounds_join_waits_no_longer_than_its_cap_and_its_sweep_goes_on`, `…::r9573000_a_failed_or_panicking_battlegrounds_sweep_fails_no_join` |
 
 ## Not states (versions)
 
@@ -2803,9 +2911,18 @@ Each reads an older record; nothing is removed.
   account; an agreement that kept the key would not).
 - **#10716's not checked:** O22 (a visitors' rematch with the places full), DN15 (a daily email with no address at the shared login), FW16, GU15, GU16 and
   PM20's two seats.
-- **The next audit's candidates:** the move to the shared login (`crates/server/src/jlore/moving.rs`), the ranked
-  Battlegrounds ticket, the screen of its custom lobby (`apps/web/src/battlegrounds/CustomLobby.tsx`), or a puzzle's board
-  (`apps/web/src/puzzles/PuzzleBoard.tsx` and `useAttempt.ts`: the Submit, its beat and the held board).
+- **#10884's re-check.** States 1 to 51 (less 29, 32 and 36, gone) checked again against `git log fe3546e3f.. -- <their files>`, less
+  `7d9e3c48c` (#10716's own pull request, #10750), at `a6d0a84aa`. Rows added for what other pull requests brought: W16 and RC15 to RC20;
+  words or tests alone in L23, J35, GU1 and GU3. Each state's **Checked at** line says what changed.
+- **#10884's fixes,** each with a test that failed before it: PB9 (a finished puzzle try was never sent when the solution asked for earlier
+  arrived while its report was out; R8360001's "each finished try is sent once") and BP11 (a Battlegrounds puzzle's board locked when
+  the solution arrived during a try's fight). If either reads as a decision instead, it needs a ruling in a pull request of its own.
+- **#10884's unspecified:** PB10 (a try of the puzzle before, finished as the next one is dealt, is dropped: R8360001 has each finished try
+  sent once, and the board would have to keep the puzzle's id beside the report to send it as its own).
+- **#10884's not checked:** TK14 (read from the code), RC20's reload, and W16's session stored since.
+- **The next audit's candidates:** the move to the shared login (`crates/server/src/jlore/moving.rs`), the screen of Battlegrounds' custom
+  lobby (`apps/web/src/battlegrounds/CustomLobby.tsx`), or which unranked games count toward the card statistics
+  (`crates/server/src/networks.rs` and `uncounted_games`, R10638000).
 - **Representable when serialized:** C7 (a checkpoint ahead of its log) and a checkpoint row on a finished
   match (the row's shape allows both; the store's guards and `verify` keep them out), F29 (a `notification` frame
   carries `read`, which a pushed row always has false), and `NotificationRow`'s `kind` beside a free `subject`

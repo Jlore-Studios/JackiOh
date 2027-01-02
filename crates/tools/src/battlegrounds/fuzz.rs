@@ -170,7 +170,7 @@ pub(crate) fn run(args: &FuzzArgs) -> anyhow::Result<()> {
     }
     jackioh_cards::register_all();
     let content = bg_content();
-    check_forcing(&content, args)?;
+    super::check_forcing("fuzz", &content, &forcing_as_sim(args, 0))?;
     let (played, faults) = play_wave(&content, args, bg_step);
     for fault in &faults {
         println!("{fault}");
@@ -184,31 +184,6 @@ pub(crate) fn run(args: &FuzzArgs) -> anyhow::Result<()> {
     );
     if faults > 0 {
         anyhow::bail!("battlegrounds fuzz: {faults} faults");
-    }
-    Ok(())
-}
-
-/// The `--units/--heroes/--augments/--backrow/--spells` ids no lobby can hold: unknown to `content`.
-/// Fails fast, naming the first.
-fn check_forcing(content: &BgContent, args: &FuzzArgs) -> anyhow::Result<()> {
-    let kinds: [(&str, &str, &[String]); 5] = [
-        ("units", "unit", &args.units),
-        ("heroes", "hero", &args.heroes),
-        ("augments", "augment", &args.augments),
-        ("backrow", "backrow card", &args.backrow),
-        ("spells", "tavern spell", &args.spells),
-    ];
-    for (flag, kind, ids) in kinds {
-        let known = |id: &String| match flag {
-            "units" => content.units.contains_key(id),
-            "heroes" => content.heroes.contains_key(id),
-            "augments" => content.augments.contains_key(id),
-            "backrow" => content.backrow.contains_key(id),
-            _ => content.spells.contains_key(id),
-        };
-        if let Some(id) = ids.iter().find(|id| !known(id)) {
-            anyhow::bail!("battlegrounds fuzz: --{flag} names no such {kind}: {id}");
-        }
     }
     Ok(())
 }
@@ -1594,7 +1569,7 @@ mod tests {
             backrow: vec!["bg-plagiarized-false-positive".into()],
             spells: vec!["bg-the-coin".into()],
         };
-        assert!(check_forcing(&content, &named()).is_ok());
+        assert!(super::super::check_forcing("fuzz", &content, &forcing_as_sim(&named(), 0)).is_ok());
         for (flag, ids) in [
             ("units", vec!["bg-no-such-unit".to_string()]),
             ("heroes", vec!["bg-hero-nope".to_string()]),
@@ -1610,9 +1585,12 @@ mod tests {
                 "backrow" => wrong.backrow = ids,
                 _ => wrong.spells = ids,
             }
-            let error = check_forcing(&content, &wrong).expect_err("an unknown id fails fast");
+            let error = super::super::check_forcing("fuzz", &content, &forcing_as_sim(&wrong, 0))
+                .expect_err("an unknown id fails fast");
             assert!(
-                error.to_string().contains(&format!("--{flag} names no such")),
+                error
+                    .to_string()
+                    .starts_with(&format!("battlegrounds fuzz: --{flag} names no such")),
                 "{error}"
             );
         }

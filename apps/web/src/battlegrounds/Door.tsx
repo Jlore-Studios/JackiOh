@@ -3,12 +3,13 @@
 // queues, seats and rates; a refusal is shown in its words. The wait itself is the shell's: its banner counts and
 // cancels it (`shell/QueueBanner.tsx`) and `useQueueFollow` takes the player to the game from any screen, this one too.
 
-import { useEffect, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from "react";
+import { useEffect, useState, type ComponentType, type ReactElement, type ReactNode } from "react";
 
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { JoinByCode, type PanelError } from "../lobby/shared.tsx";
 import { DoorPanel } from "../modes/DoorPanel.tsx";
+import { useWaitExpired } from "../modes/useWaitExpired.ts";
 import { WaitingLine } from "../modes/WaitingLine.tsx";
 import { ApiRequestError, type MeResponse } from "../net/api.ts";
 import { createBattlegroundsLobby, getBattlegroundsRating, getMyBattlegroundsLobby, joinBattlegroundsQueue } from "../net/battlegrounds.ts";
@@ -16,7 +17,7 @@ import { attempt, messageOf } from "../net/errors.ts";
 import { playerRequest } from "../net/gate.ts";
 import { agreedToCurrentTerms, readGuest } from "../net/guest.ts";
 import { useGuestPlay } from "../net/guestPlay.ts";
-import { queueEnded, rememberQueued, useWaiting } from "../net/liveGame.ts";
+import { rememberQueued } from "../net/liveGame.ts";
 import { navigate, paths, puzzlesPath, statsPath } from "../net/navigate.ts";
 import { ArrowIcon } from "../routes/ArrowIcon.tsx";
 import { BackLink, followInApp } from "../routes/nav.tsx";
@@ -101,21 +102,14 @@ function OwnRating(): ReactElement {
 type Queueing = { queued: boolean; locked: boolean; busy: boolean; expired: boolean; refused: Refused | null; find: (ranked: boolean) => void };
 
 function useQueueing(): Queueing {
-  const waiting = useWaiting();
+  const { waiting, expired, clear } = useWaitExpired("battlegrounds");
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<Refused | null>(null);
-  /** The wait this screen saw ran out. One left or answered by a game is the shell's to say. */
-  const [expired, setExpired] = useState(false);
-  const saw = useRef(waiting);
-  useEffect(() => {
-    if (saw.current === "battlegrounds" && waiting === null) setExpired(queueEnded());
-    saw.current = waiting;
-  }, [waiting]);
 
   function find(ranked: boolean): void {
     setBusy(true);
     setRefused(null);
-    setExpired(false);
+    clear();
     attempt(() => enterQueue(ranked))
       .catch((cause: unknown) => {
         setRefused(refusedBy(cause));
