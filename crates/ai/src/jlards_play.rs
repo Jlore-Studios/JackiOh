@@ -172,7 +172,7 @@ pub struct JlardsDecisionRow {
     pub nodes: usize,
     pub determinizations: usize,
     pub fallback: bool,
-    /// The panics its search caught.
+    /// The panics its search, or a skill miss's one-ply probes (R7672000), caught.
     pub sim_panics: usize,
 }
 
