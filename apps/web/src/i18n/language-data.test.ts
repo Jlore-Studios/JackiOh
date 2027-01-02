@@ -610,16 +610,93 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(germanLines().filter(([, text]) => rarity.test(text))).toEqual([]);
   });
 
-  /** Every German sentence of both files, with its English key. */
+  /** Every line of a German card face, with its English line. A face dropped because its English changed is left out (R9599000). */
+  function germanFaces(): Array<[english: string, german: string]> {
+    const { cards } = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/languages/de.json"), "utf8")) as {
+      cards: Record<string, { base?: string; radiant?: string }>;
+    };
+    return Object.entries(cards).flatMap(([id, said]) => {
+      const def = CATALOG[id];
+      return (["base", "radiant"] as const).flatMap((face) => {
+        const lines = said[face]?.split("\n");
+        if (def === undefined || lines === undefined) return [];
+        return def[face].text.split("\n").map((english, at): [string, string] => [english, lines[at] ?? ""]);
+      });
+    });
+  }
+
+  /** Every German sentence of both files and every line of a card, with its English. */
   function germanLines(): Array<[key: string, text: string]> {
     const interfaceWords = JSON.parse(readFileSync(join(HERE, "de.json"), "utf8")) as Dictionary;
     const { sentences } = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/languages/de.json"), "utf8")) as {
       sentences: Record<string, string>;
     };
-    return [...Object.entries(interfaceWords), ...Object.entries(sentences)].flatMap(([key, entry]) =>
+    const said = [...Object.entries(interfaceWords), ...Object.entries(sentences)].flatMap(([key, entry]) =>
       (typeof entry === "string" ? [entry] : Object.values(entry)).map((text): [string, string] => [key, text]),
     );
+    return [...said, ...germanFaces()];
   }
+
+  it("#10605 a German card keeps every number its English writes", () => {
+    const lost = ([english, german]: [string, string]): boolean => {
+      const kept = writtenNumbers(german);
+      return writtenNumbers(english).some((number) => !kept.includes(number));
+    };
+    expect(lost(["Deal 3 damage. Draw 2.", "Füge 2 Schaden zu. Ziehe 2."])).toBe(true);
+    expect(lost(["Draw {draw}. It costs (1).", "Ziehe {draw}. Sie kostet (1)."])).toBe(false);
+    expect(germanFaces().length).toBeGreaterThan(5000);
+    expect(germanFaces().filter(lost)).toEqual([]);
+  });
+
+  it("#10605 a German card says random where its English does, and nowhere else", () => {
+    const stray = ([english, german]: [string, string]): boolean => /\brandom(?:ly)?\b/iu.test(english) !== /zufäll/iu.test(german);
+    expect(stray(["Destroy a random Unit.", "Vernichte eine Einheit."])).toBe(true);
+    expect(stray(["Destroy a Unit.", "Vernichte eine zufällige Einheit."])).toBe(true);
+    expect(stray(["Destroy a random Unit.", "Vernichte eine zufällige Einheit."])).toBe(false);
+    expect(germanFaces().filter(stray)).toEqual([]);
+  });
+
+  it("#10605 a German card keeps another, up to, or less, friendly and enemy", () => {
+    const words: ReadonlyArray<[english: RegExp, german: RegExp]> = [
+      [/\banother\b/iu, /\bander(?:e|en|em|er|es)\b|weiter(?:e|en|er|es)\b|noch ein/iu],
+      [/\bup to\b/iu, /\bbis (?:zu[mr]?|auf)\b|höchstens|maximal/iu],
+      [/\bor less\b/iu, /oder weniger|höchstens/iu],
+      [/\bor more\b/iu, /oder mehr|mindestens/iu],
+      [/\bfriendly\b/iu, /befreundet|verbündet/iu],
+      [/\benem(?:y|ies)\b/iu, /feind|gegner/iu],
+      [/\bmay\b/iu, /\b(?:darf|darfst|dürfen|kann|kannst|können)\b/iu],
+      [/\bopponent/iu, /gegner/iu],
+    ];
+    const dropped = ([english, german]: [string, string]): boolean => words.some(([said, says]) => said.test(english) && !says.test(german));
+    const bad: Array<[string, string]> = [
+      ["Destroy another Unit.", "Vernichte eine Einheit."],
+      ["Choose up to 2.", "Wähle 2."],
+      ["Recruit a (2) Cost or less card.", "Rekrutiere eine Karte mit Kosten (2)."],
+      ["Destroy a friendly Unit.", "Vernichte eine Einheit."],
+      ["Destroy an enemy Unit.", "Vernichte eine Einheit."],
+      ["Your opponent discards a card.", "Wirf eine Karte ab."],
+    ];
+    expect(bad.filter((line) => !dropped(line)), "each is caught").toEqual([]);
+    expect(germanFaces().filter(dropped)).toEqual([]);
+  });
+
+  it("#10605 German marks a Radiant card straight after its name", () => {
+    // crates/shared/src/face/refs.rs: only " (Strahlend)" right after the name, or after its "s" or "es", opens the
+    // Radiant face. A closing quote or another plural between them opens the plain one.
+    const { cards } = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/languages/de.json"), "utf8")) as {
+      cards: Record<string, { name?: string }>;
+    };
+    const names = Object.values(cards).flatMap(({ name }) => (name === undefined ? [] : [name.replace(/ \([^)]*\)$/u, "")]));
+    const marked = (text: string): boolean =>
+      [...text.matchAll(/ \(Strahlend\)/gu)].every(({ index }) => {
+        const before = text.slice(0, index);
+        return before.endsWith("}") || /(?:^|[ „])Karten?$/u.test(before) || names.some((name) => ["", "s", "es"].some((ending) => before.endsWith(name + ending)));
+      });
+    expect(marked("Mische „Die Münze“ (Strahlend) in dein Deck")).toBe(false);
+    expect(marked("Rufe 2 Eifer-Spielsteine (Strahlend) herbei")).toBe(false);
+    expect(marked("Mische „Die Münze (Strahlend)“ in dein Deck")).toBe(true);
+    expect(germanLines().filter(([, text]) => !marked(text))).toEqual([]);
+  });
 
   it("#10604 German puts no article, possessive or ending against a filled-in word", () => {
     // The word's gender is unknown: nothing may agree with it.

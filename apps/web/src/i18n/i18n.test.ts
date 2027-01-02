@@ -2128,8 +2128,8 @@ describe("R9596000 a language that is not finished", () => {
   });
 
   it("R9596000 a hidden language is not offered, matched, switched to or stored", async () => {
-    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ja", "ko", "th", "vi", "tr", "fr"]);
-    expect(HIDDEN).toEqual(["de", "it", "ru"]);
+    expect(SHOWN_LOCALES).toEqual(["en", "zh-CN", "es", "pt-BR", "id", "zh-TW", "ja", "ko", "th", "vi", "tr", "fr", "de"]);
+    expect(HIDDEN).toEqual(["it", "ru"]);
     for (const tag of HIDDEN) {
       const load = vi.spyOn(LOCALES[tag] as { load: () => Promise<Dictionary> }, "load");
       expect(parseLocale(tag), tag).toBeNull();
@@ -2206,6 +2206,25 @@ describe("R9596000 a language that is not finished", () => {
     expect(getLocale()).toBe("en");
     await expect(setLocale("id")).resolves.toBe("id");
     expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Pengaturan", "id"]);
+  });
+
+  it("R9596000 a German browser opens in German, and a reader of another picks it", async () => {
+    for (const tag of ["de", "de-DE", "de-AT"]) {
+      resetLocaleForTests();
+      vi.spyOn(window.navigator, "languages", "get").mockReturnValue([tag, "en"]);
+      await initLocale();
+      expect(getLocale(), tag).toBe("de");
+      expect(document.documentElement.lang, tag).toBe("de");
+      expect([t("Settings"), t("{count} cards", { count: 1 }), t("{count} cards", { count: 3 })], tag).toEqual(["Einstellungen", "1 Karte", "3 Karten"]);
+      expect(window.localStorage.getItem(LOCALE_STORAGE_KEY), "the browser's pick is not written down").toBeNull();
+    }
+
+    resetLocaleForTests();
+    vi.spyOn(window.navigator, "languages", "get").mockReturnValue(["en-US"]);
+    await initLocale();
+    expect(getLocale()).toBe("en");
+    await expect(setLocale("de")).resolves.toBe("de");
+    expect([t("Settings"), window.localStorage.getItem(LOCALE_STORAGE_KEY)]).toEqual(["Einstellungen", "de"]);
   });
 
   it("R9596000 a Japanese browser opens in Japanese, and a reader of another picks it", async () => {

@@ -31,6 +31,7 @@ const THAI = "เบราว์เซอร์ของคุณเก่าเ
 const VIETNAMESE = "Trình duyệt của bạn quá cũ để chạy JackiOh. Hãy cập nhật hoặc thử trình duyệt khác.";
 const TURKISH = "Tarayıcın JackiOh için çok eski. Onu güncelle veya başka bir tarayıcı dene.";
 const FRENCH = "Ton navigateur est trop ancien pour JackiOh. Mets-le à jour ou essaies-en un autre.";
+const GERMAN = "Dein Browser ist zu alt für JackiOh. Aktualisiere ihn oder probiere einen anderen.";
 
 /** What the browser under the script has: all of it, or one thing missing. */
 type Browser = { lookbehind?: boolean; findLast?: boolean; modules?: boolean; language?: string; languages?: string[] };
@@ -296,8 +297,27 @@ describe("public/old-browser.js (#9591)", () => {
     const cases: [name: string, saved: string | null, languages: string[], expected: string, lang: string][] = [
       ["a Vietnamese browser with nothing saved", null, ["vi-VN"], VIETNAMESE, "vi"],
       ["a saved choice of Vietnamese", "vi", ["en-US"], VIETNAMESE, "vi"],
-      ["a Vietnamese browser behind German", null, ["de-DE", "vi"], VIETNAMESE, "vi"],
+      ["a Vietnamese browser behind Polish", null, ["pl-PL", "vi"], VIETNAMESE, "vi"],
       ["a saved choice of English in a Vietnamese browser", "en", ["vi-VN"], ENGLISH, "en"],
+    ];
+    for (const [name, saved, languages, expected, lang] of cases) {
+      document.documentElement.setAttribute("lang", "en");
+      window.localStorage.clear();
+      if (saved !== null) window.localStorage.setItem(LOCALE_STORAGE_KEY, saved);
+      load({ modules: false, languages });
+      await vi.advanceTimersByTimeAsync(WAIT_MS);
+      expect(lines().map((line) => line.textContent), name).toEqual([expected]);
+      expect(lines().map((line) => line.getAttribute("lang")), name).toEqual([lang]);
+      lines()[0]?.remove();
+    }
+  });
+
+  it("R9591000 says it in German for a German browser and a saved choice of German", async () => {
+    const cases: [name: string, saved: string | null, languages: string[], expected: string, lang: string][] = [
+      ["a German browser with nothing saved", null, ["de-DE"], GERMAN, "de"],
+      ["a browser from Austria", null, ["de-AT", "en"], GERMAN, "de"],
+      ["a saved choice of German", "de", ["en-US"], GERMAN, "de"],
+      ["a saved choice of English in a German browser", "en", ["de-DE"], ENGLISH, "en"],
     ];
     for (const [name, saved, languages, expected, lang] of cases) {
       document.documentElement.setAttribute("lang", "en");
