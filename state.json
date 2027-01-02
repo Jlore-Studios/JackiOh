@@ -26832,6 +26832,8 @@
       }
     },
     "10916": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T05:09:36Z",
@@ -26845,8 +26847,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the shop bar's Buy and Sell name their gold\"} -->\n- The shop bar's Buy and Sell buttons now read `Buy (N gold)` and `Sell (N gold)`, matching every other gold amount in Battlegrounds.\n- What changed and why:\n- - [ShopBar.tsx](/home/runner/work/_temp/work/item-10906/apps/web/src/battlegrounds/shop/ShopBar.tsx) lines 43 and 67: `Buy ({price})` \u2192 `Buy ({price} gold)`, `Sell ({price})` \u2192 `Sell ({price} gold)`, with the numbers still going through `formatNumber` as before.\n- - [screens.test.tsx](/home/runner/work/_temp/work/item-10906/apps/web/src/battlegrounds/screens.test.tsx): two label holds beside the existing R9950000 icon-price holds \u2014 tapping a `gold: 3` shop card shows `Buy (3 gold)`, and tapping a `sells: true` card with `gold: 2` shows `Sell (2 gold)`.\n- - [zh-CN.json](/home/runner/work/_temp/work/item-10906/apps/web/src/i18n/zh-CN.json): renamed the two keys to `\u8d2d\u4e70({price}\u91d1\u5e01)` / `\u51fa\u552e({price}\u91d1\u5e01)`, following the file's existing `{amount}\u91d1\u5e01` pattern.\n- How I checked it: `pnpm --dir apps/web test src/battlegrounds/screens.test.tsx` passes (117 tests), `src/i18n/i18n.test.ts` passes alongside it (194 total), `cargo fmt --check` is clean, and `eslint` on both changed TypeScript files is clean. `git status` shows only the three intended files.\n- Decisions worth a second look:\n- - I departed from the plan on one point: it said no locale-dictionary change was needed, but the R711000 key-coverage test (`i18n.test.ts:1007`) failed naming both new keys, so the zh-CN entries are required. I rejected the alternative of leaving other locales' stale `Buy ({price})` keys updated to\u2026\n- - No spec change: \u00a718 never names the button labels, so the issue's \"only if it names the buttons\" condition leaves the spec alone, and a wording polish is not a ruling. No CSS change: the upright-phone bar already wraps longer labels in its grid.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10906 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10906/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10906,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T05:42:50Z",
         "from_run": "53252339099",
         "gates": [
           {
@@ -26965,7 +26970,14 @@
         "source": "build",
         "until": "2027-01-02T06:11:52Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2027-01-02T05:41:52Z",
+      "run_id": "pending:856b13cc-1798868546",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T05:42:50Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -46089,9 +46101,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T05:39:16Z",
+    "at": "2027-01-02T05:42:50Z",
     "url": "",
-    "what": "suggestions (tests) on muse-2"
+    "what": "review #10916 on muse-3"
   },
   "last_sweep": {
     "at": "2027-01-02T05:28:20Z",
