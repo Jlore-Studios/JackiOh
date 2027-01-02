@@ -49103,10 +49103,7 @@
     "open": true
   },
   "older_questions_labelled": "2026-11-04T06:29:37Z",
-  "planning": {
-    "at": "2027-01-02T09:37:41Z",
-    "owner": "loop 53273763500"
-  },
+  "planning": null,
   "providers": {
     "agy": {
       "infra": {
