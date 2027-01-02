@@ -48,8 +48,10 @@
 
 /* --- the scene behind a mode's own screen ------------------------------------------------------ */
 
+/* Below the whole page: a fixed layer is painted over any screen beside it that is not positioned itself. */
 .mode-scene {
   position: fixed;
+  z-index: var(--z-below);
   inset: 0 0 0 var(--shell-start, 0px);
   pointer-events: none;
 }

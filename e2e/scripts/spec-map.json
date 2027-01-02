@@ -1900,6 +1900,19 @@
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
+    "mode-scene.cy.tsx": [
+      "apps/web/src/battlegrounds/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/lobby/",
+      "apps/web/src/modes/",
+      "apps/web/src/net/",
+      "apps/web/src/shell/",
+      "apps/web/src/wire/",
+      "e2e/support/config.ts",
+      "e2e/support/evidence.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
+    ],
     "no-fixed-wait.cy.tsx": [
       "e2e/support/noFixedWait.ts"
     ],
