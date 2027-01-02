@@ -24966,6 +24966,13 @@
     "10878": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T02:59:02Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "no hard line holds: one presentational branch in apps/web, a testid and a test (3 files), with no engine, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
