@@ -24254,7 +24254,16 @@
       "failures": 0,
       "feedback_since": "2027-01-01T23:37:50Z",
       "issue": 10858,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "29fb24a4595ee71d6e1da4a216f78249d7023a4e",
+        "tiers": {}
+      }
     },
     "8519": {
       "action": "build",
