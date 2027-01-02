@@ -663,6 +663,33 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(wrong(germanLines())).toEqual([]);
   });
 
+  it("#10604 German keeps a card game's words apart from their other senses", () => {
+    const wrong = (lines: Array<[string, string]>): string[] =>
+      lines.flatMap(([key, text]) => {
+        // "Auffrischen" is the keyword Replenish; the next turn's mana refill is not that keyword.
+        const refill = /auffrisch/iu.test(text) && !/replenish/i.test(key);
+        // A bare "Karte" is a playing card: a map is a "Dungeonkarte", a "Sternenkarte" and so on.
+        const map = /\bmaps?\b/i.test(key) && /(?<!\p{L})Karte(?!\p{L})/u.test(text.replace(/„[^„“]*“/gu, ""));
+        // A card name that reads as part of its sentence ("a card to the fleet", "summon the state of the match") is
+        // quoted inside one. A label that is only names is not a sentence.
+        const named =
+          !["Map to the Ancient Fleet", "Chosen by the Sun", "State of the Game", "State of the Game and The Rock"].includes(key) &&
+          /(?<!„)(?:Karte zur uralten Flotte|Von der Sonne erwählt|Lage der Partie)/u.test(text);
+        // A card's stats are its Attack and Health, not statistics.
+        const stats = key === "Stats" && /statisti/iu.test(text);
+        return refill || map || named || stats ? [text] : [];
+      });
+    const bad: Array<[string, string]> = [
+      ["Your next refresh gives 0 mana", "Dein nächstes Auffrischen gibt 0 Mana"],
+      ["A run is a map of fights against the AI.", "Ein Lauf ist eine Karte voller Kämpfe gegen die KI."],
+      ["add a Map to the Ancient Fleet to your hand", "Füge deiner Hand eine Karte zur uralten Flotte hinzu"],
+      ["Stats", "Statistiken"],
+      ["Summon State of the Game.", "Rufe Lage der Partie herbei."],
+    ];
+    expect(wrong(bad), "each is caught").toEqual(bad.map(([, text]) => text));
+    expect(wrong(germanLines())).toEqual([]);
+  });
+
   it("#10604 German says du, never Ihr or Sie, to the reader", () => {
     // "sie" and "ihr" as she, it and they are fine: the formal "Sie" inside a sentence and the plural "ihr" are not.
     const formal =
