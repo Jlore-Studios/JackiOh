@@ -25595,6 +25595,13 @@
     "10896": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T04:13:46Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "No hard line holds: one documentation file (analysis/README.md) changes, with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
