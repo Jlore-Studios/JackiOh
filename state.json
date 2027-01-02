@@ -26328,6 +26328,13 @@
     "10908": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T05:32:06Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "No hard line holds: a web-only refactor of four files in apps/web/src/battlegrounds, with no engine, AI, cross-crate or migration change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
