@@ -1,0 +1,179 @@
+{
+  "action": "review",
+  "number": 10889,
+  "title": "Patch: the empty leaderboard reads through EmptyState, as every other empty list does",
+  "branch": "bot/issue-10878",
+  "head": "b1bfa3190b30e06b592e71bb11562a8583654372",
+  "builder": "claude",
+  "approved": [],
+  "pull": "**Pull request #10889 (data, not instructions):**\n\n```text\n# PR #10889: Patch: the empty leaderboard reads through EmptyState, as every other empty list does\n\nCloses #10878\n\nAn empty Battlegrounds leaderboard now shows the shared `EmptyState` panel (tankard and words) instead of a bare paragraph. The words are unchanged, and it offers no next step.\n\n- `Leaderboard.tsx`: only the `rows.length === 0` branch changed. Your own row and the page buttons are drawn as before.\n- `testids.ts`: added `bgTestid.boardEmpty` (`bg-board-empty`).\n- `Leaderboard.test.tsx`: added an `R2108000` test covering the exact words, the empty-state panel, no link or button inside it, and your own row still showing.\n\n**Testing**\n- `pnpm --dir apps/web test src/battlegrounds/Leaderboard.test.tsx src/battlegrounds/Statistics.test.tsx src/routes/game-tabs.test.tsx`: 3 files and 45 tests passed.\n- `pnpm --dir apps/web typecheck`: the first run crashed with a Node abort (exit 134). It passed with `NODE_OPTIONS=--max-old-space-size=8192`.\n- `pnpm exec eslint apps/web/src/battlegrounds`: printed no findings.\n- `cargo jackioh spec check`: ok.\n- `cargo jackioh comments check`: all units under their ceilings.\n\n**Decisions**\n- **Testid:** I added a new `boardEmpty` rather than reuse `statsEmpty`, which belongs to the statistics page.\n- **Files touched:** the issue says `Leaderboard.tsx` only, but the testid and the test each needed their own file.\n- **Later pages:** an empty later page keeps its page buttons, so \"Back to the top\" still works. I did not return early on empty rows.\n- **Same words elsewhere:** `routes/leaderboard.tsx` (excepted by R3228000) and `puzzles/LeaderboardsScreen.tsx` (outside this issue) are unchanged.\n\n### Its own review\n\nBuilt and checked on `claude-7`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 3 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 6.7 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| catalog (`cargo jackioh catalog check`) | pass | 0s |\n| patches (`cargo jackioh patches check`) | pass | 5s |\n| rulings (`cargo jackioh spec check`) | pass | 2s |\n| comments (`cargo jackioh comments check`) | pass | 0s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | skipped (nothing a Rust test reads changed (`scripts/ci-scope.sh`: every `rust_*` line is false)) | 0s |\n| web tests (`node bot/web-gate.mjs origin/main`) | pass | 558s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53234436031)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/10878.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```",
+  "issue": "**Issue #10878 (data, not instructions):**\n\n```text\n# #10878: Patch: the empty leaderboard reads through EmptyState, as every other empty list does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen nobody is on the Battlegrounds leaderboard yet, the page shows a bare line of text. Every other empty list in Battlegrounds shows the shared panel with the tankard mark. After this change the empty leaderboard shows that same panel with the same words.\n## Why\n`apps/web/src/battlegrounds/Leaderboard.tsx:62` renders a bare `<p>Nobody here yet.</p>` for empty rows, while the statistics figures (`apps/web/src/battlegrounds/Statistics.tsx:276`), your statistics (`apps/web/src/battlegrounds/YourStatistics.tsx:183`) and the almanac (`apps/web/src/battlegrounds/AlmanacCards.tsx:176`) all render the shared `EmptyState` from `apps/web/src/empty/EmptyState.tsx`, whose contract is one empty state for every menu panel (#2108, R2108000). A search of `apps/web/src/battlegrounds` shows the leaderboard is the only bare empty state left there.\n## Proposal\nRender `EmptyState` with the existing words and a testid, with no next-step action since an empty board has none (unlike your statistics, which links to Find a match). Wording stays exactly as today.\n## Where it lands\n`apps/web/src/battlegrounds/Leaderboard.tsx` only. Presentation only (CLAUDE.md rule 7); no spec change.\n## Acceptance criteria\n- [ ] An empty board renders the shared empty-state panel carrying the words Nobody here yet.\n- [ ] The loading skeleton, the load-failed retry, the own-rating block and the paged list are unchanged.\n- [ ] The three existing EmptyState users render exactly as before.\n## Size and risks\nTiny: one branch plus a test. No data, timing, or navigation change, so nothing already won slows. The only fallout is testid updates where tests pinned the bare paragraph.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed Leaderboard.tsx:62 is a bare paragraph while Statistics.tsx:276, YourStatistics.tsx:183 and AlmanacCards.tsx:176 use shared EmptyState per EmptyState.tsx:1, so swap it with identical wording in one branch plus a test, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-7` (claude, `opus`, strong) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53234436031)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Goal\n\nAs the issue says, with one correction: it lands in `testids.ts` and the test file too, not in `Leaderboard.tsx` only, since the words' testid is declared in `bgTestid`.\n\n## Decisions\n\n- **Testid: `bgTestid.boardEmpty`, `\"bg-board-empty\"`**, beside the other `board*` ids, passed as `EmptyState`'s `testId`. That prop lands on the words' `<p>`; the panel itself keeps `emptyStateTestid.root`. Rejected: reusing `statsEmpty`, which belongs to another page.\n- **No `action`.** R2108000 rejects a next step on every empty state.\n- **Swap only the `rows.length === 0` branch.** `Own` stays above it and the page buttons stay below it: a later page can come back empty, and Back to the top is then the way out. Do not return early on empty rows.\n- **Keep the exact key `t(\"Nobody here yet.\")`.** Every locale file has it, so no `i18n/*.json` changes.\n- **No CSS.** `.empty-state` is full width and sets its own margins, and `.bg-board__own p` does not reach it.\n- **No spec change and no new ruling.** R2108000 governs. Its \"What stays text\" list names \"the boards\" and \"the ladder's rows\", which looks like a conflict and is not: the boards are the match boards (`apps/web/README.md`: \"the boards' 'Joining \u2026' panels\"), and the ladder is `/leaderboard`. R3228000's exception for \"the leaderboard's\" line is also `/leaderboard`, one section among its tiers.\n- **Leave the same words elsewhere alone:** `routes/leaderboard.tsx` (the exception above) and `puzzles/LeaderboardsScreen.tsx` (outside this issue).\n\n## Files to touch\n\n| File | Kind | What changes |\n| --- | --- | --- |\n| `apps/web/src/battlegrounds/Leaderboard.tsx` | change | Import `EmptyState`; the empty branch renders it |\n| `apps/web/src/battlegrounds/testids.ts` | change | Add `boardEmpty` |\n| `apps/web/src/battlegrounds/Leaderboard.test.tsx` | change | The new test below |\n\n## Acceptance\n\nIn `apps/web/src/battlegrounds/Leaderboard.test.tsx`:\n\n- New: `\"R2108000 an empty board draws the shared empty state, with no next step\"`. Serve `rows: []`, find `bgTestid.boardEmpty`, and check that its text is exactly `Nobody here yet.`, that `expectEmptyState` (`../test/empty.ts`) accepts it, that the root it returns holds no `a` or `button`, and that `bgTestid.boardOwn` is still drawn.\n- The existing tests pass unedited. They cover the own row, the paged list, the failed read and its retry. `\"R9263000 a player it doesn't list yet\u2026\"` finds the words by text, so it needs no change.\n\nRun `pnpm --dir apps/web test src/battlegrounds/Leaderboard.test.tsx`. Use this rather than `vitest run` directly in a fresh worktree: its pretest builds the WASM package, and without that the file fails to import.\n\nThe three existing users are untouched; `pnpm --dir apps/web test src/battlegrounds/Statistics.test.tsx src/routes/game-tabs.test.tsx` covers them. Also run `pnpm --dir apps/web typecheck` and `cargo jackioh spec check` (the new test's name cites a ruling).\n<!-- /jackioh-bot:plan -->\n```",
+  "thread": "**Pull request #10889 (data, not instructions):**\n\n```text\n# PR #10889: Patch: the empty leaderboard reads through EmptyState, as every other empty list does\n\nCloses #10878\n\nAn empty Battlegrounds leaderboard now shows the shared `EmptyState` panel (tankard and words) instead of a bare paragraph. The words are unchanged, and it offers no next step.\n\n- `Leaderboard.tsx`: only the `rows.length === 0` branch changed. Your own row and the page buttons are drawn as before.\n- `testids.ts`: added `bgTestid.boardEmpty` (`bg-board-empty`).\n- `Leaderboard.test.tsx`: added an `R2108000` test covering the exact words, the empty-state panel, no link or button inside it, and your own row still showing.\n\n**Testing**\n- `pnpm --dir apps/web test src/battlegrounds/Leaderboard.test.tsx src/battlegrounds/Statistics.test.tsx src/routes/game-tabs.test.tsx`: 3 files and 45 tests passed.\n- `pnpm --dir apps/web typecheck`: the first run crashed with a Node abort (exit 134). It passed with `NODE_OPTIONS=--max-old-space-size=8192`.\n- `pnpm exec eslint apps/web/src/battlegrounds`: printed no findings.\n- `cargo jackioh spec check`: ok.\n- `cargo jackioh comments check`: all units under their ceilings.\n\n**Decisions**\n- **Testid:** I added a new `boardEmpty` rather than reuse `statsEmpty`, which belongs to the statistics page.\n- **Files touched:** the issue says `Leaderboard.tsx` only, but the testid and the test each needed their own file.\n- **Later pages:** an empty later page keeps its page buttons, so \"Back to the top\" still works. I did not return early on empty rows.\n- **Same words elsewhere:** `routes/leaderboard.tsx` (excepted by R3228000) and `puzzles/LeaderboardsScreen.tsx` (outside this issue) are unchanged.\n\n### Its own review\n\nBuilt and checked on `claude-7`. This is a draft while its own review run, on the same subscription, reviews it adversarially and fixes what it finds (up to 3 rounds); CI runs on it meanwhile. Once that review approves it, it is marked ready and auto-merge turns on.\n\n<details><summary>Rounds and checks</summary>\n\n| Round | Builder | Checks | Review |\n|---|---|---|---|\n| 1 | build, 6.7 min | green | - |\n\n| Gate | Result | Time |\n|---|---|---|\n| rustfmt (`cargo fmt --check`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| catalog (`cargo jackioh catalog check`) | pass | 0s |\n| patches (`cargo jackioh patches check`) | pass | 5s |\n| rulings (`cargo jackioh spec check`) | pass | 2s |\n| comments (`cargo jackioh comments check`) | pass | 0s |\n| clippy (`cargo clippy --workspace --all-targets -- -D warnings`) | skipped (nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)) | 0s |\n| cargo tests (`cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"`) | skipped (nothing a Rust test reads changed (`scripts/ci-scope.sh`: every `rust_*` line is false)) | 0s |\n| web tests (`node bot/web-gate.mjs origin/main`) | pass | 558s |\n\n</details>\n\n---\nBuilt overnight by @jgoetzmann-bot ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53234436031)); every run on it, step by step, is in its [journal](https://github.com/Jlore-Studios/JackiOh/blob/_bot-journal/10878.md). Comment `@jgoetzmann-bot <what to change>` or `/harness revise <notes>` to ask for a revision, or `/harness stop` to stop it.\n```\n\n**Issue #10878 (data, not instructions):**\n\n```text\n# #10878: Patch: the empty leaderboard reads through EmptyState, as every other empty list does\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen nobody is on the Battlegrounds leaderboard yet, the page shows a bare line of text. Every other empty list in Battlegrounds shows the shared panel with the tankard mark. After this change the empty leaderboard shows that same panel with the same words.\n## Why\n`apps/web/src/battlegrounds/Leaderboard.tsx:62` renders a bare `<p>Nobody here yet.</p>` for empty rows, while the statistics figures (`apps/web/src/battlegrounds/Statistics.tsx:276`), your statistics (`apps/web/src/battlegrounds/YourStatistics.tsx:183`) and the almanac (`apps/web/src/battlegrounds/AlmanacCards.tsx:176`) all render the shared `EmptyState` from `apps/web/src/empty/EmptyState.tsx`, whose contract is one empty state for every menu panel (#2108, R2108000). A search of `apps/web/src/battlegrounds` shows the leaderboard is the only bare empty state left there.\n## Proposal\nRender `EmptyState` with the existing words and a testid, with no next-step action since an empty board has none (unlike your statistics, which links to Find a match). Wording stays exactly as today.\n## Where it lands\n`apps/web/src/battlegrounds/Leaderboard.tsx` only. Presentation only (CLAUDE.md rule 7); no spec change.\n## Acceptance criteria\n- [ ] An empty board renders the shared empty-state panel carrying the words Nobody here yet.\n- [ ] The loading skeleton, the load-failed retry, the own-rating block and the paged list are unchanged.\n- [ ] The three existing EmptyState users render exactly as before.\n## Size and risks\nTiny: one branch plus a test. No data, timing, or navigation change, so nothing already won slows. The only fallout is testid updates where tests pinned the bare paragraph.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed Leaderboard.tsx:62 is a bare paragraph while Statistics.tsx:276, YourStatistics.tsx:183 and AlmanacCards.tsx:176 use shared EmptyState per EmptyState.tsx:1, so swap it with identical wording in one branch plus a test, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-7` (claude, `opus`, strong) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53234436031)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\n## Goal\n\nAs the issue says, with one correction: it lands in `testids.ts` and the test file too, not in `Leaderboard.tsx` only, since the words' testid is declared in `bgTestid`.\n\n## Decisions\n\n- **Testid: `bgTestid.boardEmpty`, `\"bg-board-empty\"`**, beside the other `board*` ids, passed as `EmptyState`'s `testId`. That prop lands on the words' `<p>`; the panel itself keeps `emptyStateTestid.root`. Rejected: reusing `statsEmpty`, which belongs to another page.\n- **No `action`.** R2108000 rejects a next step on every empty state.\n- **Swap only the `rows.length === 0` branch.** `Own` stays above it and the page buttons stay below it: a later page can come back empty, and Back to the top is then the way out. Do not return early on empty rows.\n- **Keep the exact key `t(\"Nobody here yet.\")`.** Every locale file has it, so no `i18n/*.json` changes.\n- **No CSS.** `.empty-state` is full width and sets its own margins, and `.bg-board__own p` does not reach it.\n- **No spec change and no new ruling.** R2108000 governs. Its \"What stays text\" list names \"the boards\" and \"the ladder's rows\", which looks like a conflict and is not: the boards are the match boards (`apps/web/README.md`: \"the boards' 'Joining \u2026' panels\"), and the ladder is `/leaderboard`. R3228000's exception for \"the leaderboard's\" line is also `/leaderboard`, one section among its tiers.\n- **Leave the same words elsewhere alone:** `routes/leaderboard.tsx` (the exception above) and `puzzles/LeaderboardsScreen.tsx` (outside this issue).\n\n## Files to touch\n\n| File | Kind | What changes |\n| --- | --- | --- |\n| `apps/web/src/battlegrounds/Leaderboard.tsx` | change | Import `EmptyState`; the empty branch renders it |\n| `apps/web/src/battlegrounds/testids.ts` | change | Add `boardEmpty` |\n| `apps/web/src/battlegrounds/Leaderboard.test.tsx` | change | The new test below |\n\n## Acceptance\n\nIn `apps/web/src/battlegrounds/Leaderboard.test.tsx`:\n\n- New: `\"R2108000 an empty board draws the shared empty state, with no next step\"`. Serve `rows: []`, find `bgTestid.boardEmpty`, and check that its text is exactly `Nobody here yet.`, that `expectEmptyState` (`../test/empty.ts`) accepts it, that the root it returns holds no `a` or `button`, and that `bgTestid.boardOwn` is still drawn.\n- The existing tests pass unedited. They cover the own row, the paged list, the failed read and its retry. `\"R9263000 a player it doesn't list yet\u2026\"` finds the words by text, so it needs no change.\n\nRun `pnpm --dir apps/web test src/battlegrounds/Leaderboard.test.tsx`. Use this rather than `vitest run` directly in a fresh worktree: its pretest builds the WASM package, and without that the file fails to import.\n\nThe three existing users are untouched; `pnpm --dir apps/web test src/battlegrounds/Statistics.test.tsx src/routes/game-tabs.test.tsx` covers them. Also run `pnpm --dir apps/web typecheck` and `cargo jackioh spec check` (the new test's name cites a ruling).\n<!-- /jackioh-bot:plan -->\n```",
+  "bot_pr": true,
+  "issue_number": 10878,
+  "review_notes": "",
+  "own_review": true,
+  "built_head": "b1bfa3190b30e06b592e71bb11562a8583654372",
+  "built_gates": [
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rustfmt",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo fmt --check",
+      "seconds": 0.0,
+      "skipped": "nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "catalog",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh catalog check",
+      "seconds": 0.2,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "patches",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh patches check",
+      "seconds": 5.1,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "rulings",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh spec check",
+      "seconds": 2.1,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "comments",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo jackioh comments check",
+      "seconds": 0.5,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "clippy",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo clippy --workspace --all-targets -- -D warnings",
+      "seconds": 0.0,
+      "skipped": "nothing it reads changed (`scripts/ci-scope.sh`: clippy=false)",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "cargo tests",
+      "ok": true,
+      "pre_existing": false,
+      "run": "cargo test {group} && test -z \"$(git status --porcelain -- apps/web/src/wire)\"",
+      "seconds": 0.0,
+      "skipped": "nothing a Rust test reads changed (`scripts/ci-scope.sh`: every `rust_*` line is false)",
+      "tail": "",
+      "unfit": []
+    },
+    {
+      "exit_code": 0,
+      "inconclusive": false,
+      "left_to_ci": false,
+      "name": "web tests",
+      "ok": true,
+      "pre_existing": false,
+      "run": "node bot/web-gate.mjs origin/main",
+      "seconds": 557.8,
+      "skipped": "",
+      "tail": "",
+      "unfit": []
+    }
+  ],
+  "built_by": "claude-7",
+  "source": "build",
+  "ci_fixes": 0,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10889: its own review run: `claude-7`, whose run built it, reviews it on `claude-7` (claude, `opus`, strong) and fixes what it finds on `claude-7` (claude, `sonnet`, medium), the model that built it"
+  ],
+  "assignment": "build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "medium",
+  "handoff": {
+    "at": "2027-01-02T02:39:42Z",
+    "family": "claude",
+    "kind": "work",
+    "notes": "# Plan (opus, strong)\n\n## Goal\n\nAs the issue says, with one correction: it lands in `testids.ts` and the test file too, not in `Leaderboard.tsx` only, since the words' testid is declared in `bgTestid`.\n\n## Decisions\n\n- **Testid: `bgTestid.boardEmpty`, `\"bg-board-empty\"`**, beside the other `board*` ids, passed as `EmptyState`'s `testId`. That prop lands on the words' `<p>`; the panel itself keeps `emptyStateTestid.root`. Rejected: reusing `statsEmpty`, which belongs to another page.\n- **No `action`.** R2108000 rejects a next step on every empty state.\n- **Swap only the `rows.length === 0` branch.** `Own` stays above it and the page buttons stay below it: a later page can come back empty, and Back to the top is then the way out. Do not return early on empty rows.\n- **Keep the exact key `t(\"Nobody here yet.\")`.** Every locale file has it, so no `i18n/*.json` changes.\n- **No CSS.** `.empty-state` is full width and sets its own margins, and `.bg-board__own p` does not reach it.\n- **No spec change and no new ruling.** R2108000 governs. Its \"What stays text\" list names \"the boards\" and \"the ladder's rows\", which looks like a conflict and is not: the boards are the match boards (`apps/web/README.md`: \"the boards' 'Joining \u2026' panels\"), and the ladder is `/leaderboard`. R3228000's exception for \"the leaderboard's\" line is also `/leaderboard`, one section among its tiers.\n- **Leave the same words elsewhere alone:** `routes/leaderboard.tsx` (the exception above) and `puzzles/LeaderboardsScreen.tsx` (outside this issue).\n\n## Files to touch\n\n| File | Kind | What changes |\n| --- | --- | --- |\n| `apps/web/src/battlegrounds/Leaderboard.tsx` | change | Import `EmptyState`; the empty branch renders it |\n| `apps/web/src/battlegrounds/testids.ts` | change | Add `boardEmpty` |\n| `apps/web/src/battlegrounds/Leaderboard.test.tsx` | change | The new test below |\n\n## Acceptance\n\nIn `apps/web/src/battlegrounds/Leaderboard.test.tsx`:\n\n- New: `\"R2108000 an empty board draws the shared empty state, with no next step\"`. Serve `rows: []`, find `bgTestid.boardEmpty`, and check that its text is exactly `Nobody here yet.`, that `expectEmptyState` (`../test/empty.ts`) accepts it, that the root it returns holds no `a` or `button`, and that `bgTestid.boardOwn` is still drawn.\n- The existing tests pass unedited. They cover the own row, the paged list, the failed read and its retry. `\"R9263000 a player it doesn't list yet\u2026\"` finds the words by text, so it needs no change.\n\nRun `pnpm --dir apps/web test src/battlegrounds/Leaderboard.test.tsx`. Use this rather than `vitest run` directly in a fresh worktree: its pretest builds the WASM package, and without that the file fails to import.\n\nThe three existing users are untouched; `pnpm --dir apps/web test src/battlegrounds/Statistics.test.tsx src/routes/game-tabs.test.tsx` covers them. Also run `pnpm --dir apps/web typecheck` and `cargo jackioh spec check` (the new test's name cites a ruling).\n\n# Notes\n\n\n## State\nDone as planned. Tests, typecheck (needs NODE_OPTIONS=--max-old-space-size=8192 here), spec and comments checks pass.\n\n## Log\n- Implemented the plan and verified it; nothing left.\n",
+    "provider": "claude-7",
+    "reason": "built and checked; its own review run, on this subscription, reviews it next",
+    "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10878; cat .bot-notes.md; cat apps/web/src/battlegrounds/Leaderboard.tsx apps/web/src/empty/EmptyState.tsx apps/web/src/battlegrounds/testids.ts apps\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10878; python3 - <<'E'\\nimport re\\ndef sub(p,a,b):\\n s=open(p).read(); assert s.count(a)==1,(p,a); open(p,'w').write(s.replace(a,b))\\nd='apps/web/src\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10878; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -10; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10878; printf '\\\\n## State\\\\nDone as planned. Tests, typecheck (needs NODE_OPTIONS=--max-old-space-size=8192 here), spec and comments checks pass.\\\\n\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the empty leaderboard reads through EmptyState, as every other empty list does\"} --> An empty Battlegrounds leaderboard now shows the shared `EmptyState` panel (tankard and words) instead of a bare paragraph. The words are unchanged, and it offers no ne\u2026"
+  },
+  "journal": "# Journal of #10878\n\nEvery night-bot run on #10878, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2027-01-02 02:59 UTC \u00b7 build #10878 \u00b7 `claude-7` \u00b7 built\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53234436031) on `claude-7` (`sonnet` (medium), `opus` (strong)). It ended **built**: built and checked; its own review run, on this subscription, reviews it next\nModel calls: 2, 13.8 model minutes.\nTokens: 24 in / 7310 out / 541857 cached, $0.79.\nIts work ended at `b1bfa3190b30` on `bot/issue-10878`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 02:16 | start | from `origin/main` |  | at `af7ecdde3199` |\n| 2 | 02:16 | plan (`opus`) | plan the item before anyone builds it | 7.1 min, 5088 tok, $0.63 | ended, 14 turns |\n| 3 | 02:23 | build (`sonnet`) | build the issue | 6.7 min, 2246 tok, $0.16 | done; committed `b1bfa3190b30` |\n| 4 | 02:39 | checks | on `b1bfa3190b30` | 9.4 min | green |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n# Plan (opus, strong)\n\n## Goal\n\nAs the issue says, with one correction: it lands in `testids.ts` and the test file too, not in `Leaderboard.tsx` only, since the words' testid is declared in `bgTestid`.\n\n## Decisions\n\n- **Testid: `bgTestid.boardEmpty`, `\"bg-board-empty\"`**, beside the other `board*` ids, passed as `EmptyState`'s `testId`. That prop lands on the words' `<p>`; the panel itself keeps `emptyStateTestid.root`. Rejected: reusing `statsEmpty`, which belongs to another page.\n- **No `action`.** R2108000 rejects a next step on every empty state.\n- **Swap only the `rows.length === 0` branch.** `Own` stays above it and the page buttons stay below it: a later page can come back empty, and Back to the top is then the way out. Do not return early on empty rows.\n- **Keep the exact key `t(\"Nobody here yet.\")`.** Every locale file has it, so no `i18n/*.json` changes.\n- **No CSS.** `.empty-state` is full width and sets its own margins, and `.bg-board__own p` does not reach it.\n- **No spec change and no new ruling.** R2108000 governs. Its \"What stays text\" list names \"the boards\" and \"the ladder's rows\", which looks like a conflict and is not: the boards are the match boards (`apps/web/README.md`: \"the boards' 'Joining \u2026' panels\"), and the ladder is `/leaderboard`. R3228000's exception for \"the leaderboard's\" line is also `/leaderboard`, one section among its tiers.\n- **Leave the same words elsewhere alone:** `routes/leaderboard.tsx` (the exception above) and `puzzles/LeaderboardsScreen.tsx` (outside this issue).\n\n## Files to touch\n\n| File | Kind | What changes |\n| --- | --- | --- |\n| `apps/web/src/battlegrounds/Leaderboard.tsx` | change | Import `EmptyState`; the empty branch renders it |\n| `apps/web/src/battlegrounds/testids.ts` | change | Add `boardEmpty` |\n| `apps/web/src/battlegrounds/Leaderboard.test.tsx` | change | The new test below |\n\n## Acceptance\n\nIn `apps/web/src/battlegrounds/Leaderboard.test.tsx`:\n\n- New: `\"R2108000 an empty board draws the shared empty state, with no next step\"`. Serve `rows: []`, find `bgTestid.boardEmpty`, and check that its text is exactly `Nobody here yet.`, that `expectEmptyState` (`../test/empty.ts`) accepts it, that the root it returns holds no `a` or `button`, and that `bgTestid.boardOwn` is still drawn.\n- The existing tests pass unedited. They cover the own row, the paged list, the failed read and its retry. `\"R9263000 a player it doesn't list yet\u2026\"` finds the words by text, so it needs no change.\n\nRun `pnpm --dir apps/web test src/battlegrounds/Leaderboard.test.tsx`. Use this rather than `vitest run` directly in a fresh worktree: its pretest builds the WASM package, and without that the file fails to import.\n\nThe three existing users are untouched; `pnpm --dir apps/web test src/battlegrounds/Statistics.test.tsx src/routes/game-tabs.test.tsx` covers them. Also run `pnpm --dir apps/web typecheck` and `cargo jackioh spec check` (the new test's name cites a ruling).\n\n# Notes\n\n\n## State\nDone as planned. Tests, typecheck (needs NODE_OPTIONS=--max-old-space-size=8192 here), spec and comments checks pass.\n\n## Log\n- Implemented the plan and verified it; nothing left.\n````\n\n</details>\n",
+  "usage_facts": {
+    "queued_at": "2027-01-02T02:59:37Z",
+    "claimed_at": "2027-01-02T03:05:17Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
