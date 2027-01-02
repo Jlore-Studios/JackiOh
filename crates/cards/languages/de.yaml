@@ -6440,8 +6440,8 @@ cards:
   stinkyscape-109:
     from: "d04ef5d8-b138d9be"
     name: "xxFreshJack"
-    base: "Tribut 2\nKampfschrei: Wirke eine der 10 Karten mit den höchsten Siegquoten in den letzten zwei Hauptversionen."
-    radiant: "Tribut 2\nKampfschrei: Entdecke eine Strahlende Karte aus den 10 mit den höchsten Siegquoten in den letzten zwei Hauptversionen und wirke sie."
+    base: "Tribut 2\nKampfschrei: Wirke eine der 10 Karten mit den höchsten Siegquoten in den letzten zwei Hauptpatches."
+    radiant: "Tribut 2\nKampfschrei: Entdecke eine Strahlende Karte aus den 10 mit den höchsten Siegquoten in den letzten zwei Hauptpatches und wirke sie."
   stinkyscape-110:
     from: "00bd8fc4-513857f4"
     name: "iKwzki"
