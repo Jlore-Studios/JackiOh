@@ -1670,8 +1670,12 @@ mod tests {
         for fault in [flipped, foe, stale] {
             planted(fault, ", seat ");
             let (_, faults) = wave("planted", 1, 1, fault);
-            assert!(faults[0].contains(": round "), "{}", faults[0]);
-            assert!(faults[0].contains(" recorded [BgResult"), "{}", faults[0]);
+            assert!(faults[0].message.contains(": round "), "{}", faults[0].message);
+            assert!(
+                faults[0].message.contains(" recorded [BgResult"),
+                "{}",
+                faults[0].message
+            );
         }
     }
 
