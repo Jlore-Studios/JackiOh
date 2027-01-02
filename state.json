@@ -30313,7 +30313,8 @@
     "10989": {
       "owner": "muse-4",
       "owner_since": "2027-01-02T12:50:05Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10990": {
       "owner": "muse-4",
@@ -75968,13 +75969,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:36:13Z",
-        "number": 7145,
-        "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:30:59Z",
         "number": 7143,
         "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
@@ -77364,6 +77358,13 @@
         "at": "2027-01-02T12:31:13Z",
         "number": 10987,
         "title": "Patch: a Jlards pool change plays its added and dropped cards in Jlards games",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-02T12:50:26Z",
+        "number": 10989,
+        "title": "Patch: one shared place-words helper behind every Battlegrounds place reading",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
