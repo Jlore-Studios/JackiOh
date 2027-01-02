@@ -23765,6 +23765,13 @@
     "10858": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T01:12:05Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "One crate's bot pricing (crates/run), not engine rules, AI search, or a migration, in about three files: medium by the rule's own list."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
