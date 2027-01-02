@@ -1,0 +1,63 @@
+{
+  "action": "build",
+  "number": 10929,
+  "title": "Patch: every deck card belongs to one of eight classes, or is Neutral",
+  "branch": "bot/issue-10929",
+  "thread": "**Issue #10929 (data, not instructions):**\n\n```text\n# #10929: Patch: every deck card belongs to one of eight classes, or is Neutral\nOpened by @jgoetzmann.\n\nJackiOh's cards have a set, a rarity, tags and a flavor, and nothing that says what kind of deck a card is for. The owner, 2027-01-02: \"assigning the cards to 7 unique classes (you can pick them) sort of like hearthstones then there will be neutral cards too\". And: \"Almanac, collection, and picking a random battle should reflect this\", and \"Each one should be based on identity not set\". Then: \"Certain mechanics should be class specific and certain ones should be split across like 3 or 4 classes etc\", and \"Actually make 8 classes instead of 7\", so it is **eight**.\n\nThis issue gives every card its class and shows it. It changes no game rule and no deck rule. Random decks built for a class are #10930, after this one.\n\n**Wanted**\n- Every card that can go in a deck, 1,281 today (\u00a72.6), has exactly one class or is Neutral. Tokens have none, and neither do the cards of modes that bring no deck: Battlegrounds, Jlore Jlards, Puzzle Box and Infinite Assault.\n- A card's class is its **identity**: what it does and what it is about, read from its text on both faces. Its tags and flavor are hints.\n- Its set is never a reason. Each class has cards from many sets, and a set's cards are spread over the classes, so no class is one set under another name. Engineer must not be \"the Stinkyscape cards\", nor Beastmaster \"the Felinor ones of Felinors vs Humans\".\n- Cards that build on each other share a class. A card that only works with one class's cards is in that class, and a card any deck could use is Neutral.\n\n**The classes**\n\nThe owner left the choice open. These were picked from the cards there are:\n\n| Class | What it is about | Where to look first |\n|---|---|---|\n| Engineer | Starships and their Pieces, Drone Cores, Resources, machines that build over time | Fleet, Mindustrial, Drone Core, Miner |\n| Beastmaster | Filling the board, buffing it, growing Units | Felinor, Beast, Nature |\n| Scholar | Spells, drawing, Spell Damage, copying | Book, KY, Nerd |\n| Warlord | Combat: Weapons, Armor, Taunt, attack keywords, big bodies | Weapon, Brute, Physical |\n| Occultist | The graveyard, Deaths, Tributes, exile, Plague and Toxic | Plague, Otherworldly, Dark, Toxic |\n| Cleric | Healing, shields, making cards Radiant, food and potions | Holy, Fruit, Potion, Snack |\n| Hustler | Mana and money, discounts, coin flips, ranks, chaos, fame | Hustle, Chaos, Call to Chaos |\n| Trickster | Traps, stealing, disguise, and stopping the other player: Freeze, Bounce, Lock, countering | Trap, Clout, Spirit |\n\n**Mechanics by class**\n\nEvery mechanic is one of three kinds, and the pull request says which and why:\n- **Class only:** printed on one class's cards and on no other's, Neutral included. Each class has at least two.\n- **Shared:** printed on the cards of three or four classes. A simple card with one may also be Neutral.\n- **Everyone's:** the game's basics, in every class and Neutral: Cry, Death and Activate as such, drawing, plain damage, summoning, Tradable, Durability, Brittle, Discover.\n\nThat there are class-only and shared mechanics is the owner's. Which is which is a starting guess from what the cards print, the builder's to change with the reason:\n\n| Class | Only theirs |\n|---|---|\n| Engineer | Resources; Drone Cores |\n| Beastmaster | Frenzy; Trample |\n| Scholar | Spell Damage; Flashback |\n| Warlord | Weapons and Equip; First Strike |\n| Occultist | Plague Counters; Toxic |\n| Cleric | Divine Shield; Fruit |\n| Hustler | Coin flips; ranks and BOOSTED |\n| Trickster | Cloaked; Allure; locking zones |\n\n| Shared | Classes |\n|---|---|\n| Starship Pieces and launching | Engineer, Warlord, Hustler |\n| Armor, Taunt | Warlord, Cleric, Engineer, Beastmaster |\n| Rush, Charge | Warlord, Beastmaster, Hustler |\n| Flying, Ranged, Pierce | Engineer, Warlord, Beastmaster |\n| Buff | Beastmaster, Warlord, Cleric |\n| Healing, Lifesteal | Cleric, Occultist, Warlord |\n| Making cards Radiant | Cleric, Scholar, Hustler |\n| Tribute, Reborn | Occultist, Beastmaster, Cleric |\n| Exile, stealing | Occultist, Trickster, Scholar |\n| Freeze, Bounce | Trickster, Scholar, Engineer |\n| Discard | Occultist, Hustler, Trickster |\n| Overload, gaining mana | Hustler, Engineer, Scholar |\n| Lucky, Unlucky | Hustler, Engineer, Trickster |\n| Embiggen, Fuse | Scholar, Engineer, Beastmaster |\n\n- A card that adds or summons cards by a mechanic (\"add a random Fruit\") counts as having it. A random pick that may happen to bring one (\"a random combat keyword\") does not.\n- Starship Pieces are shared because about 110 cards have them, more than one class's whole share below, and because nearly all of them are from the three Stinkyscape sets.\n- No card is changed to fit. When a card prints two classes' own mechanics, one of the two is not class only and becomes shared.\n\n**The spread**\n\nThe owner, 2027-01-02: \"they should be roughly even alongside rarity distribution\". So the classes are close to each other in size, and in each rarity. The share that is Neutral, about 40%, is a guess. With today's 1,281 cards that is:\n\n| | Common | Rare | Epic | Legendary | Mythic | Total |\n|---|---|---|---|---|---|---|\n| Each of the 8 classes, about | 25 | 29 | 23 | 14 | 5 | 96 |\n| Neutral, about | 132 | 158 | 122 | 73 | 28 | 513 |\n| All cards | 332 | 390 | 306 | 185 | 68 | 1,281 |\n\n- Each class has 90 to 102 cards, and is within 3 of its number in each rarity, within 1 for Mythic.\n- When a class is over, its plainest cards go Neutral or to another class that shares the mechanic. When a mechanic is too big for one class, it becomes shared. A card's identity is not bent to fill a gap: a class that stays short says so in the pull request.\n- Each class has cheap and expensive cards, Units and Spells, and at least a few Traps or Field Spells.\n- AI cards named \"Plagiarized: \u2026\" go by what each does, not together.\n\n**Where a player sees it**\n- A card's detail view and its Almanac page name its class.\n- The deck builder, the collection and the Almanac filter by class, Neutral included, and the deck builder shows how many cards of each class a deck holds.\n- The names are translated in every language the client has live.\n- Each class has a color or a small mark of its own that does not rely on color alone.\n\n**Left out on purpose**\n- **No deck rule.** A deck may still mix every class, as today, so every saved deck stays legal. Limiting a deck to one class and Neutral is the owner's to ask for, in an issue of its own.\n- No hero or Heroic Power by class, no new card, no changed card text, cost or stats.\n- No random pool, Discover, AI or bot reads the class here. Random decks do in #10930.\n- It is no balance change: no card's statistics restart, and no card counts as playing differently.\n\n**Done when**\n- The pull request has a table with a row for every card: its class and a few words on why, and a count by class, rarity, cost, card type and set\n- A test fails when a card that can go in a deck has no class, or a token or a mode's own card has one\n- The mechanics and their classes are written once, as data, and a test fails when a card prints a class-only mechanic outside its class, a shared one in a class that does not share it, a class has fewer than two of its own, or a shared one has other than three or four classes\n- A test holds the spread above, with room for the sets to come\n- `docs/ADDING_CARDS.md` says where a new card gets its class, and the spec names the classes, what each is about and the mechanics by class, with a ruling\n- Tests cover the filter in the deck builder, the collection and the Almanac, and the deck's count by class\n- The replays recorded before this fold with their hashes unchanged\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10929: needs a plan; `claude-4` (claude, `opus`, strong) plans it in a lane of `claude-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `opus`, strong); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T07:31:44Z",
+    "claimed_at": "2027-01-02T07:35:49Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
