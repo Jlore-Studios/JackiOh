@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10967,
+  "title": "Patch: the Battlegrounds fill reads its bot names in its idle-bots transaction",
+  "branch": "bot/issue-10967",
+  "thread": "**Issue #10967 (data, not instructions):**\n\n```text\n# #10967: Patch: the Battlegrounds fill reads its bot names in its idle-bots transaction\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a player sees changes. When the Battlegrounds queue fills a lobby with ladder bots, the server currently opens one extra database transaction just to look up those bots' display names. After this, that name lookup rides along in the transaction the sweep already opened to find the idle bots, so a bot-fill pass costs one fewer transaction.\n\n## Why\n\n- `crates/server/src/battlegrounds/queue.rs:137` says the idle-bots read is `One transaction on purpose`, because each more costs three round trips (#10903), and `read_queue` follows the same rule.\n- `idle_bots` (`queue.rs:138-169`) opens that single transaction for the bot list, busy sets and ratings, but the names those bots show under come later from a second transaction in `Fill::take` (`queue.rs:378-384`: `one_tx!(app.db, |t| usernames_of(&mut t, all).await?)`), cached per pass since `PR #10883`.\n- `usernames_of` (`crates/server/src/api/ranked.rs:699-708`) is a plain read over the same store, so it can run as one more statement inside the transaction that already holds the idle list instead of paying a whole second transaction on every pass that seats bots.\n- Kept behaviour, measured before and after (transaction count on a bot-fill sweep), as the weigh-and-approve rule asks of speed-ups.\n\n## Proposal\n\n- Have `idle_bots` (or the first `Fill::take` that needs names) read the idle bots' usernames in the same transaction that reads the bot list and ratings, returning them alongside the idle list; keep the per-pass caching so a sweep still reads names at most once.\n- Keep the read lazy: sweeps that seat no bots open no extra statement, exactly as today.\n- No wire, table or rating change.\n\n## Where it lands\n\n- `crates/server/src/battlegrounds/queue.rs` (`idle_bots`, `Fill::take`); name read stays `api::ranked::usernames_of`\n- SPEC \u00a718.13 (queue R9257000, bot fallback R1453)\n\n## Acceptance criteria\n\n- [ ] A sweep that fills at least one lobby with bots opens one fewer transaction than before; a sweep that seats no bots opens none extra.\n- [ ] Bot display names in filled lobbies are unchanged (same helper, same rows).\n- [ ] Existing Battlegrounds queue tests pass, including ranked and unranked fill paths.\n- [ ] The plan reports the before/after transaction count on a bot-fill sweep.\n\n## Size and risks\n\n- Small: no migration, no new query shape, one statement moved into an existing transaction.\n- Risk is a slightly longer-lived idle-bots transaction (one more read statement, not a new transaction); it does not touch the gather lane, card history or CI scope, and it removes rather than adds round trips.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed idle_bots holds one transaction (crates/server/src/battlegrounds/queue.rs:138) while Fill::take opens a second for names (queue.rs:382); folding it in keeps behaviour with before/after counts, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10967: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10967: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T10:59:42Z",
+    "claimed_at": "2027-01-02T11:04:58Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#10926 is held for `claude-6` until 05:20 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))",
+    "#10954 is held for `claude-6` until 05:20 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 65%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
