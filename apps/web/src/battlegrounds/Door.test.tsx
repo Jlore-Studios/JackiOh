@@ -198,6 +198,7 @@ describe("the ranked queue", () => {
       }),
     );
     expect(await screen.findByText("1,042", undefined, SLOW)).toBeTruthy();
+    expect(screen.getByTestId(bgTestid.rating)).toHaveTextContent("Games this season: 3. 2 more to be on the leaderboard.");
     fireEvent.click(screen.getByTestId(bgTestid.queue));
     await waitFor(() => {
       expect(readWaiting()).toBe("battlegrounds");

@@ -16,7 +16,7 @@ import { PAGE_TITLE_ID } from "../routes/PageTitle.tsx";
 import { BackLink } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { bgTestid } from "./testids.ts";
-import { rateText } from "./words.ts";
+import { rateText, seasonWords } from "./words.ts";
 import "../auth/tavern.css";
 import "./pages.css";
 
@@ -44,7 +44,7 @@ function Own({ you }: { you: BgBoard["you"] }): ReactElement {
       {you.rank !== null ? null : (
         <p>
           {you.needed > 0
-            ? t("Games this season: {games}. {needed} more to be on the leaderboard.", { games: formatNumber(you.games), needed: formatNumber(you.needed) })
+            ? seasonWords(you.games, you.needed)
             : t("You aren't on this list yet.")}
         </p>
       )}
