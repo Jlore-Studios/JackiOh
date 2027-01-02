@@ -63,8 +63,8 @@
     "LADDER_BOTS": "on",
     // R10449000: the owner opened Battlegrounds here on 2026-12-30.
     "BATTLEGROUNDS": "on",
-    // R10417000: device accounts, open on staging and closed here until they were tried there (#10422).
-    "GUEST_PLAY": "off",
+    // R10417000: device accounts, opened here once guests had played on staging (#10422).
+    "GUEST_PLAY": "on",
     // R10423001: this site's Turnstile widget, by its public key; its secret is the Worker's TURNSTILE_SECRET_KEY
     // (docs/deploy-cloudflare.md section 3). With either missing no new account can become active, so
     // apps/edge/src/config.test.ts fails on an empty one.
@@ -128,7 +128,6 @@
         "TRUSTED_PROXY_HOPS": "1",
         "LADDER_BOTS": "on",
         "BATTLEGROUNDS": "on",
-        // R10417000: open here first (#10422).
         "GUEST_PLAY": "on",
         // R10423001, as production's: staging's own widget.
         "TURNSTILE_SITE_KEY": "0x4AAAAAAHJsfCTqph0rNlpF",

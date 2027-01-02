@@ -233,8 +233,8 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
     expect(worker.vars.BATTLEGROUNDS).toBe("on");
   });
 
-  it("R10417000 opens guest play on staging and keeps it off in production", () => {
-    expect(worker.vars.GUEST_PLAY).toBe(label === "production" ? "off" : "on");
+  it("R10417000 opens guest play on staging and in production", () => {
+    expect(worker.vars.GUEST_PLAY).toBe("on");
   });
 
   // Without its key a site makes no new account active (R10423001), so an empty one never ships.
