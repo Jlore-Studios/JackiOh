@@ -11,6 +11,7 @@ import { useInspectTrigger } from "../cards/inspect/index.ts";
 import { TheirCopy } from "../cards/loadouts.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { BgFace } from "./BgFace.tsx";
+import { goldWords } from "./gold.ts";
 import { BgShopPrice } from "./BgShopPrice.tsx";
 import { bgFace, shipWords } from "./face.ts";
 import type { Pieces } from "./shop/pieces.ts";
@@ -68,7 +69,7 @@ export function BgCard({ card, table = false, sold = false, own = false, selecte
   const kept = sold && card.kept === true;
   const words = [
     face === null ? t("A Trap hidden from you") : faceWords(face),
-    sold ? t("{amount} gold", { amount: formatNumber(card.gold) }) : "",
+    sold ? goldWords(card.gold) : "",
     completes ? t("Makes a Radiant copy") : "",
     kept ? t("In your next shop too") : "",
     pieces === null ? "" : t("{have} of {need} Starship Pieces", { have: formatNumber(pieces.have), need: formatNumber(pieces.need) }),

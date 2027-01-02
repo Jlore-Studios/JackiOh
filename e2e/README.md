@@ -42,7 +42,7 @@ pnpm check:fixtures                       # every deck fixture obeys L2/L3/L6 an
 # 1. the client, in E2E mode
 E2E=1 pnpm --dir apps/web dev                  # must serve http://localhost:5173
 
-# 2. the server, in E2E mode, for the networked specs 05, 06, 09, 10, 18, 19, 20, 26, 27, 35, 37, 38, 39, 41, 42, 44, 45, 46, 47, 51, 52, 53, 54, 55, 56, 57, 58, 61, 65, 68, 69, 70, 71, 72, 73 (`73-battlegrounds-puzzles`), 74, 75
+# 2. the server, in E2E mode, for the networked specs 05, 06, 09, 10, 18, 19, 20, 26, 27, 35, 37, 38, 39, 41, 42, 44, 45, 46, 47, 51, 52, 53, 54, 55, 56 (`56-play-hub.cy.ts`), 57, 58, 61, 65, 68, 69 (`69-emote-hand.cy.ts`), 70 (`70-wardrobe.cy.ts`), 71, 72, 73 (`73-battlegrounds-puzzles`), 74, 75
 E2E=1 cargo run --release -p jackioh-server    # http://localhost:8787 and ws://…/ws/match (WS_PATH)
 
 # 3. the suite
@@ -134,7 +134,7 @@ node scripts/refresh-weights.mjs --write          # the same, written into scrip
 ```
 
 `flake-hunt.mjs` takes a spec by its number, file name or path and starts nothing: serve the built client, and the
-server for a networked spec, as above. A number several specs share (36, 46, 56) hunts each match in turn, each with its
+server for a networked spec, as above. A number several specs share (36, 46, 56, 69, 70, 73) hunts each match in turn, each with its
 own evidence directory and summary line, and the command fails when any spec failed a run. A run passes only when Cypress exits 0 and no test needed its second attempt
 (the e2e block retries once, and a hunt that let the retry pass would count the failures it looks for as passes).
 Each run keeps its evidence in `artifacts/flake-hunt/<spec>/run-<i>/`, a failed one its whole output as

@@ -885,6 +885,21 @@ describe("what the shop says", () => {
     );
   });
 
+  it("R10354005 your hero's seat says its Health and Armor, Health below 0 read as 0", () => {
+    const base = shopView();
+    const seated = (health: number): BgView => ({
+      ...base,
+      seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, hero: "bg-hero-gary", health, armor: 4 } : seat)),
+    });
+    const heard = (): string | null | undefined => at(bgTestid.heroInfo).querySelector(".bg-heard")?.textContent;
+    const store = show(seated(21));
+    expect(heard()).toBe("Your hero. Gary the Gambler. 21 Health, 4 Armor");
+    act(() => {
+      store.set({ view: seated(-14) });
+    });
+    expect(heard()).toBe("Your hero. Gary the Gambler. 0 Health, 4 Armor");
+  });
+
   it("R9950000 a standing hint is drawn in the first shop alone, and read out in each", () => {
     const words = "Drag a card, or tap it to see what you can do.";
     show(shopView());
