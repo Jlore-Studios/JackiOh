@@ -30396,6 +30396,13 @@
     "10986": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T13:13:41Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds (not engine rules, AI, cross-crate design, migration, or ~40 files): it is a two-file parser-plus-tests patch to scripts/failures.py and bot/tests/test_failures.py."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
