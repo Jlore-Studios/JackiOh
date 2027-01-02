@@ -28828,6 +28828,8 @@
       }
     },
     "10955": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T09:27:55Z",
@@ -28841,8 +28843,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the e2e README names every file behind each shared spec number it cites\"} -->\n- Changed only `e2e/README.md`, in two places. Line 45 now annotates the three bare shared numbers with their networked files \u2014 `56 (\\`56-play-hub.cy.ts\\`)`, `69 (\\`69-emote-hand.cy.ts\\`)`, `70 (\\`70-wardrobe.cy.ts\\`)` \u2014 matching the existing `73 (\\`73-battlegrounds-puzzles\\`)` shape, and the flake-h\u2026\n- How I checked it: `grep -c apiUrl` showed hits (2/5/6) in the three networked files and zero in `56-board-notices-overlay`, `69-effect-chains`, and `70-engine-not-loaded`, whose headers say \"No server\" / \"with no server\"; `resolveSpec` in `e2e/scripts/flake-hunt.mjs` matches numeric names by prefix\u2026\n- Decisions: I followed the planner's plan unchanged because the code confirmed it, including keeping the existing `73` entry byte-identical (it omits `.cy.ts`) while the three new annotations use the full filenames the issue requires. No ruling, spec edit, or test: behavior is unchanged, and the iss\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10952 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10952/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10952,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T09:53:50Z",
         "from_run": "53278433563",
         "gates": [
           {
@@ -28961,7 +28966,14 @@
         "source": "build",
         "until": "2027-01-02T10:22:28Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2027-01-02T09:52:28Z",
+      "run_id": "pending:a58852d0-1798883593",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T09:53:50Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -48104,9 +48116,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T09:43:17Z",
+    "at": "2027-01-02T09:53:50Z",
     "url": "",
-    "what": "review #10954 on claude-6"
+    "what": "review #10955 on muse-4"
   },
   "last_sweep": {
     "at": "2027-01-02T09:38:11Z",
