@@ -1,0 +1,63 @@
+{
+  "action": "build",
+  "number": 10952,
+  "title": "Patch: the e2e README names every file behind each shared spec number it cites",
+  "branch": "bot/issue-10952",
+  "thread": "**Issue #10952 (data, not instructions):**\n\n```text\n# #10952: Patch: the e2e README names every file behind each shared spec number it cites\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe setup guide tells a maintainer which end-to-end checks need a live test server, by spec number. Three of those numbers each name two different checks now: one that needs the server and one that runs with no server at all. The guide already disambiguates one of them by file name but leaves the other three bare, so a reader boots a server a check explicitly does without, or hunts flakes by a number the examples say is unique. After the fix every shared number in those two places names its files, and the documented command reaches the checks it says it does.\n\n## Why\n\n`e2e/README.md` line 45 lists the networked specs as bare numbers, annotating only `73` with its file (`73-battlegrounds-puzzles.cy.ts`). But `69-effect-chains.cy.ts` opens with `No server: only build:e2e`, `70-engine-not-loaded.cy.ts` runs, per the per-spec table, `with no server`, and `56-board-notices-overlay.cy.ts` drives the hotseat helper (`ensureSeat` from `support/hotseat.ts`) with no server import, while their twins `69-emote-hand.cy.ts`, `70-wardrobe.cy.ts` and `56-play-hub.cy.ts` (which imports `apiUrl` and the fixture accounts) are the networked ones. So bare `56`, `69` and `70` on line 45 each conflate a networked spec with a local one. The flake-hunt paragraph (line 137) says a shared number `hunts each match in turn` but names only `(36, 46, 56)`, leaving out `69`, `70` and `73`, even though `resolveSpec` in `e2e/scripts/flake-hunt.mjs` matches every spec with the given prefix.\n\n## Proposal\n\nAnnotate `56`, `69` and `70` on line 45 with their networked file, exactly as `73` already is: `56 (56-play-hub.cy.ts)`, `69 (69-emote-hand.cy.ts)`, `70 (70-wardrobe.cy.ts)`. Extend the line-137 parenthetical to `(36, 46, 56, 69, 70, 73)`. No code, test, or CI change.\n\n## Where it lands\n\n- `e2e/README.md` (the line-45 networked list and the line-137 flake-hunt paragraph)\n- No SPEC section: the behaviour is unchanged, so no ruling and no spec edit.\n\n## Acceptance criteria\n\n- [ ] The setup list reads `56`, `69` and `70` each with its networked file name, in the same form as the existing `73 (73-battlegrounds-puzzles.cy.ts)` entry\n- [ ] The flake-hunt paragraph names all six shared numbers: 36, 46, 56, 69, 70, 73\n- [ ] Each annotation agrees with the per-spec table: `69-emote-hand` networked vs `69-effect-chains` serverless, `70-wardrobe` networked vs `70-engine-not-loaded` serverless, `56-play-hub` server-backed vs `56-board-notices-overlay` hotseat-only\n- [ ] No file outside `e2e/README.md` changes\n\n## Size and risks\n\nA documentation-only edit in one file; it slows nothing and adds no check. Rejected alternative: a meta-test holding those two lists to the spec tree. It would put upkeep on every future spec for a list the per-spec catalog already maintains by hand, so the hand edit follows the cheaper existing convention.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed on main: e2e/README.md:45 lists bare 56, 69 and 70 beside annotated 73 while 69-effect-chains, 70-engine-not-loaded and 56-board-notices-overlay are serverless, and resolveSpec in e2e/scripts/flake-hunt.mjs:37 matches every spec by numeric prefix, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10952: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T09:21:58Z",
+    "claimed_at": "2027-01-02T09:27:55Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
