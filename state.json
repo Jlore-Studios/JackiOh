@@ -29128,6 +29128,13 @@
     "10959": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T11:06:46Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: line 3 (design across crates) does not apply, since it is one visibility change and one call site in the server, plus a test assertion, in three files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
