@@ -25573,6 +25573,13 @@
     "10895": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T04:14:58Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "none of the hard lines hold (no engine rules, AI, cross-crate design, migration, or ~40 files): analysis-only loader/notebook dedup"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
