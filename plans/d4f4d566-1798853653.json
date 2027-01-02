@@ -1,0 +1,65 @@
+{
+  "action": "build",
+  "number": 10874,
+  "title": "Patch: the Battlegrounds sweep reads bot usernames once per sweep, not once per filled lobby",
+  "branch": "bot/issue-10874",
+  "thread": "**Issue #10874 (data, not instructions):**\n\n```text\n# #10874: Patch: the Battlegrounds sweep reads bot usernames once per sweep, not once per filled lobby\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen several Battlegrounds lobbies fill with bots in one sweep, the server looks up those bots' display names in a single batched read instead of opening one extra database transaction per lobby. Players see identical lobbies; the queue sweep that a joining player waits on (up to `QUEUE_JOIN_WAIT_MS`) simply does fewer round-trips.\n\n## Why\n\n`Fill::take` in `crates/server/src/battlegrounds/queue.rs:343-371` lazily loads the idle bots once per sweep (`idle_bots`, lines 135-163, already one transaction), but then, for every lobby it fills, opens another transaction just for names: line 360 runs `one_tx!(app.db, |t| usernames_of(&mut t, ...))`. `usernames_of` (`crates/server/src/api/ranked.rs:699-710`) is itself one batched `profiles_get_many`, so a sweep filling k lobbies pays k extra transactions for what one batched read could answer. This runs inside `sweep_for_join`, which `post_queue` awaits (lines 104-107), so it lengthens the exact request a player is waiting on.\n\n## Proposal\n\nRead all candidate bots' usernames once per sweep (alongside `idle_bots`' ratings read, or one memoized map on `Fill`) and hand that map to `take`, keeping `usernames_of`'s exact semantics including the empty-name fallback `take` already uses at line 363 (the same fallback `Queued::people` uses at lines 207-215). `usernames_of` itself is unchanged.\n\n## Where it lands\n\n- `crates/server/src/battlegrounds/queue.rs` (`Fill` and its callers only)\n- SPEC \u00a718.13, R9257000/R1453 (no spec change: same lobbies, same names)\n\n## Acceptance criteria\n\n- [ ] A sweep that fills two or more lobbies with bots issues one batched profiles read for all bot names (fake-store call counts in a new test).\n- [ ] Bot names are byte-identical to before, including the missing-profile empty-name fallback.\n- [ ] Existing Battlegrounds queue tests pass, plus a new test with several past-fallback tickets filled in one sweep.\n\n## Size and risks\n\nSmall, a few dozen lines. It removes round-trips on the join path without changing any answer; measuring the sweep's transaction count before and after in the new test is the whole proof. No interaction with the card queue's sharing (`QueueSweeps`) or the publish/stats paths.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Confirmed queue.rs:360 opens one extra transaction per filled lobby for bot names while idle_bots at 135-143 already batches its own read, so one batched names read per sweep keeps identical lobbies, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10874: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10874: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T01:32:43Z",
+    "claimed_at": "2027-01-02T01:34:50Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
