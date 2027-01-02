@@ -63673,10 +63673,6 @@
       "refused_until": "2026-12-20T02:00:00Z",
       "spent": [
         {
-          "at": "2026-12-29T06:33:13Z",
-          "minutes": 1.5
-        },
-        {
           "at": "2026-12-29T06:34:18Z",
           "minutes": 24.7
         },
@@ -64471,16 +64467,13 @@
         {
           "at": "2027-01-02T09:12:46Z",
           "minutes": 62.6
+        },
+        {
+          "at": "2027-01-02T09:22:39Z",
+          "minutes": 27.9
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-29T05:22:23Z",
-          "cache": 360258,
-          "cost": 0.7862,
-          "input": 10,
-          "output": 5072
-        },
         {
           "at": "2026-12-29T05:32:41Z",
           "cache": 155923,
@@ -65873,14 +65866,21 @@
           "cost": 3.7065,
           "input": 62,
           "output": 22718
+        },
+        {
+          "at": "2027-01-02T09:22:39Z",
+          "cache": 1739008,
+          "cost": 1.6979,
+          "input": 32,
+          "output": 19365
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2027-01-02T09:30:00Z",
-          "utilization": 0.4
+          "utilization": 0.39
         },
-        "observed_at": "2027-01-02T09:12:46Z",
+        "observed_at": "2027-01-02T09:22:39Z",
         "status": "allowed"
       }
     },
@@ -77045,6 +77045,14 @@
     "pinned": true
   },
   "usage_spool": {
+    "readings": [
+      "2027-01-02T08:21:06Z,claude-8,ping,before,53271381214,35,2027-01-02T09:30:00Z,,,allowed,85,,",
+      "2027-01-02T08:21:40Z,claude-8,stream,call,53271381214,36,2027-01-02T09:30:00Z,,,allowed,85,,",
+      "2027-01-02T08:24:10Z,claude-8,stream,call,53271381214,37,2027-01-02T09:30:00Z,,,allowed,85,,",
+      "2027-01-02T08:25:25Z,claude-8,stream,call,53271381214,38,2027-01-02T09:30:00Z,,,allowed,85,,",
+      "2027-01-02T08:30:10Z,claude-8,stream,call,53271381214,39,2027-01-02T09:30:00Z,,,allowed,100,,",
+      "2027-01-02T08:49:20Z,claude-8,stream,call,53271381214,39,2027-01-02T09:30:00Z,,,allowed,100,,"
+    ],
     "runs": [
       "2027-01-02T09:20:21Z,53275863775,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,10.6,0,0,0,,,,,,,,none,,2,1,1,4"
     ]
