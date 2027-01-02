@@ -2,7 +2,7 @@
 
 import type { ReactElement } from "react";
 
-import { defaultMonotonic } from "./Clock.tsx";
+import { defaultMonotonic } from "./net.ts";
 import { secondsLeft } from "./clockUrgency.ts";
 import { TimeLeft } from "./TimeLeft.tsx";
 import { useVisibleNow } from "./visibleNow.ts";
