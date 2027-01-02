@@ -31102,6 +31102,8 @@
       }
     },
     "10998": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T12:16:27Z",
@@ -31115,8 +31117,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git diff 4f440a82ab8a8e2cbc86799d28907f618aefeb70...HEAD\"}\n- Bash: {\"command\": \"cd apps/web/src; sed -n 250,360p i18n/language-data.test.ts; sed -n 1960,2040p i18n/language-data.test.ts; grep -n \\\"counted\\\\b\\\\|powerUsesLeftWord\\\\|powerRoundsLeft\\\\|cooldownTurnsWord\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10983 && git checkout 4f440a82ab8a8e2cbc86799d28907f618aefeb70 -- apps/web/src/game/countWords.ts apps/web/src/game/countWords.test.ts && python3 -I \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10983; pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo tc $?; tail -20 /tmp/tc.log; NODE_OPTIONS=--max-old-space-size=8192 pnpm exec eslint ap\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10983; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo tc $?; tail -20 /tmp/tc.log\\nprintf '\\\\n## State\u2026\n- Bash: {\"command\": \"sleep 590; cat /tmp/claude-1001/-home-runner-work--temp-work-item-10983/e3c35f2b-a8d9-418d-80db-01e31b129489/tasks/b5ce3i16f.output\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 598; cat /tmp/claude-1001/-home-runner-work--temp-work-item-10983/e3c35f2b-a8d9-418d-80db-01e31b129489/tasks/b5ce3i16f.output\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10983; node bot/web-gate.mjs origin/main > /tmp/gate.log 2>&1; echo gate $?; grep -E \\\"FAIL|Test Files| Tests |web-gate:\\\" /tmp/gate.log | tail -20\",\u2026\n- Bash: {\"command\": \"until grep -q \\\"^gate \\\" /tmp/claude-1001/-home-runner-work--temp-work-item-10983/e3c35f2b-a8d9-418d-80db-01e31b129489/tasks/blys8mhzd.output; do sleep 10; done\", \"timeout\": 600000}\n- Bash: {\"command\": \"until grep -q \\\"^gate \\\" /tmp/claude-1001/-home-runner-work--temp-work-item-10983/e3c35f2b-a8d9-418d-80db-01e31b129489/tasks/blys8mhzd.output; do sleep 10; done; cat /tmp/claude-1001/-ho\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared hero-power price words behind the hero pick and the power icon\"} --> A hero power's price and its \"rounds left\" wording are now each written once, and the two joined labels use the reader's own list comma. English output is unchanged. The red\u2026"
       },
       "issue": 10983,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T13:44:55Z",
         "from_run": "53296098925",
         "gates": [
           {
@@ -31235,7 +31240,14 @@
         "source": "build",
         "until": "2027-01-02T14:13:31Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2027-01-02T13:43:31Z",
+      "run_id": "pending:7e385586-1798897456",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T13:44:55Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -50378,9 +50390,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T13:40:00Z",
+    "at": "2027-01-02T13:44:55Z",
     "url": "",
-    "what": "revise #10993 on claude-3"
+    "what": "review #10998 on claude-1"
   },
   "last_sweep": {
     "at": "2027-01-02T13:24:53Z",
