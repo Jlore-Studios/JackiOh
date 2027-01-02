@@ -29442,6 +29442,13 @@
     "10973": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T12:02:18Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "no hard line holds: client-only refactor inside apps/web, about seven files, not engine/AI/cross-crate/migration/big"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
