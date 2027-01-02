@@ -76795,16 +76795,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10861": {
-        "at": "2027-01-02T00:22:33Z",
-        "why": "Confirmed on main: FightOver adds all four counters unchecked (lib.rs:1870-1873,1963-1966) while the Assault refuses negatives (attempt.rs:92-93); walks only synthesize non-negative reports (walk_tests.rs:134-137)."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-31T23:47:07Z",
-      "2027-01-01T00:00:56Z",
-      "2027-01-01T00:00:56Z",
       "2027-01-01T01:08:44Z",
       "2027-01-01T01:08:44Z",
       "2027-01-01T01:08:44Z",
@@ -76852,7 +76844,8 @@
       "2027-01-01T22:54:20Z",
       "2027-01-01T22:54:20Z",
       "2027-01-01T22:54:20Z",
-      "2027-01-01T23:36:29Z"
+      "2027-01-01T23:36:29Z",
+      "2027-01-02T00:22:36Z"
     ],
     "decided": [
       {
