@@ -2302,8 +2302,10 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     trace_cost_read: true,
     plague_counter: 0.5,
     grade_counter: 1.5,
-    // R7980000: by reasoning, unscreened (#7980): a hit survived keeps the Unit a turn longer, priced at half a
-    // point of health so that the cap tips a Husk over a small Unit only against a board that hits past it.
+    // R7980000: a hit survived keeps the Unit a turn longer, priced at half a point of health so that the cap tips
+    // a Husk over a small Unit only against a board that hits past it. #10864: 1.0: 400 games on improve-dev,
+    // 199-201, edge -0.005 (-0.022 to +0.012), 3 decided (1–2), 6 diverged vs control dc764c297: inconclusive
+    // (R4319000), reverted; its scenes hold 0.5 (at 0.1 one fails).
     hit_cap_hit: 0.5,
     hand_cost_delta: 0.5,
     // #1086: untuned starts: a Jade step as a grade step, a mark as `animated_share`, a Temporary card at
