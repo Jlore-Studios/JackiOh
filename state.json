@@ -29030,7 +29030,8 @@
     "10959": {
       "owner": "muse-2",
       "owner_since": "2027-01-02T09:57:42Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10960": {
       "owner": "muse-2",
@@ -74691,13 +74692,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:30:59Z",
-        "number": 7143,
-        "title": "Patch: the remaining admin write forms ignore an empty submit, as the Live replay form does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T00:17:00Z",
         "number": 7129,
         "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
@@ -76087,6 +76081,13 @@
         "at": "2027-01-02T09:57:56Z",
         "number": 10958,
         "title": "Patch: one shared armor-words helper behind the three armor-alone readings",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-02T09:58:05Z",
+        "number": 10959,
+        "title": "Patch: one shared bot-strength check behind the lobby route and the engine fold",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
