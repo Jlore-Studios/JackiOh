@@ -75772,6 +75772,10 @@
       "10983": {
         "at": "2027-01-02T12:09:52Z",
         "why": "Confirmed the same Passive-vs-goldWords ternary at HeroPick.tsx:24 and bgIcons.tsx:225,293 with hard-coded joins at :199,:238; sharing it via readerComma follows the approved gold/tier/armor-words pattern."
+      },
+      "10984": {
+        "at": "2027-01-02T12:09:58Z",
+        "why": "Confirmed identical bare counts at game/Marketplace.tsx:172,268 with the Buy label separate at :183; one creditsWords helper beside countWords keeps English identical."
       }
     },
     "auto_approved": [
