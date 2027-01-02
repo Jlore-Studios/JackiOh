@@ -504,6 +504,30 @@ fn a_bot_keeps_the_unit_its_power_needs() {
     assert!(!matches!(first, Some(BgAction::Sell { .. })), "{first:?}");
 }
 
+/// Nor does it sell the one Unit a shop spell could be aimed at, to hold that spell dead.
+#[test]
+fn a_bot_keeps_the_unit_its_tavern_spell_needs() {
+    let id = "bg-book-of-stats";
+    let (mut lobby, token) = three_and_a_token("keeps-spell", 6, 2);
+    let entry = lobby.content.spells.get_mut(id).expect("a spell");
+    entry.price = 3;
+    entry.rules = vec![
+        serde_json::from_value(serde_json::json!({
+            "on": "cast", "target": {"tierMax": 1},
+            "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 20, "health": 20}]
+        }))
+        .expect("a rule"),
+    ];
+    lobby.with(|table| {
+        let card = table.take(0, id);
+        table.seat_mut(0).shop.spell = Some(card);
+    });
+    let shop = bg_view(&lobby.state, &lobby.content, 0).own.shop;
+    assert_eq!(shop.spell.expect("a spell").targets, Some(vec![token]));
+    let first = bg_bot_action(&lobby.state, &lobby.content, 0, BEST);
+    assert!(!matches!(first, Some(BgAction::Sell { .. })), "{first:?}");
+}
+
 /// It counts the board the sale leaves: a power worth its price on five Units and not on four is not sold for.
 #[test]
 fn a_bot_prices_a_power_on_the_board_after_the_sale() {
