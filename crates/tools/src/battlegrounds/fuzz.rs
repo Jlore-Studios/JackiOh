@@ -1,8 +1,8 @@
 //! `cargo jackioh battlegrounds fuzz --seeds N [--from M] [--seed X] [--units IDS] [--heroes IDS]`
 //! `[--augments IDS] [--backrow IDS] [--spells IDS]`: lobbies of bots mixed with forged shop actions,
 //! holding every applied step to the log's fold (R9249000), the pool's wholeness (R9249001), singly
-//! awarded places (§18.9), rival-view secrecy (R9249009) and every seat to its caps (§§18.1–18.4),
-//! and every refusal to the mode's known
+//! awarded places (§18.9), rival-view secrecy (R9249009), every fight's damage to its parts (R9261001)
+//! and every seat to its caps (§§18.1–18.4), and every refusal to the mode's known
 //! wording. A fight the engine refused and an offer of the wrong augments are faults too, as in
 //! `battlegrounds sim`. A lobby not over at its step bound is a fault. A failure prints a
 //! `reproduce:` line that replays its lobby, and any exits 1. The forcing flags deal or pick the named
@@ -849,8 +849,9 @@ fn act(seat: usize, action: BgAction) -> BgStep {
     BgStep::Act { seat, action }
 }
 
-/// The pool whole, no fight refused, every open augment offer right, every place awarded once, one
-/// rival view leaking nothing, and every seat inside its caps, after step `at`.
+/// The pool whole, no fight refused, every open augment offer right, every fight's damage its parts under the
+/// round's cap, every place awarded once, one rival view leaking nothing, and every seat inside its caps,
+/// after step `at`.
 fn check_after(state: &BgState, content: &BgContent, view: Viewer, at: usize) -> Result<(), String> {
     if let Some(fault) = bg_pool_fault(state, content) {
         return Err(format!("step {at}: the pool is not whole: {fault}"));
@@ -867,6 +868,9 @@ fn check_after(state: &BgState, content: &BgContent, view: Viewer, at: usize) ->
     check_places(state, at)?;
     check_view(state, content, view, at)?;
     check_caps(state, content, at)?;
+    if let Some(fault) = super::damage_fault(state, content) {
+        return Err(format!("step {at}: {fault}"));
+    }
     Ok(())
 }
 
