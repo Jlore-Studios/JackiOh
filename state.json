@@ -29362,6 +29362,7 @@
       "queued_at": "2027-01-02T11:07:13Z",
       "run_id": "53288893933",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 2070,
       "started_at": "2027-01-02T11:08:44Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -75266,9 +75267,33 @@
         "title": "Patch: one shared gold-words helper behind every Battlegrounds gold reading",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "d9835d0e6add77ecfd765163afb82a3cb7e32e14",
+        "issue": 10959,
+        "merged_at": "2027-01-02T11:53:49Z",
+        "n": 2070,
+        "pr": 10970,
+        "queued_at": "2027-01-02T11:53:49Z",
+        "sha": "1b46c838bccc92cd4ea0794811840c69c7278675",
+        "status": "queued",
+        "title": "Patch: one shared bot-strength check behind the lobby route and the engine fold",
+        "tries": 0
       }
     ],
-    "count": 2069
+    "count": 2070
   },
   "statistics": {
     "at": "2027-01-02T11:42:19Z"
