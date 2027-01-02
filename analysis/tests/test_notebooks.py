@@ -1427,6 +1427,45 @@ def test_the_sweep_notebook_does_not_call_a_jlards_file_clean_on_faults_no_decis
     ]
 
 
+def test_the_sweep_notebook_triages_the_jlards_slowest_decisions_on_the_fixture(monkeypatch):
+    executed = run(NOTEBOOKS[2], monkeypatch)
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = streams(executed)
+    fixture = json.loads((ANALYSIS / "fixtures" / "jlards-small.json").read_text(encoding="utf-8"))
+    games = fixture["gameRows"]
+    timed = [row for row in games if row["slowestDecisionMs"] is not None]
+    assert timed, "the fixture's jlards-sim timed an AI decision"
+    assert f"jlards-small.json: {len(timed)} of {len(games)} games carry a decision time" in text
+    slowest = max(timed, key=lambda row: row["slowestDecisionMs"])
+    assert slowest["seed"] in text
+    assert "The slowest decisions' rows (what each decided, why, and its search cost):" in text
+    assert f"mean over every timed decision: {fixture['meanDecisionMs']:.1f} ms" in text
+
+
+def test_the_sweep_notebook_says_so_when_a_jlards_file_timed_no_decision(monkeypatch, tmp_path):
+    rows = [
+        {
+            **jlards_row(0, "jlards:0"),
+            "slowestDecisionMs": None,
+            "slowestDecisionSeat": None,
+            "slowestDecisionAt": None,
+            "decisions": [jlards_buy("jlorejlards-003")],
+        }
+    ]
+    untimed = write_report(
+        tmp_path / "untimed.json",
+        jlards_report(
+            rows, slowestDecisionMs=None, slowestDecisionSeed=None, meanDecisionMs=None
+        ),
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_JLARDS": untimed})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    assert (
+        "untimed.json: no game line carries a decision time: "
+        "the jlards-sim that wrote it timed no AI decision" in streams(executed)
+    )
+
+
 def test_the_sweep_notebook_says_so_when_the_jlards_files_hold_no_game(monkeypatch, tmp_path):
     empty = tmp_path / "empty.json"
     empty.write_text("", encoding="utf-8")

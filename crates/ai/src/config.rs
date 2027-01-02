@@ -222,6 +222,15 @@ pub const DUOS_GATE_GREEDY_WIN_FLOOR: f64 = 0.7;
 /// changes a lot: a passing run prints no re-timed time, so build with 0.0 here to make it print both.
 pub const DUOS_GATE_MAX_DECISION_MS: f64 = 600.0;
 
+/// R10836000: the most a Jlards Hard decision may take, in development-machine ms through the same
+/// yardstick normalization at its own tier's budget (`decide_jlards_at` of the slowest decision's
+/// policy, `jlards-sim`'s slowest replay). Set from a measured `cargo jackioh jlards-sim --games 8
+/// --a hard --b hard` run on `main`: the slowest re-timed decision was 52.9 ms (377.2 ms raw on that
+/// machine), doubled and rounded up to the next hundred, so a runaway seat fails the run while
+/// machine variance (which the yardstick absorbs) does not. Re-measure if the Jlards AI's work
+/// changes a lot: a passing run prints no re-timed time, so build with 0.0 here to make it print both.
+pub const JLARDS_GATE_MAX_DECISION_MS: f64 = 200.0;
+
 /// R1127000: the seed of the throwaway determinization `duos_passes` scores a teammate's
 /// follow-ups on. Fixed (never the caller's stream), so the same state reproduces the pass order.
 pub const DUOS_PASS_PROBE_SEED: &str = "ai:duos-pass";
