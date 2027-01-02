@@ -95,9 +95,9 @@ pub use offers::{bg_offer_of_tier, bg_offer_stands};
 pub use puzzle::{
     BgGenerated, BgLessonKind, BgPuzzle, BgPuzzleCard, BgPuzzleFind, BgPuzzleGoal, BgPuzzleLesson,
     BgPuzzleOffer, BgPuzzlePosition, BgPuzzleProof, BgPuzzleRefused, BgPuzzleShop, BgPuzzleSide,
-    BgPuzzleVerdict, BgPuzzleVersion, BgSolveAnswer, BgSolveBudget, BgSolveEnd, BgSolveReport,
-    bg_position_seeds, bg_puzzle_generate, bg_puzzle_judge, bg_puzzle_seeds, bg_puzzle_solve, bg_puzzle_told,
-    bg_puzzle_turn, bg_puzzle_version,
+    BgPuzzleTable, BgPuzzleVerdict, BgPuzzleVersion, BgSolveAnswer, BgSolveBudget, BgSolveEnd, BgSolveReport,
+    bg_position_seeds, bg_puzzle_fight, bg_puzzle_generate, bg_puzzle_judge, bg_puzzle_seeds,
+    bg_puzzle_solve, bg_puzzle_table, bg_puzzle_told, bg_puzzle_turn, bg_puzzle_version,
 };
 pub use record::{BgCardCount, BgSeatRecord, BgStatKind, bg_record};
 pub use saved::{bg_content_version, bg_knows, bg_resumes};

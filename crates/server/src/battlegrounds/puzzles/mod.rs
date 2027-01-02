@@ -15,6 +15,7 @@
 //! ```
 
 pub mod daily;
+pub mod e2e;
 pub mod pool;
 pub mod store;
 
@@ -195,9 +196,11 @@ fn ensure_open(app: &App) -> Result<(), ApiError> {
 /// The version this build judges under. Its content is one for the process.
 fn current_version() -> BgPuzzleVersion {
     static CONTENT: LazyLock<String> = LazyLock::new(|| bg_puzzle_version(content()).content);
+    // First: reading the content registers the cards, without which the catalog has no version yet.
+    let content = CONTENT.clone();
     BgPuzzleVersion {
         catalog: jackioh_engine::catalog::catalog_version().to_string(),
-        content: CONTENT.clone(),
+        content,
     }
 }
 

@@ -177,11 +177,26 @@ fn the_puzzle_calls_answer() {
     assert!(state.seats[0].board[2].is_some());
     let BgAnswer::PuzzleVerdict { verdict } = through(BgCall::PuzzleVerdict {
         puzzle: puzzle.clone(),
-        log,
+        log: log.clone(),
     }) else {
         panic!("no verdict");
     };
     assert!(verdict.solved);
+    let BgAnswer::PuzzleTable { table } = through(BgCall::PuzzleTable {
+        puzzle: puzzle.clone(),
+        log: log.clone(),
+    }) else {
+        panic!("no table");
+    };
+    assert!(table.view.own.board[2].is_some() && table.enemy.board[0].is_some());
+    let BgAnswer::State { state } = through(BgCall::PuzzleFight {
+        puzzle: puzzle.clone(),
+        log,
+        seed: verdict.watch.seed.clone(),
+    }) else {
+        panic!("no fight");
+    };
+    assert_eq!(state.fights[0].input, verdict.watch);
     let refused = through(BgCall::PuzzleVerdict {
         puzzle,
         log: vec![BgAction::Concede],

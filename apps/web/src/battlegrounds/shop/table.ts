@@ -114,21 +114,27 @@ export function heldRows(view: BgView, what: string): readonly BgRow[] {
 }
 
 export function useShopTable(): ShopTable {
-  const { view, act, deadline, refusal } = useBattlegrounds();
+  const { view, act, deadline, refusal, rewinds = 0 } = useBattlegrounds();
   const { own } = view;
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [aiming, setAiming] = useState<Aiming | null>(null);
   const [lifted, setLifted] = useState<string | null>(null);
   /** The refusal already read: choosing anything else puts it away. */
   const [heard, setHeard] = useState<BgRefusal | null>(null);
-  const [seen, setSeen] = useState(view);
+  const [seen, setSeen] = useState({ view, rewinds });
   const [fused, setFused] = useState<readonly BgCardView[]>([]);
 
   // R9260002: plain copies leave and a Radiant one comes, seen by the two views, whatever made it happen.
-  if (seen !== view) {
-    setSeen(view);
-    const made = fusedInto(seen, view);
-    if (made.length > 0) setFused(made);
+  if (seen.view !== view) {
+    setSeen({ view, rewinds });
+    const back = seen.rewinds !== rewinds;
+    const made = back ? [] : fusedInto(seen.view, view);
+    if (made.length > 0 || (back && fused.length > 0)) setFused(made);
+    // R9974000: after a rewind a card's number may be another's.
+    if (back) {
+      setChosen(null);
+      setAiming(null);
+    }
   }
   useEffect(() => {
     if (fused.length === 0) return undefined;

@@ -1,7 +1,7 @@
 // The Puzzles screens' `data-testid`s (#8360); a browser spec imports them from here (#5269).
 
 import type { RushKind } from "../net/puzzles.ts";
-import type { PickedTier } from "./config.ts";
+import type { PickedTier, PuzzleGame } from "./config.ts";
 
 export const puzzlesTestid = {
   hub: "puzzles-hub",
@@ -10,6 +10,8 @@ export const puzzlesTestid = {
   rush: "puzzles-rush",
   hall: "puzzles-hall",
   leaderboards: "puzzles-leaderboards",
+  /** R9974001: the two games side by side, one button each. */
+  side: (game: PuzzleGame): string => `puzzles-side-${game}`,
   rating: "puzzles-rating",
   streak: "puzzles-streak",
   tier: (tier: PickedTier): string => `puzzles-tier-${tier}`,
@@ -32,6 +34,7 @@ export const puzzlesTestid = {
   solutionStep: "puzzle-solution-step",
   solutionDone: "puzzle-solution-done",
   noPuzzle: "puzzle-none",
+  submit: "puzzle-submit",
   /** The verdict's dialog. */
   result: "puzzle-result",
   resultRating: "puzzle-result-rating",

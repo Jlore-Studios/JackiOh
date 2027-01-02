@@ -86,8 +86,8 @@
   align-items: center;
 }
 
-/* The hero's window: the power over its words, each augment before its own. */
-.bg-owned > .bg-powericon {
+/* The hero's window: the power over its words, each augment before its own. In statistics' About sheet an augment's icon stands alone, centered as a power's is. */
+.bg-owned > :is(.bg-augicon, .bg-powericon) {
   justify-self: center;
   margin-block: var(--space-2);
 }

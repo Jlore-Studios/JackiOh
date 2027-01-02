@@ -30,6 +30,7 @@ import { PUZZLE_EXECUTION_MS, PUZZLE_RESULT_DELAY_MS, PUZZLE_SUBMIT_BEAT_MS } fr
 import { bodyOf, carriesPuzzle, puzzleConfig, type PuzzlePlayed } from "./game.ts";
 import { PuzzleSetup, SettingUpPuzzle } from "./PuzzleSetup.tsx";
 import { GoalPlacard } from "./GoalPlacard.tsx";
+import { NewerPuzzle } from "./NewerPuzzle.tsx";
 import { puzzlesTestid } from "./testids.ts";
 import "./puzzles.css";
 
@@ -240,30 +241,7 @@ export function PuzzleBoard({
   const frame = live ?? (last !== null && last.machine === machine ? last : null);
   // Before the held board, which would hide it.
   if (newer !== null && newer.dealt === dealt) {
-    return (
-      <div className="app-shell tavern one-screen practice practice--lobby">
-        <div className="practice-stage">
-          {newer.reloading ? (
-            <p className="notice" role="alert" data-testid={puzzlesTestid.updating}>
-              {t("JackiOh was just updated. Loading the new version…")}
-            </p>
-          ) : (
-            <>
-              <PageTitle>{heading}</PageTitle>
-              <p className="notice" role="alert" data-testid={puzzlesTestid.outdated}>
-                {t("This puzzle needs a newer version of the game. Reload the page in a moment to get it.")}
-              </p>
-              <button type="button" className="practice-play button-primary" data-testid={puzzlesTestid.outdatedReload} onClick={() => reloadPage()}>
-                {t("Reload")}
-              </button>
-              <button type="button" className="button-secondary" data-testid={puzzlesTestid.leave} onClick={onLeave}>
-                {t("Leave")}
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-    );
+    return <NewerPuzzle reloading={newer.reloading} heading={heading} onLeave={onLeave} />;
   }
   if (state.phase === "failed") {
     return (

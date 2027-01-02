@@ -1949,6 +1949,20 @@ fn apply(
                 turns,
             },
         ) => {
+            if *damage_dealt < 0 {
+                return Err(format!(
+                    "a fight deals no fewer than 0 damage, not {damage_dealt}"
+                ));
+            }
+            if *healing_done < 0 {
+                return Err(format!("a fight heals no fewer than 0, not {healing_done}"));
+            }
+            if *cards_drawn < 0 {
+                return Err(format!("a fight draws no fewer than 0 cards, not {cards_drawn}"));
+            }
+            if *turns < 0 {
+                return Err(format!("a fight lasts no fewer than 0 turns, not {turns}"));
+            }
             if *won {
                 let report = FightReport {
                     hp: *hp,

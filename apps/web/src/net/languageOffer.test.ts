@@ -231,6 +231,13 @@ describe("R9600000 the country's offer", () => {
     expect(languageOfCountry("DE", ["en", "zh-CN", "es"]), "hidden").toBeNull();
   });
 
+  it("R9600000 Italy and San Marino are offered Italian once it is on", () => {
+    const offered: readonly Locale[] = ["en", "zh-CN", "es", "it"];
+    expect(languageOfCountry("IT", offered)).toBe("it");
+    expect(languageOfCountry("SM", offered)).toBe("it");
+    expect(languageOfCountry("IT", ["en", "zh-CN", "es"]), "hidden").toBeNull();
+  });
+
   it("R9600000 Russia, Belarus, Kazakhstan and Kyrgyzstan are offered Russian once it is on, and Ukraine is not", () => {
     const offered: readonly Locale[] = ["en", "zh-CN", "es", "ru"];
     for (const country of ["RU", "BY", "KZ", "KG"]) expect(languageOfCountry(country, offered), country).toBe("ru");

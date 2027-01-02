@@ -4499,11 +4499,6 @@
     "other": "{count} jours, {time}"
   },
   "{count} day per move": "{count} jour par coup",
-  "{count} move": "{count} coup",
-  "{count} moves": {
-    "one": "{count} coup",
-    "other": "{count} coups"
-  },
   "{count} days per move": {
     "one": "{count} jour par coup",
     "other": "{count} jours par coup"
@@ -6844,5 +6839,29 @@
   "An account keeps your rank, decks and cards.": "Un compte garde ton rang, tes decks et tes cartes.",
   "Play right away, no account needed. Make an account to make progress and earn skins.": "Joue tout de suite, sans compte. Crée un compte pour progresser et gagner des cosmétiques.",
   "Make an account": "Créer un compte",
-  "Online play didn't load.": "Le jeu en ligne n'a pas pu se charger."
+  "Online play didn't load.": "Le jeu en ligne n'a pas pu se charger.",
+  "This puzzle has no more shops to show.": "Cette énigme n'a plus de boutique à montrer.",
+  "The enemy": "L'ennemi",
+  "Play {name}: {place}": "Joue {name} : {place}",
+  "Move {name}: {place}": "Déplace {name} : {place}",
+  "The next refresh": "Le prochain renouvellement",
+  "Sell {name}": "Vendre {name}",
+  "Play {name} on {target}": "Jouer {name} sur {target}",
+  "Use {power}": "Utiliser {power}",
+  "Use {power} on {target}": "Utiliser {power} sur {target}",
+  "Win the fight": "Gagne le combat",
+  "Win the fight with {units} or more Units left": "Gagne le combat avec au moins {units} Unités restantes",
+  "Survive the fight": "Survis au combat",
+  "Win, tie, or lose with your hero still above 0 Health.": "Gagne, fais égalité ou perds avec ton héros encore au-dessus de 0 PV.",
+  "Win without a refresh or a new tier": "Gagne sans renouveler ni changer de tier",
+  "Win without a refresh": "Gagne sans renouveler",
+  "Win without a new tier": "Gagne sans changer de tier",
+  "The same answer fights {fights} times, and every fight must meet the goal.": "La même réponse combat {fights} fois, et chaque combat doit atteindre l'objectif.",
+  "You won {met} of {fights} fights.": "Tu as gagné {met} combats sur {fights}.",
+  "{met} of {fights} fights met the goal.": "{met} combats sur {fights} ont atteint l'objectif.",
+  "Your answer wasn't sent": "Ta réponse n'a pas été envoyée",
+  "No fight has been fought for it yet.": "Aucun combat n'a encore été livré avec elle.",
+  "The cards have changed since this puzzle was made, so this try doesn't count. Go on to the next one.": "Les cartes ont changé depuis la création de cette énigme, donc cette tentative ne compte pas. Passe à la suivante.",
+  "Today: {marks}": "Aujourd'hui : {marks}",
+  "Battlegrounds: {name}": "Champs de bataille : {name}"
 }

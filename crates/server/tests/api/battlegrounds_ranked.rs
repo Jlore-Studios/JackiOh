@@ -29,7 +29,7 @@ use jackioh_server::config::{
     LEADERBOARD_CACHE_TTL_SECONDS, MATCHMAKER_SWEEP_INTERVAL_SECONDS, MS_PER_SECOND, QUEUE_JOIN_WAIT_MS,
     QUEUE_TICKET_STALE_MS, RANK_PLACEMENT_GAMES, RATING_DEVIATION_START, RATING_START, SEASON_RESET_STRENGTH,
 };
-use jackioh_server::db::fake::FakeData;
+use jackioh_server::db::fake::{CallOutcome, FakeData, FakeTables};
 use jackioh_server::db::store::{NewBot, ProfileStatus, StoreError};
 use jackioh_server::seats::Seat;
 use jackioh_shared::config::BG_BOT_REST_SECONDS;
@@ -226,6 +226,81 @@ async fn r9257000_one_person_starts_with_seven_bots_after_the_fallback_time() {
     // The ledger's reconcile finds the bots' seats recorded, and a restart does.
     jackioh_server::seats::reconcile(&app).await;
     assert_eq!(app.seats.of(seated.first().expect("a bot")), Some(Seat::Battlegrounds(game.id.clone())));
+}
+
+/// One sweep's lobbies share one read of its bots' names, a ranked lobby's and an unranked one's alike.
+#[tokio::test(start_paused = true)]
+async fn r9257000_a_sweep_reads_its_bots_names_once() {
+    let app = app_with(&[("BATTLEGROUNDS", "on"), ("LADDER_BOTS", "on"), ("GUEST_PLAY", "on")]).await;
+    let people = people(&app, 3).await;
+    let bots = bots(&app, 21).await;
+    // Too far apart to share a lobby, so each is filled by its own.
+    ticket(&app, &people[0].id, 1000.0, PAST_FALLBACK).await;
+    ticket(&app, &people[1].id, 3000.0, PAST_FALLBACK).await;
+    app.queue_presence.touch(&people[2].id, now_ms());
+    let unranked = BgTicketRow {
+        id: "ticket-unranked".to_string(),
+        profile_id: people[2].id.clone(),
+        rating: 1000.0,
+        enqueued_at: now_ms() - PAST_FALLBACK,
+        ranked: false,
+    };
+    assert!(q!(app, battlegrounds_ticket_insert(&unranked)));
+
+    fake_lock(&app).await.profile_reads.clear();
+    sweep(&app).await.expect("a sweep");
+    let reads = std::mem::take(&mut fake_lock(&app).await.profile_reads);
+
+    let games = games(&app).await;
+    assert_eq!(games.len(), 3);
+    let mut seated = BTreeSet::new();
+    for game in &games {
+        let state = registry(&app).get(&game.id).expect("its actor").state();
+        assert_eq!(game.seats.iter().filter(|seat| seat.bot).count(), 7, "{:?}", game.seats);
+        for (seat, row) in state.seats.iter().zip(&game.seats) {
+            let Some(id) = &row.bot_profile_id else { continue };
+            let n = bots.iter().position(|bot| bot == id).expect("a ladder bot") + 1;
+            assert_eq!(seat.name, format!("Name{n}"));
+            assert!(seated.insert(id.clone()), "{id} sits in two games");
+        }
+    }
+    let of_bots: Vec<&Vec<String>> =
+        reads.iter().filter(|read| read.iter().any(|id| bots.contains(id))).collect();
+    assert_eq!(of_bots.len(), 1, "{reads:?}");
+    assert!(seated.iter().all(|id| of_bots[0].contains(id)), "{reads:?}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9257000_a_bot_whose_profile_is_gone_is_seated_with_an_empty_name() {
+    let app = open_app().await;
+    let who = &people(&app, 1).await[0];
+    let bots = bots(&app, 7).await;
+    ticket(&app, &who.id, 1000.0, PAST_FALLBACK).await;
+    // Gone between the read of the idle bots, whose last call this is, and the read of their names.
+    let gone = bots[0].clone();
+    fake_lock(&app).await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+        if method == "battlegrounds.ratingsOf" {
+            tables.profiles.retain(|profile| profile.id != gone);
+        }
+        CallOutcome::Proceed
+    }));
+    sweep(&app).await.expect("a sweep");
+    fake_lock(&app).await.before_call = None;
+
+    let game = games(&app).await.pop().expect("a game");
+    let state = registry(&app).get(&game.id).expect("its actor").state();
+    let names: BTreeSet<(&str, String)> = state
+        .seats
+        .iter()
+        .zip(&game.seats)
+        .filter_map(|(seat, row)| Some((row.bot_profile_id.as_deref()?, seat.name.clone())))
+        .collect();
+    let expected: BTreeSet<(&str, String)> = bots
+        .iter()
+        .zip(1..)
+        .map(|(id, n)| (id.as_str(), if n == 1 { String::new() } else { format!("Name{n}") }))
+        .collect();
+    assert_eq!(names, expected);
 }
 
 #[tokio::test(start_paused = true)]

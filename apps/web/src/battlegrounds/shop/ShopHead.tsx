@@ -10,14 +10,12 @@ import { WayOut } from "../WayOut.tsx";
 import { bgTestid } from "../testids.ts";
 import { useShop } from "./table.ts";
 
-/** `titled`: the round is the page's title, where the screen has no other. */
-export function ShopHead({ titled }: { titled: boolean }): ReactElement {
+export function ShopHead(): ReactElement {
   useLocale();
   const { view, deadline } = useShop();
-  const round = t("Round {round}", { round: formatNumber(view.round) });
   return (
     <header className="bg-head">
-      {titled ? <PageTitle>{round}</PageTitle> : <p className="page-title">{round}</p>}
+      <PageTitle>{t("Round {round}", { round: formatNumber(view.round) })}</PageTitle>
       <ShopClock deadline={deadline} />
       {/* Keyed: a view missed while the socket was down can go from one shop to the next, which warns afresh. */}
       <ShopAlarm key={view.round} deadline={deadline} />
