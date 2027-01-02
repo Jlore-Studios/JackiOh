@@ -46859,19 +46859,11 @@
     "what": "review #10941 on muse-3"
   },
   "last_sweep": {
-    "at": "2027-01-02T08:02:55Z",
+    "at": "2027-01-02T08:14:54Z",
     "notes": [
-      "delivered suggest on muse-4 (run 53268044226): suggested",
-      "delivered suggest on muse-1 (run 53267420200): suggested",
-      "started build #10937 on muse-4 (run 53270056908)",
-      "started build #10938 on muse-1 (run 53270117362)",
-      "started build #10939 on claude-3 (run 53270182576)",
-      "started build #10940 on claude-3 (run 53270246170)",
-      "nothing more to start: nothing is queued",
-      "#10940: typed it Task",
-      "#10939: typed it Bug",
-      "#10938: typed it Task",
-      "#10937: typed it Bug"
+      "delivered build #10922 on muse-3 (run 53259770361): built",
+      "started review #10941 on muse-3 (run 53271157086)",
+      "nothing more to start: nothing is queued"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -47592,7 +47584,7 @@
     "53270866344": "2027-01-02T08:14:38Z",
     "53271157086": "2027-01-02T08:17:23Z"
   },
-  "loop_tick": "2027-01-02T08:02:55Z",
+  "loop_tick": "2027-01-02T08:14:54Z",
   "machine_disk": {
     "issue": null,
     "reading": {
