@@ -133,9 +133,14 @@ pub(super) struct Idle {
     pub strength: usize,
 }
 
-/// The ladder bots in no game, with their Battlegrounds ratings.
+/// The ladder bots in no game, with their Battlegrounds ratings, and by profile id their names when they can fill
+/// `seats`: a pass that seats nobody reads none.
 /// One transaction on purpose, as [`read_queue`]'s is: each more costs three round trips (#10903).
-pub(super) async fn idle_bots(app: &App, now: i64) -> Result<Vec<Idle>, StoreError> {
+pub(super) async fn idle_bots(
+    app: &App,
+    now: i64,
+    seats: Option<usize>,
+) -> Result<(Vec<Idle>, Option<IndexMap<String, String>>), StoreError> {
     let hour = hour_of(now);
     let mut tx = app.db.begin(None).await?;
     let bots = tx.bots_list().await?;
@@ -143,10 +148,9 @@ pub(super) async fn idle_bots(app: &App, now: i64) -> Result<Vec<Idle>, StoreErr
     let mut busy: IndexSet<String> = tx.presence_in_series(&ids).await?.into_iter().collect();
     busy.extend(tx.battlegrounds_playing(&ids).await?);
     let ratings = tx.battlegrounds_ratings_of(&ids).await?;
-    tx.commit().await?;
     let ratings: IndexMap<&str, _> = ratings.iter().map(|row| (row.profile_id.as_str(), row)).collect();
     let in_career = career_bots_in_game(app);
-    Ok(bots
+    let idle: Vec<Idle> = bots
         .iter()
         .filter(|bot| bot.retired_at.is_none() && bot.in_match_id.is_none())
         .filter(|bot| !busy.contains(&bot.profile_id) && app.seats.of(&bot.profile_id).is_none())
@@ -165,7 +169,16 @@ pub(super) async fn idle_bots(app: &App, now: i64) -> Result<Vec<Idle>, StoreErr
                 strength: bot.strength + 1,
             }
         })
-        .collect())
+        .collect();
+    let names = match seats {
+        Some(seats) if idle.len() >= seats => {
+            let all = idle.iter().map(|idle| idle.bot.profile_id.as_str());
+            Some(usernames_of(&mut tx, all).await?)
+        }
+        _ => None,
+    };
+    tx.commit().await?;
+    Ok((idle, names))
 }
 
 /// Takes these tickets out of the queue, those `still` holds of just before the write (R9574000), under the seat
@@ -328,7 +341,7 @@ struct Fill {
     /// By ticket id, each fallback time drawn this pass.
     fallbacks: IndexMap<String, i64>,
     idle: Option<Vec<Idle>>,
-    /// By profile id, of every bot that was idle at the pass's first fill: one read for all its lobbies.
+    /// By profile id, of every bot that was idle when first read: one read for all the pass's lobbies.
     names: Option<IndexMap<String, String>>,
 }
 
@@ -365,7 +378,8 @@ impl Fill {
         count: usize,
     ) -> Result<Option<Vec<Player>>, ApiError> {
         if self.idle.is_none() {
-            self.idle = Some(idle_bots(app, self.now).await?);
+            let (idle, names) = idle_bots(app, self.now, Some(count)).await?;
+            (self.idle, self.names) = (Some(idle), names);
         }
         let idle = self.idle.get_or_insert_default();
         let bots: Vec<FreeBot> = idle.iter().map(|idle| idle.bot.clone()).collect();
@@ -377,6 +391,7 @@ impl Fill {
         let ids: Vec<&str> = chosen.iter().map(|at| bots[*at].profile_id.as_str()).collect();
         let names = match &mut self.names {
             Some(names) => names,
+            // The first lobby asked for more than were idle, and this one asks for fewer.
             unread => {
                 let all = bots.iter().map(|bot| bot.profile_id.as_str());
                 unread.insert(one_tx!(app.db, |t| usernames_of(&mut t, all).await?)?)

@@ -128,7 +128,7 @@ pub async fn play(app: &Arc<App>, now: i64) -> Result<bool, ApiError> {
     let Some(_playing) = held.careers.begin(now) else {
         return Ok(false);
     };
-    let idle = idle_bots(app, now).await?;
+    let (idle, _) = idle_bots(app, now, None).await?;
     let bots: Vec<FreeBot> = idle.iter().map(|idle| idle.bot.clone()).collect();
     let Some(chosen) = choose_career(&bots, now) else {
         return Ok(false);
