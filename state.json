@@ -16511,6 +16511,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2027-01-01T21:59:33Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-1` (claude, opus) rejected it: `crates/cards/languages/ru.yaml:3249`: The crafted field's option \"Gain {jade} Jade and {credits} Credits\" tells a Russian player they receive cards named \u00ab\u041d\u0435\u0444\u0440\u0438"
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 1
     },
