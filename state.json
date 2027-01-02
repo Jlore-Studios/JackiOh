@@ -29523,6 +29523,8 @@
     "10968": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -29530,15 +29532,24 @@
       "forced": false,
       "interruptions": 0,
       "issue": 10957,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The Fight arm now takes a draw from the walk's own `rng`, where `Leave` took none. This re-randomises every walk after its first fight and discards the hand-scanned `MAP_FUZZ_CATALOG_SEEDS`, so the per-PR walk is no longer known to catch an uncapped keep, and the constant's doc comment makes an unverified claim. Simplest fix: draw from a fork, `match rng.clone().int(5)` with a short comment saying why, so the walk's stream and the scanned seeds stay exactly as on main. Otherwise, rescan the seeds with the cap off and update the constant and its comment.",
+          "evidence": "`drive` passes the same `rng` to `illegal_action` and then uses it for `rng.int(PERCENT) >= WALK_WAY_ON_PERCENT` and `random_action`, so one extra draw per Fight step shifts every later policy choice. The doc comment at map_fuzz_tests.rs:249-251 says the ten catalog seeds are 'fixed seeds whose keeps fill the deck to the cap, so an uncapped keep overfills it and fails the test', found by a scan at 'about one seed in eleven'. With the stream shifted they are effectively ten arbitrary seeds: about 0.9 are expected to have the property, and (10/11)^10 is about 39% that none do. The plan calls this the same shift 'as the Shop arm already does', but the Shop arm's last change (b4c0cd8f7) was `rng.int(3)` to `rng.int(5)`, still one draw, so it did not shift the stream. When 584fddc73 (#9083) last shifted the walks, it rescanned and replaced the seeds in the same PR. This diff does not rescan, and the builder's report does not mention it. `Rng`'s doc in crates/engine/src/rng.rs:32 says 'a clone forks', so a cloned draw leaves the walk's cursor alone; the new test's sweep gives each seed a fresh `Rng`, so it still reaches all five arms.",
+          "severity": "blocking",
+          "where": "crates/run/src/map_fuzz_tests.rs:30"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-8",
-      "queued_at": "2027-01-02T11:10:47Z",
+      "queued_at": "2027-01-02T11:18:32Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "53289426496",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2027-01-02T11:13:41Z",
       "stop_requested": false,
       "taken_asks": [],
