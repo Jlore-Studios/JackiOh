@@ -155,7 +155,7 @@ enum Command {
     BotPlay(bot_play::Args),
     /// `puzzle solve <file>`: one turn of a puzzle position searched in full, and the solver's report (§17.4);
     /// `puzzle gen`: generated puzzles and their reports (§17.5); `puzzle bg-solve` and `puzzle bg-gen`: the same of
-    /// Battlegrounds puzzles (§18.15).
+    /// Battlegrounds puzzles (§18.15); `puzzle bg-hall`: their Hall of Fame as a table, solved anew (R9975000).
     Puzzle(puzzle::Args),
     /// The legibility scenarios: `legibility record` (#8518), `legibility streams` (#8520).
     Legibility(legibility::Args),
