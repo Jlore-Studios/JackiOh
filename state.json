@@ -24408,11 +24408,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2027-01-02T01:14:47Z",
+        "at": "2027-01-02T02:18:40Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: crates/ai/src/): the change edits hit_cap_hit in crates/ai/src/config.rs, an AI decision weight."
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "Rule 2 (the AI): the change screens and may move hit_cap_hit, an evaluation weight in crates/ai/src/config.rs that decides how the AI plays."
       },
       "failures": 0,
       "forced": false,
