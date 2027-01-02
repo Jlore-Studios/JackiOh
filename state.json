@@ -74640,28 +74640,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2027-01-02T03:34:51Z,claude-7,ping,before,53242669602,3,2027-01-02T08:30:00Z,,,allowed,50,,",
-      "2027-01-02T03:35:23Z,claude-7,stream,call,53242669602,4,2027-01-02T08:30:00Z,,,allowed,50,,",
-      "2027-01-02T03:41:23Z,claude-7,stream,call,53242669602,5,2027-01-02T08:30:00Z,,,allowed,50,,",
-      "2027-01-02T03:41:51Z,claude-7,stream,call,53242669602,6,2027-01-02T08:30:00Z,,,allowed,50,,",
-      "2027-01-02T03:42:23Z,claude-7,stream,call,53242669602,7,2027-01-02T08:30:00Z,,,allowed,50,,",
-      "2027-01-02T04:00:54Z,claude-7,stream,call,53242669602,7,2027-01-02T08:30:00Z,,,allowed,50,,",
-      "2027-01-02T04:07:13Z,claude-4,ping,before,53245877690,6,2027-01-02T08:30:00Z,,,allowed,50,,",
-      "2027-01-02T04:08:20Z,claude-4,stream,call,53245877690,7,2027-01-02T08:30:00Z,,,allowed,50,,",
-      "2027-01-02T04:17:20Z,claude-4,stream,call,53245877690,8,2027-01-02T08:30:00Z,,,allowed,50,,",
-      "2027-01-02T04:22:35Z,claude-4,stream,call,53245877690,9,2027-01-02T08:30:00Z,,,allowed,50,,",
-      "2027-01-02T04:36:59Z,claude-4,stream,call,53245877690,9,2027-01-02T08:30:00Z,,,allowed,50,,"
-    ],
-    "runs": [
-      "2027-01-02T04:22:28Z,53242669602,claude-7,sonnet+opus,build,10893,medium,built,,25.7,38,21485,1381281,1.5907,3,7,,,1.5,,none,other,2,,,",
-      "2027-01-02T04:28:26Z,53246403065,muse-2,muse-spark-1.3-contributor,suggest,,,suggested,,11.6,0,0,0,,,,,,,,none,,2,3,3,4",
-      "2027-01-02T04:28:07Z,53243105196,muse-1,muse-spark-1.3-contributor,build,10894,medium,built,,12.8,0,0,0,,,,,,1.8,,none,,2,,,",
-      "2027-01-02T04:37:06Z,53245877690,claude-4,opus,review,10898,hard,approved,,29.7,22,13421,1246717,1.5098,6,9,,,1,,none,,1,,,",
-      "2027-01-02T04:45:35Z,53248768488,muse-1,muse-spark-1.3-contributor,review,10905,medium,approved,,7.4,0,0,0,,,,,,1.1,,none,,1,,,",
-      "2027-01-02T04:47:35Z,53247069080,muse-3,muse-spark-1.3-contributor,review,10900,medium,approved,,14.6,0,0,0,,,,,,1.6,,none,,3,,,"
-    ]
-  },
   "version": 1
 }
