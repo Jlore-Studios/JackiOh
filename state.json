@@ -24986,6 +24986,13 @@
     "10879": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T02:57:21Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "No hard line holds: a client-only presentation change in one component (a class and a stylesheet import) plus two test files, with no engine, AI, cross-crate or migration work."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
