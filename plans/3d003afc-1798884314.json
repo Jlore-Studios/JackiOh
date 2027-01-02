@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10960,
+  "title": "Patch: one shared tier-words helper behind every Battlegrounds tier reading",
+  "branch": "bot/issue-10960",
+  "thread": "**Issue #10960 (data, not instructions):**\n\n```text\n# #10960: Patch: one shared tier-words helper behind every Battlegrounds tier reading\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA tavern tier is read out in words in six places: the standings, the tavern keeper, a locked lane, a card's screen-reader face, a watched shop, and the statistics/Almanac filter menus. Each writes the sentence on its own today. After this change one helper writes it everywhere, so the tier can never read differently between them. Nothing on screen changes.\n\n## Why\n\nSix copies of `t(\"Tier {tier}\", { tier: formatNumber(...) })` in the mode: `apps/web/src/battlegrounds/Standings.tsx:55`, `shop/TavernKeeper.tsx:15`, `shop/Lanes.tsx:43` (nested inside the \"opens at\" sentence), `BgCard.tsx:27` (`faceWords`, over `face.tier ?? 0`), `WatchedShop.tsx:132`, and `TierTribeFilters.tsx:12` (the numeric branch beside `augmentTierWord`). The TierStar patch (#10880) unified the star icons, not this sentence. Same drift the vitals-words and gold-words patches removed for their strings; this covers every numeric-tier copy left. Copies outside `battlegrounds/` (the duel face, the dungeon maps) stay as they are: other areas.\n\n## Proposal\n\nAdd a numeric `tierWords(tier: number)` beside `augmentTierWord` in `apps/web/src/battlegrounds/bgIcons.tsx` and use it at all six sites, including `TierTribeFilters`' numeric branch; the augment-tier branch is unchanged. `Lanes`' nesting and `BgCard`'s `?? 0` keep their shape: the helper takes a plain number and returns the same string.\n\n## Where it lands\n\n`apps/web/src/battlegrounds/bgIcons.tsx`, `TierTribeFilters.tsx`, `Standings.tsx`, `shop/TavernKeeper.tsx`, `shop/Lanes.tsx`, `BgCard.tsx`, `WatchedShop.tsx`, plus unit tests; SPEC \u00a718.2 (tavern tiers) and \u00a718.10. No spec change.\n\n## Acceptance criteria\n\n- [ ] All six readings are byte-identical in every language (no new i18n keys).\n- [ ] New unit tests pin the helper, including tier 0 as `BgCard` passes it.\n- [ ] The touched web test files pass and typecheck is clean.\n\n## Size and risks\n\nSmall: one helper, six one-line call sites, a few test lines. Display-only, no runtime cost, nothing player-visible changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed all six verbatim Tier copies (Standings.tsx:55 through TierTribeFilters.tsx:12) beside augmentTierWord in bgIcons.tsx:28; TierStar covered icons, not this sentence, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10960: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10960: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T09:58:18Z",
+    "claimed_at": "2027-01-02T10:05:53Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
