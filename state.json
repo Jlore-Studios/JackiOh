@@ -25626,9 +25626,11 @@
         "by": "`claude` (strong)",
         "sha": "b1bfa3190b30e06b592e71bb11562a8583654372"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T02:14:34Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T02:39:42Z",
         "family": "claude",
@@ -25638,6 +25640,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10878; cat .bot-notes.md; cat apps/web/src/battlegrounds/Leaderboard.tsx apps/web/src/empty/EmptyState.tsx apps/web/src/battlegrounds/testids.ts apps\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10878; python3 - <<'E'\\nimport re\\ndef sub(p,a,b):\\n s=open(p).read(); assert s.count(a)==1,(p,a); open(p,'w').write(s.replace(a,b))\\nd='apps/web/src\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10878; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -10; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10878; printf '\\\\n## State\\\\nDone as planned. Tests, typecheck (needs NODE_OPTIONS=--max-old-space-size=8192 here), spec and comments checks pass.\\\\n\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the empty leaderboard reads through EmptyState, as every other empty list does\"} --> An empty Battlegrounds leaderboard now shows the shared `EmptyState` panel (tankard and words) instead of a bare paragraph. The words are unchanged, and it offers no ne\u2026"
       },
+      "interruptions": 0,
       "issue": 10878,
       "kind": "review",
       "live": "reviewing",
