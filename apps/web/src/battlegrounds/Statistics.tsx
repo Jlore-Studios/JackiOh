@@ -50,6 +50,7 @@ import "../auth/tavern.css";
 import "./battlegrounds.css";
 import "./places.css";
 import "./pages.css";
+import "./picks.css";
 
 type Tab = TableTab | "yours";
 const TABLE_TABS = Object.keys(TABLES) as readonly TableTab[];
@@ -108,7 +109,7 @@ function About({ line, onClose }: { line: StatLine; onClose: () => void }): Reac
   const hero = heroes[id];
   const augment = augments[id];
   return (
-    <Dialog role="dialog" title={line.name} onClose={onClose} actions={[]} testid={bgTestid.statsAbout}>
+    <Dialog role="dialog" title={line.name} onClose={onClose} actions={[]} testid={bgTestid.statsAbout} className="bg-dialog">
       {hero !== undefined && (
         <section className="bg-owned">
           <p className="bg-owned__note">{t("{armor} Armor", { armor: formatNumber(hero.armor) })}</p>

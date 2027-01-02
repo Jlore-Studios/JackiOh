@@ -437,6 +437,290 @@ describe("R9596000 every language's sentences meet the checks", () => {
     expect(faces.flatMap(([at, text]) => (lines(text) === lines(english[at] ?? "") ? [] : [at]))).toEqual([]);
   });
 
+  it("#10606 Italian counts 0 with the plural, as it counts 2", () => {
+    const italian = JSON.parse(readFileSync(join(HERE, "it.json"), "utf8")) as Dictionary;
+    inLanguage("it", italian, () => {
+      expect([0, 1, 2].map((n) => t("· {count} cards", { count: n }))).toEqual(["· 0 carte", "· 1 carta", "· 2 carte"]);
+      expect([0, 1, 2].map((n) => t("{count} marked", { count: n }))).toEqual(["0 segnate", "1 segnata", "2 segnate"]);
+      expect([0, 1, 2].map((n) => t("{count} use left this turn", { count: n }))).toEqual([
+        "0 utilizzi rimasti in questo turno",
+        "1 utilizzo rimasto in questo turno",
+        "2 utilizzi rimasti in questo turno",
+      ]);
+    });
+  });
+
+  it("#10606 Italian agrees with nothing it cannot know: a filled-in type, a card's name, one opponent", () => {
+    // A name keeps any article of its own uncontracted, and a filled-in word's gender is unknown:
+    // no article, elision or joined preposition stands against a placeholder it fills.
+    const bad = (key: string, text: string): boolean =>
+      // An article, a possessive or a demonstrative against a type or a tag, whose gender and number vary.
+      /(?:^|[\s(])(?:il|lo|la|i|gli|le|un|uno|una|del|dello|della|dei|degli|delle|al|allo|alla|ai|agli|alle|dal|dallo|dalla|dai|dagli|dalle|nel|nello|nella|nei|negli|nelle|sul|sullo|sulla|sui|sugli|sulle|tuo|tua|tuoi|tue|prossimo|prossima|prossimi|prossime) \{(?:type|tag|tribe)\}/iu.test(
+        text,
+      ) ||
+      /(?:l'|un'|dell'|all'|dall'|nell'|sull')\{(?:type|tag|tribe)\}/iu.test(text) ||
+      /(?:^|\s)(?:tuo|tua|tuoi|tue|prossimo|prossima|prossimi|prossime) \{what\}/iu.test(text) ||
+      // A filled-in name's gender is unknown too: no article, elision or joined
+      // preposition stands against `{name}` or `{card}` (#10735: three lines wrote
+      // the masculine "un" against a name of unknown gender).
+      /(?:^|[\s(])(?:il|lo|la|i|gli|le|un|uno|una|del|dello|della|dei|degli|delle|al|allo|alla|ai|agli|alle|dal|dallo|dalla|dai|dagli|dalle|nel|nello|nella|nei|negli|nelle|sul|sullo|sulla|sui|sugli|sulle|tuo|tua|tuoi|tue|prossimo|prossima|prossimi|prossime) \{(?:name|card)\}/iu.test(
+        text,
+      ) ||
+      /(?:l'|un'|dell'|all'|dall'|nell'|sull')\{(?:name|card)\}/iu.test(text) ||
+      // `radiantName` is one fixed form, and the Radiant face is linked by it.
+      /Radiante \{(?:name|card)\}/u.test(text) ||
+      // English "they" for one player: the opponent is one person, so no "loro", whether
+      // the key starts with they/their/they're/them, names their deck, hand, warband or
+      // permanents mid-key, or is a disconnect line (#10735).
+      ((/^(?:they|their|they're|them)\b/iu.test(key) ||
+        /\btheir (?:deck|hand|warband|permanents)\b/iu.test(key) ||
+        /\bone of their\b/iu.test(key) ||
+        /^disconnected: /iu.test(key)) &&
+        /(?:^|[\s('"])loro(?:$|[\s.,;:!?')])/iu.test(text) &&
+        !/^They make/u.test(key));
+    expect(bad("Next {type} costs {amount} less", "Il prossimo {type} costa {amount} in meno")).toBe(true);
+    expect(bad("Next {type} costs {amount} less", "Il prossimo ({type}) costa {amount} in meno")).toBe(false);
+    expect(bad("Your {what} cost ({n})", "Il tuo {what} costa ({n})")).toBe(true);
+    expect(bad("Your {what} cost ({n})", "I tuoi {what} costano ({n})")).toBe(true);
+    expect(bad("Your {what} cost ({n})", "Le tue carte ({what}) costano ({n})")).toBe(false);
+    expect(bad("Their hand", "La loro mano")).toBe(true);
+    expect(bad("Their hand", "Mano avversaria")).toBe(false);
+    expect(bad("Death: Get a {name}.", "Rantolo: ottieni un {name}.")).toBe(true);
+    expect(bad("Death: Get a {name}.", "Rantolo: ottieni {name}.")).toBe(false);
+    expect(bad("Them", "Loro")).toBe(true);
+    expect(bad("Them", "Avversario")).toBe(false);
+    expect(bad("Disconnected: the AI is playing for them", "Disconnesso: l'IA sta giocando per loro")).toBe(true);
+    expect(bad("You fight a copy of their warband next", "Affronti dopo una copia della loro banda")).toBe(true);
+    expect(bad("Steal one of their permanents", "Ruba uno dei loro permanenti")).toBe(true);
+    const interfaceWords = JSON.parse(readFileSync(join(HERE, "it.json"), "utf8")) as Dictionary;
+    const { sentences } = JSON.parse(
+      readFileSync(join(HERE, "..", "..", "..", "..", "crates", "cards", "languages", "it.json"), "utf8"),
+    ) as { sentences: Record<string, string> };
+    const wrong = [...Object.entries(interfaceWords), ...Object.entries(sentences)].flatMap(([key, entry]) =>
+      (typeof entry === "string" ? [entry] : Object.values(entry)).some((text) => bad(key, text)) ? [key] : [],
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  it("#10735 Italian names a faction, a coin and a keyword the same everywhere", () => {
+    const interfaceWords = JSON.parse(readFileSync(join(HERE, "it.json"), "utf8")) as Dictionary;
+    const texts = Object.values(interfaceWords).flatMap((entry) => (typeof entry === "string" ? [entry] : Object.values(entry)));
+    // The standalone entries say "Fazione: …", so no line keeps the English label.
+    const faction = (text: string): boolean => text.includes("Faction:");
+    expect(faction("Aggiungi Faction: Golden Accord alla tua mano")).toBe(true);
+    expect(faction("Aggiungi Fazione: Accordo Dorato alla tua mano")).toBe(false);
+    expect(texts.filter(faction)).toEqual([]);
+    // "La Moneta" carries its article, so no article stands before it.
+    const coined = (text: string): boolean => /\b(?:un|una|uno|il|lo|la|i|gli|le)\s+La Moneta/.test(text);
+    expect(coined("Mischia una La Moneta nel tuo mazzo")).toBe(true);
+    expect(coined("Mischia La Moneta nel tuo mazzo")).toBe(false);
+    expect(texts.filter(coined)).toEqual([]);
+    // Cry and Death read with the glossary's full word, in a label and in prose (#10735's
+    // review found "Grido:"/"Rantolo:" prefixes beside "Grido di Battaglia" elsewhere).
+    const cried = (text: string): boolean => /Grido(?! di Battaglia)/.test(text);
+    const died = (text: string): boolean => /Rantolo(?! di Morte)/.test(text);
+    expect(cried("Grido: per il resto della partita")).toBe(true);
+    expect(cried("Grido di Battaglia: per il resto della partita")).toBe(false);
+    expect(died("Rantolo: ruba l'Unità")).toBe(true);
+    expect(died("Rantolo di Morte: ruba l'Unità")).toBe(false);
+    expect(texts.filter((text) => cried(text) || died(text))).toEqual([]);
+    // A tavern spell is "magia della taverna"; "Magia Taverna" capped is the card.
+    const tavern = (text: string): boolean => /magia taverna|magie taverna/.test(text);
+    expect(tavern("una magia taverna")).toBe(true);
+    expect(tavern("una magia della taverna")).toBe(false);
+    expect(tavern("una Magia Taverna")).toBe(false);
+    expect(texts.filter(tavern)).toEqual([]);
+  });
+
+  it("#10735 Italian keeps round as its loanword and never strands a possessive", () => {
+    const interfaceWords = JSON.parse(readFileSync(join(HERE, "it.json"), "utf8")) as Dictionary;
+    // "round" is the file's word for the game round ("in questo round", "Prossimo round"),
+    // while Turn is "Turno", so every key about one keeps it, titles capitalized.
+    const rounded = Object.entries(interfaceWords).filter(([key]) => /\brounds?\b/i.test(key));
+    expect(rounded.length).toBeGreaterThan(10);
+    const translated = (entry: Entry): boolean =>
+      !(typeof entry === "string" ? [entry] : Object.values(entry)).some((text) => /\brounds?\b/i.test(text));
+    expect(translated("Manche {n}"), "a round under another name is caught").toBe(true);
+    expect(translated("Round {n}")).toBe(false);
+    expect(rounded.filter(([, entry]) => translated(entry))).toEqual([]);
+    // A preposition and a possessive with no noun dangle: the Steal lines grew "zone corrispondenti".
+    const stranded = (text: string): boolean => /(?:nelle|nella|nei|negli)\s+(?:tue|tuoi|tua|tuo)\s*[.?!…]["”)]?$/.test(text);
+    expect(stranded("cimitero dell'avversario nelle tue.")).toBe(true);
+    expect(stranded("cimitero dell'avversario nelle tue zone corrispondenti.")).toBe(false);
+    const texts = Object.values(interfaceWords).flatMap((entry) => (typeof entry === "string" ? [entry] : Object.values(entry)));
+    expect(texts.filter(stranded)).toEqual([]);
+  });
+
+  it("#10735 Italian reads one sentence the same in both files", () => {
+    const { interfaceWords, sentences } = italianFiles();
+    // The shared file holds one form, so a counted sentence's plural is the one both hold.
+    const differ = (shared: Record<string, string>): string[] =>
+      Object.entries(shared).flatMap(([key, text]) => {
+        const entry = interfaceWords[key];
+        return entry === undefined || (typeof entry === "string" ? entry : entry.other) === text ? [] : [key];
+      });
+    expect(Object.keys(sentences).filter((key) => key in interfaceWords).length).toBeGreaterThan(900);
+    expect(differ({ ...sentences, Tradable: "Commerciabile" }), "one that differs is caught").toEqual(["Tradable"]);
+    expect(differ(sentences)).toEqual([]);
+  });
+
+  it("#10735 Italian gives one English term one word, on the screens, in the log and in the glossary", () => {
+    const { interfaceWords, sentences, terms } = italianFiles();
+    const strays = (lines: readonly (readonly [key: string, text: string])[]): string[] =>
+      lines.flatMap(([key, text]) =>
+        // A placeholder or a quoted field is no word of the sentence.
+        [key.replace(/\{\w+\}|"\w+"/g, "#")].some((said) => ITALIAN_TERMS.some(({ english, says, never, but }) =>
+          english.test(said) && but?.test(said) !== true && ((says !== undefined && !says.test(text)) || never?.test(text) === true),
+        ))
+          ? [`${key} => ${text}`]
+          : [],
+      );
+    for (const [key, wrong, right] of [
+      ["Summon a Rush Token", "Evoca un Segnalino Assalto", "Evoca una Pedina Assalto"],
+      ["Discover a card", "Scopri una carta", "Rinvieni una carta"],
+      ["Filter by set", "Filtrare per edizione", "Filtrare per set"],
+      ["All modes", "Tutti i modi", "Tutte le modalità"],
+      ["You can keep {n} trios at most", "Puoi tenere al massimo {n} trii", "Puoi tenere al massimo {n} trio"],
+      ["Open in lobby", "Aprire nel salone", "Aprire nella lobby"],
+      ["2 random Books", "2 Libri a caso", "2 Libri casuali"],
+      ["{health} Health", "{health} salute", "{health} Salute"],
+      ["Your Units are GIGA", "Le tue Unità sono GIGA", "Le tue Unità sono Colossali"],
+      ["Mighty", "Poderoso", "Possente"],
+      ["Summon a copy of a friendly Unit.", "Evoca una copia di un'Unità alleata.", "Evoca una copia di un'Unità amica."],
+      ["gaining mana", "guadagnare mana", "ottenere mana"],
+      ["Launch your Starship", "Lancia la tua Astronave", "Fai decollare la tua Astronave"],
+      ["number: launches", "lanci", "decolli"],
+      ["a hidden card", "una carta coperta", "una carta nascosta"],
+      ["Infuse none. Its Activate casts both.", "Infondi 0. La sua Attivazione lancia entrambe.", "Infondi 0. La sua Attiva lancia entrambe."],
+      ["Marked: an effect is waiting on this card", "Marchiata: un effetto è in attesa", "Segnata: un effetto è in attesa"],
+      ["Immune to Spells, Indestructible and Evasive", "Immune a Magie, Indistruttibile ed Elusivo", "Immune alle Magie, Indistruttibile ed Elusivo"],
+      ["Pay to deal Pierce damage", "Paga per infliggere danni Perforanti", "Paga per infliggere danni con Perforazione"],
+      ["Deck cosmetics", "Aspetti del mazzo", "Cosmetici del mazzo"],
+      ["AI team", "Team IA", "Squadra IA"],
+      ["Embiggened", "Potenziato", "Ingigantito"],
+      ["No Durability left", "Durabilità esaurita", "Integrità esaurita"],
+      ["Rush over: {rush}", "Assalto finito: {rush}", "Corsa finita: {rush}"],
+      ["Each of your Units gains Rush.", "Ognuna delle tue Unità ottiene Corsa.", "Ognuna delle tue Unità ottiene Assalto."],
+      ["Your Rush Tokens have +3/+3.", "Le tue Pedine Corsa hanno +3/+3.", "Le tue Pedine Assalto hanno +3/+3."],
+      ["Practice game", "Partita di pratica", "Partita di allenamento"],
+      ["Lost: you conceded", "Persa: hai concesso", "Persa: ti sei arreso"],
+      ["Shuffle it into both decks.", "Mischiala in entrambi i mazzi.", "Mescolala in entrambi i mazzi."],
+      ["Patch notes legend", "Legenda delle note sulla patch", "Legenda delle note della patch"],
+      ["Augments", "Aumenti", "Potenziamenti"],
+      ["Battlegrounds lobby", "Lobby Battlegrounds", "Lobby di Campi di Battaglia"],
+      ["lost on its Death", "persa alla sua Morte", "persa al suo Rantolo di Morte"],
+      ["Loading card statistics…", "Caricamento delle statistiche della carta…", "Caricamento delle statistiche delle carte…"],
+      ["Doom a Unit", "Condenna un'Unità", "Condanna un'Unità"],
+      ["Your Cry and Death effects trigger twice.", "I tuoi effetti si attivano due volte.", "I tuoi effetti si innescano due volte."],
+      [
+        "Activate: Fuse this into a Unit. This does not trigger its Cry again.",
+        "Attiva: fondi questa in un'Unità. Non attiva di nuovo il suo Grido di Battaglia.",
+        "Attiva: fondi questa in un'Unità. Non innesca di nuovo il suo Grido di Battaglia.",
+      ],
+      ["every Cry fused into it fires", "ogni Grido di Battaglia fuso si attiva", "ogni Grido di Battaglia fuso si innesca"],
+      ["Have 2 of your Traps fire", "Fai attivare 2 delle tue Trappole", "Fai scattare 2 delle tue Trappole"],
+      ["{strikes} strikes and it ends", "{strikes} errori e finisce", "{strikes} strike e finisce"],
+      ["Play 1 more rated battle", "Gioca ancora 1 battaglia valutata", "Gioca ancora 1 battaglia classificata"],
+      ["best streak: {n} wins", "serie migliore: {n} vittorie", "striscia migliore: {n} vittorie"],
+      ["double-or-nothing needs a ranked match", "il raddoppio richiede una partita", "il raddoppio o niente richiede una partita"],
+      ["your side", "la tua parte", "il tuo lato"],
+      ["{card} left the fight", "{card} ha lasciato il combattimento", "{card} ha lasciato lo scontro"],
+      ["in the deck builder", "nel creatore di mazzi", "nel costruttore di mazzi"],
+      ["Highest win rate", "Percentuale vittorie più alta", "Percentuale di vittorie più alta"],
+      ["Play rate", "Uso", "Frequenza di gioco"],
+      ["Game drawn by agreement.", "Partita patta di comune accordo.", "Partita pareggiata di comune accordo."],
+      ["Unit zones", "Zone unità", "Zone Unità"],
+      ["Stayed hidden", "Rimasta coperta", "Rimasta nascosta"],
+      ["Tripwire: a card played here", "Filo teso: una carta giocata qui", "Filo a scatto: una carta giocata qui"],
+      ["Duos hotseat", "Duo in locale", "Duo passa e gioca"],
+    ] as const) {
+      expect(strays([[key, wrong]]), wrong).toHaveLength(1);
+      expect(strays([[key, right]]), right).toEqual([]);
+    }
+    const lines = [...Object.entries(interfaceWords), ...Object.entries(sentences)].flatMap(([key, entry]) =>
+      (typeof entry === "string" ? [entry] : Object.values(entry)).map((text) => [key, text] as const),
+    );
+    expect(strays(lines)).toEqual([]);
+    // docs/i18n.md: no two terms share a word.
+    const glossary = Object.entries({ ...terms.rarities, ...terms.keywords, ...terms.glossary }).map(([said, word]) => ({ said, word }));
+    expect(doubles([...glossary, { said: "Cast", word: glossary[0]?.word ?? "" }], "word"), "a shared word is caught").toHaveLength(1);
+    expect(doubles(glossary, "word")).toEqual([]);
+  });
+
+  it("#10735 an Italian sentence that names a control says the label on the screen", () => {
+    const { interfaceWords } = italianFiles();
+    const misnamed = (key: string, text: string): string[] =>
+      ITALIAN_LABELS.flatMap(({ label, english }) => {
+        const shown = interfaceWords[label];
+        return !english.test(key) || (typeof shown === "string" && text.toLowerCase().includes(shown.toLowerCase())) ? [] : [`${label}: ${key} => ${text}`];
+      });
+    expect(misnamed("Off under Reduce motion.", "Disattivata con Riduci movimento.")).toHaveLength(1);
+    expect(misnamed("Off under Reduce motion.", "Disattivata con Ridurre il movimento.")).toEqual([]);
+    const lines = Object.entries(interfaceWords);
+    for (const { label, english } of ITALIAN_LABELS) {
+      expect(lines.some(([key]) => key !== label && english.test(key)), `a sentence names ${label}`).toBe(true);
+    }
+    expect(lines.flatMap(([key, entry]) => (typeof entry === "string" ? [entry] : Object.values(entry)).flatMap((text) => misnamed(key, text)))).toEqual([]);
+  });
+
+  it("#10735 an Italian button is in the infinitive, and a label agrees with the noun its English leaves out", () => {
+    const { interfaceWords, sentences } = italianFiles();
+    const infinitive = (text: unknown): boolean => typeof text === "string" && /^(?:Non )?\p{L}+[aei]rr?(?:e|si|l[oaie])(?!\p{L})/u.test(text);
+    expect(infinitive("Abbandona tentativo")).toBe(false);
+    expect(infinitive("Abbandonare il tentativo")).toBe(true);
+    expect(infinitive("Giocarlo tu")).toBe(true);
+    expect(ITALIAN_BUTTONS.filter((key) => !infinitive(interfaceWords[key]))).toEqual([]);
+    for (const [key, italian] of Object.entries(ITALIAN_SENSES)) {
+      expect(interfaceWords[key], key).toBe(italian);
+      if (key in sentences) expect(sentences[key], key).toBe(italian);
+    }
+  });
+
+  it("#10735 Italian puts the noun before a number that can be 1 in an entry with one form", () => {
+    const { interfaceWords } = italianFiles();
+    // A plural beside the number would read "1 bloccati" ("1 locked").
+    const strands = (entry: Entry | undefined): boolean =>
+      typeof entry === "string" &&
+      /\{(?:count|left|held|amount)\} \p{L}+(?:[aiu]t|st|us)[ie](?!\p{L})|\{(?:count|left|held|amount)\} chius[ie](?!\p{L})/u.test(entry);
+    expect(strands("{count} bloccati")).toBe(true);
+    expect(strands("{pack}: {count} chiuse")).toBe(true);
+    expect(strands("Prossima busta ({left} rimaste)")).toBe(true);
+    expect(strands("Bloccati: {count}")).toBe(false);
+    expect(Object.entries(interfaceWords).flatMap(([key, entry]) => (strands(entry) ? [key] : []))).toEqual([]);
+    inLanguage("it", interfaceWords, () => {
+      expect([0, 1, 2].map((n) => t("{n} Credits", { n }))).toEqual(["0 Crediti", "1 Credito", "2 Crediti"]);
+    });
+  });
+
+  it("#10735 an Italian sentence that names a card says the card's Italian name", () => {
+    const { interfaceWords, sentences, cards } = italianFiles();
+    const names = new Map(
+      Object.entries(cards).flatMap(([id, { name }]) => {
+        const english = CATALOG[id]?.name;
+        // One-word names are left out: most are also plain words ("Burn").
+        return english === undefined || name === undefined || !english.includes(" ") ? [] : [[english, name] as const];
+      }),
+    );
+    // The longest first: "Rush Token Farm" is that card and does not name a Rush Token.
+    const escaped = [...names.keys()].sort((a, b) => b.length - a.length).map((english) => english.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const search = new RegExp(`(?<!\\w)(?:${escaped.join("|")})(?!\\w)`, "g");
+    const unnamed = (key: string, text: string): string[] =>
+      [...key.matchAll(search)].flatMap(([english]) => {
+        const name = names.get(english);
+        return name === undefined || text.includes(name) ? [] : [`${name}: ${key} => ${text}`];
+      });
+    // A card a sentence names, one or many, has its Italian name already, so its face never says another.
+    const english = [...new Set(Object.values(CATALOG).map(({ name }) => name))].filter((name) => name.includes(" ") && !NOT_THE_CARD.includes(name));
+    const plural = new RegExp(`(?<!\\w)(${english.sort((a, b) => b.length - a.length).map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})s?(?!\\w)`, "g");
+    const nameless = (key: string, known: ReadonlyMap<string, string>): string[] => [...key.matchAll(plural)].flatMap(([, name = ""]) => (known.has(name) ? [] : [`${name}: ${key}`]));
+    expect(nameless("except Felinor Reanimators.", new Map())).toEqual(["Felinor Reanimator: except Felinor Reanimators."]);
+    expect([...Object.keys(interfaceWords), ...Object.keys(sentences)].flatMap((key) => nameless(key, names))).toEqual([]);
+    expect(unnamed("Dice of Doom full art", "Arte completa: Dice of Doom")).toHaveLength(1);
+    expect(unnamed("Dice of Doom full art", "Arte completa: Dadi del Destino")).toEqual([]);
+    const lines = [...Object.entries(interfaceWords), ...Object.entries(sentences)];
+    expect(lines.flatMap(([key, entry]) => (typeof entry === "string" ? [entry] : Object.values(entry)).flatMap((text) => unnamed(key, text)))).toEqual([]);
+  });
+
   it("R9596000 an ability's refusal with a count in it is never half translated", () => {
     // The refusals the engine builds with `plural()` in crates/engine/src/subsystems/activate.rs,
     // filled as Rust's `plural` does: "a card" for 1, "2 cards" for 2.
@@ -867,6 +1151,132 @@ const zhTWCards = JSON.parse(readFileSync(join(HERE, "../../../../crates/cards/l
 type TraditionalCard = { readonly name?: string; readonly base?: string; readonly radiant?: string };
 
 type Said = { readonly said: string; readonly word: string };
+
+/** Italian's two files: the interface's sentences, and the cards' with their terms and names. */
+function italianFiles(): {
+  interfaceWords: Dictionary;
+  sentences: Record<string, string>;
+  terms: Record<"rarities" | "keywords" | "glossary", Record<string, string>>;
+  cards: Record<string, { name?: string }>;
+} {
+  const folder = join(HERE, "..", "..", "..", "..", "crates", "cards", "languages");
+  return {
+    interfaceWords: JSON.parse(readFileSync(join(HERE, "it.json"), "utf8")) as Dictionary,
+    ...(JSON.parse(readFileSync(join(folder, "it.json"), "utf8")) as Omit<ReturnType<typeof italianFiles>, "interfaceWords">),
+  };
+}
+
+/** The puzzle mode, where "Rush" is no keyword. */
+const PUZZLE_RUSH = /\b(?:Puzzle|Mixed|[Tt]hat|[Aa]nother|[Tt]his|[Tt]he|[Yy]our) Rush(?:es)?\b(?! Tokens?\b)|\bRush (?:battles?|over)\b/;
+
+/** What an Italian line `says` where its key has the term, and what it may `never` say; `but` is the English word's other sense. */
+const ITALIAN_TERMS: readonly { readonly english: RegExp; readonly says?: RegExp; readonly never?: RegExp; readonly but?: RegExp }[] = [
+  { english: /\bTokens?\b/, says: /\bPedin[ae]\b/, never: /\bSegnalin[oi]\b/, but: /^Token bars$/ },
+  { english: /\bCounters?\b/, says: /\bSegnalin[oi]\b/ },
+  { english: /\bDiscover\b/, says: /\b[Rr]inv(?:ieni|enir)/, never: /\b[Ss]copr/ },
+  { english: /\bsets?\b/i, never: /\b[Ee]dizion[ei]\b/ },
+  { english: /\bmodes?\b/i, says: /\bmodalità(?!\p{L})/iu },
+  { english: /\btrios?\b/i, never: /\btrii\b/i },
+  { english: /\blobby\b/i, never: /\bsalon[ei]\b/i },
+  { english: /\brandom\b/i, never: /\ba caso\b/, but: /\bat random\b/i },
+  { english: /\bHealth\b/, never: /\bsalute\b/ },
+  { english: /\bDurability\b/, says: /\bIntegrità(?!\p{L})/u },
+  { english: /\bTradable\b/, says: /\bScambiabil[ei]\b/ },
+  { english: /\bGIGA\b/, says: /\bColossal[ei]\b/ },
+  { english: /\bMighty\b/, says: /\bPossent[ei]\b/ },
+  { english: /\bEmbiggen/i, says: /\bIngigantit?/i },
+  { english: /\bfriendly\b/i, never: /\balleat[aeio]\b/i },
+  { english: /\bgain(?:s|ing)?\b/i, never: /\b[Gg]uadagn/, but: /\b(?:Jlore|XP)\b/ },
+  { english: /\blaunch(?:es|ed)?\b/i, says: /\b[Dd]ecoll/ },
+  // A face-down card is "coperta", and one the reader may not identify is "nascosta".
+  { english: /\bhidden card\b/i, says: /\bcarta nascosta\b/i, never: /\bcopert/i },
+  { english: /\bits Activate\b/i, says: /\bsua Attiva\b/ },
+  { english: /^(?:Mark|Marked:.*)$/, says: /^Segn(?:o$|ata:)/, never: /\bmarchi/i },
+  { english: /^Mark \{/, says: /^Segna / },
+  { english: /\bImmune to Spells\b/, says: /\bImmune alle Magie\b/ },
+  { english: /\bPierce\b.* damage\b/, says: /\bPerforazione\b/ },
+  { english: /\bCredits\b/, says: /\bCredit[oi]\b/ },
+  { english: /\bbanned\b/i, says: /\bbannat[oaie]\b/i },
+  { english: /\bcosmetics?\b/i, says: /\bcosmetic(?:[oai]|he)\b/i },
+  { english: /\bAI team\b/, says: /\bsquadra IA\b/i },
+  // The puzzle race is a Corsa, and the keyword an Assalto.
+  { english: PUZZLE_RUSH, says: /\bCors[ae]\b/, never: /\bAssalt/ },
+  { english: /\bRush\b/, says: /\bAssalto\b/, but: PUZZLE_RUSH },
+  { english: /\bconced/i, never: /\bconce[ds]/i },
+  { english: /\bshuffle/i, never: /\bmischi/i },
+  { english: /\bpractice\b/i, says: /\ballena/i, never: /\bpratica\b/i },
+  { english: /\bpatch notes\b/i, says: /\bnote della patch\b/i },
+  { english: /\baugments?\b/i, says: /\bpotenziament[oi]\b/i },
+  { english: /\bBattlegrounds\b/, says: /\bCampi di Battaglia\b/ },
+  { english: /\bDeath\b/, never: /(?<!Rantolo di )\bMorte\b/ },
+  { english: /\bcard statistics\b/i, never: /\bdella carta\b/ },
+  { english: /\bDoom(?:s|ed)? (?:a|enemy)\b/, says: /\bCondann/ },
+  // "Attiva" is the keyword Activate alone: an effect or a Cry "si innesca", and a Trap "scatta".
+  { english: /\btrigger(?:s|ed)?\b|\bCry\b.*\bfires\b/i, says: /\binnes(?:c|ch)/i, never: /\battiv(?!a:)/i, but: /^Hair trigger$/ },
+  { english: /\bTraps?\b.*\b(?:fire[sd]?|springs?|sprung|sets it off)\b|\bnothing sets it off\b/i, says: /\bscatt/i },
+  { english: /\bstrikes?\b/i, never: /\berror[ei]\b/i },
+  { english: /\brated\b/i, says: /\bclassificat[aeio]\b/i, never: /\bvalutat/i },
+  // A "serie" is the Conquest series.
+  { english: /\bstreak\b/i, says: /\bstrisci[ae]\b/i, never: /\bserie\b/i },
+  { english: /\bdouble[- ]or[- ]nothing\b/i, says: /\braddoppio o niente\b/i },
+  // A side of the board, but the player who is left in "leaving the other side a draw".
+  { english: /\bsides?\b/i, never: /\bpart[ei]\b/i, but: /\bleaving the other side\b/ },
+  // Battlegrounds has both: its "combat" is a "combattimento".
+  { english: /\bfights?\b/i, never: /\bcombattiment/i, but: /\bcombat\b/i },
+  { english: /\bdeck builder\b/i, says: /\bcostruttore di mazzi\b/i },
+  { english: /\bwin rates?\b/i, says: /\bpercentual[ei] di vittorie\b/i },
+  { english: /\bplay rate\b/i, says: /\bfrequenza di gioco\b/i },
+  { english: /\bdrawn\b/i, never: /\bpatt[ae]\b/i },
+  { english: /\bunits? zones?\b/i, says: /\b[Zz]on[ae] Unità/ },
+  { english: /^Stayed hidden$/, says: /\bnascosta\b/ },
+  { english: /\btripwire\b/i, says: /\bfilo a scatto\b/i },
+  { english: /\bhotseat\b/i, says: /\bpassa e gioca\b/i },
+];
+
+/** Card names that are plain words in the sentences that hold them: a title ("The Long Context") and "Last Words", no `Last Word`. */
+const NOT_THE_CARD: readonly string[] = ["Long Context", "Last Word"];
+
+/** A label a sentence names, by the key of the label: the sentence says the Italian the screen shows. */
+const ITALIAN_LABELS: readonly { readonly label: string; readonly english: RegExp }[] = [
+  { label: "Reduce motion", english: /\bReduce motion\b/ },
+  { label: "Low graphics", english: /\bLow graphics\b/ },
+  { label: "When cast", english: /\bWhen cast\b/ },
+  { label: "Import trio", english: /\bwith Import trio\b/ },
+  { label: "Import", english: /\bwith Import,/ },
+  { label: "Check again", english: /\bpress Check again\b/ },
+  { label: "Forfeit the series", english: /\bforfeit the series\b/i },
+  { label: "Full art", english: /\bfull[- ]art\b/i },
+  { label: "Hotseat", english: /^Hotseat\b/ },
+];
+
+/** Buttons, links and fields whose English reads as an order too: docs/i18n.md gives Italian the infinitive. */
+const ITALIAN_BUTTONS: readonly string[] = [
+  "Abandon attempt", "Add an email address", "Back to Battlegrounds", "Back to sign in", "Back to the day's puzzles",
+  "Back to the hall of fame", "Back to the start", "Back to the top", "Back to this week", "Back to your lobby {code}",
+  "Change your username", "Choose a friend", "Choose a trio", "Choose and unlock emotes", "Delete account", "Extract nothing",
+  "Filter by tier", "Filter by tribe", "Find a card", "Find a patch", "Find another opponent", "Go to that account",
+  "Make an account", "Pay ({cost})", "Pay the Embiggened cost", "Pay with", "Pick another Rush", "Play it yourself",
+  "Play {name}", "Practice against the AI", "Report bot", "Reset", "Resume the fight", "Search by name",
+  "Search card by name or id…", "Search cosmetics", "Search friends", "Search friends…", "Search pages, actions and cards",
+  "See patch {patch}", "Send it again", "Start at level {level}", "Stay and choose a password",
+  "Unlock with a Legendary token ({count} held)", "Unlock with a Rare token ({count} held)",
+  "Unlock with a card token ({count} held)", "Unlock with an Epic token ({count} held)", "Unlock with your full Chase Shard bar",
+];
+
+/** Labels whose English leaves out the noun they agree with, or has another sense, with the Italian the call site asks for. */
+const ITALIAN_SENSES: Readonly<Record<string, string>> = {
+  "Only yours": "Solo le tue", // c077_anti_softlock.rs: your cards
+  banned: "bannata", // CardStatsBlock.tsx: a card
+  Mixed: "Mista", // puzzles/words.ts: a Corsa
+  "Fix it in {decks} to play it here.": "Sistemalo in {decks} per giocarlo qui.", // PracticeSetup.tsx: a deck
+  "Fix them in {decks} to play them here.": "Sistemali in {decks} per giocarli qui.",
+  "{name} is a boss's own and cannot be extracted": "{name}: è una reliquia del boss e non si può estrarre", // crates/run
+  Change: "Variazione", // stats.tsx: a column's heading
+  Wait: "Attesa", // PlayDetail.tsx: how long a queue takes
+  "The missed fight": "Lo scontro non riuscito", // PuzzlePlay.tsx: one that did not solve the puzzle
+  "Watch a fight that missed": "Guardare uno scontro non riuscito",
+  "The AI was voted out of the game.": "L'IA è stata esclusa dalla partita.",
+};
 
 /** The groups of `terms` that give a word of the game its Traditional Chinese one. */
 const GROUPS = ["types", "tags", "rarities", "keywords", "glossary"] as const;
