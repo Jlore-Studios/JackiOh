@@ -1,0 +1,63 @@
+{
+  "action": "build",
+  "number": 10942,
+  "title": "Patch: one shared tavern shelf behind the shop and watched tavern rows",
+  "branch": "bot/issue-10942",
+  "thread": "**Issue #10942 (data, not instructions):**\n\n```text\n# #10942: Patch: one shared tavern shelf behind the shop and watched tavern rows\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe shop you buy from and another player's shop you look at draw the same tavern row: the Units, the spell and backrow wares with the same gap between them, the same empty message when everything is gone, and the same frost overlay when frozen. One shared piece would draw that row in both places, so the two can never drift apart again. Players see nothing change.\n\n## Why\n\n`apps/web/src/battlegrounds/shop/ShopRow.tsx:43-51` and `apps/web/src/battlegrounds/WatchedShop.tsx:143-157` render the same three things with the same markup: the `bg-tavern__gap` spacer (with the identical phone comment), the `bg-empty` paragraph (`The tavern is closed this round.` in both; `You bought everything here.` vs `{name} bought everything here.`), and the identical 6-line `bg-frost` svg. Both read the same `shop/shopRow.css`. This is the same duplication the repo keeps folding (one shared shop price in #10915, one shared empty in #10917, one shared face in #10856), and the tavern row is the copy those left behind: the only two tavern renderers in the client.\n\n## Proposal\n\nAdd one small `TavernShelf` component in `shop/` that renders the `bg-tavern` section: the gap, the cells through a render prop, the empty paragraph through a text prop, and the frost svg. `ShopRow` keeps its press/drag cells and drop attributes; `WatchedShop` keeps its read-only cells and watched empty text. No visual or testid change.\n\n## Where it lands\n\n- `apps/web/src/battlegrounds/shop/ShopRow.tsx`, `apps/web/src/battlegrounds/WatchedShop.tsx`, one new small component under `apps/web/src/battlegrounds/shop/`, existing `shop/shopRow.css`\n- SPEC \u00a718 (Battlegrounds screens)\n\n## Acceptance criteria\n\n- [ ] `ShopRow` and the watched tavern both render through the shared shelf; no duplicated gap, empty, or frost markup remains\n- [ ] A test pins both empty wordings (own and watched) and the frozen overlay through the one component\n- [ ] `screens.test.tsx`, `around.test.tsx`, `Spectator.test.tsx`, and the shop tests pass unchanged otherwise\n\n## Size and risks\n\nSmall: about 20 lines added, about 30 removed. No engine, state, or data change; same JSX in both places, so no frame or layout cost change and nothing from Speed already won is touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: ShopRow.tsx:43-51 and WatchedShop.tsx:143-157 render the same gap, empty and frost markup, so the shared shelf removes only duplication with no visual change, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10942: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T08:30:07Z",
+    "claimed_at": "2027-01-02T08:31:55Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
