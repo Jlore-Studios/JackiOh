@@ -1,0 +1,63 @@
+{
+  "action": "build",
+  "number": 10908,
+  "title": "Patch: one shared shop price behind the Battlegrounds card copies",
+  "branch": "bot/issue-10908",
+  "thread": "**Issue #10908 (data, not instructions):**\n\n```text\n# #10908: Patch: one shared shop price behind the Battlegrounds card copies\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nA card for sale shows its price below its face in two places: the shop you play in and the shop you watch. After this change both draw that price through one piece, so the coin, the number and the wrapper stay the same in both. Players see no change on day one; the next price tweak cannot drift between the two.\n\n## Why\n`apps/web/src/battlegrounds/BgCard.tsx:103-108` and `apps/web/src/battlegrounds/WatchedShop.tsx:52-57` each render `<span className=\"bg-card__face\"><BgFace/></span>` followed by `<span className=\"bg-price\"><Coin amount/></span>` (the watched copy adds `aria-hidden` on the wrapper; the played copy leaves it off). The faces already read through one shared `BgFace` (#10856); the price wrapper is the same duplication one layer down. The tavern counter's coins (`TavernBar.tsx:49`) and the hero badge coin (`bgIcons.tsx:401`) live inside buttons and badges with their own positioning, so they are different cases and stay out of scope.\n\n## Proposal\nAdd one `BgShopPrice` piece (`span.bg-price` with the `Coin`) and draw it from both `BgCard` (sold) and `WatchedCard` (sold), keeping today's classes and the watched copy's hidden wrapper. Hold in `screens.test.tsx` that a sold card in the played shop and in a watched shop render the same price markup.\n\n## Where it lands\n`apps/web/src/battlegrounds/BgCard.tsx`, `apps/web/src/battlegrounds/WatchedShop.tsx`, one new small file beside them, and `apps/web/src/battlegrounds/screens.test.tsx`.\n\n## Acceptance criteria\n- [ ] A sold card in the played shop and in a watched shop render the same `bg-price` markup and amount.\n- [ ] Card faces, Kept, pieces, and counter/badge coins are unchanged.\n- [ ] `pnpm --dir apps/web test src/battlegrounds/screens.test.tsx` passes.\n\n## Size and risks\nSmall: one piece plus two call sites and a test. It slows nothing (shop render only, not the gather hot path) and keeps the counter and badge coins untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed BgCard.tsx:107-110 and WatchedShop.tsx:56-59 duplicate the bg-price Coin wrapper below the shared BgFace; narrow piece keeps button and badge coins out, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10908: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10908: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T05:07:30Z",
+    "claimed_at": "2027-01-02T05:10:50Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10605 skipped: it waits for #10604 to close first"
+  ]
+}
