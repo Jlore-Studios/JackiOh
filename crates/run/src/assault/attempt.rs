@@ -89,9 +89,7 @@ pub fn assault_reduce(
             next.phase = AssaultPhase::Fight;
         }
         (AssaultPhase::Fight, AssaultAction::FightOver { won, turns }) => {
-            if *turns < 0 {
-                return Err(format!("a fight lasts no fewer than 0 turns, not {turns}"));
-            }
+            crate::fight::check_fight_counters(0, 0, 0, *turns)?;
             next.turns += turns;
             if *won {
                 next.beaten.push(state.level);
