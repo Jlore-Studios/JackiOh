@@ -23959,6 +23959,8 @@
       "taken_asks": []
     },
     "10862": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2027-01-01T21:59:33Z",
@@ -23972,8 +23974,11 @@
         "trail": "22p /tmp/ru/tc.log | cut -c1-200; sed -n 755,830p e2e/cypress/component/languages.cy.tsx; grep -n \\\"type Dictionary\\\\|interface Dicti\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10603/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/ru-cards-270.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10603/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/ru-board-phone.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10603/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/ru-deckbuilder-phone.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10603/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/ru-board-desktop.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10603/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/ru-deckbuilder-desktop.png\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10603; python3 - <<'E'\\np='e2e/cypress/component/languages.cy.tsx';s=open(p).read()\\ns=s.replace(\\\" const said: Readonly<Record<string, string>> = wo\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10603/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/ru-cards-170.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10603/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/ru-settings-gameplay-phone.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10603/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/ru-settings-visuals-phone.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10603/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/ru-settings-audio-phone.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10603/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/ru-settings-gameplay-desktop.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10603/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/ru-settings-visuals-desktop.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10603/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/ru-settings-audio-desktop.png\"}\n- said: Nothing is cut off on the board or in the deck builder. I have two things to fix: the settings tab row is tight, and one long card's short text ends in \"\u2026\".\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10603; grep -rn \\\"SHORTENED\\\" crates apps/web/src e2e/cypress --include=*.rs --include=*.ts --include=*.tsx | head; grep -rn '\\u2026' crates/shared/s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10603; sed -n 195,300p crates/tools/tests/language_data/mod.rs; sed -n 1,60p crates/shared/src/face/short.rs; grep -n \\\"stinkyscape-007\\\\\\\"\\\" -A3 cra\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10603; sed -i '192s/\\u0418\\u0433\\u0440\\u043e\\u0432\\u043e\\u0439 \\u043f\\u0440\\u043e\\u0446\\u0435\\u0441\\u0441/\\u0418\\u0433\\u0440\\u0430/' apps/web/src/i18\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10603; sed -n 398,436p docs/i18n.md; sed -n 474,486p docs/i18n.md; git diff HEAD~0 origin/main -- apps/web/src/i18n/ja.json | grep \\\"^[+-] \\\" | head;\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10603/e2e/artifacts/component/screenshots/languages.cy.tsx/languages/ru-settings-audio-desktop.png\"}\n- said: Settings now fits. I'll add a short guide note, then do the final pass over everything that changed, including the whole web suite once.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10603; python3 - <<'E'\\np='docs/i18n.md';s=open(p).read()\\na='''- **\\\"\\u041a\\u0430\\u0440\\u0442\\u0430 \\u043d\\u0430 \\u043f\\u043e\\u043b\\u0435\\\" is a per\u2026\n- said: The whole suite is longer than one command allows. I'll split it into shards that run in the background, each with its own log.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10603; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/ru/vall.log | grep -E \\\"\\u00d7|FAIL|\\u276f\\\" | head; for i in 1 2 3 4 5 6; do (time timeout 900 pnpm --dir ap\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10603; git diff --stat; cargo fmt --check; echo fmt $?; J=$CARGO_TARGET_DIR/release/jackioh; $J translations --lang ru --out /tmp/ru/tr4.json | head \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10603; python3 - <<'E'\\nimport json,re\\nC=json.load(open('crates/cards/catalog.json'));N={i:c['name'] for i,c in json.load(open('crates/cards/languag\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10603; grep -rln 'languages/' crates --include=*.rs | head -20; date; grep -rn \\\"languages\\\" .github/workflows/ci.yml scripts/ci-scope.sh | head; unt\u2026\n- tool error: Exit code 1 crates/shared/tests/sentences.rs crates/shared/src/face/language.rs crates/scans/tests/acceptance.rs crates/tools/tests/language_data/mod.rs crates/tools/src/translations.rs crates/wasm/c\u2026\n- said: Shards 1 and 2 pass: 7,723 tests. While the rest run, I'll re-run the shared crate after the formatting change, plus the bot's test that reads which languages are on.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10603; (cd bot && timeout 200 python3 -m unittest tests.test_translations 2>&1 | tail -6); timeout 580 cargo test -j1 -p jackioh-shared --features ja\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10603; until [ -f /tmp/ru/s6.log ] && grep -q ^real /tmp/ru/s6.log || [ $SECONDS -gt 570 ]; do sleep 5; done; for i in 3 4 5 6; do echo \\\"== $i\\\"; se\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10603; python3 - <<'E'\\np='.bot-notes.md';s=open(p).read()\\nimport re\\nnew=\\\"## State\\\\nDone (run 2): every Russian name, face, preview, short form a\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Russian, every card, and the language goes live\"} --> Russian is finished and turned on. All 2,005 cards and tokens have a Russian name and both faces. The short forms, preview labels and engine sentences are done too. A Russian browser opens in Russian\u2026"
       },
       "issue": 10603,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T00:45:39Z",
         "from_run": "53205968439",
         "gates": [
           {
@@ -24092,7 +24097,14 @@
         "source": "build",
         "until": "2027-01-02T01:14:22Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2027-01-02T00:44:22Z",
+      "run_id": "pending:b83be668-1798850706",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T00:45:39Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -43203,9 +43215,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T00:39:57Z",
+    "at": "2027-01-02T00:45:39Z",
     "url": "",
-    "what": "revise #10761 on claude-6"
+    "what": "review #10862 on claude-3"
   },
   "last_sweep": {
     "at": "2027-01-02T00:27:47Z",
