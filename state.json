@@ -30073,6 +30073,13 @@
     "10982": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T12:44:36Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "No hard line holds: a presentation-only change to two web screens, one CSS rule, their tests and the wording of two rulings and a README, about 8 files, with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
