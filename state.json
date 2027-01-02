@@ -30622,6 +30622,13 @@
         }
       }
     },
+    "10993": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2027-01-02T12:38:35Z",
+      "issue": 10986,
+      "kind": "revise"
+    },
     "8519": {
       "action": "build",
       "died": 0,
