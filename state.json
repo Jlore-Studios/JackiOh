@@ -27563,27 +27563,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-2",
-        "rejections": [
-          "claude"
-        ],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "53268297983",
-            "tier": "medium"
-          }
-        ],
-        "sha": "be4e209763d51270f291c0217ea7619dbc7a396f",
-        "tiers": {
-          "claude": "strong",
-          "muse": "medium"
-        }
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "bcb128a1f9558c0f002eaacc931674c68d6c8793",
+        "tiers": {}
       }
     },
     "10936": {
