@@ -8,4 +8,8 @@ export type JlardsSetup = {
 /**
  * `JLARDS_EDITION`: the pools and rules the shop was dealt under. Another edition is refused.
  */
-edition: number, };
+edition: number, 
+/**
+ * §19.9: 1 to 4, and 4 when absent, as every game was before there were levels.
+ */
+complexity?: number, };

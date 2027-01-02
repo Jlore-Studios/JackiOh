@@ -241,6 +241,7 @@ async fn run_series_game(app: &Arc<App>, series: &SeriesRow) -> Result<bool, Ser
                 // R6370000: a Conquest game plays the decks the trio brings.
                 format: None,
                 automated,
+                jlards_complexity: None,
             },
         )
         .await;

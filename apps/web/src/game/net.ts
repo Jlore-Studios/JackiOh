@@ -72,6 +72,15 @@ export function defaultMonotonic(): number {
   return Date.now();
 }
 
+/**
+ * Anchors a server deadline to this tab's monotonic clock at receipt, so a later wall-clock step
+ * moves nothing. `serverNow` is the server's `now` from the same answer as `deadline`.
+ */
+export function anchorDeadline(deadline: number | null, serverNow: number, monotonic: () => number = defaultMonotonic): number | null {
+  if (deadline === null) return null;
+  return monotonic() + (deadline - serverNow);
+}
+
 // The socket seam
 
 /** The WebSocket subset used here, for frame-level tests. */

@@ -227,6 +227,7 @@ async fn live_match_in_format(
                 win_rates: None,
                 format,
                 automated: (false, false),
+                jlards_complexity: None,
             },
         )
         .await

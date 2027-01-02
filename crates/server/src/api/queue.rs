@@ -25,8 +25,8 @@ use crate::actor::contracts::one_tx;
 use crate::api::collection::caller_profile;
 use crate::api::crypto::SystemIds;
 use crate::api::decks::{
-    FrozenChoice, TicketChoice, already_in_match, assert_free_to_play, format_played, freeze_ticket,
-    pair_refusal, read_ticket_choice,
+    FrozenChoice, ModeChoiceInput, TicketChoice, already_in_match, assert_free_to_play, format_played,
+    freeze_ticket, pair_refusal, read_ticket_choice,
 };
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json, lock};
 use crate::api::series::start_series;
@@ -428,6 +428,15 @@ pub(crate) async fn enqueue_ticket(
     seat: Option<jackioh_engine::PlayerId>,
     terms: &TicketTerms,
 ) -> Result<Ticket, ApiError> {
+    // R10807001: a queue pairs strangers, so it plays the one game, the whole mode.
+    if matches!(
+        choice,
+        TicketChoice::Mode(ModeChoiceInput::Jlards { complexity: Some(_) })
+    ) {
+        return Err(bad_request(
+            "the queue plays the whole of Jlore Jlards: a lower \"complexity\" is for a lobby or a challenge",
+        ));
+    }
     // §9.5's "not in a match or a series": a 1v1 match, a series not over (R264) or a live co-op match
     // (R1065000). `AuthLevel::Active` did the account half (§9.4's gate).
     assert_free_to_play(app, &profile.id).await?;
@@ -468,7 +477,7 @@ pub(crate) async fn enqueue_ticket(
         FrozenChoice::Random { lean, format } => {
             (QueueMode::Random, Vec::new(), None, None, None, lean, format)
         }
-        FrozenChoice::Jlards => (
+        FrozenChoice::Jlards { .. } => (
             QueueMode::Jlards,
             Vec::new(),
             None,
@@ -881,6 +890,7 @@ async fn start_paired_match(
                 win_rates,
                 format,
                 automated: (automated_of(p1), automated_of(p2)),
+                jlards_complexity: None,
             },
         )
         .await;
@@ -1574,6 +1584,7 @@ async fn start_bot_match(
                     win_rates: Some(win_rates),
                     format,
                     automated: (false, false),
+                    jlards_complexity: None,
                 },
             )
             .await
@@ -1720,6 +1731,7 @@ pub async fn kick_off_bot_match(app: &Arc<App>, now: i64) -> Result<Option<Strin
                     win_rates: None,
                     format: None,
                     automated: (false, false),
+                    jlards_complexity: None,
                 },
             )
             .await

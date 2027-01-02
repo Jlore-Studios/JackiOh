@@ -6,7 +6,11 @@ import type { NextBuy } from "./NextBuy";
 /**
  * §19.6: one player's side of the mode.
  */
-export type JlardsSideView = { valor: number, prophet: number, 
+export type JlardsSideView = { valor: number, 
+/**
+ * Absent at a level without Prophet piles.
+ */
+prophet?: number, 
 /**
  * Left this turn; on the other player's turn, those of the next one.
  */

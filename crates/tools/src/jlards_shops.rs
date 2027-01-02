@@ -43,7 +43,9 @@ fn held_ids_unguarded(seed: &str) -> IndexSet<String> {
         jlards: Some(JlardsSetup::default()),
         ..CreateGameOptions::default()
     });
-    let mut held: IndexSet<String> = starting_deck().into_iter().collect();
+    let mut held: IndexSet<String> = starting_deck(JlardsSetup::default().complexity)
+        .into_iter()
+        .collect();
     if let Some(jlards) = &state.jlards {
         held.extend(jlards.piles.iter().map(|pile| pile.def_id.clone()));
     }

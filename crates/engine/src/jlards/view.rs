@@ -2,8 +2,9 @@
 
 use indexmap::IndexMap;
 
+use crate::config::JLARDS_COMPLEXITY_DEFAULT;
 use crate::jlards::shop::{price_for, why_buy_refused};
-use crate::jlards::{Jlards, Pile, is_jlards, owned_cards_of};
+use crate::jlards::{Jlards, Pile, glory, is_jlards, owned_cards_of, rules_in};
 use crate::script::EngineSink;
 use crate::state::GameState;
 use crate::wire::{
@@ -16,6 +17,7 @@ use crate::wire::{
 pub fn jlards_view(state: &GameState, viewer: PlayerId, offers: bool) -> Option<JlardsView> {
     let jlards = state.jlards.as_ref()?;
     Some(JlardsView {
+        complexity: (jlards.complexity != JLARDS_COMPLEXITY_DEFAULT).then_some(jlards.complexity),
         piles: jlards
             .piles
             .iter()
@@ -24,7 +26,7 @@ pub fn jlards_view(state: &GameState, viewer: PlayerId, offers: bool) -> Option<
         you: side_view(state, jlards, viewer, true),
         opponent: side_view(state, jlards, opponent_of(viewer), false),
         goal: crate::config::JLARDS_GOAL,
-        thresholds: crate::config::JLARDS_GLORY_THRESHOLDS.to_vec(),
+        thresholds: glory::thresholds_of(state).to_vec(),
         premoves: if offers { premoves_of(state, viewer) } else { None },
     })
 }
@@ -35,16 +37,17 @@ fn pile_view(state: &GameState, viewer: PlayerId, pile: &Pile) -> PileView {
             .err()
             .map(|error| error.to_string())
     };
+    let radiant = rules_in(state).radiant;
     PileView {
         id: pile.id.clone(),
         kind: pile.kind,
         def_id: pile.def_id.clone(),
         left: pile.left,
         price: price_for(state, viewer, pile, false),
-        radiant_price: price_for(state, viewer, pile, true),
+        radiant_price: radiant.then(|| price_for(state, viewer, pile, true)),
         locked_through: pile.locked_through.filter(|through| state.turn <= *through),
         reason: refused(false),
-        radiant_reason: refused(true),
+        radiant_reason: if radiant { refused(true) } else { None },
     }
 }
 
@@ -52,7 +55,7 @@ fn side_view(state: &GameState, jlards: &Jlards, player: PlayerId, own: bool) ->
     let side = &jlards.sides[player];
     JlardsSideView {
         valor: side.valor,
-        prophet: side.prophet,
+        prophet: rules_in(state).prophet.then_some(side.prophet),
         buys: side.buys,
         glory: side.glory,
         glory_paid: side.glory_paid,

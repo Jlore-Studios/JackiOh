@@ -3,7 +3,7 @@
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use jackioh_engine::config::Difficulty;
+use jackioh_engine::config::{Difficulty, JLARDS_COMPLEXITY_DEFAULT};
 use jackioh_engine::jlards::{BoughtCard, JlardsSetup, Pile, buys_of, owned_cards_of, valor_of};
 use jackioh_engine::{
     Action, ActionBody, CreateGameOptions, GameEvent, GameResult, GameState, PerPlayer, PlayerId, Rng,
@@ -172,7 +172,7 @@ pub struct JlardsDecisionRow {
     pub nodes: usize,
     pub determinizations: usize,
     pub fallback: bool,
-    /// The panics its search caught.
+    /// The panics its search, or a skill miss's one-ply probes (R7672000), caught.
     pub sim_panics: usize,
 }
 
@@ -231,20 +231,31 @@ pub fn play_jlards_on(
     piles: Option<&[Pile]>,
     policies: &PerPlayer<JlardsPolicy>,
 ) -> JlardsRecord {
-    play_jlards_on_with_hook(seed, piles, policies, &mut JlardsHooks::default())
+    play_jlards_at(seed, JLARDS_COMPLEXITY_DEFAULT, piles, policies)
 }
 
-/// R10836000: `play_jlards_on`, timing each AI policy's decision through `hooks` (random play and
+/// `play_jlards_on` at a complexity level (§19.9), whose own shop `seed` deals when `piles` is `None`.
+pub fn play_jlards_at(
+    seed: &str,
+    complexity: u8,
+    piles: Option<&[Pile]>,
+    policies: &PerPlayer<JlardsPolicy>,
+) -> JlardsRecord {
+    play_jlards_on_with_hook(seed, complexity, piles, policies, &mut JlardsHooks::default())
+}
+
+/// R10836000: `play_jlards_at`, timing each AI policy's decision through `hooks` (random play and
 /// the runner's own End turn are never timed). `None` plays exactly as `play_jlards_on` always has.
 pub fn play_jlards_on_with_hook(
     seed: &str,
+    complexity: u8,
     piles: Option<&[Pile]>,
     policies: &PerPlayer<JlardsPolicy>,
     hooks: &mut JlardsHooks<'_>,
 ) -> JlardsRecord {
     let mut created = create_game(&CreateGameOptions {
         seed: seed.to_string(),
-        jlards: Some(JlardsSetup::default()),
+        jlards: Some(JlardsSetup::at(complexity)),
         ..CreateGameOptions::default()
     });
     if let (Some(piles), Some(jlards)) = (piles, created.jlards.as_mut()) {
@@ -434,7 +445,13 @@ mod tests {
                 run();
             })),
         };
-        let hooked = play_jlards_on_with_hook("jlards-hook", None, &policies, &mut hooks);
+        let hooked = play_jlards_on_with_hook(
+            "jlards-hook",
+            JLARDS_COMPLEXITY_DEFAULT,
+            None,
+            &policies,
+            &mut hooks,
+        );
         drop(hooks);
         assert_eq!(hooked, plain, "a hook that only watches changes nothing");
         assert!(decisions > 0, "the hook watched an AI decision");

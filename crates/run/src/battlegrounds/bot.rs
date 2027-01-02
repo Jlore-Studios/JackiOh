@@ -20,7 +20,7 @@ mod tricks;
 mod worth;
 
 /// Whether a bot may play at `strength`: 1 to 5.
-pub(super) fn is_strength(strength: usize) -> bool {
+pub fn is_strength(strength: usize) -> bool {
     (1..=BG_BOT_NOISE.len()).contains(&strength)
 }
 

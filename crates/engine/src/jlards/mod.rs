@@ -2,6 +2,7 @@
 
 pub mod deal;
 pub mod glory;
+pub mod levels;
 pub mod pool;
 pub mod reward;
 pub mod shop;
@@ -26,13 +27,34 @@ use crate::wire::{PLAYER_IDS, PerPlayer, PlayerId};
 pub struct JlardsSetup {
     /// `JLARDS_EDITION`: the pools and rules the shop was dealt under. Another edition is refused.
     pub edition: u32,
+    /// §19.9: 1 to 4, and 4 when absent, as every game was before there were levels.
+    #[serde(default = "whole_mode", skip_serializing_if = "is_whole_mode")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<u8>", optional))]
+    pub complexity: u8,
+}
+
+fn whole_mode() -> u8 {
+    crate::config::JLARDS_COMPLEXITY_DEFAULT
+}
+
+/// Serde's `skip_serializing_if` passes a reference.
+fn is_whole_mode(complexity: &u8) -> bool {
+    *complexity == whole_mode()
+}
+
+impl JlardsSetup {
+    /// This build's edition at `complexity`.
+    pub fn at(complexity: u8) -> JlardsSetup {
+        JlardsSetup {
+            edition: crate::config::JLARDS_EDITION,
+            complexity,
+        }
+    }
 }
 
 impl Default for JlardsSetup {
     fn default() -> JlardsSetup {
-        JlardsSetup {
-            edition: crate::config::JLARDS_EDITION,
-        }
+        JlardsSetup::at(whole_mode())
     }
 }
 
@@ -46,6 +68,10 @@ impl Default for JlardsSetup {
 #[serde(rename_all = "camelCase")]
 pub struct Jlards {
     pub edition: u32,
+    /// `JlardsSetup.complexity`.
+    #[serde(default = "whole_mode", skip_serializing_if = "is_whole_mode")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<u8>", optional))]
+    pub complexity: u8,
     /// In the order they were dealt: Resource, Valor, draft (by price), Prophet. An empty pile stays.
     pub piles: Vec<Pile>,
     pub sides: PerPlayer<JlardsSide>,
@@ -142,6 +168,16 @@ pub fn is_jlards(state: &GameState) -> bool {
     state.jlards.is_some()
 }
 
+/// §19.9: what this game's level plays with; everything outside the mode.
+pub fn rules_in(state: &GameState) -> &'static levels::LevelRules {
+    levels::rules_of(
+        state
+            .jlards
+            .as_ref()
+            .map_or_else(whole_mode, |jlards| jlards.complexity),
+    )
+}
+
 pub fn side_of(state: &GameState, player: PlayerId) -> Option<&JlardsSide> {
     state.jlards.as_ref().map(|jlards| &jlards.sides[player])
 }
@@ -226,7 +262,8 @@ pub(crate) fn open(state: &mut GameState, setup: JlardsSetup) {
     };
     state.jlards = Some(Jlards {
         edition: setup.edition,
-        piles: deal::deal_shop(state),
+        complexity: setup.complexity,
+        piles: deal::deal_shop(state, setup.complexity),
         sides: PerPlayer::new(side.clone(), side),
     });
     for player in PLAYER_IDS {

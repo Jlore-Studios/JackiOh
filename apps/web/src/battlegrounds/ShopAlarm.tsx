@@ -8,7 +8,7 @@ import { DeadlineAlarm } from "../game/DeadlineAlarm.tsx";
 import { CLOCK_RESTART_MS, CLOCK_URGENT_SECONDS } from "./config.ts";
 
 /** Mount it only while the viewer still has something to lose when the time is up (R268), keyed by the phase. */
-export function ShopAlarm({ deadline }: { deadline: number | null }): ReactElement | null {
+export function ShopAlarm({ deadline, monotonic }: { deadline: number | null; monotonic?: () => number }): ReactElement | null {
   if (deadline === null) return null;
-  return <DeadlineAlarm until={deadline} from={CLOCK_URGENT_SECONDS * MS_PER_SECOND} restartMs={CLOCK_RESTART_MS} />;
+  return <DeadlineAlarm until={deadline} from={CLOCK_URGENT_SECONDS * MS_PER_SECOND} restartMs={CLOCK_RESTART_MS} monotonic={monotonic} />;
 }

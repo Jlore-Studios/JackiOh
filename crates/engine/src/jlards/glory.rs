@@ -3,13 +3,23 @@
 use std::cmp::Ordering;
 
 use crate::config::{JLARDS_GLORY_THRESHOLDS, JLARDS_GOAL};
-use crate::jlards::{side_mut, valor_of};
+use crate::jlards::{rules_in, side_mut, valor_of};
 use crate::script::EngineSink;
 use crate::state::GameState;
 use crate::wire::{GameEvent, PlayerId, Winner};
 
+/// The Valor this game's Glory rewards are owed at: none at a level without Glory (§19.9).
+pub fn thresholds_of(state: &GameState) -> &'static [i32] {
+    if rules_in(state).glory {
+        JLARDS_GLORY_THRESHOLDS
+    } else {
+        &[]
+    }
+}
+
 /// The change made. Each threshold first reached is owed its reward.
 pub fn change_valor(sink: &mut EngineSink<'_>, player: PlayerId, amount: i32) -> i32 {
+    let thresholds = thresholds_of(sink.state);
     let Some(side) = side_mut(sink.state, player) else {
         return 0;
     };
@@ -19,10 +29,7 @@ pub fn change_valor(sink: &mut EngineSink<'_>, player: PlayerId, amount: i32) ->
     if total == before {
         return 0;
     }
-    let reached = JLARDS_GLORY_THRESHOLDS
-        .iter()
-        .filter(|threshold| total >= **threshold)
-        .count() as i32;
+    let reached = thresholds.iter().filter(|threshold| total >= **threshold).count() as i32;
     let had = side.glory;
     side.glory = had.max(reached);
     sink.events.push(GameEvent::ValorChanged {
@@ -30,7 +37,7 @@ pub fn change_valor(sink: &mut EngineSink<'_>, player: PlayerId, amount: i32) ->
         amount: total - before,
         total,
     });
-    for threshold in JLARDS_GLORY_THRESHOLDS
+    for threshold in thresholds
         .iter()
         .take(reached.max(0) as usize)
         .skip(had.max(0) as usize)

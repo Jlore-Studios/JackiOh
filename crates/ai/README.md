@@ -1027,7 +1027,8 @@ surcharge and `max_auto_answers` answers (`one_ply_step`, R4799000), so a surcha
 play Pareto Optimality judges) is simulated whatever the candidates before it took. A probe that panics
 is skipped (the miss scores it as standing still), and its panic is counted on the caller's tally too
 (`greedy_action_counted`, `skill_miss_action_counted`, `one_ply_scores_counted`, R7672000), which
-`play_match` adds to the record's `sim_panics`; the uncounted names pick and draw the same.
+`play_match` adds to the record's `sim_panics` and `decide_jlards_at` puts in its `Decision`; the
+uncounted names pick and draw the same.
 `None` is `AI_SKILL_MAX`: full skill, which takes no draw, so a seat without one plays as it did
 before the knob; `AI_SKILL_MIN` is the miss at every decision, with no search. In
 between, `skill::plays_best(skill, rng)` rolls the seat's own seeded stream once per decision
@@ -1117,14 +1118,17 @@ extracts no features (#4702, R4702000). `git show d40d3a45:docs/learned-eval.md`
   `jlards_tier` holds each strength's budget, style and skill. A purchase's worth strays by `JLARDS_BUY_ERROR` for each
   point of the style's temperature, so a ladder bot, which calls `decide_styled`, strays with no setting of its own.
 
+- **Levels** (R10807000). It reads the game's own (`rules_in`): a level's cards fill its guesses, and Glory and Radiant copies weigh
+  nothing where there are none.
+
 `src/jlards_play.rs` plays whole games between two `JlardsPolicy`s (`play_jlards`) for `cargo jackioh jlards-sim`, or on
-a shop given to it (`play_jlards_on`), as `cargo jackioh perf` plays its pinned games: the
+at a complexity level or a shop given to it (`play_jlards_at`), as `cargo jackioh perf` plays its pinned games: the
 AI at a strength, a baseline plan (`JlardsPlan`: Resources and Valor alone, no Valor, draft and Prophet cards alone) or
 random play. A policy may name weights of its own (`ai@quick:deck=0.8`), so tuning needs no build. The weights are
 `JLARDS_WEIGHTS`; tune them with the simulation and hold the result in `tests/ai/jlards_gate.rs`.
 Each game keeps one `JlardsDecisionRow` per decision (R10634000): turn, seat, the action chosen, reason, nodes,
-determinizations, whether it fell back and the panics its search caught. No count or verdict reads them;
-`load_jlards` (`analysis/`) does. `play_jlards_on_with_hook` hands each AI policy's decision to a `JlardsHooks` closure,
+determinizations, whether it fell back and the panics its search or its skill miss's probes caught. No count or
+verdict reads them; `load_jlards` (`analysis/`) does. `play_jlards_on_with_hook` hands each AI policy's decision to a `JlardsHooks` closure,
 so `jlards-sim` times it with a clock of its own; a hook only watches, and the game plays the same (R10836000).
 
 A decision of Hard took 39 ms on average with buys among its moves, over 200 whole games (146 nodes, 1,200 at most),

@@ -39,9 +39,11 @@ export function PurseSlot({ view, jlards, side, failure }: SlotProps & { side: "
           <small>/{formatNumber(jlards.goal)}</small>
         </span>
       </span>
-      <span className="jl-chip" data-kind="prophet">
-        <small>{t("Prophet")}</small> {formatNumber(seat.prophet)}
-      </span>
+      {seat.prophet === undefined ? null : (
+        <span className="jl-chip" data-kind="prophet">
+          <small>{t("Prophet")}</small> {formatNumber(seat.prophet)}
+        </span>
+      )}
       <span className="jl-chip" data-kind="buys">
         <small>{t("Buys")}</small> {formatNumber(seat.buys)}
       </span>

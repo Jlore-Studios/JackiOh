@@ -38,9 +38,7 @@ pub(crate) fn check_assault_step(
             expected.phase = AssaultPhase::Fight;
         }
         (AssaultPhase::Fight, AssaultAction::FightOver { won, turns }) => {
-            if *turns < 0 {
-                return Err(format!("walk: a fight lasts no fewer than 0 turns, not {turns}"));
-            }
+            crate::fight::check_fight_counters(0, 0, 0, *turns).map_err(|e| format!("walk: {e}"))?;
             expected.turns = prior.turns + turns;
             if *won {
                 expected.beaten.push(prior.level);

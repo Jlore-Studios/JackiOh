@@ -1412,22 +1412,8 @@ fn check_lost_step(prior: &RunState, action: &RunAction, next: &RunState) -> Res
     else {
         return Err("walk: a lost fight step holds no lost report".into());
     };
-    if *damage_dealt < 0 {
-        return Err(format!(
-            "walk: a fight deals no fewer than 0 damage, not {damage_dealt}"
-        ));
-    }
-    if *healing_done < 0 {
-        return Err(format!("walk: a fight heals no fewer than 0, not {healing_done}"));
-    }
-    if *cards_drawn < 0 {
-        return Err(format!(
-            "walk: a fight draws no fewer than 0 cards, not {cards_drawn}"
-        ));
-    }
-    if *turns < 0 {
-        return Err(format!("walk: a fight lasts no fewer than 0 turns, not {turns}"));
-    }
+    crate::fight::check_fight_counters(*damage_dealt, *healing_done, *cards_drawn, *turns)
+        .map_err(|e| format!("walk: {e}"))?;
     let (was, now) = (&prior.stats, &next.stats);
     for (name, got, had, delta) in [
         ("damage taken", now.damage_taken, was.damage_taken, prior.hp),
@@ -1499,22 +1485,8 @@ fn check_won_step(
     };
     let (hp, damage_dealt, healing_done, cards_drawn, turns) =
         (*hp, *damage_dealt, *healing_done, *cards_drawn, *turns);
-    if damage_dealt < 0 {
-        return Err(format!(
-            "walk: a fight deals no fewer than 0 damage, not {damage_dealt}"
-        ));
-    }
-    if healing_done < 0 {
-        return Err(format!("walk: a fight heals no fewer than 0, not {healing_done}"));
-    }
-    if cards_drawn < 0 {
-        return Err(format!(
-            "walk: a fight draws no fewer than 0 cards, not {cards_drawn}"
-        ));
-    }
-    if turns < 0 {
-        return Err(format!("walk: a fight lasts no fewer than 0 turns, not {turns}"));
-    }
+    crate::fight::check_fight_counters(damage_dealt, healing_done, cards_drawn, turns)
+        .map_err(|e| format!("walk: {e}"))?;
     let kind = match run_node(prior) {
         Some(node) if node.kind.is_fight() => node.kind,
         _ => return Err("walk: a won fight stands on no fight node".into()),

@@ -21,6 +21,8 @@
 import { useEffect, useState, type ReactElement } from "react";
 
 import { Dialog } from "../game/Dialog.tsx";
+import { readComplexity, writeComplexity } from "../jlards/complexity.ts";
+import { ComplexityPicker } from "../jlards/ComplexityPicker.tsx";
 import { FormatPicker } from "../game/FormatPicker.tsx";
 import { readPlayFormat, writePlayFormat } from "../game/playFormat.ts";
 import { LeanSetPickerLazy } from "../game/LeanSetPickerLazy.tsx";
@@ -110,6 +112,7 @@ export function ChallengeDialog({
   const [trioId, setTrioId] = useState<string | null>(null);
   const [lean, setLean] = useState(readPlayLean);
   const [format, setFormat] = useState(readPlayFormat);
+  const [complexity, setComplexity] = useState(readComplexity);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -131,7 +134,7 @@ export function ChallengeDialog({
     };
   }, [deckReads, initial]);
 
-  const choice = choiceOf(mode, deckId, trioId, lean, format);
+  const choice = choiceOf(mode, deckId, trioId, lean, format, complexity);
   const dailyChoice = dailyChoiceOf(daily);
   const ready = kind === "daily" ? dailyChoice !== null : liveRefusal === null && (kind === "rush" || choice !== null);
 
@@ -259,7 +262,18 @@ export function ChallengeDialog({
       )}
 
       {kind === "live" && mode === "jlards" ? (
-        <p className="lobby-note">{t("No deck needed: you both start with the same small deck and buy the rest.")}</p>
+        <>
+          <p className="lobby-note">{t("No deck needed: you both start with the same small deck and buy the rest.")}</p>
+          <ComplexityPicker
+            value={complexity}
+            disabled={sending}
+            onChange={(picked) => {
+              setComplexity(picked);
+              writeComplexity(picked);
+              setError(null);
+            }}
+          />
+        </>
       ) : null}
       {kind === "live" && mode === "random" ? (
         <>

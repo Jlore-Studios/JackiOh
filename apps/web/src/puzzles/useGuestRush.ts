@@ -6,13 +6,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { RUSH_DURATION_MS, RUSH_GRACE_MS, RUSH_STRIKES } from "@jackioh/server-config";
 
 import { getGuestRushPuzzle, type RushKind, type RushRun } from "../net/puzzles.ts";
+import { defaultMonotonic } from "../game/net.ts";
 import type { Puzzle } from "../wire/generated/Puzzle.ts";
 import type { PuzzlePlayed } from "./game.ts";
-import type { RushPlay } from "./useRushRun.ts";
+import { rushDeadlineMono, type RushPlay } from "./useRushRun.ts";
 
-/** A run from now, with its first puzzle dealt. */
-export function newGuestRun(rush: RushKind, puzzle: Puzzle): RushRun {
-  const now = Date.now();
+/** A run from now, with its first puzzle dealt. Times are on the monotonic clock. */
+export function newGuestRun(rush: RushKind, puzzle: Puzzle, monotonic: () => number = defaultMonotonic): RushRun {
+  const now = monotonic();
   return { id: "guest", rush, k: 0, score: 0, strikes: 0, now, startedAt: now, deadline: now + RUSH_DURATION_MS, finishedAt: null, puzzle };
 }
 
@@ -24,8 +25,11 @@ export function answeredAt(run: RushRun, solved: boolean, at: number): RushRun {
   return next.strikes >= RUSH_STRIKES || at > run.deadline ? { ...next, puzzle: null, finishedAt: at } : next;
 }
 
-export function useGuestRush(first: RushRun): RushPlay {
+export function useGuestRush(first: RushRun, options?: { monotonic?: () => number }): RushPlay {
+  const monotonic = options?.monotonic ?? defaultMonotonic;
   const [run, setRun] = useState(first);
+  // Anchored once when the run is first held, like an account run's `take`.
+  const [receivedAt] = useState(() => monotonic());
   const [deal, setDeal] = useState(0);
   const [sending, setSending] = useState<RushPlay["sending"]>("no");
   const [last, setLast] = useState<RushPlay["last"]>(null);
@@ -41,18 +45,19 @@ export function useGuestRush(first: RushRun): RushPlay {
   }, []);
 
   const { deadline, finishedAt, rush } = run;
+  const deadlineMono = rushDeadlineMono(run, receivedAt);
   useEffect(() => {
     if (finishedAt !== null) return undefined;
     const timer = setTimeout(
       () => {
-        setRun((held) => (held.finishedAt === null ? { ...held, puzzle: null, finishedAt: Date.now() } : held));
+        setRun((held) => (held.finishedAt === null ? { ...held, puzzle: null, finishedAt: monotonic() } : held));
       },
-      deadline + RUSH_GRACE_MS - Date.now(),
+      Math.max(0, deadlineMono + RUSH_GRACE_MS - monotonic()),
     );
     return () => {
       clearTimeout(timer);
     };
-  }, [deadline, finishedAt]);
+  }, [deadline, deadlineMono, finishedAt, monotonic]);
 
   const next = useCallback((): void => {
     setSending("sending");
@@ -63,7 +68,7 @@ export function useGuestRush(first: RushRun): RushPlay {
         between.current = false;
         setSending("no");
         setDeal((count) => count + 1);
-        const at = Date.now();
+        const at = monotonic();
         setRun((held) =>
           held.finishedAt !== null ? held : at > held.deadline ? { ...held, puzzle: null, finishedAt: at } : { ...held, puzzle },
         );
@@ -72,20 +77,20 @@ export function useGuestRush(first: RushRun): RushPlay {
         if (live.current) setSending("undealt");
       },
     );
-  }, [rush]);
+  }, [rush, monotonic]);
 
   const send = useCallback(
     (played: PuzzlePlayed): void => {
       if (between.current) return;
       between.current = true;
       const { solved } = played.verdict;
-      const after = answeredAt(run, solved, Date.now());
+      const after = answeredAt(run, solved, monotonic());
       setRun(after);
       if (after.k !== run.k) setLast(solved ? "solved" : "strike");
       if (after.finishedAt === null) next();
     },
-    [run, next],
+    [run, next, monotonic],
   );
 
-  return { run, skew: 0, deal, failure: null, retry: next, sending, last, send, resend: next };
+  return { run, receivedAt, monotonic, deadlineMono, deal, failure: null, retry: next, sending, last, send, resend: next };
 }

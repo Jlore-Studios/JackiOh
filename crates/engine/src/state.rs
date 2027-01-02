@@ -3319,6 +3319,12 @@ fn validate_jlards(
             crate::config::JLARDS_EDITION
         )));
     }
+    if crate::jlards::levels::find_rules(setup.complexity).is_none() {
+        return Err(EngineError::new(format!(
+            "Jlore Jlards has no complexity level {}",
+            setup.complexity
+        )));
+    }
     if !options.decks.0.is_empty() || !options.decks.1.is_empty() {
         return Err(EngineError::new(
             "a Jlore Jlards game deals its own decks: send none",
@@ -3329,7 +3335,7 @@ fn validate_jlards(
             "a Jlore Jlards game takes no handicap, deck mark or deck set",
         ));
     }
-    match crate::jlards::deal::starting_deck()
+    match crate::jlards::deal::starting_deck(setup.complexity)
         .iter()
         .find(|def_id| !catalog.contains_key(*def_id))
     {
@@ -3641,7 +3647,9 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
     // leaked hidden positions (§9.1, R97); the library stays in list order for §2.1's shuffle. Its own
     // stream, so the match rng's draws do not move.
     let mut numbering = Rng::new(&format!("{}{}{}", options.seed, INSTANCE_ID_STREAM, stream), 0);
-    let starting = options.jlards.map(|_| crate::jlards::deal::starting_deck());
+    let starting = options
+        .jlards
+        .map(|setup| crate::jlards::deal::starting_deck(setup.complexity));
     for (seat, player) in PLAYER_IDS.into_iter().enumerate() {
         let deck = starting.as_ref().unwrap_or(deck_of(options, seat));
         let mut library: Vec<CardInstance> = deck

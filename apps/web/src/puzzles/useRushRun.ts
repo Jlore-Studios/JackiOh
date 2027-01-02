@@ -7,6 +7,7 @@ import { RUSH_GRACE_MS } from "@jackioh/server-config";
 
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { answerRush, getRush, type RushAnswer, type RushRun } from "../net/puzzles.ts";
+import { defaultMonotonic } from "../game/net.ts";
 import { RUSH_REREAD_MS, RUSH_SETTLE_MARGIN_MS } from "./config.ts";
 import type { PuzzlePlayed } from "./game.ts";
 
@@ -14,8 +15,12 @@ const CONFLICT = 409;
 
 export type RushPlay = {
   run: RushRun | null;
-  /** Add it to this device's clock for the server's. */
-  skew: number;
+  /** Monotonic ms when the held run was taken, to anchor its deadline. */
+  receivedAt: number;
+  /** The monotonic source the anchor ticks from. */
+  monotonic: () => number;
+  /** The held run's deadline on the monotonic clock, or null with no run held. */
+  deadlineMono: number | null;
   /** Counts the puzzles put on the board, so one dealt again starts over. */
   deal: number;
   /** The run would not read, with none held. */
@@ -29,7 +34,17 @@ export type RushPlay = {
   resend: () => void;
 };
 
-type Held = { run: RushRun; skew: number; deal: number; at: number };
+type Held = { run: RushRun; receivedAt: number; deal: number; at: number };
+
+/** The held run's deadline anchored to the monotonic clock at `take`. */
+export function rushDeadlineMono(run: RushRun, receivedAt: number): number {
+  return receivedAt + (run.deadline - run.now);
+}
+
+/** The server's clock now, derived from the monotonic anchor instead of the wall clock. */
+export function rushServerNow(run: RushRun, receivedAt: number, monotonic: () => number = defaultMonotonic): number {
+  return run.now + (monotonic() - receivedAt);
+}
 
 /** When a run is worth reading again, in ms from now; null once it is over. */
 export function nextReadIn(run: RushRun, serverNow: number): number | null {
@@ -40,8 +55,9 @@ export function nextReadIn(run: RushRun, serverNow: number): number | null {
   return run.puzzle === null && serverNow < run.deadline ? Math.min(RUSH_REREAD_MS, settled) : settled;
 }
 
-export function useRushRun(id: string, first: RushRun | null, onAnswered?: () => void): RushPlay {
-  const [held, setHeld] = useState<Held | null>(() => (first === null || first.id !== id ? null : { run: first, skew: first.now - Date.now(), deal: 0, at: 0 }));
+export function useRushRun(id: string, first: RushRun | null, onAnswered?: () => void, options?: { monotonic?: () => number }): RushPlay {
+  const monotonic = options?.monotonic ?? defaultMonotonic;
+  const [held, setHeld] = useState<Held | null>(() => (first === null || first.id !== id ? null : { run: first, receivedAt: monotonic(), deal: 0, at: 0 }));
   const [failure, setFailure] = useState<ReadFailure | null>(null);
   const [asked, setAsked] = useState(held === null ? 1 : 0);
   const [sending, setSending] = useState<RushPlay["sending"]>("no");
@@ -53,19 +69,23 @@ export function useRushRun(id: string, first: RushRun | null, onAnswered?: () =>
   });
 
   /** `fresh`: the board's puzzle was answered, so whatever is dealt starts over. */
-  const take = useCallback((run: RushRun, fresh: boolean): void => {
-    setFailure(null);
-    setHeld((before) => {
-      // A timed read already out may land after an answer that moved the run on: the answered puzzle stays gone.
-      if (before !== null && run.k < before.run.k) return { ...before, at: before.at + 1 };
-      return {
-        run,
-        skew: run.now - Date.now(),
-        deal: (before?.deal ?? 0) + (fresh ? 1 : 0),
-        at: (before?.at ?? 0) + 1,
-      };
-    });
-  }, []);
+  const take = useCallback(
+    (run: RushRun, fresh: boolean): void => {
+      const receivedAt = monotonic();
+      setFailure(null);
+      setHeld((before) => {
+        // A timed read already out may land after an answer that moved the run on: the answered puzzle stays gone.
+        if (before !== null && run.k < before.run.k) return { ...before, at: before.at + 1 };
+        return {
+          run,
+          receivedAt,
+          deal: (before?.deal ?? 0) + (fresh ? 1 : 0),
+          at: (before?.at ?? 0) + 1,
+        };
+      });
+    },
+    [monotonic],
+  );
 
   useEffect(() => {
     if (asked === 0) return undefined;
@@ -88,13 +108,13 @@ export function useRushRun(id: string, first: RushRun | null, onAnswered?: () =>
 
   useEffect(() => {
     if (held === null || sending === "sending") return undefined;
-    const wait = nextReadIn(held.run, Date.now() + held.skew);
+    const wait = nextReadIn(held.run, rushServerNow(held.run, held.receivedAt, monotonic));
     if (wait === null) return undefined;
     const timer = setTimeout(() => setAsked((count) => count + 1), wait);
     return () => {
       clearTimeout(timer);
     };
-  }, [held, sending]);
+  }, [held, sending, monotonic]);
 
   const post = useCallback(
     (k: number, played: PuzzlePlayed): void => {
@@ -152,5 +172,17 @@ export function useRushRun(id: string, first: RushRun | null, onAnswered?: () =>
     setFailure(null);
     setAsked((count) => count + 1);
   }, []);
-  return { run: held?.run ?? null, skew: held?.skew ?? 0, deal: held?.deal ?? 0, failure: held === null ? failure : null, retry, sending, last, send, resend };
+  return {
+    run: held?.run ?? null,
+    receivedAt: held?.receivedAt ?? monotonic(),
+    monotonic,
+    deadlineMono: held === null ? null : rushDeadlineMono(held.run, held.receivedAt),
+    deal: held?.deal ?? 0,
+    failure: held === null ? failure : null,
+    retry,
+    sending,
+    last,
+    send,
+    resend,
+  };
 }

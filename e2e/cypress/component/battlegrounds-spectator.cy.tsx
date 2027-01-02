@@ -71,7 +71,7 @@ function mount(stage: Stage): void {
   const table = spectating(watched, viewer);
   const store = testStore(table.view);
   // An hour, so the fight stays on its first boards while it is measured.
-  store.set({ ...table, deadline: Date.now() + 3_600_000 });
+  store.set({ ...table, deadline: performance.now() + 3_600_000 });
   cy.mount(
     <BattlegroundsContext.Provider value={store}>
       {stage.seatless === true ? <Spectator seatless onLeave={() => undefined} result={<p>5 s behind</p>} /> : <BattlegroundsScreen onAgain={() => undefined} onLeave={() => undefined} result={<p>Your rating changes once the game is over.</p>} />}

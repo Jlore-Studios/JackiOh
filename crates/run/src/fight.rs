@@ -252,6 +252,34 @@ pub fn run_fight_report(game: &ReplayInput, human: PlayerId) -> Result<RunAction
     Ok(action)
 }
 
+/// SPEC §§15.6-15.7, §16.6: the one shared check behind the run and Assault fight-counter refusals.
+/// Each counter in a fight report is a lifetime total's delta, so none may be below zero. The wording is
+/// the rule's and stays byte-identical; `check_run_step` and `check_assault_step` add their `walk: `
+/// prefix to the returned message, as they did to the inline copies. Assault reports only hold `turns`,
+/// so their callers pass 0 for the other counters.
+pub(crate) fn check_fight_counters(
+    damage_dealt: i32,
+    healing_done: i32,
+    cards_drawn: i32,
+    turns: i32,
+) -> Result<(), String> {
+    if damage_dealt < 0 {
+        return Err(format!(
+            "a fight deals no fewer than 0 damage, not {damage_dealt}"
+        ));
+    }
+    if healing_done < 0 {
+        return Err(format!("a fight heals no fewer than 0, not {healing_done}"));
+    }
+    if cards_drawn < 0 {
+        return Err(format!("a fight draws no fewer than 0 cards, not {cards_drawn}"));
+    }
+    if turns < 0 {
+        return Err(format!("a fight lasts no fewer than 0 turns, not {turns}"));
+    }
+    Ok(())
+}
+
 /// DR14: the fold behind `run_fight_report`: the `FightOver` and end reason of a finished game, a void read
 /// as any other end (no winner). `run_fight_report` and `assault_fight_report` refuse a void (R4852000,
 /// [[R4999000]]).

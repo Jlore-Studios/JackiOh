@@ -5,6 +5,8 @@ use std::sync::OnceLock;
 
 use jackioh_ai::*;
 use jackioh_engine::jlards::deal::starting_deck;
+use jackioh_engine::jlards::levels::draft_level_of;
+use jackioh_engine::jlards::pool::DRAFT_POOL;
 use jackioh_engine::jlards::{BoughtCard, JlardsSetup, owned_cards_of, valor_of};
 use jackioh_engine::testkit::*;
 use jackioh_engine::{ReplayInput, fold, seat_to_act};
@@ -185,7 +187,7 @@ fn priced(s: &Scenario, def_id: &str, weights: JlardsWeights) -> (f64, f64) {
 
 #[test]
 fn r10374000_a_card_dearer_than_its_hand_is_worth_less() {
-    let mut s = game(json!({ "seed": "jlards-dear", "turn": 9, "p1": { "library": starting_deck() } }));
+    let mut s = game(json!({ "seed": "jlards-dear", "turn": 9, "p1": { "library": starting_deck(4) } }));
     s.stock(CHEAP, 5).stock(DEAR, 5);
     // With a spread this wide half of every card's plays are paid for, whatever it costs.
     let blind = JlardsWeights {
@@ -222,7 +224,7 @@ fn r10379000_a_hero_at_the_modes_health_is_a_whole_one_to_the_ai() {
 #[test]
 fn r10374000_early_mana_buys_income_and_late_mana_valor() {
     // The starting deck and two bought Units, which the mana is for.
-    let mut library: Vec<String> = starting_deck();
+    let mut library: Vec<String> = starting_deck(4);
     library.extend(["core-030", "core-030"].map(str::to_string));
     let late = |valor: i32| {
         let mut s = game(json!({
@@ -276,7 +278,7 @@ fn r10374001_the_opponents_hidden_cards_are_those_of_the_deck_its_purchases_show
     for state in &states(12) {
         for seat in PLAYER_IDS {
             let opp = seat.opponent();
-            let mut deck = starting_deck();
+            let mut deck = starting_deck(4);
             if opp == P2 {
                 deck.push(COIN.to_string());
             }
@@ -304,6 +306,42 @@ fn r10374001_the_opponents_hidden_cards_are_those_of_the_deck_its_purchases_show
         }
     }
     assert!(worlds > 0);
+}
+
+/// R10807000: the worlds the AI deals hold no card of a level above the game's, and it plays and buys at each.
+#[test]
+fn r10807000_the_ai_knows_the_levels_cards() {
+    register_cards();
+    for complexity in 1..4 {
+        let seed = format!("jlards-level-{complexity}");
+        let record = play_jlards_at(&seed, complexity, None, &PerPlayer::new(quick(), quick()));
+        assert!(
+            !record.bought[P1].is_empty() && !record.bought[P2].is_empty(),
+            "level {complexity} buys"
+        );
+        let mut state = begin_game(&create_game(&CreateGameOptions {
+            seed: seed.clone(),
+            jlards: Some(JlardsSetup::at(complexity)),
+            ..CreateGameOptions::default()
+        }))
+        .state;
+        for action in &record.log[..record.log.len() / 2] {
+            state = reduce(&state, action).state;
+        }
+        assert_eq!(
+            state.jlards.as_ref().expect("a game of the mode").complexity,
+            complexity
+        );
+        for seat in PLAYER_IDS {
+            let public = redact(&state, seat);
+            let world = det(&public, seat, &mut create_rng(&seed, 0));
+            for card in owned_cards_of(&world, seat.opponent()) {
+                let above =
+                    DRAFT_POOL.contains(&card.def_id.as_str()) && draft_level_of(&card.def_id) > complexity;
+                assert!(!above, "level {complexity} deals {}", card.def_id);
+            }
+        }
+    }
 }
 
 fn side_bought(state: &GameState, player: PlayerId) -> Vec<String> {

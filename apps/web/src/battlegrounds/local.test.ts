@@ -89,7 +89,7 @@ describe("the local game", () => {
     const store = game();
     pickHero(store);
     const { seconds } = view(store);
-    expect(store.table().deadline).toBe(Date.now() + seconds * 1000);
+    expect(store.table().deadline).toBe(performance.now() + seconds * 1000);
     vi.advanceTimersByTime(seconds * 1000 - 1);
     expect(view(store).phase).toBe("shop");
     vi.advanceTimersByTime(1);
@@ -101,7 +101,7 @@ describe("the local game", () => {
     const store = createLocalGame({ seed: "local", salt: () => String((salts += 1)), names: ["You", "Two"], waits: true });
     store.subscribe(() => undefined);
     pickHero(store);
-    expect(store.table().deadline).toBe(Date.now() + view(store).seconds * 1000);
+    expect(store.table().deadline).toBe(performance.now() + view(store).seconds * 1000);
     vi.advanceTimersByTime(600_000);
     expect(view(store)).toMatchObject({ phase: "shop", round: 1 });
     store.act(ready(store));

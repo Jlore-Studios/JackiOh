@@ -6,21 +6,23 @@
 //! (`fuzz::weigh`, #1254) of the pinned games of `perf-corpus/` (#4924): plain golden seeds
 //! PERF_SEED_FIRST..=PERF_SEED_LAST, handicapped golden seeds
 //! PERF_HANDICAP_SEED_FIRST..=PERF_HANDICAP_SEED_LAST, one run-start game (§15), one seeded Duos co-op
-//! game (§13), and one game of each other shape the fuzz gate plays (§10.7, #8182): dealt seats (R433),
+//! game (§13), one Assault attempt (§16) and one dungeon run (§15), and one game of each other shape the fuzz gate plays (§10.7, #8182): dealt seats (R433),
 //! last boards (R417), Glitch boards (R678) and one game in each `Format::ALL` format (R6369000), at the
 //! golden seeds PERF_SHAPE_SEED_FIRST onward, plus two endings-channel games (#1572). Each game is played from its record's decks under fixed
-//! streams, never dealt from the live pools, so a new card re-deals none of it (nor the lobbies and Jlards
-//! games below); `--pin` writes a missing record, the only deal from the live pools. On each 1v1 state a pass times `legal_actions`, `view_for` and
+//! streams, never dealt from the live pools, so a new card re-deals none of it (nor the lobbies, the Jlards
+//! games, the Assault attempt and the dungeon run below); `--pin` writes a missing record, the only deal from the live pools. On each 1v1 state a pass times `legal_actions`, `view_for` and
 //! `combat_forecast` for each seat, `hash_state`, and `reduce` of PERF_ACTIONS_PER_SEAT evenly spread listed
 //! actions of each seat; on each Duos state it times `duos_legal_actions` and `duos_view_for` for all four
 //! seats, `combat_forecast` on each seat's underlying duel, and `duos_reduce` of PERF_ACTIONS_PER_SEAT evenly
 //! spread listed actions. A listing or forecast sample counts only for a seat with a choice (`has_choice`);
 //! then it folds the longest 1v1 game and the Duos game from their logs and hashes the results, then plays
 //! PERF_BG_LOBBIES Battlegrounds lobbies on their records' content ids and PERF_JLARDS_GAMES quick Jlards
-//! games on their records' piles (#10562). After
+//! games on their records' piles (#10562), then replays the pinned Assault attempt's steps through
+//! `assault_reduce` and the pinned dungeon run's log through `run_reduce`, each folded to its end as the
+//! hash-check (#10919). After
 //! PERF_WARMUP_PASSES passes whose samples are dropped, PERF_PASSES passes are timed (one under
-//! `--smoke`, which plays neither). One work measure needs no clock and cannot flake: the bytes of each
-//! `view_for`. `--smoke` judges only it, so every pull request holds it (#4196), and leaves the thirteen
+//! `--smoke`, which plays none of those four samples). One work measure needs no clock and cannot flake: the bytes of each
+//! `view_for`. `--smoke` judges only it, so every pull request holds it (#4196), and leaves the fifteen
 //! timings to the daily run: one pass on a shared runner is too noisy to judge a time.
 //!
 //! Each budget bounds a measure's median (the p95 is shown, not judged), at the profile the binary was
@@ -47,13 +49,21 @@ use jackioh_engine::rng::Rng;
 use jackioh_engine::subsystems::{AI_SKIPPED_ACTIONS, choose_action, rebuildable_from_id};
 use jackioh_engine::testkit::golden::{HOTSEAT, HOTSEAT_HASH};
 use jackioh_engine::{
-    Action, ActionBody, CreateGameArgs, CreateGameOptions, DUOS_SEATS, DeckMark, DuosAction, DuosActionBody,
-    DuosCreateOptions, DuosDecks, DuosReplayInput, DuosSeat, DuosState, Format, GameState, HUMAN_HANDICAP,
-    Handicap, LastBoardInput, PLAYER_IDS, PerPlayerOpt, PlayerId, begin_game, combat_forecast, create_game,
-    create_recorded_game, duos_begin, duos_create, duos_fold, duos_hash, duos_legal_actions, duos_reduce,
-    duos_seats_to_act, duos_view_for, hash_state, legal_actions, reduce, view_for,
+    Action, ActionBody, CreateGameArgs, CreateGameOptions, DECK_SIZE, DUOS_SEATS, DeckMark, DuosAction,
+    DuosActionBody, DuosCreateOptions, DuosDecks, DuosReplayInput, DuosSeat, DuosState, Format, GameState,
+    HUMAN_HANDICAP, Handicap, LastBoardInput, PLAYER_IDS, PerPlayerOpt, PlayerId, begin_game,
+    combat_forecast, create_game, create_recorded_game, duos_begin, duos_create, duos_fold, duos_hash,
+    duos_legal_actions, duos_reduce, duos_seats_to_act, duos_view_for, hash_state, legal_actions, reduce,
+    registered_catalog, view_for,
 };
 use jackioh_run::battlegrounds::{BgContent, bg_content};
+use jackioh_run::config::{ASSAULT_LEVELS, RUN_STARTER_CARDS, RUN_STARTER_SIZE};
+use jackioh_run::{
+    AssaultAction, AssaultDay, AssaultDeckSource, AssaultFile, AssaultPhase, AssaultRecord, AssaultSetup,
+    RunAction, RunContent, RunFile, RunPhase, RunSetup, RunState, RunUnlocks, assault_catalog_content,
+    assault_create, assault_day, assault_fold, assault_reduce, run_catalog_content, run_create, run_fold,
+    run_max_hp, run_next_cols, run_reduce, run_seed,
+};
 
 use crate::battlegrounds::perf_lobby_steps;
 use crate::duos_fuzz::{duos_decks_for_seed_from, duos_endings_action};
@@ -100,6 +110,13 @@ pub const PERF_BG_LOBBIES: u32 = 4;
 /// Game `n` of the Jlards sample plays seed `perf-jlards:n`, as `jlards-sim` names it.
 pub const PERF_JLARDS_SEED: &str = "perf-jlards";
 pub const PERF_JLARDS_GAMES: u32 = 2;
+/// The date of the Assault sample's pinned attempt: a Monday, whose deal the week's seed is dealt by
+/// (R9498000). A label: the attempt's file holds the date its steps were dealt for.
+pub const PERF_ASSAULT_DATE: &str = "2026-11-30";
+/// The Assault sample's record seed: a label (the date names its deal), so no golden seed is taken.
+pub const PERF_ASSAULT_SEED: u32 = 0;
+/// The dungeon-run sample's record seed: a label (its file's seed names its deal); 0 shares no golden seed.
+pub const PERF_RUN_SEED: u32 = 0;
 
 const US_PER_SECOND: f64 = 1_000_000.0;
 const MEDIAN: f64 = 0.5;
@@ -168,6 +185,13 @@ pub const BG_US_PER_STEP_BUDGET_RELEASE: f64 = 870.0;
 // rounded up. Smallest and largest: test 8933.5 and 9549.3, release 5753.4 and 5966.7.
 pub const JLARDS_US_PER_ACTION_BUDGET_TEST: f64 = 48_000.0;
 pub const JLARDS_US_PER_ACTION_BUDGET_RELEASE: f64 = 30_000.0;
+// Assault and the dungeon run (#10919), 2027-01-02, 4-vCPU Azure VM (EPYC 7763): 5x the largest of
+// twelve medians, rounded up. Smallest and largest: test 1.311 and 1.329, release 0.347 and 0.363
+// (assault); test 90.48 and 91.07, release 37.17 and 37.97 (run).
+pub const PERF_ASSAULT_US_PER_STEP_BUDGET_TEST: f64 = 6.7;
+pub const PERF_ASSAULT_US_PER_STEP_BUDGET_RELEASE: f64 = 1.9;
+pub const PERF_RUN_US_PER_STEP_BUDGET_TEST: f64 = 460.0;
+pub const PERF_RUN_US_PER_STEP_BUDGET_RELEASE: f64 = 190.0;
 
 const PROFILE: &str = if cfg!(debug_assertions) { "test" } else { "release" };
 
@@ -231,9 +255,11 @@ enum Measure {
     ViewForBytes,
     Battlegrounds,
     Jlards,
+    Assault,
+    Run,
 }
 
-const MEASURES: [Measure; 14] = [
+const MEASURES: [Measure; 16] = [
     Measure::Reduce,
     Measure::ViewFor,
     Measure::CombatForecast,
@@ -248,6 +274,8 @@ const MEASURES: [Measure; 14] = [
     Measure::ViewForBytes,
     Measure::Battlegrounds,
     Measure::Jlards,
+    Measure::Assault,
+    Measure::Run,
 ];
 
 impl Measure {
@@ -267,6 +295,8 @@ impl Measure {
             Measure::ViewForBytes => "view_for bytes",
             Measure::Battlegrounds => "battlegrounds",
             Measure::Jlards => "jlards",
+            Measure::Assault => "assault",
+            Measure::Run => "run",
         }
     }
 
@@ -283,7 +313,7 @@ impl Measure {
             | Measure::DuosLegalActions => "us",
             Measure::Fold | Measure::DuosFold | Measure::Jlards => "us/action",
             Measure::ViewForBytes => "bytes",
-            Measure::Battlegrounds => "us/step",
+            Measure::Battlegrounds | Measure::Assault | Measure::Run => "us/step",
         }
     }
 
@@ -303,7 +333,9 @@ impl Measure {
             | Measure::DuosLegalActions
             | Measure::DuosFold
             | Measure::Battlegrounds
-            | Measure::Jlards => true,
+            | Measure::Jlards
+            | Measure::Assault
+            | Measure::Run => true,
             Measure::ViewForBytes => false,
         }
     }
@@ -371,6 +403,22 @@ impl Measure {
                 JLARDS_US_PER_ACTION_BUDGET_RELEASE,
                 "JLARDS_US_PER_ACTION_BUDGET_RELEASE",
             ),
+            Measure::Assault if test => (
+                PERF_ASSAULT_US_PER_STEP_BUDGET_TEST,
+                "PERF_ASSAULT_US_PER_STEP_BUDGET_TEST",
+            ),
+            Measure::Assault => (
+                PERF_ASSAULT_US_PER_STEP_BUDGET_RELEASE,
+                "PERF_ASSAULT_US_PER_STEP_BUDGET_RELEASE",
+            ),
+            Measure::Run if test => (
+                PERF_RUN_US_PER_STEP_BUDGET_TEST,
+                "PERF_RUN_US_PER_STEP_BUDGET_TEST",
+            ),
+            Measure::Run => (
+                PERF_RUN_US_PER_STEP_BUDGET_RELEASE,
+                "PERF_RUN_US_PER_STEP_BUDGET_RELEASE",
+            ),
         }
     }
 }
@@ -418,6 +466,8 @@ enum PerfKind {
     Format,
     Bg,
     Jlards,
+    Assault,
+    Run,
 }
 
 impl PerfKind {
@@ -436,6 +486,8 @@ impl PerfKind {
             PerfKind::Format => "format",
             PerfKind::Bg => "bg",
             PerfKind::Jlards => "jlards",
+            PerfKind::Assault => "assault",
+            PerfKind::Run => "run",
         }
     }
 
@@ -547,16 +599,17 @@ fn push_strings(value: &Value, out: &mut Vec<String>) {
 }
 
 /// One pinned game (`perf-corpus/README.md`): what its deal drew from the live pools the day it was
-/// pinned, kept literally.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+/// pinned, kept literally. No `Eq`: the pinned attempt and run files do not implement it.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct PerfRecord {
     kind: PerfKind,
     /// A plain or handicapped game's golden seed, which names its streams; the co-op game's likewise; the
-    /// run-start game's label, PERF_RUN_START_SEED.
+    /// run-start game's label, PERF_RUN_START_SEED; the assault game's label, PERF_ASSAULT_SEED, and the
+    /// run game's label, PERF_RUN_SEED (their files name their deals).
     seed: u32,
     catalog_version: String,
-    /// p1's deck then p2's: every kind but co-op, bg and jlards.
+    /// p1's deck then p2's: every kind but co-op, bg, jlards, assault and run.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     decks: Option<(Vec<String>, Vec<String>)>,
     /// The four seats' decks: co-op alone.
@@ -586,10 +639,20 @@ struct PerfRecord {
     /// The shop as dealt: jlards alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     jlards_piles: Option<Vec<Pile>>,
+    /// The pinned attempt's file: assault alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    assault_file: Option<AssaultFile>,
+    /// The pinned run's file: run alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    run_file: Option<RunFile>,
+    /// What the pinned run deals from, whole: run alone. Its seed shuffles the whole pool, so one more card
+    /// in it would deal another run than the log was played on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    run_content: Option<RunContent>,
     /// The fuzz's endings channel (#1572): one plain and the co-op game alone. Skipped when false.
     #[serde(default, skip_serializing_if = "is_false")]
     endings: bool,
-    /// Which ids left the catalog, and in which patch: a retired record is listed, not played or edited.
+    /// Which ids left the catalog, and in which patch, or which change broke its log: a retired record is listed, not played or edited.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     retired: Option<String>,
 }
@@ -615,6 +678,10 @@ fn wanted() -> Vec<(PerfKind, u32, bool)> {
         .chain(shape_games().into_iter().map(|(kind, seed)| (kind, seed, false)))
         .chain((0..PERF_BG_LOBBIES).map(|seed| (PerfKind::Bg, seed, false)))
         .chain((0..PERF_JLARDS_GAMES).map(|seed| (PerfKind::Jlards, seed, false)))
+        .chain([
+            (PerfKind::Assault, PERF_ASSAULT_SEED, false),
+            (PerfKind::Run, PERF_RUN_SEED, false),
+        ])
         .chain([
             (PerfKind::Plain, PERF_SEED_FIRST, true),
             (PerfKind::Coop, PERF_COOP_ENDINGS_SEED, true),
@@ -671,7 +738,10 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
         (
             "decks",
             record.decks.is_some(),
-            !matches!(kind, PerfKind::Coop | PerfKind::Bg | PerfKind::Jlards),
+            !matches!(
+                kind,
+                PerfKind::Coop | PerfKind::Bg | PerfKind::Jlards | PerfKind::Assault | PerfKind::Run
+            ),
         ),
         ("duosDecks", record.duos_decks.is_some(), kind == PerfKind::Coop),
         (
@@ -702,6 +772,13 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
             record.jlards_piles.is_some(),
             kind == PerfKind::Jlards,
         ),
+        (
+            "assaultFile",
+            record.assault_file.is_some(),
+            kind == PerfKind::Assault,
+        ),
+        ("runFile", record.run_file.is_some(), kind == PerfKind::Run),
+        ("runContent", record.run_content.is_some(), kind == PerfKind::Run),
     ];
     for (name, present, required) in fields {
         if required && !present {
@@ -723,6 +800,16 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
         problems.push(format!(
             "format seed {} is the {slot} game, not {format}'s: its format is the one at its slot of Format::ALL",
             record.seed
+        ));
+    }
+
+    if kind == PerfKind::Assault
+        && let Some(file) = &record.assault_file
+        && (file.setup.date != PERF_ASSAULT_DATE || file.record.date != PERF_ASSAULT_DATE)
+    {
+        problems.push(format!(
+            "assaultFile is the attempt of {} / {}, not of {PERF_ASSAULT_DATE}: the sample replays the pinned day's",
+            file.setup.date, file.record.date
         ));
     }
 
@@ -769,6 +856,7 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
     // The ids the live catalog no longer ships: deck and pile ids by the same lookup the live arm reports per id,
     // board ids as `create_game` freezes them (a fused id is no catalog key): a retired record is excused
     // only when one is gone.
+    // A run's ids are its own `runContent`'s, never the live catalog's.
     let deck_ids = record
         .decks
         .iter()
@@ -781,6 +869,7 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
         )
         .flatten()
         .chain(record.jlards_piles.iter().flatten().map(|pile| &pile.def_id))
+        .chain(record.assault_file.iter().flat_map(|file| &file.setup.deck))
         .map(String::as_str)
         .filter(|id| !CATALOG.contains_key(*id));
     let board_ids = [&record.last_boards, &record.glitch_boards]
@@ -794,13 +883,20 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
             .chain(board_ids)
             .map(|id| (id, "catalog card".to_string())),
     );
+    // A recorded log replays only under the rules it was played by. A gone id breaks it too, and is named above.
+    let unfolded = if gone.is_empty() { fold_error(record) } else { None };
     match &record.retired {
         Some(why) if why.trim().is_empty() => {
             problems.push("retired is empty: say which ids left the catalog, and in which patch".to_string());
         }
         Some(_) => {
-            if gone.is_empty() {
-                problems.push("retired but every id still resolves: drop the marker".to_string());
+            if gone.is_empty() && unfolded.is_none() {
+                let holds = if matches!(kind, PerfKind::Assault | PerfKind::Run) {
+                    "its log still folds"
+                } else {
+                    "every id still resolves"
+                };
+                problems.push(format!("retired but {holds}: drop the marker"));
             }
         }
         None => {
@@ -811,9 +907,27 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
                      replacement"
                 ));
             }
+            if let Some(error) = unfolded {
+                problems.push(format!(
+                    "its log no longer folds ({error}): mark the record retired (add \"retired\": \"<which \
+                     change>\"), never edit its pins, then run `cargo jackioh perf --pin` for its replacement"
+                ));
+            }
         }
     }
     problems
+}
+
+/// Why an Assault attempt's or a dungeon run's log no longer folds; `None` when it does, and for every other
+/// kind, which records no log.
+fn fold_error(record: &PerfRecord) -> Option<String> {
+    if let Some(file) = &record.assault_file {
+        return assault_day(&file.setup.date, &assault_catalog_content(registered_catalog()))
+            .and_then(|day| assault_fold(file, &day))
+            .err();
+    }
+    let (file, content) = record.run_file.as_ref().zip(record.run_content.as_ref())?;
+    run_fold(file, content).err()
 }
 
 fn game_label(kind: PerfKind, seed: u32, endings: bool) -> String {
@@ -937,9 +1051,165 @@ fn unpinned(kind: PerfKind, seed: u32, endings: bool) -> PerfRecord {
         format: None,
         bg_content: None,
         jlards_piles: None,
+        assault_file: None,
+        run_file: None,
+        run_content: None,
         endings,
         retired: None,
     }
+}
+
+/// The Assault sample's pinned attempt: the `golden record --assault-date` shape (a Core deck winning
+/// every level on fixed turns, no duel played) on the pinned day, from the live catalog's content.
+fn deal_assault_file() -> Result<AssaultFile> {
+    let content = assault_catalog_content(registered_catalog());
+    let day = assault_day(PERF_ASSAULT_DATE, &content)
+        .map_err(|error| anyhow!("perf --pin: assault day {PERF_ASSAULT_DATE}: {error}"))?;
+    let setup = AssaultSetup {
+        date: PERF_ASSAULT_DATE.to_string(),
+        deck: (1..=DECK_SIZE).map(|n| format!("core-{n:03}")).collect(),
+        source: AssaultDeckSource::Saved,
+        start_level: 1,
+        attempt: 1,
+    };
+    let record = AssaultRecord {
+        date: PERF_ASSAULT_DATE.to_string(),
+        best: 0,
+        checkpoints: Vec::new(),
+        attempts: 0,
+        repelled_on: None,
+    };
+    let mut state = assault_create(&setup, &record, &day)
+        .map_err(|error| anyhow!("perf --pin: the assault attempt does not begin: {error}"))?;
+    let mut actions = Vec::new();
+    while state.phase == AssaultPhase::Briefing {
+        if actions.len() >= 4 * ASSAULT_LEVELS as usize {
+            bail!("perf --pin: the assault attempt is past its last level at {actions:?}");
+        }
+        for action in [
+            AssaultAction::Fight,
+            AssaultAction::FightOver { won: true, turns: 10 },
+        ] {
+            state = assault_reduce(&state, &day, &action)
+                .map_err(|error| anyhow!("perf --pin: the assault attempt refuses {action:?}: {error}"))?;
+            actions.push(action);
+        }
+    }
+    Ok(AssaultFile {
+        version: CATALOG_VERSION.to_string(),
+        setup,
+        record,
+        actions,
+    })
+}
+
+/// How many steps the run deal may take before it is a fault: a full run is about a hundred.
+const RUN_DEAL_STEPS: usize = 2000;
+
+/// The deal's choice at `state`: a won fight's report, else the first action the run takes, so the pinned
+/// file replays without re-rolling policy choices. Fights are reported, never played: the sample times the
+/// reducers, not the AI.
+fn deal_run_action(state: &RunState, content: &RunContent, seed: u32) -> Result<RunAction> {
+    let mut candidates = Vec::new();
+    match &state.phase {
+        RunPhase::Fight => candidates.push(RunAction::FightOver {
+            won: true,
+            hp: run_max_hp(state, content),
+            damage_dealt: 25,
+            healing_done: 5,
+            cards_drawn: 5,
+            turns: 10,
+        }),
+        RunPhase::Map => {
+            if let Some(col) = run_next_cols(state).first() {
+                candidates.push(RunAction::Go { col: *col });
+            }
+        }
+        RunPhase::Reward {
+            artifact: Some(_), ..
+        } => {
+            candidates.push(RunAction::TakeArtifact { take: false });
+        }
+        RunPhase::Reward { .. } => candidates.push(RunAction::OpenPack { index: 0 }),
+        RunPhase::Pack { cards, keep } => candidates.push(RunAction::Keep {
+            cards: cards.iter().take(*keep).cloned().collect(),
+        }),
+        RunPhase::ExtractCard | RunPhase::ExtractArtifact => {
+            candidates.push(RunAction::Extract { index: None });
+        }
+        RunPhase::Shop { .. } => candidates.push(RunAction::Leave),
+        RunPhase::Campfire => candidates.push(RunAction::GainMaxHp),
+        RunPhase::Event { id } => {
+            let len = content
+                .events
+                .iter()
+                .find(|event| &event.id == id)
+                .ok_or_else(|| anyhow!("perf --pin: no event {id} in the content"))?
+                .options
+                .len();
+            candidates.extend((0..len).map(|index| RunAction::Choose { index }));
+        }
+        RunPhase::Shrine { .. } => candidates.push(RunAction::Bless { index: None }),
+        RunPhase::Won | RunPhase::Dead => bail!("perf --pin: the run is already over"),
+    }
+    for action in candidates {
+        if run_reduce(state, content, &action).is_ok() {
+            return Ok(action);
+        }
+    }
+    bail!(
+        "perf --pin: run seed {seed} is stuck at {}",
+        run_phase_name(&state.phase)
+    )
+}
+
+/// The phase's name, for the deal's fault.
+fn run_phase_name(phase: &RunPhase) -> &'static str {
+    match phase {
+        RunPhase::Map => "map",
+        RunPhase::Fight => "fight",
+        RunPhase::Reward { .. } => "reward",
+        RunPhase::Pack { .. } => "pack",
+        RunPhase::ExtractCard => "extractCard",
+        RunPhase::ExtractArtifact => "extractArtifact",
+        RunPhase::Shop { .. } => "shop",
+        RunPhase::Campfire => "campfire",
+        RunPhase::Event { .. } => "event",
+        RunPhase::Shrine { .. } => "shrine",
+        RunPhase::Won => "won",
+        RunPhase::Dead => "dead",
+    }
+}
+
+/// The dungeon-run sample's pinned file: a full won run from `run_seed("perf-run-{seed}")` on `content`,
+/// played by the deal's choices to its end, so the deal never moves the medians.
+fn deal_run_file(seed: u32, content: &RunContent) -> Result<RunFile> {
+    let setup = RunSetup {
+        seed: run_seed(&format!("perf-run-{seed}")),
+        starter: RUN_STARTER_CARDS[..RUN_STARTER_SIZE]
+            .iter()
+            .map(|id| (*id).to_string())
+            .collect(),
+        artifacts: Vec::new(),
+        curses: Vec::new(),
+    };
+    let unlocks = RunUnlocks::default();
+    let mut state = run_create(&setup, &unlocks, content)
+        .map_err(|error| anyhow!("perf --pin: run seed {seed} does not begin: {error}"))?;
+    let mut log = Vec::new();
+    while !matches!(state.phase, RunPhase::Won | RunPhase::Dead) {
+        if log.len() >= RUN_DEAL_STEPS {
+            bail!("perf --pin: run seed {seed} is past {RUN_DEAL_STEPS} steps");
+        }
+        let action = deal_run_action(&state, content, seed)?;
+        state = run_reduce(&state, content, &action)
+            .map_err(|error| anyhow!("perf --pin: run seed {seed} refuses {action:?}: {error}"))?;
+        log.push(action);
+    }
+    if state.phase != RunPhase::Won {
+        bail!("perf --pin: run seed {seed} ends {:?}, not won", state.phase);
+    }
+    Ok(RunFile { setup, unlocks, log })
 }
 
 fn deal(kind: PerfKind, seed: u32, endings: bool) -> Result<PerfRecord> {
@@ -968,6 +1238,18 @@ fn deal(kind: PerfKind, seed: u32, endings: bool) -> Result<PerfRecord> {
             jlards_piles: Some(dealt_piles(PERF_JLARDS_SEED, seed)),
             ..unpinned(kind, seed, endings)
         },
+        PerfKind::Assault => PerfRecord {
+            assault_file: Some(deal_assault_file()?),
+            ..unpinned(kind, seed, endings)
+        },
+        PerfKind::Run => {
+            let content = run_catalog_content(registered_catalog());
+            PerfRecord {
+                run_file: Some(deal_run_file(seed, &content)?),
+                run_content: Some(content),
+                ..unpinned(kind, seed, endings)
+            }
+        }
         PerfKind::Dealt | PerfKind::LastBoards | PerfKind::GlitchBoards | PerfKind::Format => {
             // The gate's own `GameSetup`, as `golden record --start/--format` builds it, from the shipped
             // pools (R1420) and the live board pools: the one deal from the live catalog.
@@ -994,6 +1276,35 @@ fn deal(kind: PerfKind, seed: u32, endings: bool) -> Result<PerfRecord> {
             }
         }
     })
+}
+
+/// A record's file: pretty JSON, but a run's content, whose pool is every deckable card, one row a line.
+fn record_text(record: &PerfRecord) -> Result<String> {
+    let Some(content) = &record.run_content else {
+        return Ok(serde_json::to_string_pretty(record)? + "\n");
+    };
+    let mut text = serde_json::to_string_pretty(&PerfRecord {
+        run_content: None,
+        ..record.clone()
+    })?;
+    text.truncate(text.len() - "\n}".len());
+    let mut lists = Vec::new();
+    for (name, rows) in serde_json::to_value(content)?.as_object().into_iter().flatten() {
+        let rows: Vec<String> = rows
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(Value::to_string)
+            .collect();
+        lists.push(format!(
+            "    \"{name}\": [\n      {}\n    ]",
+            rows.join(",\n      ")
+        ));
+    }
+    Ok(format!(
+        "{text},\n  \"runContent\": {{\n{}\n  }}\n}}\n",
+        lists.join(",\n")
+    ))
 }
 
 /// `perf --pin`: for each wanted game with no live record, its `deal`, written to the first free name of
@@ -1036,7 +1347,7 @@ fn pin(dir: &Path) -> Result<Vec<String>> {
             .ok_or_else(|| anyhow!("perf --pin: no free name for {stem}"))?;
         let path = dir.join(&name);
         let mut file = fs::File::create_new(&path).with_context(|| format!("creating {}", path.display()))?;
-        file.write_all((serde_json::to_string_pretty(&record)? + "\n").as_bytes())
+        file.write_all(record_text(&record)?.as_bytes())
             .with_context(|| format!("writing {}", path.display()))?;
         written.push(name);
     }
@@ -1452,6 +1763,12 @@ struct Corpus {
     /// Each lobby's seed and pinned content, and each Jlards game's seed and piles.
     lobbies: Vec<(u32, BgContent)>,
     jlards: Vec<(u32, Vec<Pile>)>,
+    /// The Assault sample's day and pinned attempt.
+    assault_day: AssaultDay,
+    assault_file: AssaultFile,
+    /// The dungeon-run sample's content and pinned file.
+    run_content: RunContent,
+    run_file: RunFile,
     games: Vec<String>,
     retired: Vec<String>,
 }
@@ -1578,6 +1895,23 @@ fn corpus() -> Result<Corpus> {
         .filter_map(|record| Some((record.seed, record.jlards_piles.clone()?)))
         .collect();
 
+    // `lint_record` has folded both files, so each timed pass only replays them.
+    let assault_file = only(PerfKind::Assault)?
+        .assault_file
+        .clone()
+        .ok_or_else(|| anyhow!("perf-corpus: an assault record has no assaultFile"))?;
+    let assault_day = assault_day(
+        &assault_file.setup.date,
+        &assault_catalog_content(registered_catalog()),
+    )
+    .map_err(|error| anyhow!("the assault day: {error}"))?;
+    let run_record = only(PerfKind::Run)?;
+    let (run_file, run_content) = run_record
+        .run_file
+        .clone()
+        .zip(run_record.run_content.clone())
+        .ok_or_else(|| anyhow!("perf-corpus: a run record has no runFile or no runContent"))?;
+
     Ok(Corpus {
         states,
         coop_states,
@@ -1598,6 +1932,10 @@ fn corpus() -> Result<Corpus> {
         duos_fold_hash: coop_game.hash.clone(),
         lobbies,
         jlards,
+        assault_day,
+        assault_file,
+        run_content,
+        run_file,
         games: pinned.games.iter().map(|(name, _)| name.clone()).collect(),
         retired: pinned.retired,
     })
@@ -1620,6 +1958,8 @@ struct Samples {
     duos_fold: Vec<f64>,
     battlegrounds: Vec<f64>,
     jlards: Vec<f64>,
+    assault: Vec<f64>,
+    run: Vec<f64>,
     forecast_attacks: usize,
     max_forecast_attacks: usize,
     duos_forecast_attacks: usize,
@@ -1641,6 +1981,8 @@ impl Samples {
         self.duos_fold.extend(pass.duos_fold);
         self.battlegrounds.extend(pass.battlegrounds);
         self.jlards.extend(pass.jlards);
+        self.assault.extend(pass.assault);
+        self.run.extend(pass.run);
         self.forecast_attacks += pass.forecast_attacks;
         self.max_forecast_attacks = self.max_forecast_attacks.max(pass.max_forecast_attacks);
         self.duos_forecast_attacks += pass.duos_forecast_attacks;
@@ -1737,6 +2079,53 @@ fn timed_jlards_games(games: &[(u32, Vec<Pile>)]) -> Result<f64> {
     Ok(jlards_us_per_action(started.elapsed().as_secs_f64(), actions))
 }
 
+/// Total seconds over total steps, so a longer attempt does not use up the budget.
+fn assault_us_per_step(elapsed_secs: f64, steps: usize) -> f64 {
+    elapsed_secs * US_PER_SECOND / steps.max(1) as f64
+}
+
+/// Total seconds over total steps, so a longer run does not use up the budget.
+fn run_us_per_step(elapsed_secs: f64, steps: usize) -> f64 {
+    elapsed_secs * US_PER_SECOND / steps.max(1) as f64
+}
+
+/// The pinned attempt's steps through `assault_reduce`, then its fold to the same end: the sample is
+/// the steps' time alone, so the hash-check costs no budget.
+fn timed_assault_attempt(day: &AssaultDay, file: &AssaultFile) -> Result<f64> {
+    let started = Instant::now();
+    let mut state = assault_create(&file.setup, &file.record, day)
+        .map_err(|error| anyhow!("the assault attempt does not begin: {error}"))?;
+    for (step, action) in file.actions.iter().enumerate() {
+        state = std::hint::black_box(assault_reduce(&state, day, action))
+            .map_err(|error| anyhow!("the assault attempt refuses its step {step}: {error}"))?;
+    }
+    let sample = assault_us_per_step(started.elapsed().as_secs_f64(), file.actions.len());
+    let folded =
+        assault_fold(file, day).map_err(|error| anyhow!("the assault file does not fold: {error}"))?;
+    if folded != state {
+        bail!("the assault fold reaches another end than the timed replay");
+    }
+    Ok(sample)
+}
+
+/// The pinned run's log through `run_reduce`, then its fold to the same end: the sample is the log's
+/// time alone, so the hash-check costs no budget.
+fn timed_run(content: &RunContent, file: &RunFile) -> Result<f64> {
+    let started = Instant::now();
+    let mut state = run_create(&file.setup, &file.unlocks, content)
+        .map_err(|error| anyhow!("the run does not begin: {error}"))?;
+    for (step, action) in file.log.iter().enumerate() {
+        state = std::hint::black_box(run_reduce(&state, content, action))
+            .map_err(|error| anyhow!("the run refuses its step {step}: {error}"))?;
+    }
+    let sample = run_us_per_step(started.elapsed().as_secs_f64(), file.log.len());
+    let folded = run_fold(file, content).map_err(|error| anyhow!("the run file does not fold: {error}"))?;
+    if folded != state {
+        bail!("the run fold reaches another end than the timed replay");
+    }
+    Ok(sample)
+}
+
 /// The lobbies run in series, so the core count does not move the wall time.
 fn timed_bg_lobbies(lobbies: &[(u32, BgContent)]) -> Result<f64> {
     let started = Instant::now();
@@ -1749,7 +2138,7 @@ fn timed_bg_lobbies(lobbies: &[(u32, BgContent)]) -> Result<f64> {
 }
 
 /// One pass: each state (`time_seats`, `hash_state`, `reduce` of `kept`'s actions) and the fold, then
-/// Duos, then the lobbies and the Jlards games unless `smoke`.
+/// Duos, then the lobbies, the Jlards games, the Assault attempt and the dungeon run unless `smoke`.
 fn timed_pass(
     corpus: &Corpus,
     kept: &[Vec<Action>],
@@ -1851,6 +2240,12 @@ fn timed_pass(
     if !smoke {
         samples.battlegrounds.push(timed_bg_lobbies(&corpus.lobbies)?);
         samples.jlards.push(timed_jlards_games(&corpus.jlards)?);
+        samples
+            .assault
+            .push(timed_assault_attempt(&corpus.assault_day, &corpus.assault_file)?);
+        samples
+            .run
+            .push(timed_run(&corpus.run_content, &corpus.run_file)?);
     }
 
     Ok(samples)
@@ -1908,6 +2303,9 @@ struct CorpusCounts {
     /// The channel's 1v1 sends timed, and its Duos sends (#8676).
     endings_steps: usize,
     endings_coop_steps: usize,
+    /// The Assault attempt's steps and the dungeon run's log timed each pass (#10919).
+    assault_steps: usize,
+    run_steps: usize,
     forecast_attacks: usize,
     max_forecast_attacks: usize,
     duos_forecast_attacks: usize,
@@ -1954,7 +2352,13 @@ struct Report {
 fn reported(smoke: bool) -> Vec<Measure> {
     MEASURES
         .into_iter()
-        .filter(|measure| !smoke || (*measure != Measure::Battlegrounds && *measure != Measure::Jlards))
+        .filter(|measure| {
+            !smoke
+                || (*measure != Measure::Battlegrounds
+                    && *measure != Measure::Jlards
+                    && *measure != Measure::Assault
+                    && *measure != Measure::Run)
+        })
         .collect()
 }
 
@@ -2035,6 +2439,8 @@ fn measure(smoke: bool) -> Result<Report> {
                 Measure::ViewForBytes => std::mem::take(&mut bytes),
                 Measure::Battlegrounds => std::mem::take(&mut samples.battlegrounds),
                 Measure::Jlards => std::mem::take(&mut samples.jlards),
+                Measure::Assault => std::mem::take(&mut samples.assault),
+                Measure::Run => std::mem::take(&mut samples.run),
             };
             row(measure, taken)
         })
@@ -2060,6 +2466,8 @@ fn measure(smoke: bool) -> Result<Report> {
             endings: corpus.endings,
             endings_steps: corpus.channel_steps.len(),
             endings_coop_steps: corpus.coop_channel_steps.len(),
+            assault_steps: corpus.assault_file.actions.len(),
+            run_steps: corpus.run_file.log.len(),
             forecast_attacks: samples.forecast_attacks / passes,
             max_forecast_attacks: samples.max_forecast_attacks,
             duos_forecast_attacks: samples.duos_forecast_attacks / passes,
@@ -2180,7 +2588,7 @@ mod tests {
     }
 
     fn write(dir: &Path, name: &str, record: &PerfRecord) {
-        let text = serde_json::to_string_pretty(record).expect("a record serializes") + "\n";
+        let text = record_text(record).expect("a record serializes");
         fs::write(dir.join(name), text).expect("the record is written");
     }
 
@@ -2225,7 +2633,8 @@ mod tests {
                 + PerfKind::SHAPE_STARTS as usize
                 + Format::ALL.len()
                 + 2
-                + (PERF_BG_LOBBIES + PERF_JLARDS_GAMES) as usize,
+                + (PERF_BG_LOBBIES + PERF_JLARDS_GAMES) as usize
+                + 2,
             "{games:?}"
         );
         assert_eq!(games[games.len() - 2], (PerfKind::Plain, PERF_SEED_FIRST, true));
@@ -2237,7 +2646,7 @@ mod tests {
             let record = dealt(kind, seed, endings);
             assert_eq!(record.endings, endings, "{kind:?} seed {seed}");
             assert_eq!(lint_record(&record), Vec::<String>::new(), "{kind:?} seed {seed}");
-            let text = serde_json::to_string_pretty(&record).expect("a record serializes");
+            let text = record_text(&record).expect("a record serializes");
             let value: serde_json::Value = serde_json::from_str(&text).expect("a record parses to JSON");
             assert_eq!(value.get("endings").is_some(), endings, "{kind:?} seed {seed}");
             let back: PerfRecord = serde_json::from_str(&text).expect("a record parses");
@@ -2254,6 +2663,8 @@ mod tests {
             PerfKind::Format,
             PerfKind::Bg,
             PerfKind::Jlards,
+            PerfKind::Assault,
+            PerfKind::Run,
         ] {
             assert_eq!(
                 serde_json::to_value(kind).expect("a kind serializes"),
@@ -2545,11 +2956,22 @@ mod tests {
         });
         let bg = dealt(PerfKind::Bg, 0, false);
         let jlards = dealt(PerfKind::Jlards, 0, false);
+        let assault = dealt(PerfKind::Assault, PERF_ASSAULT_SEED, false);
+        let run = dealt(PerfKind::Run, PERF_RUN_SEED, false);
         let mismatch = format!(
             "format seed {} is the {} game, not {}'s: its format is the one at its slot of Format::ALL",
             format.seed,
             Format::ALL[0],
             Format::Classic
+        );
+        let mut wrong_day = assault
+            .assault_file
+            .clone()
+            .expect("an assault record holds its file");
+        wrong_day.setup.date = "2026-11-23".to_string();
+        wrong_day.record.date = "2026-11-23".to_string();
+        let wrong_date = format!(
+            "assaultFile is the attempt of 2026-11-23 / 2026-11-23, not of {PERF_ASSAULT_DATE}: the sample replays the pinned day's"
         );
         let cases = [
             (
@@ -2600,6 +3022,83 @@ mod tests {
                     ..bg
                 },
                 "bg cannot set jlardsPiles",
+            ),
+            (
+                PerfRecord {
+                    assault_file: None,
+                    ..assault.clone()
+                },
+                "assault requires assaultFile",
+            ),
+            (
+                PerfRecord {
+                    decks: plain.decks.clone(),
+                    ..assault.clone()
+                },
+                "assault cannot set decks",
+            ),
+            (
+                PerfRecord {
+                    assault_file: assault.assault_file.clone(),
+                    ..plain.clone()
+                },
+                "plain cannot set assaultFile",
+            ),
+            (
+                PerfRecord {
+                    run_file: None,
+                    ..run.clone()
+                },
+                "run requires runFile",
+            ),
+            (
+                PerfRecord {
+                    run_content: None,
+                    ..run.clone()
+                },
+                "run requires runContent",
+            ),
+            (
+                PerfRecord {
+                    run_content: run.run_content.clone(),
+                    ..plain.clone()
+                },
+                "plain cannot set runContent",
+            ),
+            (
+                PerfRecord {
+                    decks: plain.decks.clone(),
+                    ..run.clone()
+                },
+                "run cannot set decks",
+            ),
+            (
+                PerfRecord {
+                    run_file: run.run_file.clone(),
+                    ..jlards.clone()
+                },
+                "jlards cannot set runFile",
+            ),
+            (
+                PerfRecord {
+                    assault_file: Some(wrong_day),
+                    ..assault.clone()
+                },
+                &wrong_date,
+            ),
+            (
+                PerfRecord {
+                    endings: true,
+                    ..assault.clone()
+                },
+                "assault cannot take the endings channel",
+            ),
+            (
+                PerfRecord {
+                    endings: true,
+                    ..run.clone()
+                },
+                "run cannot take the endings channel",
             ),
             (
                 PerfRecord {
@@ -3190,6 +3689,83 @@ mod tests {
         assert_eq!(after, before);
     }
 
+    /// A run pinned on a pool one card smaller or one larger than the live one is the run a card's landing or
+    /// leaving has since passed by.
+    #[test]
+    fn a_card_joining_or_leaving_the_live_pool_moves_no_pinned_run() {
+        register_all();
+        let live = run_catalog_content(registered_catalog());
+        let mut smaller = live.clone();
+        smaller.pool.pop().expect("the live pool holds a card");
+        let mut larger = live.clone();
+        let mut card = live.pool[0].clone();
+        card.id = "core-gone".to_string();
+        larger.pool.push(card);
+        for content in [smaller, larger] {
+            let file = deal_run_file(PERF_RUN_SEED, &content).unwrap_or_else(|error| panic!("{error:#}"));
+            let end = run_fold(&file, &content).unwrap_or_else(|error| panic!("{error}"));
+            assert_ne!(
+                run_fold(&file, &live).as_ref(),
+                Ok(&end),
+                "the live pool deals this log another run"
+            );
+            let record = PerfRecord {
+                run_file: Some(file),
+                run_content: Some(content),
+                ..unpinned(PerfKind::Run, PERF_RUN_SEED, false)
+            };
+            assert_eq!(lint_record(&record), Vec::<String>::new());
+            let text = record_text(&record).unwrap_or_else(|error| panic!("{error:#}"));
+            let back: PerfRecord = serde_json::from_str(&text).expect("a record parses");
+            let (file, content) = back.run_file.zip(back.run_content).expect("a run record");
+            timed_run(&content, &file).unwrap_or_else(|error| panic!("{error:#}"));
+            assert_eq!(run_fold(&file, &content), Ok(end));
+        }
+    }
+
+    #[test]
+    fn a_record_whose_log_no_longer_folds_is_told_to_add_the_marker() {
+        register_all();
+        let assault = dealt(PerfKind::Assault, PERF_ASSAULT_SEED, false);
+        let run = dealt(PerfKind::Run, PERF_RUN_SEED, false);
+        let mut broken_assault = assault.clone();
+        let file = broken_assault.assault_file.as_mut().expect("an assault record");
+        file.actions.push(AssaultAction::Fight);
+        let mut broken_run = run.clone();
+        let file = broken_run.run_file.as_mut().expect("a run record");
+        file.log.push(RunAction::Leave);
+        for (broken, whole) in [(broken_assault, assault.clone()), (broken_run, run)] {
+            let problems = lint_record(&broken);
+            assert_eq!(problems.len(), 1, "{problems:#?}");
+            assert!(
+                problems[0].starts_with("its log no longer folds (step ")
+                    && problems[0].contains("mark the record retired")
+                    && problems[0].contains("`cargo jackioh perf --pin`"),
+                "{problems:#?}"
+            );
+            let retired = |record: PerfRecord| PerfRecord {
+                retired: Some("a rule moved in a test's change".to_string()),
+                ..record
+            };
+            assert_eq!(lint_record(&retired(broken)), Vec::<String>::new());
+            assert_eq!(
+                lint_record(&retired(whole)),
+                ["retired but its log still folds: drop the marker"]
+            );
+        }
+
+        // A gone deck id is named as the id, not as the fold it breaks.
+        let mut gone = assault;
+        let file = gone.assault_file.as_mut().expect("an assault record");
+        file.setup.deck[0] = "core-gone".to_string();
+        let problems = lint_record(&gone);
+        assert_eq!(problems.len(), 1, "{problems:#?}");
+        assert!(
+            problems[0].starts_with("\"core-gone\" names no catalog card: mark the record retired"),
+            "{problems:#?}"
+        );
+    }
+
     #[test]
     fn a_pinned_piece_brings_the_entry_it_names() {
         register_all();
@@ -3314,6 +3890,8 @@ mod tests {
     const SMALLEST_DUOS_COMBAT_FORECAST_US: f64 = if cfg!(debug_assertions) { 204.6 } else { 149.9 };
     const SMALLEST_BG_US_PER_STEP: f64 = if cfg!(debug_assertions) { 234.3 } else { 165.8 };
     const SMALLEST_JLARDS_US_PER_ACTION: f64 = if cfg!(debug_assertions) { 8933.5 } else { 5753.4 };
+    const SMALLEST_ASSAULT_US_PER_STEP: f64 = if cfg!(debug_assertions) { 1.31 } else { 0.347 };
+    const SMALLEST_RUN_US_PER_STEP: f64 = if cfg!(debug_assertions) { 90.5 } else { 37.2 };
 
     /// A main-phase state of the hotseat fixture, and the seat that only waits in it.
     fn a_state_with_a_waiting_seat() -> (GameState, PlayerId) {
@@ -3492,14 +4070,92 @@ mod tests {
     }
 
     #[test]
+    fn a_timed_assault_attempt_gives_a_sample_per_step() {
+        register_all();
+        let file = dealt(PerfKind::Assault, PERF_ASSAULT_SEED, false)
+            .assault_file
+            .expect("an assault record holds its file");
+        let day = assault_day(&file.setup.date, &assault_catalog_content(registered_catalog()))
+            .unwrap_or_else(|error| panic!("{error}"));
+        assert_eq!(
+            file.actions.len(),
+            2 * ASSAULT_LEVELS as usize,
+            "every level is won on two steps"
+        );
+        let first = timed_assault_attempt(&day, &file).unwrap_or_else(|error| panic!("{error:#}"));
+        assert!(first.is_finite() && first > 0.0, "{first}");
+        let second = timed_assault_attempt(&day, &file).unwrap_or_else(|error| panic!("{error:#}"));
+        assert!(second.is_finite() && second > 0.0, "{second}");
+        let folded = assault_fold(&file, &day).unwrap_or_else(|error| panic!("{error}"));
+        assert_eq!(folded.phase, AssaultPhase::Repelled);
+    }
+
+    #[test]
+    fn a_timed_run_gives_a_sample_per_step() {
+        register_all();
+        let record = dealt(PerfKind::Run, PERF_RUN_SEED, false);
+        let file = record.run_file.expect("a run record holds its file");
+        let content = record.run_content.expect("a run record holds its content");
+        let first = timed_run(&content, &file).unwrap_or_else(|error| panic!("{error:#}"));
+        assert!(!file.log.is_empty(), "a run plays no step");
+        assert!(first.is_finite() && first > 0.0, "{first}");
+        let second = timed_run(&content, &file).unwrap_or_else(|error| panic!("{error:#}"));
+        assert!(second.is_finite() && second > 0.0, "{second}");
+        let folded = run_fold(&file, &content).unwrap_or_else(|error| panic!("{error}"));
+        assert_eq!(folded.phase, RunPhase::Won);
+    }
+
+    #[test]
+    fn ten_times_slower_attempt_and_run_cross_their_budgets() {
+        register_all();
+        for (measure, smallest, per_step) in [
+            (
+                Measure::Assault,
+                SMALLEST_ASSAULT_US_PER_STEP,
+                assault_us_per_step as fn(f64, usize) -> f64,
+            ),
+            (
+                Measure::Run,
+                SMALLEST_RUN_US_PER_STEP,
+                run_us_per_step as fn(f64, usize) -> f64,
+            ),
+        ] {
+            let expected = if cfg!(debug_assertions) {
+                match measure {
+                    Measure::Assault => "PERF_ASSAULT_US_PER_STEP_BUDGET_TEST",
+                    _ => "PERF_RUN_US_PER_STEP_BUDGET_TEST",
+                }
+            } else {
+                match measure {
+                    Measure::Assault => "PERF_ASSAULT_US_PER_STEP_BUDGET_RELEASE",
+                    _ => "PERF_RUN_US_PER_STEP_BUDGET_RELEASE",
+                }
+            };
+            assert_eq!(measure.unit(), "us/step", "{}", measure.name());
+            assert_eq!(measure.budget().1, expected, "{}", measure.name());
+            let judged = |slower: f64| {
+                let steps = 1_000;
+                let secs = steps as f64 * smallest * slower / US_PER_SECOND;
+                judge(&[row(measure, vec![per_step(secs, steps)]).expect("a sample")])
+            };
+            assert_eq!(judged(1.0), Vec::<String>::new(), "{}", measure.name());
+            assert_eq!(judged(10.0).len(), 1, "{}", measure.name());
+        }
+    }
+
+    #[test]
     fn smoke_leaves_the_lobbies_and_the_jlards_games_out() {
         let smoked = reported(true);
         assert_eq!(smoked, MEASURES[..12].to_vec());
         assert!(!smoked.contains(&Measure::Battlegrounds));
         assert!(!smoked.contains(&Measure::Jlards));
+        assert!(!smoked.contains(&Measure::Assault));
+        assert!(!smoked.contains(&Measure::Run));
         let mut expected = smoked.clone();
         expected.push(Measure::Battlegrounds);
         expected.push(Measure::Jlards);
+        expected.push(Measure::Assault);
+        expected.push(Measure::Run);
         assert_eq!(reported(false), expected);
     }
 
@@ -3610,6 +4266,8 @@ mod tests {
                 endings: 2,
                 endings_steps: 3,
                 endings_coop_steps: 1,
+                assault_steps: 40,
+                run_steps: 100,
                 forecast_attacks: 13,
                 max_forecast_attacks: 14,
                 duos_forecast_attacks: 15,

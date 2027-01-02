@@ -8,6 +8,7 @@ import { useAlarmScope } from "../audio/useAlarmScope.ts";
 import { useTurnClockAlarm } from "../audio/useTurnClockAlarm.ts";
 import { useRopeBuzz } from "../haptics/ropeBuzz.ts";
 import { CLOCK_SLOW_TICK_MS, DEADLINE_ALARM_TICK_MS, TURN_CLOCK_LEAD_MS } from "./clockConstants.ts";
+import { defaultMonotonic } from "./net.ts";
 
 function Beats({ left, from }: { left: number; from: number }): null {
   useTurnClockAlarm(left, true, document.visibilityState === "hidden", from);
@@ -17,14 +18,26 @@ function Beats({ left, from }: { left: number; from: number }): null {
 
 /**
  * Draws nothing. Mount it once for the whole countdown, above whatever remounts inside it (R6224000): its memory is what
- * keeps a second from sounding twice and the phone from buzzing twice. `until` is in `Date.now()`'s ms. Its tick keeps
- * running while the tab is hidden, since the alarm plans ahead from each one (R506).
+ * keeps a second from sounding twice and the phone from buzzing twice. `until` is on this tab's monotonic clock
+ * (see `anchorDeadline`), never the wall clock. Its tick keeps running while the tab is hidden, since the alarm
+ * plans ahead from each one (R506).
  *
  * `from`: the ms left at which its clock turns urgent, where the beats start. `restartMs`: a deadline told again more
  * than this much later is the clock started again, which warns afresh; without it the clock never starts again.
  */
-export function DeadlineAlarm({ until, from, restartMs = Infinity }: { until: number; from: number; restartMs?: number }): ReactElement {
-  const [now, setNow] = useState(() => Date.now());
+export function DeadlineAlarm({
+  until,
+  from,
+  restartMs = Infinity,
+  monotonic = defaultMonotonic,
+}: {
+  until: number;
+  from: number;
+  restartMs?: number;
+  /** Ticks from this source, so a wall-clock step moves no beat. */
+  monotonic?: () => number;
+}): ReactElement {
+  const [now, setNow] = useState(() => monotonic());
   // Each answer tells the deadline again, later by however long it was on its way: the earliest is the nearest, and a
   // countdown that never goes back up arms nothing twice.
   const [earliest, setEarliest] = useState(until);
@@ -38,12 +51,12 @@ export function DeadlineAlarm({ until, from, restartMs = Infinity }: { until: nu
   useEffect(() => {
     if (done) return undefined;
     const timer = window.setInterval(() => {
-      setNow(Date.now());
+      setNow(monotonic());
     }, everyMs);
     return () => {
       window.clearInterval(timer);
     };
-  }, [done, everyMs]);
+  }, [done, everyMs, monotonic]);
   const scope = useAlarmScope();
   return (
     <BoardScopeContext.Provider value={scope}>

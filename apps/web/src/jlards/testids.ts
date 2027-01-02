@@ -30,4 +30,9 @@ export const jlardsTestid = {
   howTo: "jlards-how-to",
   signIn: "jlards-sign-in",
   rules: "jlards-rules",
+  /** R10807001: the complexity picker, and a level somebody else picked. */
+  complexity: "jlards-complexity",
+  complexityLevel: (complexity: number): string => `jlards-complexity-${String(complexity)}`,
+  complexityLine: "jlards-complexity-line",
+  toFirstLevel: "jlards-to-first-level",
 } as const;

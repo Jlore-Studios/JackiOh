@@ -364,6 +364,90 @@ fn r7672000_a_skill_miss_seats_probe_panics_reach_the_match_record() {
     assert_probe_panics_reach_the_record(&record);
 }
 
+/// R7672000: a strength of Jlore Jlards that plays the miss at every decision.
+fn always_misses() -> JlardsTier {
+    JlardsTier {
+        skill: AI_SKILL_MIN,
+        ..JLARDS_QUICK
+    }
+}
+
+#[test]
+fn r7672000_a_jlards_skill_miss_carries_its_probe_panics_in_its_decision() {
+    let seed = "sim-panics-jlards-miss";
+    jackioh_cards::register_all();
+    let mut s = scenario(json!({
+        "seed": seed,
+        "active": "p1",
+        "turn": TURN,
+        "p1": { "hand": [COIN_DEF_ID, "core-011"], "mana": 1, "library": LIBRARY },
+        "p2": { "library": LIBRARY },
+    }));
+    s.jlards();
+    install_panicking_coin();
+    let state = s.state();
+
+    let mut options = AiOptions::new(create_rng(seed, 0));
+    let decision = decide_jlards_at(state, AI, &mut options, &always_misses()).expect("the AI acts");
+    assert!(decision.stats.sim_panics >= 1, "{:?}", decision.stats);
+    assert_eq!(decision.stats.sim_errors, decision.stats.sim_panics);
+    assert_eq!(decision.first_sim_panic.as_deref(), Some(COIN_PANIC));
+    assert_eq!(
+        (decision.reason, decision.stats.nodes),
+        (DecisionReason::Search, 0)
+    );
+
+    let mut plain = create_rng(seed, 0);
+    assert_eq!(Some(decision.action), skill_miss_action(state, AI, &mut plain));
+    assert_eq!(options.rng.cursor(), plain.cursor());
+}
+
+#[test]
+fn r7672000_probe_panics_of_a_jlards_skill_miss_reach_its_row_and_fault_the_game() {
+    let seed = "sim-panics-jlards-game";
+    // The miss may play the Coin for real, and the runner does not catch the reducer's panics: the script
+    // panics in the AI's worlds alone, whose seeds are their own.
+    install_with(
+        COIN_DEF_ID,
+        Script {
+            cry: Some(hook(move |ctx| -> Vec<Effect> {
+                assert!(ctx.sink.state.seed == seed, "{COIN_PANIC}");
+                Vec::new()
+            })),
+            ..Script::default()
+        },
+    );
+    // Player 2 is dealt The Coin (§19.1).
+    let record = play_jlards(
+        seed,
+        &PerPlayer::new(JlardsPolicy::Random, JlardsPolicy::Ai(always_misses())),
+    );
+    let panicked: Vec<&JlardsDecisionRow> = record
+        .decision_rows
+        .iter()
+        .filter(|row| row.sim_panics > 0)
+        .collect();
+    assert!(!panicked.is_empty(), "no probe panic reached a row");
+    for row in &panicked {
+        assert_eq!(row.seat, PlayerId::P2, "{row:?}");
+        assert_eq!(
+            (row.reason, row.nodes),
+            (Some(DecisionReason::Search), 0),
+            "{row:?}"
+        );
+    }
+    let faults: Vec<String> = panicked
+        .iter()
+        .map(|row| {
+            format!(
+                "{} panic(s) caught in a search on turn {}",
+                row.sim_panics, row.turn
+            )
+        })
+        .collect();
+    assert_eq!(record.faults, faults, "each panicking decision faults the game");
+}
+
 /// R7672000: the actions of each calm match whose states the counted siblings are held to: its opening
 /// turns, p2 still holding The Coin, each state asked four times, twice.
 const NO_PICK_ACTIONS: usize = 20;

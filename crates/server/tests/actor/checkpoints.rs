@@ -816,6 +816,28 @@ async fn r10375001_a_jlards_match_rebuilds_from_its_checkpoint_as_a_full_fold_re
     assert_eq!(logged(&app).await.len(), LOGGED + TAIL);
 }
 
+/// R10807001: a game rebuilt after a restart, from its checkpoint or from its whole log, is at the level of its row.
+#[tokio::test(start_paused = true)]
+async fn r10807001_a_restart_keeps_the_level() {
+    install_test_cards();
+    for complexity in [1, 2, 3] {
+        let app = empty_test_app().await;
+        let seed = format!("checkpoints-level-{complexity}");
+        let row = MatchRow { jlards_complexity: Some(complexity), ..jlards_row(&seed) };
+        let actions = jlards_policy_log(&seed, &row, LOGGED).expect("a game longer than the log");
+        write_match(&app, &row).await;
+        append(&app, &rows_of(&row, 1, &actions)).await;
+        let level = |actor: &MatchActor| actor.engine_state().jlards.expect("a game of the mode").complexity;
+        let whole = actor_of(&app).await;
+        assert_eq!(level(&whole), complexity);
+        let hash = seen(&whole).await.hash;
+        assert_eq!(app.matches.stop_all().await, 1);
+        assert_eq!(checkpoints(&app).await.len(), 1);
+        let resumed = actor_of(&app).await;
+        assert_eq!((level(&resumed), seen(&resumed).await.hash), (complexity, hash));
+    }
+}
+
 /// R10375001: the row on the running edition and a rehashed body on another: the rebuild refuses the
 /// checkpoint for its edition and folds the whole log.
 #[tokio::test(start_paused = true)]

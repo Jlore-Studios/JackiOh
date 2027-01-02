@@ -4,6 +4,7 @@
 import { DIFFICULTIES } from "@jackioh/engine/config";
 import { isFormatPick, isLeanPick, isPortraitId } from "@jackioh/shared";
 
+import { isComplexity } from "../jlards/complexity.ts";
 import { pickedHand } from "../emotes/hand.ts";
 import type { PracticeDeckChoice, PracticeStartConfig } from "./protocol.ts";
 import { readStoredJson, removeStored, setStored } from "../net/storage.ts";
@@ -20,9 +21,9 @@ function isDeck(value: unknown): value is PracticeDeckChoice {
         (deck.leanSet === undefined || isLeanPick(deck.leanSet)) &&
         (deck.leanNewest === undefined || typeof deck.leanNewest === "boolean")
       );
-    // R10376000
+    // R10376000, R10807001: a game kept before the levels names none.
     case "jlards":
-      return true;
+      return deck.complexity === undefined || isComplexity(deck.complexity);
     case "preset":
       return typeof deck.id === "string";
     case "saved":
