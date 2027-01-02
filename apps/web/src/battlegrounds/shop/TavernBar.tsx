@@ -4,6 +4,7 @@ import { useContext, type ReactElement, type ReactNode } from "react";
 
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { Coin } from "../Coin.tsx";
+import { goldWords } from "../gold.ts";
 import { PuzzleTableContext } from "../store.ts";
 import { bgTestid } from "../testids.ts";
 import { useNote } from "./Note.tsx";
@@ -28,7 +29,7 @@ type ControlProps = {
 
 function Control({ testid, icon, name, words, price, affordable = true, pressed, disabled = false, children, onPress }: ControlProps): ReactElement {
   const { ref, handlers, draw } = useNote<HTMLButtonElement>();
-  const cost = price === undefined ? "" : t("{amount} gold", { amount: formatNumber(price) });
+  const cost = price === undefined ? "" : goldWords(price);
   return (
     <>
       <button

@@ -2,8 +2,9 @@
 
 import { useState, type ReactElement } from "react";
 
-import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, useLocale } from "../../i18n/i18n.ts";
 import { Coin } from "../Coin.tsx";
+import { goldWords } from "../gold.ts";
 import { bgConstants } from "../content.ts";
 import { bgTestid } from "../testids.ts";
 import { useShop } from "./table.ts";
@@ -18,7 +19,7 @@ export function Purse(): ReactElement {
   const places = Math.min(Math.max(most, own.gold), goldMax);
   return (
     <div className="bg-gold">
-      <span className="bg-heard" data-testid={bgTestid.gold}>{t("{amount} gold", { amount: formatNumber(own.gold) })}</span>
+      <span className="bg-heard" data-testid={bgTestid.gold}>{goldWords(own.gold)}</span>
       <span className="bg-gold__amount" aria-hidden="true">
         <Coin />
         {formatNumber(own.gold)}
