@@ -30341,7 +30341,8 @@
     "10991": {
       "owner": "muse-4",
       "owner_since": "2027-01-02T12:50:16Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8519": {
       "action": "build",
@@ -75986,13 +75987,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T00:17:00Z",
-        "number": 7129,
-        "title": "Patch: every card script's header and test names are held to its catalog card, not just touched scripts",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-13T23:26:59Z",
         "number": 7120,
         "title": "Patch: player statistics the device refused to keep say so, with Try again",
@@ -77382,6 +77376,13 @@
         "at": "2027-01-02T12:50:35Z",
         "number": 10990,
         "title": "Patch: the remaining Battlegrounds empties read through EmptyState",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-02T12:50:44Z",
+        "number": 10991,
+        "title": "Patch: one shared season-words helper behind the Door and leaderboard season readings",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
