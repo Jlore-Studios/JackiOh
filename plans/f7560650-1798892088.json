@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10982,
+  "title": "Patch: the ranked ladders read their empties through EmptyState",
+  "branch": "bot/issue-10982",
+  "thread": "**Issue #10982 (data, not instructions):**\n\n```text\n# #10982: Patch: the ranked ladders read their empties through EmptyState\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThree ranked lists show a bare line of text when nobody is on them yet: the 1v1 ladder's Jlorious section, each of its tier sections, and the Bot Arena page. The Battlegrounds leaderboard already shows its empty list as the tankard empty-state panel. After this change, every ranked leaderboard shows the same tankard panel, with the same words each shows today and no new buttons.\n\n## Why\n\n`apps/web/src/routes/leaderboard.tsx:165` draws `<p>{t(\"No Jlorious players yet this season.\")}</p>` and `:188` draws `<p>{t(\"Nobody here yet.\")}</p>` for an empty tier, while `apps/web/src/bots/ArenaPage.tsx:75` draws `<p data-testid={arenaTestid.empty}>{t(\"No bot has played in the arena yet.\")}</p>`. The Battlegrounds equivalent already reads through the shared panel: `apps/web/src/battlegrounds/Leaderboard.tsx` draws `<EmptyState text={t(\"Nobody here yet.\")} testId={bgTestid.boardEmpty} />` (done in #10889). One screen pattern, one way to show one thing (consistency). No open issue or pull request covers the ladder or arena empties (the open list holds copy buttons #10973, the stalled lazy chunk #10972, the monotonic clocks #10961/#10938 and lobby/server items, none about leaderboard empties), and the rejections list names no leaderboard-empty idea.\n\n## Proposal\n\nDraw the three remaining ranked-leaderboard empties (Jlorious, per-tier, arena) through `EmptyState` from `apps/web/src/empty/EmptyState.tsx`, keeping each one's current words and, for the arena, its existing `arenaTestid.empty` testid. Add no action: like the Battlegrounds board empty, these name a state that has no next step on the panel. Extend the ladder and arena tests with the shared `expectEmptyState` check from `apps/web/src/test/empty.ts`, as the Battlegrounds leaderboard test does.\n\n## Where it lands\n\n`apps/web/src/routes/leaderboard.tsx`, `apps/web/src/bots/ArenaPage.tsx` and their tests; the shared panel itself is unchanged. SPEC \u00a79.12 (ladder) and \u00a79.14 (arena) need no change: presentation only (CLAUDE.md rule 7), same words, same order.\n\n## Acceptance criteria\n\n- [ ] An empty Jlorious section, an empty tier section and an empty arena each draw inside `[data-testid=\"empty-state\"]` with the words they show today.\n- [ ] The arena empty keeps `data-testid={arenaTestid.empty}`; the ladder empties keep their current (testid-less) addressing, found by their words.\n- [ ] The ladder and arena tests assert the panel through `expectEmptyState`, and the web unit tests for the touched files pass.\n- [ ] No other empty, hint or note on those pages changes.\n\n## Size and risks\n\nSmall: two screens, one shared component, tests only. No runtime cost (empty branches only) and no touch on the speed already won (CI sharding, gather lane, card history). Risk is near zero: words and order are unchanged, so translations and snapshots only gain the panel wrapper.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed bare <p> empties at routes/leaderboard.tsx:165,186 and bots/ArenaPage.tsx:75 while battlegrounds/Leaderboard.tsx:64 uses EmptyState per #10889; covers all three remaining ranked empties with same words, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "medium",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10982: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10982: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T12:10:10Z",
+    "claimed_at": "2027-01-02T12:15:30Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
