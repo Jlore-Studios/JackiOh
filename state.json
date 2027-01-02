@@ -74520,16 +74520,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10962": {
-        "at": "2027-01-02T10:29:26Z",
-        "why": "It restores the dropped skill-miss panic tally in decide_jlards_at (crates/ai/src/jlards.rs:1117-1124) so the existing Jlards fault (jlards_play.rs:324-326) fires, matching the duel path (match_.rs:275-286)."
-      },
-      "10963": {
-        "at": "2027-01-02T10:29:33Z",
-        "why": "It measures the unscreened trace_cost_read weight (crates/ai/src/config.rs:2312-2313, evaluate.rs:1797-1800) with a 400-game paired deal screen under R4319000 and records the outcome either way."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2027-01-01T11:44:32Z",
       "2027-01-01T13:39:54Z",
@@ -74601,7 +74592,9 @@
       "2027-01-02T09:56:31Z",
       "2027-01-02T09:57:53Z",
       "2027-01-02T09:57:53Z",
-      "2027-01-02T09:57:53Z"
+      "2027-01-02T09:57:53Z",
+      "2027-01-02T10:29:36Z",
+      "2027-01-02T10:29:36Z"
     ],
     "decided": [
       {
