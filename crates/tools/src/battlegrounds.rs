@@ -1069,22 +1069,22 @@ fn damage_fault_of(state: &BgState, content: &BgContent, fight: &BgFight) -> Opt
         _ => &fight.result.survivors.p2,
     };
     if parts.survivors != bg_survivor_tiers(content, won, parts.tier) {
-        return Some(head(side) + "its survivors add to more than its parts");
+        return Some(head(side) + "its parts' tiers are not its survivors'");
     }
     let round_cap = BG_DAMAGE_CAPS
         .iter()
         .find(|(last, _)| state.round <= *last)
         .map_or(BG_DAMAGE_CAP_LATE, |(_, cap)| *cap);
-    let alive = state.seats.iter().filter(|own| own.alive()).count();
-    if alive > BG_DAMAGE_UNCAPPED_ALIVE {
-        let capped = (sum > round_cap).then_some(round_cap);
-        if parts.cap != capped {
-            return Some(
-                head(side) + &format!("its cap is {capped:?} with {alive} alive, not {:?}", parts.cap),
-            );
-        }
-    } else if parts.cap.is_some_and(|cap| cap != round_cap) {
-        return Some(head(side) + &format!("its cap is {:?}, past round {}", parts.cap, state.round));
+    // Who was alive as the fights were made: each living seat has one side of one fight, so a concede since,
+    // which leaves `fights` as they were, does not lift the cap.
+    let alive: usize = state
+        .fights
+        .iter()
+        .map(|fight| 1 + usize::from(!fight.pair.ghost))
+        .sum();
+    let capped = (alive > BG_DAMAGE_UNCAPPED_ALIVE && sum > round_cap).then_some(round_cap);
+    if parts.cap != capped {
+        return Some(head(side) + &format!("its cap is {:?}, not {capped:?} with {alive} alive", parts.cap));
     }
     // A ghost's win copies no living seat's tier, so only a living winner's tier is compared.
     let winner = if fight.result.winner == Winner::P1 {
@@ -1715,7 +1715,8 @@ mod tests {
     }
 
     /// A lobby mid-combat on round 1 whose first fight seat 0 wins whole: its two strongest Units
-    /// standing, capped, the loser's Armor taking some of it. Damage and every part of it agree.
+    /// standing, capped, the loser's Armor taking some of it. Damage and every part of it agree. The other
+    /// seats tie in pairs, an odd one against a ghost.
     fn damage_lobby(content: &BgContent, seats: usize, seed: &str) -> BgState {
         let mut stood: Vec<(String, i32)> = content
             .units
@@ -1780,12 +1781,27 @@ mod tests {
             gains: Default::default(),
             refused: None,
         };
+        let mut fights = vec![fight];
+        for a in (2..seats).step_by(2) {
+            let ghost = a + 1 == seats;
+            let mut tie = fights[0].clone();
+            tie.pair = BgPair {
+                a,
+                b: if ghost { 0 } else { a + 1 },
+                ghost,
+            };
+            tie.result.winner = Winner::Draw;
+            tie.result.survivors = PerPlayer::new(Vec::new(), Vec::new());
+            tie.damage = 0;
+            tie.parts = None;
+            fights.push(tie);
+        }
         let mut lobby = BgState {
             seed: seed.into(),
             round,
             phase: BgPhase::Combat,
             seats: vec![BgSeat::default(); seats],
-            fights: vec![fight],
+            fights,
             ..BgState::default()
         };
         lobby.seats[0].tier = tier;
@@ -1794,45 +1810,103 @@ mod tests {
         lobby
     }
 
-    /// The `damage_fault` the sim names its game with, so the probe reads the seed beside the round.
-    fn named_damage(state: &BgState, fault: String) -> String {
-        format!("{}: {fault}", state.seed)
+    /// The cards' content and `damage_lobby` on it, which holds until a probe breaks one thing.
+    fn damage_probe(seats: usize, seed: &str) -> (BgState, BgContent) {
+        jackioh_cards::register_all();
+        let content = bg_content();
+        let state = damage_lobby(&content, seats, seed);
+        assert_eq!(damage_fault(&state, &content), None, "{seed} holds unbroken");
+        (state, content)
+    }
+
+    /// Seat 0's win charged without a cap, its damage and what it leaves agreeing.
+    fn uncap(state: &mut BgState) {
+        let (armor, health) = (state.seats[1].armor, state.seats[1].health);
+        let fight = &mut state.fights[0];
+        let parts = fight.parts.as_mut().expect("parts");
+        let sum = parts.tier + parts.survivors.iter().sum::<i32>();
+        let blocked = armor.min(sum);
+        parts.cap = None;
+        parts.left = Some(BgHeroLeft {
+            armor: armor - blocked,
+            health: health - (sum - blocked),
+        });
+        fight.damage = sum;
+    }
+
+    /// Holds that `state` faults for `why`, naming the seed as the sim does, the round and the side.
+    fn assert_damage_fault(state: &BgState, content: &BgContent, why: &str) {
+        let fault = damage_fault(state, content).expect("a broken fight faults");
+        let told = format!("{}: {fault}", state.seed);
+        let head = format!("{}: round 1, fight 0 vs 1 (P1 wins): ", state.seed);
+        assert!(told.starts_with(&head), "{told}");
+        assert!(told.contains(why), "{told}");
     }
 
     #[test]
     fn a_mutated_survivor_tier_faults_naming_seed_and_round() {
-        jackioh_cards::register_all();
-        let content = bg_content();
-        let mut state = damage_lobby(&content, 6, "damage-tier");
+        let (mut state, content) = damage_probe(6, "damage-tier");
         state.fights[0].parts.as_mut().expect("parts").survivors[0] += 1;
-        let fault = damage_fault(&state, &content).expect("a mutated tier faults");
-        let msg = named_damage(&state, fault);
-        assert!(msg.contains("damage-tier"), "{msg}");
-        assert!(msg.contains("round 1"), "{msg}");
+        assert_damage_fault(&state, &content, "its parts' tiers are not its survivors'");
     }
 
     #[test]
     fn a_mutated_cap_faults_naming_seed_and_round() {
-        jackioh_cards::register_all();
-        let content = bg_content();
-        let mut state = damage_lobby(&content, 6, "damage-cap");
-        state.fights[0].parts.as_mut().expect("parts").cap = None;
-        let fault = damage_fault(&state, &content).expect("a mutated cap faults");
-        let msg = named_damage(&state, fault);
-        assert!(msg.contains("damage-cap"), "{msg}");
-        assert!(msg.contains("round 1"), "{msg}");
+        let (mut state, content) = damage_probe(6, "damage-cap");
+        uncap(&mut state);
+        assert_damage_fault(&state, &content, "its cap is None, not Some(5) with 6 alive");
     }
 
     #[test]
     fn a_mutated_damage_faults_naming_seed_and_round() {
+        let (mut state, content) = damage_probe(6, "damage-total");
+        state.fights[0].damage += 1;
+        assert_damage_fault(&state, &content, "damage 6 is not its parts' 5");
+    }
+
+    #[test]
+    fn a_mutated_tavern_tier_faults() {
+        let (mut state, content) = damage_probe(6, "damage-tavern");
+        state.seats[0].tier += 1;
+        assert_damage_fault(&state, &content, "its tier is 2, not Some(3)");
+    }
+
+    #[test]
+    fn a_mutated_left_faults() {
+        let (mut state, content) = damage_probe(6, "damage-left");
+        let left = state.fights[0].parts.as_mut().expect("parts").left.as_mut();
+        left.expect("a loser").health += 1;
+        assert_damage_fault(&state, &content, "its left is not the loser after its damage");
+    }
+
+    #[test]
+    fn a_beaten_ghost_left_with_something_faults() {
+        let (mut state, content) = damage_probe(6, "damage-ghost-left");
+        state.fights[0].pair.ghost = true;
+        assert_damage_fault(&state, &content, "a beaten ghost is left with something");
+    }
+
+    #[test]
+    fn a_cap_with_four_alive_faults() {
         jackioh_cards::register_all();
         let content = bg_content();
-        let mut state = damage_lobby(&content, 6, "damage-total");
-        state.fights[0].damage += 1;
-        let fault = damage_fault(&state, &content).expect("a mutated damage faults");
-        let msg = named_damage(&state, fault);
-        assert!(msg.contains("damage-total"), "{msg}");
-        assert!(msg.contains("round 1"), "{msg}");
+        let state = damage_lobby(&content, BG_DAMAGE_UNCAPPED_ALIVE, "damage-four");
+        assert_damage_fault(&state, &content, "its cap is Some(5), not None with 4 alive");
+    }
+
+    #[test]
+    fn a_concede_during_combat_from_five_alive_keeps_the_cap() {
+        let (state, content) = damage_probe(BG_DAMAGE_UNCAPPED_ALIVE + 1, "damage-concede");
+        let concede = BgStep::Act {
+            seat: 4,
+            action: BgAction::Concede,
+        };
+        let mut state = applied(&state, &content, 0, concede);
+        let alive = state.seats.iter().filter(|own| own.alive()).count();
+        assert_eq!(alive, BG_DAMAGE_UNCAPPED_ALIVE);
+        assert_eq!(damage_fault(&state, &content), None);
+        uncap(&mut state);
+        assert_damage_fault(&state, &content, "its cap is None, not Some(5) with 5 alive");
     }
 
     #[test]
@@ -1855,16 +1929,7 @@ mod tests {
             "a beaten ghost leaves nothing"
         );
         let mut state = damage_lobby(&content, 4, "damage-uncapped");
-        let fight = &mut state.fights[0];
-        let parts = fight.parts.as_mut().expect("parts");
-        let sum = parts.tier + parts.survivors.iter().sum::<i32>();
-        parts.cap = None;
-        fight.damage = sum;
-        let blocked = 2.min(sum);
-        parts.left = Some(BgHeroLeft {
-            armor: 2 - blocked,
-            health: 30 - (sum - blocked),
-        });
+        uncap(&mut state);
         assert_eq!(damage_fault(&state, &content), None, "four alive lifts the cap");
         let mut state = damage_lobby(&content, 6, "damage-refused");
         state.fights[0].refused = Some("boom".into());
