@@ -1158,6 +1158,96 @@ describe("a puzzle's result", () => {
     expect(new Set(drawn)).toEqual(new Set(["true"]));
   });
 
+  it("R8360001 a try undone while its report is out is still sent, once, and shows no result", async () => {
+    const server = serve();
+    const host = open("/puzzles/infinite", puzzleHost([false]));
+    await screen.findByTestId(puzzlesTestid.board);
+    const release = host.hold("puzzleReport");
+    await waitFor(() => {
+      expect(screen.getByTestId(testid.endTurn)).toBeEnabled();
+    });
+    fireEvent.click(screen.getByTestId(testid.endTurn));
+    await waitFor(() => {
+      expect(host.count("puzzleReport")).toBe(1);
+    });
+    fireEvent.click(screen.getByTestId(puzzlesTestid.undo));
+    release();
+    await rewinds(false);
+    await waitFor(() => {
+      expect(server.to("POST", "/api/puzzles/attempts")).toHaveLength(1);
+    });
+    expect(server.to("POST", "/api/puzzles/attempts")[0]?.body).toMatchObject({ puzzleId: "next-1", log: SUBMITTED_LOG });
+    await pastTheResultTimer();
+    expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+    expect(server.to("POST", "/api/puzzles/attempts")).toHaveLength(1);
+  });
+
+  it("R8360001 a try whose report is out as the solution arrives is still sent, once", async () => {
+    const solution = heldSolution();
+    const server = serve({ "GET /api/puzzles/next-1/solution": solution.route });
+    const host = open("/puzzles/infinite", puzzleHost([false, false]));
+    await submit();
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.solution));
+    await tryAgain();
+    const release = host.hold("puzzleReport");
+    await waitFor(() => {
+      expect(screen.getByTestId(testid.endTurn)).toBeEnabled();
+    });
+    fireEvent.click(screen.getByTestId(testid.endTurn));
+    await waitFor(() => {
+      expect(host.count("puzzleReport")).toBe(2);
+    });
+    solution.asked[0]?.(solutionOf("next-1"));
+    await settle();
+    release();
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.solutionStep));
+    await waitFor(() => {
+      expect(server.to("POST", "/api/puzzles/attempts")).toHaveLength(2);
+    });
+    // The solution's own finished board is no try, while it is shown or once it is put away.
+    fireEvent.click(screen.getByTestId(puzzlesTestid.solutionDone));
+    await pastTheResultTimer();
+    expect(server.to("POST", "/api/puzzles/attempts")).toHaveLength(2);
+    expect(host.count("puzzleReport")).toBe(2);
+    expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+  });
+
+  it("R8360001 a report that lands after the next puzzle is dealt is not sent as that puzzle's", async () => {
+    let deal: () => void = () => undefined;
+    let reads = 0;
+    const server = serve({
+      "GET /api/puzzles/next": () => {
+        reads += 1;
+        const reply: Reply = { status: 200, body: { puzzle: puzzleFixture(`next-${String(reads)}`), rating: OWN.rating } };
+        return reads === 1 ? reply : new Promise<Reply>((resolve) => (deal = () => resolve(reply)));
+      },
+    });
+    const host = open("/puzzles/infinite", puzzleHost([false, false]));
+    await submit();
+    fireEvent.click(screen.getByTestId(puzzlesTestid.next));
+    await waitFor(() => {
+      expect(reads).toBe(2);
+    });
+    // The next puzzle is still on its way, so the board takes another try of this one.
+    await tryAgain();
+    const release = host.hold("puzzleReport");
+    fireEvent.click(screen.getByTestId(testid.endTurn));
+    await waitFor(() => {
+      expect(host.count("puzzleReport")).toBe(2);
+    });
+    deal();
+    await waitFor(() => {
+      expect(screen.getByTestId(testid.endTurn)).toBeDisabled();
+    });
+    await settle();
+    release();
+    await waitFor(() => {
+      expect(host.started()).toEqual(["next-1", "next-2"]);
+    });
+    await pastTheResultTimer();
+    expect(server.to("POST", "/api/puzzles/attempts").map(({ body }) => (body as { puzzleId: string }).puzzleId)).toEqual(["next-1"]);
+  });
+
   it("R8360003 Play it yourself opens no result while the reset is out, and sends no try", async () => {
     const server = serve({ "GET /api/puzzles/next-1/solution": () => solutionOf("next-1") });
     const host = open("/puzzles/infinite");

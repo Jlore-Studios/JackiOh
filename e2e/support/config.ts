@@ -163,7 +163,6 @@ export const viewports = {
   desktop: { label: "desktop", width: 1280, height: 720 },
   phone: { label: "phone", width: 390, height: 844 },
 } as const;
-export type MenuViewport = (typeof viewports)[keyof typeof viewports];
 
 /**
  * Issue #3728's device sizes (R3728000), the one list every menu layout spec runs: spec 46 holds each

@@ -14,8 +14,8 @@ use jackioh_shared::ranked::glicko2::START_GLICKO;
 
 use crate::actor::contracts::one_tx;
 use crate::api::collection::caller_profile;
-use crate::api::cursor::{join_parts, split_parts, uuid_part};
-use crate::api::http::{ApiError, ApiResult, Req, bad_request, ok_of};
+use crate::api::cursor::{join_parts, read_after, split_parts, uuid_part};
+use crate::api::http::{ApiError, ApiResult, Req, ok_of};
 use crate::app::{App, now_ms};
 use crate::auth::Flights;
 use crate::battlegrounds::ensure_open;
@@ -258,13 +258,7 @@ async fn kept_board(app: &App, rule: BgBoardRule) -> Result<Arc<KeptBoard>, ApiE
 pub async fn get_leaderboard(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let caller = caller_profile(&req)?;
-    let after = match req.query.get("after") {
-        None => None,
-        Some(text) => Some(
-            parse_cursor(text)
-                .ok_or_else(|| bad_request("\"after\" must be the nextAfter a page answered"))?,
-        ),
-    };
+    let after = read_after(&req, parse_cursor)?;
     let rule = BgBoardRule {
         min_games: RANK_PLACEMENT_GAMES,
         strict: app.env.dev_strict,

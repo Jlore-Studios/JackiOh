@@ -1,6 +1,10 @@
 // Battlegrounds' statistics (#9263), opened at their old address, which `/stats` answers (R10561000), with a stubbed server: the tabs, sorting, filters, a patch's switch, few games and none,
 // signed out, and the Yours tab.
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +13,7 @@ import type { BgHistoryGame, BgMyStatsView, BgStatsRow, BgStatsView } from "../n
 import { noteBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { paths } from "../net/navigate.ts";
 import { clearReadCache } from "../net/readCache.ts";
+import { parseSheet } from "../test/cssSheet.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { BEST_HEROES_SHOWN } from "./config.ts";
 import { bgContent } from "./content.ts";
@@ -17,6 +22,7 @@ import { bgTestid } from "./testids.ts";
 const { App } = await import("../main.tsx");
 await import("./Statistics.tsx");
 
+const HERE = dirname(fileURLToPath(import.meta.url));
 const STATS = "/api/battlegrounds/stats";
 const MINE = "/api/battlegrounds/me/stats";
 const SLOW = { timeout: 5000 };
@@ -222,6 +228,33 @@ describe("the statistics", () => {
     expect(within(row).getByTestId(bgTestid.augmentIcon(AUGMENT)).getAttribute("aria-label")).toContain(augments[AUGMENT]?.name ?? "");
     fireEvent.click(screen.getByRole("button", { name: augments[AUGMENT]?.name }));
     expect(within(screen.getByTestId(bgTestid.statsAbout)).getByTestId(bgTestid.augmentIcon(AUGMENT))).toBeInTheDocument();
+  });
+
+  it("#10879 the About sheet takes the Battlegrounds dialog width, and the page loads its sheet", async () => {
+    open();
+    await found(bgTestid.statsTable);
+    // The picks sheet makes the body a grid, which leaves an icon at its left edge unless a rule centers it.
+    const centering = parseSheet(readFileSync(join(HERE, "icons.css"), "utf8"))
+      .rules.filter((rule) => rule.media === null && rule.decls.get("justify-self") === "center")
+      .flatMap((rule) => rule.selectors);
+    for (const [name, title] of [
+      ["heroes", heroes[HERO]?.name ?? ""],
+      ["augments", augments[AUGMENT]?.name ?? ""],
+    ] as const) {
+      tab(name);
+      fireEvent.click(screen.getByRole("button", { name: title }));
+      const about = screen.getByTestId(bgTestid.statsAbout);
+      expect(about).toHaveClass("bg-dialog");
+      expect(within(about).getByRole("heading", { level: 2 })).toHaveTextContent(title);
+      const icon = within(about).getByRole("img");
+      expect(centering.some((selector) => icon.matches(selector))).toBe(true);
+      fireEvent.click(within(about).getByRole("button", { name: "Close" }));
+      expect(screen.queryByTestId(bgTestid.statsAbout)).toBeNull();
+    }
+    // jsdom stubs CSS imports, so the class alone would pass with its sheet missing: a player who opens `/stats`
+    // has loaded no other screen that brings it.
+    const page = readFileSync(join(HERE, "Statistics.tsx"), "utf8");
+    expect(page).toMatch(/^import "\.\/picks\.css";$/mu);
   });
 
   it("a tribe has no pick rate, and no tab names a gather lane", async () => {

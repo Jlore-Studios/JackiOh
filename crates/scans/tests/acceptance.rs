@@ -10665,6 +10665,7 @@ fn fuzz_slice_refuses_an_empty_duos_seed_count() {
         .args(["play", "1", "1"])
         .env("SEEDS", "1")
         .env("DUOS_SEEDS", "")
+        .env("BG_SEEDS", "1")
         .env("JACKIOH", scratch.0.join("no-such-jackioh"))
         .env("OUT", &out_dir)
         .output()
@@ -10693,6 +10694,7 @@ fn fuzz_slice_refuses_an_empty_seed_count() {
         .args(["play", "1", "1"])
         .env("SEEDS", "")
         .env("DUOS_SEEDS", "1")
+        .env("BG_SEEDS", "1")
         .env("JACKIOH", scratch.0.join("no-such-jackioh"))
         .env("OUT", &out_dir)
         .output()
@@ -10711,7 +10713,11 @@ fn fuzz_slice_refuses_an_empty_seed_count() {
     );
 }
 
-fn fuzz_slice_play(seeds: &str, duos_seeds: &str) -> (std::process::Output, PathBuf, Scratch) {
+fn fuzz_slice_play(
+    seeds: &str,
+    duos_seeds: &str,
+    bg_seeds: &str,
+) -> (std::process::Output, PathBuf, Scratch) {
     let scratch = Scratch(std::env::temp_dir().join(format!(
         "jackioh-fuzz-slice-{}-{}",
         std::process::id(),
@@ -10724,6 +10730,7 @@ fn fuzz_slice_play(seeds: &str, duos_seeds: &str) -> (std::process::Output, Path
         .args(["play", "1", "4"])
         .env("SEEDS", seeds)
         .env("DUOS_SEEDS", duos_seeds)
+        .env("BG_SEEDS", bg_seeds)
         .env("JACKIOH", scratch.0.join("no-such-jackioh"))
         .env("OUT", &out_dir)
         .output()
@@ -10733,7 +10740,7 @@ fn fuzz_slice_play(seeds: &str, duos_seeds: &str) -> (std::process::Output, Path
 
 #[test]
 fn fuzz_slice_refuses_a_zero_seed_count() {
-    let (out, out_dir, _scratch) = fuzz_slice_play("0", "1");
+    let (out, out_dir, _scratch) = fuzz_slice_play("0", "1", "1");
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert_eq!(out.status.code(), Some(2), "SEEDS=0 should exit 2: {stderr}");
     assert!(
@@ -10750,7 +10757,7 @@ fn fuzz_slice_refuses_a_zero_seed_count() {
 
 #[test]
 fn fuzz_slice_refuses_a_non_numeric_seed_count() {
-    let (out, out_dir, _scratch) = fuzz_slice_play("abc", "1");
+    let (out, out_dir, _scratch) = fuzz_slice_play("abc", "1", "1");
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert_eq!(out.status.code(), Some(2), "SEEDS=abc should exit 2: {stderr}");
     assert!(
@@ -10767,7 +10774,7 @@ fn fuzz_slice_refuses_a_non_numeric_seed_count() {
 
 #[test]
 fn fuzz_slice_refuses_a_zero_duos_seed_count() {
-    let (out, out_dir, _scratch) = fuzz_slice_play("1", "0");
+    let (out, out_dir, _scratch) = fuzz_slice_play("1", "0", "1");
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert_eq!(out.status.code(), Some(2), "DUOS_SEEDS=0 should exit 2: {stderr}");
     assert!(
@@ -10783,7 +10790,7 @@ fn fuzz_slice_refuses_a_zero_duos_seed_count() {
 
 #[test]
 fn fuzz_slice_refuses_a_non_numeric_duos_seed_count() {
-    let (out, out_dir, _scratch) = fuzz_slice_play("1", "abc");
+    let (out, out_dir, _scratch) = fuzz_slice_play("1", "abc", "1");
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert_eq!(
         out.status.code(),
@@ -10799,6 +10806,21 @@ fn fuzz_slice_refuses_a_non_numeric_duos_seed_count() {
         "the guard let the run start: {} exists",
         out_dir.display()
     );
+}
+
+#[test]
+fn fuzz_slice_refuses_a_battlegrounds_count_that_plays_nothing() {
+    for (bad, code) in [("", 1), ("0", 2), ("abc", 2)] {
+        let (out, out_dir, _scratch) = fuzz_slice_play("1", "1", bad);
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(code), "BG_SEEDS={bad:?}: {stderr}");
+        assert!(stderr.contains("BG_SEEDS"), "{stderr}");
+        assert!(
+            !out_dir.exists(),
+            "the guard let the run start: {} exists",
+            out_dir.display()
+        );
+    }
 }
 
 /// #7183: a struct's serialized fields in order, a `#[serde(skip)]` field left out and a
@@ -11329,8 +11351,8 @@ const AI_CATCHES: &[(&str, &str, usize, &str, &str)] = &[
     ),
     (
         "jlards_play.rs",
-        "play_jlards_on",
-        1,
+        "play_jlards_on_with_hook",
+        2,
         "panic_message(",
         "the seat's move is replaced, its message kept in the game's `faults`, which fail the simulation (R10374003)",
     ),

@@ -20,8 +20,7 @@ use std::path::PathBuf;
 use anyhow::{Context, Result, anyhow};
 use indexmap::IndexMap;
 
-use crate::arena::{SCREEN_MIN_DECIDED, decided_of, paired_interval};
-use crate::screen_verdict::{Verdict, signed, verdict_of};
+use crate::screen_verdict::{self, Comparison, ScreenGame, Words};
 
 /// Two `jlards-sim --json` runs over the same seeds compared (training/improve.md).
 #[derive(clap::Args, Debug, Clone, PartialEq)]
@@ -56,8 +55,14 @@ pub(crate) fn score_of(winner: &str, a_seat: &str) -> f64 {
     }
 }
 
-fn score(game: &JlardsGame) -> f64 {
-    score_of(&game.winner, &game.a_seat)
+impl ScreenGame for JlardsGame {
+    fn score(&self) -> f64 {
+        score_of(&self.winner, &self.a_seat)
+    }
+
+    fn diverged(&self, other: &Self) -> bool {
+        self.winner != other.winner || self.reason != other.reason || self.actions != other.actions
+    }
 }
 
 /// The game row of a parsed `gameRows` entry, or an error naming its file and row.
@@ -121,110 +126,24 @@ fn read_side(files: &[PathBuf], side: &str) -> Result<IndexMap<String, JlardsGam
     Ok(games)
 }
 
-/// Whether two paired rows differ in `winner`, `reason` or `actions`.
-fn diverged(before: &JlardsGame, after: &JlardsGame) -> bool {
-    before.winner != after.winner || before.reason != after.reason || before.actions != after.actions
-}
-
-/// Two `jlards-sim --json` runs compared, the candidate build's edge game by game.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Comparison {
-    pub games: usize,
-    pub edge: f64,
-    pub edge_low: f64,
-    pub edge_high: f64,
-    /// Games with a nonzero edge, split into candidate-only and control-only wins.
-    pub decided: usize,
-    pub candidate_only: usize,
-    pub control_only: usize,
-    /// Rows whose lines differ (see `diverged`).
-    pub diverged: usize,
-    /// Seeds one side only played, left out and counted.
-    pub left_out_before: usize,
-    pub left_out_after: usize,
-    pub verdict: Verdict,
-}
-
 /// Join the sides on `seed`; a seed on one side only is left out, none in common is an error.
 fn compare(
     before: &IndexMap<String, JlardsGame>,
     after: &IndexMap<String, JlardsGame>,
 ) -> Result<Comparison> {
-    let mut edges: Vec<f64> = Vec::new();
-    let mut diverged_count = 0usize;
-    let mut left_out_before = 0usize;
-    for (seed, before_game) in before {
-        let Some(after_game) = after.get(seed) else {
-            left_out_before += 1;
-            continue;
-        };
-        edges.push(score(after_game) - score(before_game));
-        if diverged(before_game, after_game) {
-            diverged_count += 1;
-        }
-    }
-    if edges.is_empty() {
-        return Err(anyhow!(
-            "no seed is on both sides: two runs over the same seeds pair"
-        ));
-    }
-    let left_out_after = after.len() - edges.len();
-    let (edge, edge_low, edge_high) = paired_interval(&edges);
-    // +1 is the candidate's win alone and −1 the control's.
-    let (decided, candidate_only, control_only) = decided_of(&edges);
-    Ok(Comparison {
-        games: edges.len(),
-        edge,
-        edge_low,
-        edge_high,
-        decided,
-        candidate_only,
-        control_only,
-        diverged: diverged_count,
-        left_out_before,
-        left_out_after,
-        verdict: verdict_of(edge_low, decided),
-    })
+    screen_verdict::compare(before, after)
+        .ok_or_else(|| anyhow!("no seed is on both sides: two runs over the same seeds pair"))
 }
+
+const WORDS: Words = Words {
+    header: "jlards screen: the candidate build's edge over the control on the same Jlards deals (training/improve.md)",
+    pairs: "games",
+    floor: "",
+};
 
 /// The comparison as text lines.
 pub fn render(comparison: &Comparison) -> String {
-    let mut lines = vec![
-        "jlards screen: the candidate build's edge over the control on the same Jlards deals (training/improve.md)"
-            .to_string(),
-        format!(
-            "  games  {} on both sides, edge {} ({} to {}), {} decided ({} candidate-only wins, {} control-only wins), {} diverged",
-            comparison.games,
-            signed(comparison.edge),
-            signed(comparison.edge_low),
-            signed(comparison.edge_high),
-            comparison.decided,
-            comparison.candidate_only,
-            comparison.control_only,
-            comparison.diverged,
-        ),
-    ];
-    if comparison.verdict == Verdict::Inconclusive {
-        lines.push(format!(
-            "  inconclusive: only {} of {} decided (R4319000)",
-            comparison.decided, SCREEN_MIN_DECIDED
-        ));
-    }
-    if comparison.left_out_before + comparison.left_out_after > 0 {
-        lines.push(format!(
-            "  left out: {} seed(s) before only and {} after only",
-            comparison.left_out_before, comparison.left_out_after
-        ));
-    }
-    lines.push(
-        match comparison.verdict {
-            Verdict::Keep => "  verdict: keep (the low end of the edge interval is above 0)",
-            Verdict::Drop => "  verdict: drop (the low end of the edge interval is not above 0)",
-            Verdict::Inconclusive => "  verdict: inconclusive (it neither keeps nor drops the change)",
-        }
-        .to_string(),
-    );
-    lines.join("\n")
+    screen_verdict::render(comparison, &WORDS)
 }
 
 pub fn run(args: Args) -> Result<()> {
@@ -237,6 +156,8 @@ pub fn run(args: Args) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::arena::SCREEN_MIN_DECIDED;
+    use crate::screen_verdict::{Verdict, verdict_of};
 
     fn row(game: usize, seed: &str, winner: &str, reason: &str, actions: u64) -> serde_json::Value {
         serde_json::json!({
@@ -305,7 +226,7 @@ mod tests {
         .expect("ten common seeds pair");
         let _ = std::fs::remove_file(&before_path);
         let _ = std::fs::remove_file(&after_path);
-        assert_eq!(compared.games, 10);
+        assert_eq!(compared.pairs, 10);
         assert!((compared.edge - 0.15).abs() < 1e-12, "edge {}", compared.edge);
         assert!(
             (compared.edge_low - -0.2894850522).abs() < 1e-9,
@@ -346,7 +267,7 @@ mod tests {
         .expect("same seeds pair");
         let _ = std::fs::remove_file(&before);
         let _ = std::fs::remove_file(&after);
-        assert_eq!(compared.games, 10);
+        assert_eq!(compared.pairs, 10);
         assert_eq!(compared.edge, 0.0);
         assert_eq!(compared.decided, 0);
         assert_eq!(compared.diverged, 0);
@@ -393,7 +314,7 @@ mod tests {
         .expect("one common seed pairs");
         let _ = std::fs::remove_file(&before);
         let _ = std::fs::remove_file(&after);
-        assert_eq!(compared.games, 1);
+        assert_eq!(compared.pairs, 1);
         assert_eq!(compared.left_out_before, 1);
         assert_eq!(compared.left_out_after, 1);
         assert!(render(&compared).contains("1 seed(s) before only and 1 after only"));
@@ -479,9 +400,9 @@ mod tests {
             reason: "unfinished".to_string(),
             actions: 12,
         };
-        assert_eq!(score(&won), 1.0);
-        assert_eq!(score(&drawn), 0.5);
-        assert_eq!(score(&lost), 0.0);
-        assert_eq!(score(&unfinished), 0.0);
+        assert_eq!(won.score(), 1.0);
+        assert_eq!(drawn.score(), 0.5);
+        assert_eq!(lost.score(), 0.0);
+        assert_eq!(unfinished.score(), 0.0);
     }
 }

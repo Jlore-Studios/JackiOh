@@ -31,6 +31,7 @@ import { useCardInfo } from "./catalog.ts";
 import { GLITCH_DEF_ID } from "../wire/engineConfig.ts";
 import { testid } from "./contract.ts";
 import { faceModelIn, liveFace, sameFaceInfo, useFaceModel } from "./faces.ts";
+import { MarketEmpty } from "./MarketEmpty.tsx";
 import { useKept } from "./useKept.ts";
 import "./market.css";
 
@@ -303,7 +304,7 @@ export default function Marketplace({ view, legal, onAction, open, onOpenChange 
             ) : null}
           </header>
           {market.offers.length === 0 ? (
-            <p className="market-empty">{t("Marketplace empty")}</p>
+            <MarketEmpty text={t("Marketplace empty")} />
           ) : (
             <ul className="marketplace-offers">
               {shown.map((offer) => (

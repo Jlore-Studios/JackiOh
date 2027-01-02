@@ -253,6 +253,7 @@ The cosmetics each player owns and has equipped show too ([[§14.2]]): the serve
 - Each player's cosmetics, on their cards, the tavern, the fight and the final screen ([[R9962000]], [[R9962002]]) (issue #9962).
 - Bots' games played every day on three of GitHub's runners (issue #9956): what they say together ([[R9956000]]), and one issue of what is broken ([[R9956001]]). They reach no statistics page.
 - Ten cards that beat a bigger warband by a trick, how often the smaller side wins ([[R9966000]]), and the bots that play them ([[R9966001]]) (issue #9966).
+- The fuzz wave (issue #10731): random-action lobbies with forged refusals among them, holding every step to the log's fold ([[R9249000]]), the pool's wholeness ([[R9249001]]), singly awarded places and each recorded result to its fight ([[§18.9]]) and rival-view secrecy ([[R9249009]]). The daily super run plays the day's lobbies, new ones each week past the first shard's ([[R6079000]], [[R9227000]]), and the merge queue the first of them on each change, failing it only for a lobby it broke.
 - The rules of puzzles and their judge ([[§18.15]], issue #9971), in the browser's module and on the server, their solver and generator (issue #9972), as commands, and the server that serves, judges and rates them (issue #9973), their screens in the Puzzles tab (issue #9974), where the mode's door leads too ([[R10668000]]), and their Hall of Fame (issue #9975). The rest is issue #9970's parts.
 - The switch `BATTLEGROUNDS` ([[R9249050]]), on at both sites since the owner opened production ([[R10449000]]). The rest of the mode is issue #9248's parts.
 
@@ -343,7 +344,7 @@ A puzzle is one shop turn from a written position, and a goal its fight has to m
 | 17 | Second in Line | Win | Hard, 1740 | Taunt in the right lane |
 | 18 | One Big Plate | Win | Hard, 1850 | The hero power |
 | 19 | In the Way | Win with 3 | Hard, 1980 | Taunt in the right lane |
-| 20 | The Long Way Round | Win | Hard, 2120 | A Trap |
+| 20 | The Long Way Around | Win | Hard, 2120 | A Trap |
 
 - **What is kept** ([[R9975001]]): which of them an account has solved (migration 0156), and nothing else. A solve moves no rating, count or streak and earns no card back. `GET /api/battlegrounds/puzzles/hall` lists them, `POST …/hall/attempts` judges a try, and `GET …/hall/:id/solution` is for an account that has solved that one.
 - **The screen** ([[R9975002]]) is the card game's Hall of Fame's ([[§17.15]]), reached from Battlegrounds' side of the Puzzles tab. A puzzle's hint is behind a button of its table.

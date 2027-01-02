@@ -36,6 +36,7 @@ import {
   type TurnClockUrgencyLevel,
 } from "./clockUrgency.ts";
 import { MS_PER_SECOND, PLAYER_TURNS_PER_ROUND } from "./clockConstants.ts";
+import { defaultMonotonic } from "./net.ts";
 import { useSetting } from "../settings/index.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { minuteSecondText, reconnectGraceWord } from "./countWords.ts";
@@ -530,11 +531,4 @@ export default function Clock(props: ClockProps) {
       {fuseMs === null ? null : <TurnFuse remainingMs={fuseMs} level={urgency.level} />}
     </div>
   );
-}
-
-export function defaultMonotonic(): number {
-  if (typeof performance !== "undefined" && typeof performance.now === "function") {
-    return performance.now();
-  }
-  return 0;
 }

@@ -29,7 +29,7 @@ use jackioh_server::config::{
     LEADERBOARD_CACHE_TTL_SECONDS, MATCHMAKER_SWEEP_INTERVAL_SECONDS, MS_PER_SECOND, QUEUE_JOIN_WAIT_MS,
     QUEUE_TICKET_STALE_MS, RANK_PLACEMENT_GAMES, RATING_DEVIATION_START, RATING_START, SEASON_RESET_STRENGTH,
 };
-use jackioh_server::db::fake::FakeData;
+use jackioh_server::db::fake::{CallOutcome, FakeData, FakeTables};
 use jackioh_server::db::store::{NewBot, ProfileStatus, StoreError};
 use jackioh_server::seats::Seat;
 use jackioh_shared::config::BG_BOT_REST_SECONDS;
@@ -226,6 +226,81 @@ async fn r9257000_one_person_starts_with_seven_bots_after_the_fallback_time() {
     // The ledger's reconcile finds the bots' seats recorded, and a restart does.
     jackioh_server::seats::reconcile(&app).await;
     assert_eq!(app.seats.of(seated.first().expect("a bot")), Some(Seat::Battlegrounds(game.id.clone())));
+}
+
+/// One sweep's lobbies share one read of its bots' names, a ranked lobby's and an unranked one's alike.
+#[tokio::test(start_paused = true)]
+async fn r9257000_a_sweep_reads_its_bots_names_once() {
+    let app = app_with(&[("BATTLEGROUNDS", "on"), ("LADDER_BOTS", "on"), ("GUEST_PLAY", "on")]).await;
+    let people = people(&app, 3).await;
+    let bots = bots(&app, 21).await;
+    // Too far apart to share a lobby, so each is filled by its own.
+    ticket(&app, &people[0].id, 1000.0, PAST_FALLBACK).await;
+    ticket(&app, &people[1].id, 3000.0, PAST_FALLBACK).await;
+    app.queue_presence.touch(&people[2].id, now_ms());
+    let unranked = BgTicketRow {
+        id: "ticket-unranked".to_string(),
+        profile_id: people[2].id.clone(),
+        rating: 1000.0,
+        enqueued_at: now_ms() - PAST_FALLBACK,
+        ranked: false,
+    };
+    assert!(q!(app, battlegrounds_ticket_insert(&unranked)));
+
+    fake_lock(&app).await.profile_reads.clear();
+    sweep(&app).await.expect("a sweep");
+    let reads = std::mem::take(&mut fake_lock(&app).await.profile_reads);
+
+    let games = games(&app).await;
+    assert_eq!(games.len(), 3);
+    let mut seated = BTreeSet::new();
+    for game in &games {
+        let state = registry(&app).get(&game.id).expect("its actor").state();
+        assert_eq!(game.seats.iter().filter(|seat| seat.bot).count(), 7, "{:?}", game.seats);
+        for (seat, row) in state.seats.iter().zip(&game.seats) {
+            let Some(id) = &row.bot_profile_id else { continue };
+            let n = bots.iter().position(|bot| bot == id).expect("a ladder bot") + 1;
+            assert_eq!(seat.name, format!("Name{n}"));
+            assert!(seated.insert(id.clone()), "{id} sits in two games");
+        }
+    }
+    let of_bots: Vec<&Vec<String>> =
+        reads.iter().filter(|read| read.iter().any(|id| bots.contains(id))).collect();
+    assert_eq!(of_bots.len(), 1, "{reads:?}");
+    assert!(seated.iter().all(|id| of_bots[0].contains(id)), "{reads:?}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9257000_a_bot_whose_profile_is_gone_is_seated_with_an_empty_name() {
+    let app = open_app().await;
+    let who = &people(&app, 1).await[0];
+    let bots = bots(&app, 7).await;
+    ticket(&app, &who.id, 1000.0, PAST_FALLBACK).await;
+    // Gone between the read of the idle bots, whose last call this is, and the read of their names.
+    let gone = bots[0].clone();
+    fake_lock(&app).await.before_call = Some(Arc::new(move |method: &str, tables: &mut FakeTables| {
+        if method == "battlegrounds.ratingsOf" {
+            tables.profiles.retain(|profile| profile.id != gone);
+        }
+        CallOutcome::Proceed
+    }));
+    sweep(&app).await.expect("a sweep");
+    fake_lock(&app).await.before_call = None;
+
+    let game = games(&app).await.pop().expect("a game");
+    let state = registry(&app).get(&game.id).expect("its actor").state();
+    let names: BTreeSet<(&str, String)> = state
+        .seats
+        .iter()
+        .zip(&game.seats)
+        .filter_map(|(seat, row)| Some((row.bot_profile_id.as_deref()?, seat.name.clone())))
+        .collect();
+    let expected: BTreeSet<(&str, String)> = bots
+        .iter()
+        .zip(1..)
+        .map(|(id, n)| (id.as_str(), if n == 1 { String::new() } else { format!("Name{n}") }))
+        .collect();
+    assert_eq!(names, expected);
 }
 
 #[tokio::test(start_paused = true)]
@@ -433,6 +508,32 @@ async fn r9257000_two_sweeps_start_a_ticket_once() {
     fake_lock(&app).await.tables.seat_epoch += 1;
     sweep(&app).await.expect("a sweep");
     assert_eq!((games(&app).await.len(), waiting(&app).await.len()), (1, 9));
+}
+
+/// The tickets were read before one of their owners left, so the start finds it gone.
+#[tokio::test(start_paused = true)]
+async fn r9257000_a_leave_during_a_start_keeps_the_others_tickets() {
+    let app = open_app().await;
+    let people = people(&app, 8).await;
+    for who in &people {
+        ticket(&app, &who.id, 1000.0, 0).await;
+    }
+    let held = hold_after(&app, "battlegrounds.tickets", 1).await;
+    let sweeping = tokio::spawn({
+        let app = Arc::clone(&app);
+        async move { sweep(&app).await }
+    });
+    held.reached.notified().await;
+    let left = ask(&app, "DELETE", QUEUE, &people[3]).await;
+    assert_eq!(left, (200, json!({ "cancelled": true })));
+    held.go.notify_one();
+    sweeping.await.expect("the sweep").expect("a sweep");
+
+    assert!(games(&app).await.is_empty());
+    let still: BTreeSet<String> = waiting(&app).await.into_iter().collect();
+    let others = people.iter().filter(|who| who.id != people[3].id);
+    assert_eq!(still, others.map(|who| who.id.clone()).collect());
+    assert!(people.iter().all(|who| app.seats.of(&who.id).is_none()), "no seat outlives it");
 }
 
 #[tokio::test(start_paused = true)]
@@ -720,6 +821,52 @@ async fn r9257002_no_career_game_while_closed_or_a_person_waits() {
     assert_eq!(ask(&app, "DELETE", QUEUE, who).await.0, 200);
     q!(app, bots_set_retired(&ids[0], Some(now_ms())));
     assert!(!careers::play(&app, now_ms()).await.expect("no game"), "seven are left");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9257002_a_sweep_pass_does_not_draft_bots_in_a_career_game() {
+    let app = open_app().await;
+    let who = &people(&app, 1).await[0];
+    let ids = bots(&app, 8).await;
+    ticket(&app, &who.id, 1000.0, PAST_FALLBACK).await;
+
+    // One bot is mid career game: the sweep seats the other seven around the ticket.
+    let career = careers::mark_career_bots(&app, &ids[..1]);
+    sweep(&app).await.expect("a sweep");
+    let game = games(&app).await.pop().expect("a game");
+    let seated: BTreeSet<&str> =
+        game.seats.iter().filter_map(|seat| seat.bot_profile_id.as_deref()).collect();
+    assert_eq!(seated.len(), 7, "seven of the ladder's bots: {:?}", game.seats);
+    assert!(!seated.contains(ids[0].as_str()), "the marked bot sits out");
+    assert!(waiting(&app).await.is_empty());
+    drop(career);
+
+    // All eight are mid career game: the next ticket waits the game out.
+    let other = &people_from(&app, 2, 1).await[0];
+    ticket(&app, &other.id, 1000.0, PAST_FALLBACK).await;
+    let _career = careers::mark_career_bots(&app, &ids);
+    sweep(&app).await.expect("a sweep");
+    assert_eq!(games(&app).await.len(), 1, "no new game starts");
+    assert_eq!(waiting(&app).await, std::slice::from_ref(&other.id));
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9257002_career_bots_are_free_again_after_the_game_ends() {
+    let app = open_app().await;
+    let who = &people(&app, 1).await[0];
+    let ids = bots(&app, 8).await;
+    ticket(&app, &who.id, 1000.0, PAST_FALLBACK).await;
+
+    let career = careers::mark_career_bots(&app, &ids);
+    sweep(&app).await.expect("a sweep");
+    assert!(games(&app).await.is_empty(), "every bot is mid career game");
+    assert_eq!(waiting(&app).await, std::slice::from_ref(&who.id));
+    drop(career);
+
+    sweep(&app).await.expect("a sweep");
+    let game = games(&app).await.pop().expect("a game");
+    assert_eq!(game.seats.iter().filter(|seat| seat.bot).count(), 7);
+    assert!(waiting(&app).await.is_empty());
 }
 
 async fn board(app: &Arc<App>, who: &Account, after: Option<&str>) -> Value {

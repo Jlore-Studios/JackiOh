@@ -950,7 +950,8 @@ live ones from the database, and adds the two: no key holds both, so every route
 holding both would (R8150003). Each part is parsed as the read keeps it: the cards it files nowhere are
 skipped, and the Cards tab's parts and the drills are dropped when it reads neither (R8340003). The kept answers' generation is then the database's plus the files'. Both sites read
 theirs since 2026-12-19, and migration 0122 deleted every development row and batch the databases held
-(R8150005), so a server with no `DEV_TOTALS_URL` reads live games alone.
+(R8150005), so a server with no `DEV_TOTALS_URL` reads live games alone. Over HTTP, a file not read whole
+within `STATS_FILE_TIMEOUT_SECONDS` fails that read, so a site gone quiet cannot hold the readers who wait on it.
 
 Every figure, `stats-cards`, `balance-watch`, the public routes and the ladder bots' decks, reads the
 totals each record is folded into as it is written (migration 0041: `record_totals`, `card_totals`,

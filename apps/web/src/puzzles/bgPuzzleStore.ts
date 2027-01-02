@@ -136,7 +136,10 @@ export function createBgPuzzleStore(puzzle: BgPuzzle): BgPuzzleStore {
     },
     play(line) {
       held = false;
-      rewind([], { line, played: 0, told: null });
+      const playback = { line, played: 0, told: null };
+      // A fight under way is seen out first: `next` then goes back to this table.
+      if (table.fight === null) rewind([], playback);
+      else publish({ log: [], playback });
     },
     step() {
       const { playback } = table;

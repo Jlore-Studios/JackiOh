@@ -1,21 +1,17 @@
 // One Battlegrounds puzzle played for Infinite, the Daily or its Hall of Fame (R9974000, R9975002): the board, the try sent to the server, which alone
 // judges it, its result with how many fights met the goal, and the solution once a try was answered.
 
-import { useCallback, useState, type ReactElement } from "react";
-
-import type { BgAction } from "@jackioh/run";
+import { useCallback, type ReactElement } from "react";
 
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { getBgHallSolution, getBgSolution, sendBgAttempt, sendBgHallAttempt, type BgAttemptAnswer, type BgPuzzleShown } from "../net/battlegroundsPuzzles.ts";
-import { readFailureOf } from "../net/gate.ts";
 import type { BgPlayed } from "./BgPuzzleBoard.tsx";
 import { LazyBgPuzzleBoard } from "./LazyPuzzleBoard.tsx";
-import { PuzzleResult, type SolutionRequest } from "./PuzzleResult.tsx";
+import { PuzzleResult } from "./PuzzleResult.tsx";
 import type { PuzzlePlayProps } from "./sources.ts";
 import { useAttempt } from "./useAttempt.ts";
+import { useSolution } from "./useSolution.ts";
 import { bgCountLine, tierName } from "./words.ts";
-
-type Asked = { puzzleId: string } & (Exclude<SolutionRequest, { kind: "idle" }> | { kind: "line"; log: BgAction[] });
 
 export function BgPuzzleScreen({ puzzle, round, who, mode, ratedMode, heading, ownRating, next, onLeave, onAnswered, solvedBefore = false, hint }: PuzzlePlayProps<BgPuzzleShown, BgAttemptAnswer>): ReactElement {
   const hall = mode === "hall";
@@ -24,24 +20,8 @@ export function BgPuzzleScreen({ puzzle, round, who, mode, ratedMode, heading, o
     [who, puzzle, hall],
   );
   const { tried, send, resend } = useAttempt(who, ask, onAnswered);
-  const [asked, setAsked] = useState<Asked | null>(null);
   const puzzleId = puzzle.id;
-  const onSolution = (): void => {
-    setAsked({ puzzleId, kind: "loading" });
-    // An answer is dropped once another puzzle's solution has been asked for.
-    const settle = (answered: Asked): void => {
-      setAsked((current) => (current?.puzzleId === puzzleId ? answered : current));
-    };
-    (hall ? getBgHallSolution : getBgSolution)(puzzleId).then(
-      (log) => {
-        settle({ puzzleId, kind: "line", log });
-      },
-      (cause: unknown) => {
-        settle({ puzzleId, kind: "failed", reason: readFailureOf(cause).message });
-      },
-    );
-  };
-  const here = asked !== null && asked.puzzleId === puzzleId ? asked : null;
+  const solution = useSolution(puzzleId, hall ? getBgHallSolution : getBgSolution);
   const triedHere = tried !== null && tried.puzzleId === puzzleId ? tried : null;
   const sent = triedHere?.sent ?? null;
   const answer = sent?.kind === "answered" ? sent.answer : null;
@@ -57,14 +37,12 @@ export function BgPuzzleScreen({ puzzle, round, who, mode, ratedMode, heading, o
       hint={hint}
       tried={triedHere}
       onPlayed={(played) => {
-        setAsked((current) => (current?.kind === "failed" ? null : current));
+        solution.onTry();
         send(puzzleId, played);
       }}
       onLeave={onLeave}
-      solution={here?.kind === "line" ? here.log : null}
-      onSolutionDone={() => {
-        setAsked(null);
-      }}
+      solution={solution.line}
+      onSolutionDone={solution.putAway}
       matchStatus={
         <span className="puzzle-status">
           <strong>{t("{tier} puzzle", { tier: tierName(puzzle.tier) })}</strong>
@@ -89,8 +67,8 @@ export function BgPuzzleScreen({ puzzle, round, who, mode, ratedMode, heading, o
             onResend={resend}
             onAgain={reset}
             next={next}
-            onSolution={showsSolution ? onSolution : undefined}
-            solution={here === null || here.kind === "line" ? { kind: "idle" } : here}
+            onSolution={showsSolution ? solution.ask : undefined}
+            solution={solution.request}
             onView={view}
           />
         )

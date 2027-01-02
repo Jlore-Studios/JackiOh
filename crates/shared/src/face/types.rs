@@ -45,6 +45,10 @@ pub enum Locale {
     Ja,
     #[serde(rename = "fr")]
     Fr,
+    #[serde(rename = "de")]
+    De,
+    #[serde(rename = "it")]
+    It,
     #[serde(rename = "ru")]
     Ru,
 }

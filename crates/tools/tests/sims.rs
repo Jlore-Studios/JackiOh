@@ -185,3 +185,21 @@ fn battlegrounds_fuzz_plays_one_lobby() {
         "got: {out}"
     );
 }
+
+#[test]
+fn battlegrounds_fuzz_json_lists_seeds_with_signatures() {
+    let report = parsed(&jackioh(&["battlegrounds", "fuzz", "--seeds", "2", "--json"]));
+    assert_eq!(report["from"], serde_json::json!(0));
+    assert_eq!(report["ran"], serde_json::json!(2));
+    counts(&report, &["passed"]);
+    let Some(failures) = report["failures"].as_array() else {
+        panic!("`failures` is no array in {report}");
+    };
+    for failure in failures {
+        counts(failure, &["seed"]);
+        strings(failure, &["message", "signature", "stage"]);
+        let signature = failure["signature"].as_str().expect("a string signature");
+        assert!(!signature.is_empty(), "{failure}");
+        assert!(signature.starts_with("[bg] "), "{failure}");
+    }
+}

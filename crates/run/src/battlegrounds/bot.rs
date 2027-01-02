@@ -562,8 +562,10 @@ impl Bot<'_> {
             };
             return Some(worth + self.stirred(BgTrigger::Bought, card) - price);
         }
+        // A spell nothing can cast yet is worth holding; the play path never plays it.
         self.spell(card)
             .map(|(worth, _)| worth + self.stirred(BgTrigger::SpellCast, card) - price)
+            .or_else(|| self.hold_worth(card))
     }
 
     /// A gold short of a Unit much better than the weakest: that one pays for it.
@@ -599,8 +601,16 @@ impl Bot<'_> {
             ..*self
         };
         let next = after.shop()?;
+        // Sold for a spell only that Unit could take, it would leave the spell dead in hand.
+        let castable = |bot: &Bot| {
+            let spell = bot.own.shop.spell.as_ref();
+            spell.and_then(|card| bot.spell(card)).is_some()
+        };
+        let spoiled = castable(self) && !castable(&after);
+        let spell = shop.spell.as_ref().map(|card| card.uid);
         let paid_for = match &next {
             BgAction::HeroPower { .. } => power,
+            BgAction::Buy { uid } if spoiled && spell == Some(*uid) => false,
             BgAction::Buy { uid } => cards.any(|card| card.uid == *uid && bridged(card.gold)),
             _ => false,
         };
