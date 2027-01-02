@@ -71822,20 +71822,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10906": {
-        "at": "2027-01-02T05:06:53Z",
-        "why": "Confirmed ShopBar.tsx:43,67 read Buy/Sell ({price}) while TavernBar.tsx:31, HeroPick.tsx:22, BgCard.tsx:71 and Purse.tsx:21 name gold; tiny wording fix, plan checks upright-phone width."
-      },
-      "10907": {
-        "at": "2027-01-02T05:06:58Z",
-        "why": "Confirmed Marketplace.tsx:306 and MarketPrompt.tsx:173-174 duplicate the .market-empty line styled once in market.css:119; shared piece keeps every word and the testid unchanged."
-      },
-      "10908": {
-        "at": "2027-01-02T05:07:02Z",
-        "why": "Confirmed BgCard.tsx:107-110 and WatchedShop.tsx:56-59 duplicate the bg-price Coin wrapper below the shared BgFace; narrow piece keeps button and badge coins out."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2027-01-01T06:12:44Z",
       "2027-01-01T06:12:44Z",
@@ -71892,7 +71879,8 @@
       "2027-01-02T03:45:54Z",
       "2027-01-02T04:31:00Z",
       "2027-01-02T04:31:00Z",
-      "2027-01-02T04:31:00Z"
+      "2027-01-02T04:31:00Z",
+      "2027-01-02T05:07:18Z"
     ],
     "decided": [
       {
