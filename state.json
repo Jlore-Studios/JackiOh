@@ -29901,42 +29901,32 @@
     "10979": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2027-01-02T11:14:37Z",
+      "feedback_since": "2027-01-02T12:36:29Z",
       "forced": false,
       "interruptions": 0,
       "issue": 10972,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The 10 s limit covers the whole download, not silence, and it applies to every route screen, whose failure panel has no Try again; a slow but steady connection that used to get in now gets an error, and its only ways on reload the page and abort the download.",
-          "evidence": "The timer starts at import() and nothing restarts it when bytes arrive, so the doc comment at line 24 ('sends nothing in this long') is wrong. RouteErrorBoundary in main.tsx offers only window.location.reload() and a plain Home href. The issue accepts failing a very slow chunk because 'Try again recovers', which is not true for route screens. Ruling R9520000 records this failure for the engine: 'A ten-second total threw away a slow, steady download and every retry started again from the first byte, so that player never got in.' It therefore gave the engine 10 s for headers only and 120 s in total (ENGINE_LOAD_TIMEOUT_MS). The constants cited as precedent do not fit: ENGINE_DOWNLOAD_TIMEOUT_MS is headers-only and UPDATE_FETCH_TIMEOUT_MS covers a small version read. Fix: give route screens a total limit in line with ENGINE_LOAD_TIMEOUT_MS. Either use one longer constant for everything, or an optional timeout argument to routeChunk that keeps 10 s only for chunks under a PanelErrorBoundary with a retry. Correct the comment to say it is a total.",
-          "severity": "blocking",
-          "where": "apps/web/src/routes/routeChunk.tsx:29"
-        },
-        {
-          "claim": "The slow-but-answering case the issue and plan asked for is not tested, although the report says it is.",
-          "evidence": "The issue asks for 'a slow-but-answering loader still resolves', the plan for 'deferred loader answered just under the deadline', and the report claims 'a loader answering just before the deadline resolves'. The test calls answer(stubModule) with no timer advance before it, so the loader answers at 0 ms and the test would pass with a 1 ms deadline. The first test also advances to TIMEOUT - 1 but asserts nothing there, so no test fails if the deadline fires early. Fix: advance ROUTE_CHUNK_LOAD_TIMEOUT_MS - 1 before answer(stubModule), and assert in the first test that the promise is still pending at TIMEOUT - 1.",
-          "severity": "blocking",
-          "where": "apps/web/src/routes/routeChunk.test.ts:113"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-6",
+      "question": "",
       "queued_at": "2027-01-02T12:28:40Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "53298310423",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2027-01-02T12:36:29Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
