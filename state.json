@@ -27559,6 +27559,8 @@
       "taken_asks": []
     },
     "10941": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T06:23:46Z",
@@ -27572,8 +27574,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: How to Play names the fight's damage caps\"} -->\n- ## What changed and why\n- How to Play's Damage part now names the fight's damage caps from the engine's constants instead of saying only \"there is a limit\": at most 5 through round 3, at most 10 through round 7, 15 after that, plus the existing until-4-players line (SPEC \u00a718.9, no spec change).\n- - `crates/run/src/battlegrounds/view.rs`: `BgConstants` gains `damage_caps: Vec<(i32, i32)>` (from `BG_DAMAGE_CAPS`) and `damage_cap_late: i32` (from `BG_DAMAGE_CAP_LATE`), shaped as the engine holds them.\n- - `apps/web/src/wire/generated/BgConstants.ts`: regenerated ts-rs output for the two fields.\n- - `apps/web/src/battlegrounds/HowToPlay.tsx`: one new `<p>` in the Damage part rendering the caps off `bgConstants()` through `formatNumber` placeholders in a single `t()` literal \u2014 every number stays the pure crate's (rule 9), no literals.\n- - `apps/web/src/battlegrounds/Door.test.tsx`: the how-to-play test pins the caps sentence against `bgConstants().damageCaps`/`damageCapLate`.\n- - `apps/web/src/i18n/zh-CN.json` (pass 2): the Chinese entry for the new sentence \u2014 \u201c\u5355\u573a\u6218\u6597\u7684\u4f24\u5bb3\uff1a\u7b2c{firstRound}\u8f6e\u53ca\u4ee5\u524d\u81f3\u591a{first}\u70b9\uff0c\u7b2c{secondRound}\u8f6e\u53ca\u4ee5\u524d\u81f3\u591a{second}\u70b9\uff0c\u4e4b\u540e\u81f3\u591a{late}\u70b9\u3002\u201d\n- ## How it was tested\n- - `vitest run src/i18n/i18n.test.ts`: 77 passed (includes the previously red R711000 zh-CN test).\n- - `vitest run src/battlegrounds/Door.test.tsx src/i18n/language-data.test.ts`: 185 passed.\n- - `cargo test -p jackioh-scans`: 218 passed, no new scan row.\n- - `cargo test -p jackioh-run --features ts`: 1089 passed, and `git status --porcelain -- apps/web/src/wire` is empty, so the regen diff is committed.\n- - `cargo fmt --check`, `cargo jackioh spec/catalog/patches/comments check`: clean. `cargo clippy --workspace --all-targets -- -D warnings`: exit 0.\n- ## Decisions\n- - The pass-1 wording and struct shape were kept as-is; only the missing translation was added. Rejected alternative: rewording the English sentence to dodge translation, which would churn the already-reviewed copy for no reason.\n- - Translation follows the file's existing damage-sentence style (\u201c\u5355\u573a\u6218\u6597\u201d, \u201c\u81f3\u591a\u201d, \u201c\u7b2cX\u8f6e\u201d) and keeps all five `{placeholder}`s, which I verified by script since `faults()` requires exact token parity.\n- ## Findings\n- - **Blocking \u2014 web-gate R711000 zh-CN failure: held and fixed.** The new `t()` sentence had no `zh-CN.json` entry (`untranslated()` listed exactly it). Fixed with the one-line entry above; the test now passes. No other check turned red because of this change.\n- - **Clippy note (not a finding against the change):** a narrow `cargo clippy -p jackioh-run --all-targets` flags `chooser_options` dead code in `crates/engine/src/view_for.rs`, whose only caller is behind `#[cfg(feature = \"testkit\")]`. That code and every manifest are byte-identical to the base, an\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10922 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10922/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10922,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T08:17:14Z",
         "from_run": "53259770361",
         "gates": [
           {
@@ -27699,7 +27704,14 @@
         "source": "build",
         "until": "2027-01-02T08:46:13Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2027-01-02T08:16:13Z",
+      "run_id": "pending:e39dee6c-1798877809",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T08:17:14Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -46842,9 +46854,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T08:14:29Z",
+    "at": "2027-01-02T08:17:14Z",
     "url": "",
-    "what": "suggestions (ui) on muse-2"
+    "what": "review #10941 on muse-3"
   },
   "last_sweep": {
     "at": "2027-01-02T08:02:55Z",
