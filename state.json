@@ -27373,7 +27373,16 @@
       "failures": 0,
       "feedback_since": "2027-01-02T07:37:03Z",
       "issue": 10933,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "bd2927eea198716cfc6cdb2205f0e4502edfacdd",
+        "tiers": {}
+      }
     },
     "8519": {
       "action": "build",
