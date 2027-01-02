@@ -49941,19 +49941,14 @@
     "what": "review #10993 on muse-3"
   },
   "last_sweep": {
-    "at": "2027-01-02T12:46:56Z",
+    "at": "2027-01-02T13:04:57Z",
     "notes": [
-      "delivered review #10968 on claude-8 (run 53298197126): approved",
-      "delivered suggest on muse-4 (run 53297223798): suggested",
-      "delivered revise #10974 on muse-1 (run 53295880813): built",
-      "started review #10974 on muse-1 (run 53300068651)",
-      "started build #10989 on muse-4 (run 53300169330)",
-      "started build #10990 on claude-3 (run 53300269466)",
-      "started build #10991 on claude-8 (run 53300370271)",
+      "delivered review #10992 on claude-3 (run 53300946923): approved",
+      "delivered build #10986 on muse-3 (run 53298524334): built",
+      "started review #10993 on muse-3 (run 53302541003)",
       "nothing more to start: nothing is queued",
-      "#10991: typed it Feature",
-      "#10990: typed it Task",
-      "#10989: typed it Task"
+      "pruned 1 plan file(s) older than 7 days",
+      "runner gate: started 0 of 1 waiting run(s); run 53302341349 on bot/issue-10986: it waits on nothing this account may approve; run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -50672,7 +50667,7 @@
     "53301979157": "2027-01-02T13:10:51Z",
     "53302541003": "2027-01-02T13:16:00Z"
   },
-  "loop_tick": "2027-01-02T12:46:56Z",
+  "loop_tick": "2027-01-02T13:04:57Z",
   "machine_disk": {
     "issue": null,
     "reading": {
