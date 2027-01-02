@@ -72912,20 +72912,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10932": {
-        "at": "2027-01-02T07:32:46Z",
-        "why": "Confirmed: radiant_face_share is an untuned 0.5 start (crates/ai/src/config.rs:2308-2309) read at evaluate.rs:2014, and the 400-game deal screen with keep-only-if-edgeLow-above-0 is exactly training/improve.md's screen; a constant costs no runtime."
-      },
-      "10933": {
-        "at": "2027-01-02T07:32:52Z",
-        "why": "Confirmed: 9.9-practice-ai.md:25 ends the gate history and ban scope at Vainglorious while R9663000/R9664000 gated then lifted Vainglorious+, catalog_types.rs:464 gives it share (1,5), and SHADOW_WATCH holds 15 vaingloriousplus cards."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2027-01-01T06:47:05Z",
-      "2027-01-01T06:47:05Z",
-      "2027-01-01T06:47:05Z",
       "2027-01-01T09:37:30Z",
       "2027-01-01T11:44:32Z",
       "2027-01-01T13:39:54Z",
@@ -72982,7 +72970,9 @@
       "2027-01-02T05:07:05Z",
       "2027-01-02T05:58:09Z",
       "2027-01-02T06:22:53Z",
-      "2027-01-02T06:25:07Z"
+      "2027-01-02T06:25:07Z",
+      "2027-01-02T07:32:55Z",
+      "2027-01-02T07:32:55Z"
     ],
     "decided": [
       {
