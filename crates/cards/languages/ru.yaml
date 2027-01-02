@@ -410,7 +410,7 @@ terms:
   radiantName: "{name} Сияния"
   quest:
     lead: "Задача: "
-    before: "Этап "
+    before: "этап "
     middle: ", "
     stop: ". "
     reward: "Награда: "
