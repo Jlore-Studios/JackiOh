@@ -29274,9 +29274,11 @@
         "by": "`claude` (strong)",
         "sha": "1725ca4113a7a6c1f68c02608bb71cbc071b1f0b"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T10:05:53Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T10:27:44Z",
         "family": "claude",
@@ -29286,6 +29288,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10960/apps/web/src/battlegrounds; cat .bot 2>/dev/null; cat ../../../../.bot-notes.md; cat bgIcons.tsx TierTribeFilters.tsx shop/TavernKeeper.tsx; ca\u2026\n- Bash: {\"command\": \"cat bgIcons.tsx TierTribeFilters.tsx shop/TavernKeeper.tsx\"}\n- Bash: {\"command\": \"cat bgIcons.test.tsx ../test/otherDigits.ts; grep -rn '\\\"Tier {tier}\\\"' .; grep -n 'formatNumber\\\\|\\\\bt(\\\\|bgIcons\\\\|^import' Standings.tsx BgCard.tsx WatchedShop.tsx shop/Lanes.tsx\"}\n- Bash: {\"command\": \"cat > /tmp/edit.py <<'EOF'\\nimport re\\ndef sub(f, a, b):\\n s = open(f).read()\\n assert s.count(a) == 1, (f, a, s.count(a))\\n open(f, \\\"w\\\").write(s.replace(a, b))\\nsub(\\\"bgIcons.tsx\\\", '\u2026\n- said: Typecheck aborted with a Node crash, so I'm rerunning it to see why.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10960; free -g; pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo exit $?; head -40 /tmp/tc.log; grep -i 'heap\\\\|error' /tmp/tc.log | head\", \"ti\u2026\n- said: Node ran out of its default 2 GB heap, so I'm rerunning with a larger one.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10960; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -15; echo exit ${PIPESTATUS[0]}; git status --short | wc -l\\n\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared tier-words helper behind every Battlegrounds tier reading\"} --> The six places where Battlegrounds reads out a tavern tier in words now share one helper, `tierWords(tier)`, added beside `augmentTierWord` in `battlegrounds/bgIcons.tsx`. The si\u2026"
       },
+      "interruptions": 0,
       "issue": 10960,
       "kind": "review",
       "live": "reviewing",
