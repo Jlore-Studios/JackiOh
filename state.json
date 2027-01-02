@@ -24686,6 +24686,7 @@
       "review_notes": "",
       "run_id": "53231515019",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 2030,
       "started_at": "2027-01-02T01:46:42Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -70389,9 +70390,33 @@
         "title": "Patch: one phone off-face marks stack behind the duel and Battlegrounds badges",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "3bd83b1e7965a58cb6b7c310902172c232be580f",
+        "issue": 10861,
+        "merged_at": "2027-01-02T02:11:29Z",
+        "n": 2030,
+        "pr": 10869,
+        "queued_at": "2027-01-02T02:11:29Z",
+        "sha": "af7ecdde3199e1bc5611bf9a1f412c5769dee037",
+        "status": "queued",
+        "title": "Patch: a dungeon run's fight report with a negative count is refused, as the Assault's is",
+        "tries": 0
       }
     ],
-    "count": 2029
+    "count": 2030
   },
   "statistics": {
     "at": "2027-01-02T02:06:05Z"
