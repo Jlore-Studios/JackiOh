@@ -25142,6 +25142,8 @@
       }
     },
     "10882": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T01:33:55Z",
@@ -25155,8 +25157,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds statistics share one in-flight read instead of holding their lock across it\"} -->\n- `GET /api/battlegrounds/stats` keeps its numbers and six-hour freshness, but concurrent readers after expiry now share one in-flight build instead of queueing behind a mutex held across two database round-trips and the answer build.\n- What changed:\n- - `crates/server/src/battlegrounds/stats.rs`: `KeptStats` is now a `std::sync::Mutex<KeptInner>` (`generation` plus the unchanged `Kept` shape) with a `Flights<(u64, Option<String>), Result<Value, ApiError>>` keyed by generation and the raw `patch` query, mirroring `KeptBoards`. The guard is taken \u2026\n- - `crates/server/src/api/stats.rs`: `post_refresh` drops the `.await` on `stats.let_go()`.\n- - `crates/server/tests/api/battlegrounds_stats.rs`: two new tests \u2014 concurrent readers during one held patches read get equal 200 bodies with exactly one `battlegrounds.publishedPatches` (and one `battlegrounds.published`) call, and concurrent readers during a failing patches read share the one 500\u2026\n- How I tested it: `cargo test -p jackioh-server --test server api::battlegrounds_stats::` (9 passed), `api::stats::r5274000` (3 passed, covers the `let_go` caller), `api::battlegrounds_ranked::` (35 passed), plus `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, `ca\u2026\n- Decisions: keying the flight by generation plus raw patch query keeps per-patch answers from leaking across queries, at the cost of duplicating the list load only when distinct patches expire at the same instant; first-landed list wins so concurrent builds never strand each other. One departure fro\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10873 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10873/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10873,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T02:26:00Z",
         "from_run": "53230153236",
         "gates": [
           {
@@ -25275,7 +25280,14 @@
         "source": "build",
         "until": "2027-01-02T02:54:40Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2027-01-02T02:24:40Z",
+      "run_id": "pending:816b6ec5-1798856724",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T02:26:00Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -44386,9 +44398,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T02:20:14Z",
+    "at": "2027-01-02T02:26:00Z",
     "url": "",
-    "what": "review #10881 on claude-8"
+    "what": "review #10882 on muse-2"
   },
   "last_sweep": {
     "at": "2027-01-02T02:11:26Z",
