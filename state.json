@@ -26669,9 +26669,11 @@
     "10918": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T03:32:58Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T05:51:13Z",
         "family": "muse",
@@ -26681,6 +26683,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Battlegrounds waves hold each fight's damage to its parts and the round's cap\"} -->\n- The random waves now check every fight's damage. A shared `damage_fault` helper in [battlegrounds.rs](/home/runner/work/_temp/work/item-10892/crates/tools/src/battlegrounds.rs) recomputes each unrefused fight from the engine's own pieces: ties must deal 0 with no parts, and a won fight's damage mus\u2026\n- How I tested it:\n- - Four new probes pass: mutating one survivor tier, the cap, or the damage faults naming seed and round, while a tie, a ghost loss, an uncapped lobby and a refused fight pass.\n- - Fixed seed `issue-10892`: `sim --games 200` exits 0 (9149 fights, 9.1% ties) and `fuzz --seeds 40` exits 0 (25435 applied, 2689 refused, 0 faults). A temporary probe (removed afterwards) drove 30 bot games plus a forced concede through the check with zero faults, counting 114 ties, 169 capped, 25\u2026\n- - Existing suites stay green: full tools battlegrounds suite, `lobby_tests` (37 pass), `flexible_tests` (20 pass), plus `fmt --check`, `clippy -D warnings`, `spec check` and `comments check`.\n- Two things for the reviewer. The lobby test `a_file_folds_to_its_state_and_names_a_refused_step` fails with \"no card is traininggrounds-001\", but it fails identically on a clean worktree of the base commit, so it's pre-existing and unrelated to this tools-only diff. On perf, the 200-game release si\u2026\n- Decisions: I followed the provided plan throughout, including one-way uncapped assertion, skipping the tier comparison for a ghost winner, and exact `left` checks even for knocked-out seats.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10892 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10892/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10892,
       "kind": "review",
       "live": "reviewing",
