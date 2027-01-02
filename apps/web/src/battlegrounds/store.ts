@@ -17,8 +17,9 @@ export type BgWatched = { view: BgView; fight: BgFightView | null };
 export type BgTable = {
   view: BgView;
   /**
-   * When this phase's time is up, in `Date.now()`'s ms, or null while no clock runs. In a combat that is when the
-   * damage lands whether or not it was watched, so a fight is played back within it (R9261000).
+   * When this phase's time is up, on this tab's monotonic clock (see `anchorDeadline`), or null while no clock
+   * runs. In a combat that is when the damage lands whether or not it was watched, so a fight is played back
+   * within it (R9261000).
    */
   deadline: number | null;
   /** The viewer's fight of the round, while the phase is the combat. */

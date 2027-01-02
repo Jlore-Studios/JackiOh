@@ -8,6 +8,7 @@ import type { PlayerView } from "@jackioh/shared";
 
 import { getFxSettings } from "../../fx/settings.ts";
 import { testid, type Side } from "../../game/contract.ts";
+import { defaultMonotonic } from "../../game/net.ts";
 import { damageFeel } from "../../game/damageFeel.ts";
 import { t, useLocale } from "../../i18n/i18n.ts";
 import { PageTitle } from "../../routes/PageTitle.tsx";
@@ -31,7 +32,7 @@ type FinaleProps = {
   last: PlayerView;
   /** The end at once: for one who skipped to it, or under Reduce Motion. So is one with no time left (R10353000). */
   whole: boolean;
-  /** When all of it has to be told. */
+  /** When all of it has to be told, on the monotonic clock. */
   ends: number;
   onHit: () => void;
   onTold: () => void;
@@ -115,7 +116,8 @@ export function Finale({ fight, last, whole: atOnce, ends, onHit, onTold }: Fina
   const marks = useMemo(() => marksOf(fight, last), [fight, last]);
   const stars = useMemo(() => starsOf(marks, damage), [marks, damage]);
   const ending = endingOf(fight, parts?.left);
-  const [given] = useState(() => ends - Date.now());
+  // `ends` is on the monotonic clock with the phase's deadline, so this is too.
+  const [given] = useState(() => ends - defaultMonotonic());
   const [beats] = useState(() => beatsOf({ ending, marks: marks.length, stars }, given, getFxSettings().speed));
   const whole = atOnce || given < FINALE_LEAST_MS;
   const { shown, count: counted, capped, hit } = useTold(beats, marks.length, stars, whole, onHit, onTold);

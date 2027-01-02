@@ -7,6 +7,7 @@ import type { BgFightView, PerkFiring } from "@jackioh/run";
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 
 import { useFxSettings } from "../fx/settings.ts";
+import { defaultMonotonic } from "../game/net.ts";
 import { BoardModeContext } from "../game/boardMode.ts";
 import { LogStepsContext } from "../game/logSteps.ts";
 import { CatalogContext } from "../game/catalog.ts";
@@ -81,7 +82,8 @@ function FightBoard({ fight, views, firings, stage, setStage, sent, onSeen }: Fi
   const [fx] = useFxSettings();
   const osReduces = useOsReducedMotion();
   const still = useSetting("reduceMotion") || osReduces || fx.motion === "reduce";
-  const [started] = useState(() => Date.now());
+  // Both on the monotonic clock with `deadline`, so a wall-clock step moves no step's slot.
+  const [started] = useState(() => defaultMonotonic());
   const ends = playbackEnds(started, deadline);
   const moments = useMemo(() => momentsOf(views), [views]);
   const plan = useMemo(
@@ -99,7 +101,7 @@ function FightBoard({ fight, views, firings, stage, setStage, sent, onSeen }: Fi
     if (!playing) return undefined;
     const timer = window.setTimeout(() => {
       if (at >= last) setStage((now) => (now === "board" ? "sum" : now));
-      else setStep({ at: at + 1, slot: slotOf(Date.now(), ends, plan, at + 1) });
+      else setStep({ at: at + 1, slot: slotOf(defaultMonotonic(), ends, plan, at + 1) });
     }, slot);
     return () => {
       window.clearTimeout(timer);

@@ -57,12 +57,13 @@ function show({ view, fight }: Watched): TestStore {
 
 /** To the end of the board's last step, with `left` ms for its damage. */
 function endWith(watched: Watched, left: number): void {
-  const began = Date.now();
+  // The board ticks from the monotonic clock, so the wall clock is left alone.
+  const began = performance.now();
   show(watched);
   const last = Number(at(bgTestid.battle).dataset["steps"]) - 1;
   while (step() < last) wait(TICK_MS);
   animate.mockClear();
-  const clock = vi.spyOn(Date, "now").mockReturnValue(began + bgConstants().combatSecondsMax * 1000 - FINALE_READ_MS - left);
+  const clock = vi.spyOn(performance, "now").mockReturnValue(began + bgConstants().combatSecondsMax * 1000 - FINALE_READ_MS - left);
   while (step() === last) wait(TICK_MS);
   clock.mockRestore();
 }
@@ -122,10 +123,13 @@ describe("R10353000 a fight whose time is over", () => {
     const watched = ENDINGS[ending]?.() as Watched;
     const store = show(watched);
     wait(100);
-    vi.setSystemTime(Date.now() + 10 * 60_000);
+    // Its timers stood still while the monotonic clock ran on: jump it forward without firing them.
+    const now = performance.now();
+    const clock = vi.spyOn(performance, "now").mockReturnValue(now + 10 * 60_000);
     pass(5000);
     expectResult(watched);
     expect(store.nexts()).toBe(0);
+    clock.mockRestore();
   });
 
   it("R10353000 a page that stood still until the host had gone on comes back to where the lobby is", () => {

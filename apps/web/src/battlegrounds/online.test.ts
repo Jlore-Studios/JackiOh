@@ -19,11 +19,14 @@ const GAME = "0b9d3a4e-5c1f-4a77-8e2d-6f1a9c3b7d10";
 /** What the server closes a game nobody holds with (`crates/server/src/battlegrounds/ws.rs`). */
 const NO_SUCH_GAME = 4404;
 const NOW = 1_000_000;
+/** The monotonic clock's reading at the start, far from the wall's so a deadline told from the wrong one shows. */
+const MONO = 40_000;
 
-type Harness = { game: OnlineGame; sockets: FakeSocket[]; socket: () => FakeSocket; runTimers: () => void; later: (ms: number) => void };
+type Harness = { game: OnlineGame; sockets: FakeSocket[]; socket: () => FakeSocket; runTimers: () => void; later: (ms: number) => void; stepWall: (ms: number) => void };
 
 function harness(friendId?: string): Harness {
   let time = NOW;
+  let mono = MONO;
   const { factory, sockets } = fakeSockets();
   let waiting: { id: number; run: () => void }[] = [];
   let ids = 0;
@@ -47,6 +50,7 @@ function harness(friendId?: string): Harness {
     wake: () => () => undefined,
     random: () => 0,
     now: () => time,
+    monotonic: () => mono,
   });
   return {
     game,
@@ -58,6 +62,10 @@ function harness(friendId?: string): Harness {
       for (const timer of due) timer.run();
     },
     later: (ms) => {
+      time += ms;
+      mono += ms;
+    },
+    stepWall: (ms) => {
       time += ms;
     },
   };
@@ -129,12 +137,27 @@ describe("the frames", () => {
     }
   });
 
-  it("fills the store: the view, the fight, and a deadline on this device's clock", () => {
+  it("tells each deadline from the monotonic clock, wherever the wall clock has stepped", () => {
+    const h = inGame(shopView());
+    const deadline = (): number | null | undefined => h.game.snapshot().table?.deadline;
+    h.stepWall(60_000);
+    h.socket().deliver({ type: "clock", now: 500, deadline: 20_500 });
+    expect(deadline()).toBe(MONO + 20_000);
+    h.stepWall(-120_000);
+    expect(deadline()).toBe(MONO + 20_000);
+    h.later(3_000);
+    h.socket().deliver({ type: "clock", now: 3_500, deadline: 20_500 });
+    expect(deadline(), "the same end, told again 3 s on").toBe(MONO + 20_000);
+    h.socket().deliver({ type: "clock", now: 3_500, deadline: null });
+    expect(deadline()).toBeNull();
+  });
+
+  it("fills the store: the view, the fight, and a deadline on the monotonic clock", () => {
     const { view, fight } = fightWhere(() => true);
     const h = inGame(view);
     h.socket().deliver({ type: "fight", fight });
     h.socket().deliver({ type: "clock", now: 500, deadline: 20_500 });
-    expect(h.game.snapshot().table).toEqual({ view, fight, deadline: NOW + 20_000, refusal: null, loadouts: null });
+    expect(h.game.snapshot().table).toEqual({ view, fight, deadline: MONO + 20_000, refusal: null, loadouts: null });
 
     // Another round's fight is not this one's, and a new phase starts with neither.
     h.socket().deliver({ type: "fight", fight: { ...fight, round: fight.round + 1 } });
@@ -236,9 +259,9 @@ describe("R9939001 watching a friend", () => {
     h.socket().deliver({ type: "watch", view });
     h.socket().deliver({ type: "watchFight", fight });
     h.socket().deliver({ type: "clock", now: 5_000, deadline: 9_000 });
-    expect(h.game.snapshot().table).toMatchObject({ view: { seat: view.seat }, deadline: NOW + 4_000, watching: { view: { seat: view.seat }, fight: { round: fight.round } } });
+    expect(h.game.snapshot().table).toMatchObject({ view: { seat: view.seat }, deadline: MONO + 4_000, watching: { view: { seat: view.seat }, fight: { round: fight.round } } });
     h.socket().deliver({ type: "watch", view: { ...view, seat: view.seat === 4 ? 5 : 4 } });
-    expect(h.game.snapshot().table).toMatchObject({ deadline: NOW + 4_000, watching: { fight: null } });
+    expect(h.game.snapshot().table).toMatchObject({ deadline: MONO + 4_000, watching: { fight: null } });
 
     h.game.watch("next");
     expect(h.socket().frames().at(-1)).toEqual({ type: "watch", turn: "next" });

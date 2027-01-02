@@ -263,7 +263,9 @@ function Run({
     <>
       {screen}
       {/* Above the board, which each puzzle dealt remounts, so one run warns once. */}
-      {run !== null && running ? <DeadlineAlarm until={run.deadline - play.skew} from={RUSH_URGENT_MS} /> : null}
+      {run !== null && running && play.deadlineMono !== null ? (
+        <DeadlineAlarm until={play.deadlineMono} from={RUSH_URGENT_MS} monotonic={play.monotonic} />
+      ) : null}
       <LeaveQuestion leaving={leaving} setLeaving={setLeaving} title={t("Leave this Rush?")} body={t("The clock keeps running. What you solved so far still counts.")} />
     </>
   );
@@ -297,7 +299,9 @@ function GuestRun({
           </Over>
         </Page>
       )}
-      {running ? <DeadlineAlarm until={run.deadline} from={RUSH_URGENT_MS} /> : null}
+      {running && play.deadlineMono !== null ? (
+        <DeadlineAlarm until={play.deadlineMono} from={RUSH_URGENT_MS} monotonic={play.monotonic} />
+      ) : null}
       <LeaveQuestion leaving={leaving} setLeaving={setLeaving} title={t("Leave this Rush?")} body={t("Your score isn't kept, so this Rush ends here.")} />
     </>
   );

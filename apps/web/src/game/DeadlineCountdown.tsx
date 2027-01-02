@@ -5,6 +5,7 @@ import type { ReactElement } from "react";
 
 import { secondsLeft } from "./clockUrgency.ts";
 import { TimeLeft } from "./TimeLeft.tsx";
+import { defaultMonotonic } from "./net.ts";
 import { useVisibleNow } from "./visibleNow.ts";
 
 export function DeadlineCountdown({
@@ -14,8 +15,9 @@ export function DeadlineCountdown({
   className,
   testid,
   calm,
+  monotonic = defaultMonotonic,
 }: {
-  /** On the device's clock: a caller on the server's takes its skew off. Null draws nothing and runs no tick. */
+  /** On this tab's monotonic clock (see `anchorDeadline`), never the wall clock. Null draws nothing and runs no tick. */
   deadline: number | null;
   tickMs: number;
   urgentMs: number;
@@ -23,9 +25,12 @@ export function DeadlineCountdown({
   testid: string;
   /** `data-urgent` while not urgent; left out, the attribute is absent. */
   calm?: "false";
+  /** Ticks from this source, so a wall-clock step moves no readout; `useVisibleNow` is only the repaint. */
+  monotonic?: () => number;
 }): ReactElement | null {
-  const now = useVisibleNow(tickMs, deadline !== null);
+  // For its repaint alone: the wall-clock time it returns is not the deadline's.
+  useVisibleNow(tickMs, deadline !== null);
   if (deadline === null) return null;
-  const left = deadline - now;
+  const left = deadline - monotonic();
   return <TimeLeft as="span" className={className} testid={testid} seconds={secondsLeft(left)} urgent={left <= urgentMs ? "true" : calm} />;
 }

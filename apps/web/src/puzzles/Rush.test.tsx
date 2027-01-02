@@ -28,7 +28,7 @@ import { ChallengeToast } from "../together/ChallengeToast.tsx";
 import { stopFollowingChallenge } from "../together/follow.ts";
 import { reloadSocial, useSocialReads } from "../together/socialPoll.ts";
 import { rushToastTestid } from "../together/testids.ts";
-import { RUSH_REREAD_MS, RUSH_SETTLE_MARGIN_MS } from "./config.ts";
+import { RUSH_REREAD_MS, RUSH_SETTLE_MARGIN_MS, RUSH_TICK_MS } from "./config.ts";
 import { decidedBy } from "./BattleScreen.tsx";
 import { expectHeld, expectShown, heldReply, lineIn } from "./test/heldLines.ts";
 import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./test/host.ts";
@@ -342,8 +342,10 @@ describe("Puzzle Rush", () => {
     });
     const host = open("/puzzles/rush?run=run-1");
     await submit();
-    // The device's clock is set forward past the deadline, so the run looks due a read while a puzzle is up.
-    vi.setSystemTime(Date.now() + 2 * RUSH_DURATION_MS);
+    // The monotonic clock is advanced past the deadline, so the run looks due a read while a puzzle is up.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2 * RUSH_DURATION_MS);
+    });
     const resend = await screen.findByTestId(puzzlesTestid.rushResend);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(RUSH_REREAD_MS + 100);
@@ -499,7 +501,8 @@ describe("Puzzle Rush", () => {
       const { result } = renderHook(() => useGuestRush(newGuestRun("easy", puzzleFixture("g-0"))));
       const played = { log: [], clientMs: 1, heroFell: false, verdict: { solved: true } } as unknown as Parameters<typeof result.current.send>[0];
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(RUSH_DURATION_MS - 1);
+        // Well before the deadline, so real time passing under `shouldAdvanceTime` cannot push the answer past it.
+        await vi.advanceTimersByTimeAsync(RUSH_DURATION_MS - 10_000);
       });
       act(() => {
         result.current.send(played);
@@ -511,7 +514,8 @@ describe("Puzzle Rush", () => {
         expect(server.to("GET", "/api/puzzles/next")).toHaveLength(1);
       });
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(2);
+        // Past the deadline, so the late puzzle is not dealt: the run ends with its answer counted.
+        await vi.advanceTimersByTimeAsync(10_002);
         come({ status: 200, body: { puzzle: puzzleFixture("g-1"), rating: null } });
       });
       await waitFor(() => {
@@ -667,6 +671,45 @@ describe("Rush battles", () => {
     expect(asks).toBe(3);
     expect(window.location.search).toBe("?id=b-1");
     expect(server.to("DELETE", "/api/puzzles/battles/queue"), "a matched player leaves nothing").toHaveLength(0);
+  });
+
+  it("a wall-clock step does not move the seconds before a battle", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // Held by hand, so only the wall clock moves when the test steps it.
+    let mono = 1_000_000;
+    const held = vi.spyOn(performance, "now").mockImplementation(() => mono);
+    try {
+      const startsAt = serverNow() + 20_000;
+      const first = battle({ startsAt });
+      const before = run({ startedAt: startsAt, puzzle: null });
+      let reads = 0;
+      serve({
+        // Only the first read answers: a later one would anchor the start again and hide a jump.
+        "GET /api/puzzles/battles/b-1": () => {
+          reads += 1;
+          return reads === 1 ? { status: 200, body: first } : new Promise<Reply>(() => undefined);
+        },
+        "GET /api/puzzles/rush/run-1": () => ({ status: 200, body: before }),
+      });
+      open("/puzzles/battle?id=b-1");
+      const countdown = await screen.findByTestId(puzzlesTestid.battleCountdown);
+      const repaint = (): Promise<void> =>
+        act(async () => {
+          await vi.advanceTimersByTimeAsync(RUSH_TICK_MS);
+        });
+      expect(countdown).toHaveTextContent("Starts in 20");
+      const wall = Date.now();
+      for (const step of [8_000, -60_000]) {
+        vi.setSystemTime(wall + step);
+        await repaint();
+        expect(countdown, String(step)).toHaveTextContent("Starts in 20");
+      }
+      mono += 5_000;
+      await repaint();
+      expect(countdown).toHaveTextContent("Starts in 15");
+    } finally {
+      held.mockRestore();
+    }
   });
 
   it("leaves the queue when asked", async () => {
