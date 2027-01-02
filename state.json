@@ -30261,6 +30261,8 @@
       "taken_asks": []
     },
     "10988": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T12:15:30Z",
@@ -30274,8 +30276,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10982; cat .bot-notes.md | head -80; cat apps/web/src/routes/leaderboard.tsx apps/web/src/bots/ArenaPage.tsx apps/web/src/empty/EmptyState.tsx apps/w\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10982/apps/web; cat src/routes/leaderboard.test.tsx; grep -n \\\"arena\\\\|^import\\\\|^describe\\\\|expectEmptyState\\\\|vi.mock\\\" src/bots/bots.test.tsx; gre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10982 && python3 - <<'EOF'\\nimport re\\ndef sub(p, old, new, count=1):\\n s=open(p).read()\\n assert s.count(old)==count, (p,old,s.count(old))\\n open(p,\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/bots/bots.test.tsx'\\ns=open(p).read()\\ns=s.replace(' it(\\\"says so when no bot has played, and',''' it(\\\"R2108000 an arena no bot has played in draws th\u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/routes/leaderboard.tsx apps/web/src/bots/ArenaPage.tsx apps/web/src/routes/leaderboard.test.tsx apps/web/src/bots/bots.test.tsx; echo eslint=$?; NODE_OPTION\u2026\n- Bash: {\"command\": \"printf '\\\\n## State\\\\nPlan implemented as written. Web tests, typecheck, eslint, spec and comments checks green. Next: report.\\\\n## Log\\\\n- implemented, tested; running scans\\\\n' >> .bot\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the ranked ladders read their empties through EmptyState\"} --> The three remaining ranked-leaderboard empties now draw the shared tankard panel (`EmptyState`): the Jlorious section, each empty tier and the Bot Arena. The words are unchanged, no action b\u2026"
       },
       "issue": 10982,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T12:46:56Z",
         "from_run": "53295994426",
         "gates": [
           {
@@ -30394,7 +30399,14 @@
         "source": "build",
         "until": "2027-01-02T13:15:14Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2027-01-02T12:45:14Z",
+      "run_id": "pending:9298a9df-1798893971",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T12:46:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -49537,9 +49549,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T12:39:34Z",
+    "at": "2027-01-02T12:46:56Z",
     "url": "",
-    "what": "build #10987 on muse-2"
+    "what": "review #10988 on claude-1"
   },
   "last_sweep": {
     "at": "2027-01-02T12:25:09Z",
