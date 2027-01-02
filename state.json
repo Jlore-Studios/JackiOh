@@ -27572,7 +27572,8 @@
     "10938": {
       "owner": "muse-4",
       "owner_since": "2027-01-02T08:04:21Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "10939": {
       "owner": "muse-4",
@@ -73191,13 +73192,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T01:49:55Z",
-        "number": 7148,
-        "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T01:36:13Z",
         "number": 7145,
         "title": "Patch: the effects controls and the page-view toggles say when the device refused to keep them",
@@ -74587,6 +74581,13 @@
         "at": "2027-01-02T08:04:31Z",
         "number": 10937,
         "title": "Patch: the failed-read panel refreshes its offline wording when connectivity changes",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2027-01-02T08:04:39Z",
+        "number": 10938,
+        "title": "Patch: every deadline countdown ticks from the shared monotonic clock",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
