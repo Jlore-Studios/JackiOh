@@ -7,7 +7,7 @@ import { addCardTable, type LanguageCards } from "../cards/chinese.ts";
 import type { Loader } from "../patches/loaders.ts";
 import { loadLanguage as handToEngine } from "../wasm/index.ts";
 import type { Dictionary, Locale } from "./i18n.ts";
-import { importsOrFetches } from "./importOrFetch.ts";
+import { importsOrFetches, isDictionary } from "./importOrFetch.ts";
 
 /** Each language's two files, by tag. */
 export type LanguageFiles = { readonly sentences: Readonly<Record<string, Loader>>; readonly cards: Readonly<Record<string, Loader>> };
@@ -24,6 +24,7 @@ function files(): LanguageFiles {
     sentences: importsOrFetches(
       import.meta.glob<unknown>(["./*.json", "!./zh-CN.json"], { import: "default" }),
       import.meta.glob<string>(["./*.json", "!./zh-CN.json"], { query: "?url", import: "default", eager: true }),
+      isDictionary,
     ),
     cards: importsOrFetches(
       import.meta.glob<unknown>("../../../../crates/cards/languages/*.json", { import: "default" }),
