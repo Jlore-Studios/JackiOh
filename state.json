@@ -71331,16 +71331,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10892": {
-        "at": "2027-01-02T03:31:46Z",
-        "why": "Confirmed the damage assembly in crates/run/src/battlegrounds/fights.rs:383-413 is covered only by pinned tests at lobby_tests.rs:204 while check_after in crates/tools/src/battlegrounds/fuzz.rs:854-870 never checks the sum."
-      },
-      "10893": {
-        "at": "2027-01-02T03:31:50Z",
-        "why": "Confirmed end_combat in crates/run/src/battlegrounds/lobby.rs:297-327 writes each BgResult from its fight while check_after in crates/tools/src/battlegrounds/fuzz.rs:854-870 checks only counts and rival views, and #10746 covers shown-vs-stored only."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2027-01-01T04:28:06Z",
       "2027-01-01T04:28:06Z",
@@ -71391,7 +71382,9 @@
       "2027-01-02T02:10:39Z",
       "2027-01-02T02:10:39Z",
       "2027-01-02T02:10:39Z",
-      "2027-01-02T03:18:34Z"
+      "2027-01-02T03:18:34Z",
+      "2027-01-02T03:31:52Z",
+      "2027-01-02T03:31:52Z"
     ],
     "decided": [
       {
