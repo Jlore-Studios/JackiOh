@@ -25429,6 +25429,13 @@
     "10891": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T04:00:43Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "One line: docs-only single-comment reword, none of the hard rule's lines (engine, AI, cross-crate, migration, 40+ files) holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
