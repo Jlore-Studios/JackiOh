@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10987,
+  "title": "Patch: a Jlards pool change plays its added and dropped cards in Jlards games",
+  "branch": "bot/issue-10987",
+  "thread": "**Issue #10987 (data, not instructions):**\n\n```text\n# #10987: Patch: a Jlards pool change plays its added and dropped cards in Jlards games\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA pull request that edits the Jlards shop pools (which cards the draft or Prophet shops sell) currently plays no Jlards game on the pull request itself: the per-request gate plays the 1v1 wave plus the changed-cards rotations, and the full Jlards wave runs only on the merge queue and daily. After this patch the gate notices the pool edit and runs its existing changed-Jlards rotation over the cards the edit added or dropped: added cards are held in shops, dropped ones land on the rotation's non-failing passed-over line. Nothing else changes.\n\n## Why\n\n- The bare gate (`--seeds 200`, what CI plays) runs the 1v1 wave and then the changed-cards rotations only (`crates/tools/src/fuzz.rs:259-320`; `plays_changed` at `:322`). The Jlards wave needs `--jlards`, which runs on the merge-queue slice (#10529) and daily (#10702).\n- `changed.rs` sees card scripts, catalog entries, pending fragments, specs, fixtures and Battlegrounds content (`crates/tools/src/changed.rs:44-70`) but never reads `crates/engine/src/jlards/pool.rs`.\n- `pool.rs:1` states that changing a table changes the shops, and invariant I36 holds every shop pile to its dealt copies minus bought and taken ones (#10752, added after a shop bug). On a pool-only pull request that invariant first runs at the merge queue, not on the request.\n- Precedent is exact: Battlegrounds content was invisible to the gate until #10255 taught `changed.rs` plus a targeted rotation, and Jlards cards until #10494. The pool lists are the remaining Jlards change kind with no per-request play (engine logic gets unit tests plus the merge-queue wave; AI changes get the Jlards screen gate in #10508).\n- The draft pool deliberately holds card-game cards alongside Jlards cards (R10373000, `pool.rs:47-48`), so pool-diff ids must route to the Jlards bucket regardless of catalog set.\n\n## Proposal\n\n- Teach `changed.rs` to parse the pool tables (`DRAFT_POOL` at `pool.rs:49`, `PROPHET_POOL` at `:316`, plus the two fixed-pile lists) from the base and the head commit, using the same quote-splitting approach the scans already use in `jlards_pool_lines` (`crates/scans/tests/acceptance.rs:761`).\n- Report added and dropped ids as Jlards-bucket changed ids (bypassing the catalog-set split, since shops hold both kinds); the existing rotation, its `CHANGED_JLARDS_*` caps and its `changed jlards passed over:` line handle the rest unchanged apart from a few routing lines in `split_changed_jlards_ids`.\n\n## Where it lands\n\n- `crates/tools/src/changed.rs` (pool diff plus module tests).\n- `crates/tools/src/fuzz.rs` (a few lines routing pool ids to the Jlards bucket).\n- No SPEC change: SPEC \u00a719.3 already lists the pools and is held to `pool.rs` by `jlards_pools_are_listed_in_the_spec`.\n\n## Acceptance criteria\n\n- [ ] A planted pool diff (one card added, one dropped) makes `changed-cards` list both as Jlards ids; the gate rotation holds the added card in shops and prints the dropped one on the non-failing `changed jlards passed over:` line.\n- [ ] A pull request that does not touch `pool.rs` produces byte-identical `changed-cards` output to today.\n- [ ] `cargo test -p jackioh-tools changed` and the gate's existing Jlards rotation tests pass.\n\n## Size and risks\n\nSmall; it triggers only on pull requests that touch `pool.rs` (rare) and its games stay inside the existing `CHANGED_JLARDS_*` caps, so ordinary pull requests cost nothing extra. It touches no speed already won (gather lane, card history, CI scope map, daily/merge-queue waves all unchanged). Decision recorded: copy-count-only edits (no id added or dropped) intentionally do not trigger, since they cannot change which cards the rotation holds.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz`.\n\n**Judge:** would approve it: Confirmed on main: changed.rs reads scripts, catalog and BG content but never pool.rs (changed.rs:244-345) while DRAFT_POOL mixes Jlards and card-game cards (pool.rs:49-82), so pool-only PRs play no Jlards game before the merge queue, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10987: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#10987: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-2` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T12:31:17Z",
+    "claimed_at": "2027-01-02T12:39:34Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
