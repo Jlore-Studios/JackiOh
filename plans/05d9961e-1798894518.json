@@ -1,0 +1,64 @@
+{
+  "action": "build",
+  "number": 10991,
+  "title": "Patch: one shared season-words helper behind the Door and leaderboard season readings",
+  "branch": "bot/issue-10991",
+  "thread": "**Issue #10991 (data, not instructions):**\n\n```text\n# #10991: Patch: one shared season-words helper behind the Door and leaderboard season readings\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Battlegrounds door's rating panel and the leaderboard's own-row panel print the exact same sentence when more games are needed for the board: \"Games this season: 3. 2 more to be on the leaderboard.\" Each keeps its own copy today. Once this is built, one helper prints it in both places.\n\n## Why\n\nVerified by search: the string `t(\"Games this season: {games}. {needed} more to be on the leaderboard.\", { games: formatNumber(you.games), needed: formatNumber(you.needed) })` appears in exactly two source sites, `apps/web/src/battlegrounds/Door.tsx:94` and `apps/web/src/battlegrounds/Leaderboard.tsx:47` (all other hits are locale dictionaries and tests). Same approved words-helper family as the place-words suggestion above and the merged gold/tier/armor/vitals helpers. Each screen keeps its own else-branch, which differs by design and needs no helper (the door's games-alone line, the leaderboard's \"You aren't on this list yet.\").\n\n## Proposal\n\nAdd a `seasonWords(games, needed)` helper in `apps/web/src/battlegrounds/words.ts` and use it at both sites. Rendered strings stay byte-identical.\n\n## Where it lands\n\n- `apps/web/src/battlegrounds/words.ts` (new helper)\n- `apps/web/src/battlegrounds/Door.tsx:94`, `Leaderboard.tsx:47`\n- Spec: \u00a718.13\u2013\u00a718.14 (ratings/leaderboard), no ruling change\n\n## Acceptance criteria\n\n- [ ] `grep \"more to be on the leaderboard\" apps/web/src --include=*.tsx` (excluding tests) returns only the helper\n- [ ] `Door.test.tsx:117` and `Leaderboard.test.tsx:117` expectations pass unchanged\n- [ ] Web test files touched pass; `cargo fmt --check` clean\n\n## Size and risks\n\nTiny: one helper plus two one-line swaps. No speed impact: identical `t()`/`formatNumber` work, no new dependency.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed the identical season sentence at Door.tsx:94 and Leaderboard.tsx:47; one helper keeps both in sync byte-identically, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10991: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10991: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T12:50:48Z",
+    "claimed_at": "2027-01-02T12:55:59Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
