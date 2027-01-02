@@ -10,6 +10,7 @@
 
 import { SHIPPED_SETS, type CardDef } from "@jackioh/shared";
 
+import { cardOfPast } from "../cards/fused.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { MIGHTY_OPTION } from "./contract.ts";
 
@@ -217,6 +218,12 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     Payday: { label: "Payday", detail: "Gain mana this turn, draw and gain Credits." },
     "All in on red": { label: "All in on red", detail: "A spin of the wheel: a win gives twice the Payday, a loss nothing." },
   },
+  // S #116 Megabase: its Activate's amounts, until v0.9.5s.
+  "stinkyscape-116": {
+    "5 Credits": { label: "5 Credits", detail: "Both players gain 5 Credits." },
+    "10 Credits": { label: "10 Credits", detail: "Both players gain 10 Credits." },
+    "15 Credits": { label: "15 Credits", detail: "Both players gain 15 Credits." },
+  },
   // S #121 System Schematic (S #117 to #120).
   "stinkyscape-121": {
     "Core System": { label: "Core System", detail: "Add a Core System to your hand. It costs ({setCost})." },
@@ -333,6 +340,9 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
   "vainglorious-191": {
     None: { label: "None", detail: "Infuse none of your hero's Health: 3/8. Its Activate casts Rupture Cascade or Halcyon Missiles." },
     "40%": { label: "40%", detail: "Infuse 40% of your hero's Health, lost on its Death: 5/16, Immune to Spells. Its Activate casts both." },
+    // Past versions' levels, whose stats differ from one to the next, so none are named.
+    "50%": { label: "50%", detail: "Infuse 50% of your hero's Health." },
+    "80%": { label: "80%", detail: "Infuse 80% of your hero's Health." },
     All: { label: "All", detail: "Infuse all of your hero's Health, lost on its Death: 7/18, Immune to Spells. Its Activate casts both, twice a turn." },
     "Rupture Cascade": { label: "Rupture Cascade", detail: "Cast Rupture Cascade." },
     "Halcyon Missiles": { label: "Halcyon Missiles", detail: "Cast Halcyon Missiles." },
@@ -560,6 +570,12 @@ export const RADIANT_MODE_TEXT: Readonly<Record<string, Readonly<Record<string, 
     α: { label: "α", detail: "Add a Radiant Dagger to your hand. The first time you play each of Dagger, Mace, Fortress and Scepter, add the next one, Radiant, to your hand." },
     β: { label: "β", detail: "Add a Radiant Flare to your hand. The first time you play each of Flare, Horizon, Zenith and Antumbra, add the next one, Radiant, to your hand." },
   },
+  // S #116 Megabase, radiant, until v0.9.5s.
+  "stinkyscape-116": {
+    "5 Credits": { label: "5 Credits", detail: "You gain 5 Credits, and your opponent 5 fewer." },
+    "10 Credits": { label: "10 Credits", detail: "You gain 10 Credits, and your opponent 5 fewer." },
+    "15 Credits": { label: "15 Credits", detail: "You gain 15 Credits, and your opponent 5 fewer." },
+  },
   // S #121 System Schematic, radiant: "The one chosen Radiant".
   "stinkyscape-121": {
     "Core System": { label: "Core System", detail: "Add a Radiant Core System to your hand. It costs ({setCost})." },
@@ -624,6 +640,9 @@ export function modeText(
   option: string,
   radiant = false,
 ): { label: string; detail?: string } {
+  // R10803000: a past version's option is named as its card's, and says no detail: its numbers were others.
+  const id = defId === undefined ? undefined : cardOfPast(defId);
+  if (id !== defId) return { label: modeText(id, option, radiant).label };
   const face = radiant && defId !== undefined ? RADIANT_MODE_TEXT[defId]?.[option] : undefined;
   if (face !== undefined) return read(face);
   const known = defId === undefined ? undefined : MODE_TEXT[defId]?.[option];

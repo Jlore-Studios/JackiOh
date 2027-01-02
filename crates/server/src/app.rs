@@ -67,6 +67,8 @@ pub struct App {
     pub queue_readout: api::queue::KeptReadout,
     /// R9581000: each ladder's leaderboard read, kept for `LEADERBOARD_CACHE_TTL_SECONDS`.
     pub leaderboards: api::ranked::KeptLadders,
+    /// R10801000: the Battlegrounds board's read, kept as long as a ladder's.
+    pub battlegrounds_boards: crate::battlegrounds::board::KeptBoards,
     /// R9573000: each queue's sweeps, one at a time.
     pub queue_sweeps: api::queue::QueueSweeps,
     pub battlegrounds_sweeps: api::queue::QueueSweeps<()>,
@@ -77,6 +79,8 @@ pub struct App {
     pub duos_again_offers: Arc<crate::duos::again::DuosAgainOffers>,
     /// R1523000: the seat ledger, one game per profile; `serve` boots it before the port opens.
     pub seats: crate::seats::Seats,
+    /// R10638001.
+    pub networks: crate::networks::Networks,
     /// SPEC S7: the friend requests' and chat's own allowances (B43, B53).
     pub social: crate::social::Social,
     /// `POST /api/client-errors`'s allowances, per address and per account.
@@ -1997,11 +2001,13 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         queue_presence: api::queue::QueuePresence::new(),
         queue_readout: api::queue::KeptReadout::default(),
         leaderboards: api::ranked::KeptLadders::default(),
+        battlegrounds_boards: crate::battlegrounds::board::KeptBoards::default(),
         queue_sweeps: api::queue::QueueSweeps::default(),
         battlegrounds_sweeps: api::queue::QueueSweeps::default(),
         rematch_offers: api::rematch::RematchOffers::default(),
         duos_again_offers: Arc::new(crate::duos::again::DuosAgainOffers::default()),
         seats: crate::seats::Seats::default(),
+        networks: crate::networks::Networks::default(),
         social: crate::social::Social::default(),
         client_errors: Default::default(),
         engine_thread: actor::engine::registered_thread,

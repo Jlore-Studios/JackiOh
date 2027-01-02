@@ -23,8 +23,9 @@ use jackioh_server::battlegrounds::store::{BgGameRow, BgTables};
 use jackioh_server::battlegrounds::{Player, content, start_game, sweep};
 use jackioh_server::config::{
     BG_ACTIONS_PER_SECOND, BG_RESUME_AFTER_MS, BG_TAKEOVER_STRENGTH, BOT_FALLBACK_MAX_SECONDS,
-    DISCONNECT_GRACE_MS, MATCH_OVER_CLOSE_CODE, PLAYER_SETTINGS_BYTES_MAX, PLAYER_SETTINGS_GROUPS_MAX,
-    RATING_START, REMATCH_OFFER_TTL_MS, SEAT_TAKEN_CLOSE_CODE, WATCH_HELLO_INTERVAL_MS,
+    DISCONNECT_GRACE_MS, LEADERBOARD_CACHE_TTL_SECONDS, MATCH_OVER_CLOSE_CODE, MS_PER_SECOND,
+    PLAYER_SETTINGS_BYTES_MAX, PLAYER_SETTINGS_GROUPS_MAX, RATING_START, REMATCH_OFFER_TTL_MS,
+    SEAT_TAKEN_CLOSE_CODE, WATCH_HELLO_INTERVAL_MS,
 };
 use jackioh_server::db::store::{PlayerSettingsLimits, PlayerSettingsMergeInput, ProfileStatus};
 use jackioh_server::economy::store::{CosmeticGrant, EconomyReason, EconomyTables, JloreGrant, JloreReason};
@@ -43,10 +44,11 @@ use super::duos::{PROMPTLY, Served, WsClient, ms, serve, settle};
 use crate::api::battlegrounds_lobbies::{act as in_lobby, filled, ok_act, started, view};
 use crate::api::casual::{Guest, agrees, device_offer, guest, guest_connects};
 use crate::support::common::seeded;
-use crate::support::deps::{TestAppOptions, empty_test_app, record_logs, test_app_with};
+use crate::support::deps::{TestAppOptions, call, empty_test_app, record_logs, test_app_with};
 use crate::support::store::{Account, account, fail_on, fake_lock, from, q, stop_failing, uuid};
 
 const PATH: &str = "/ws/battlegrounds";
+const BOARD: &str = "/api/battlegrounds/leaderboard";
 /// Under `BG_ACTIONS_PER_SECOND`.
 pub(super) const PERSON_PACE: Duration = Duration::from_millis(250);
 /// How long a person watches what they cannot hurry.
@@ -509,6 +511,29 @@ async fn r9257001_a_leavers_place_is_rated_as_theirs() {
     for who in &h.people {
         assert!(ratings.iter().any(|own| own.profile_id == who.id), "rated as their own");
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn r10801000_a_ranked_games_end_shows_on_the_next_read() {
+    let h = ranked_lobby(1).await;
+    let who = &h.people[0];
+    let games = || async {
+        let (status, _, body) = call(&h.app, "GET", BOARD, Some(&who.token), Value::Null).await;
+        assert_eq!(status, 200, "{body}");
+        body["you"]["games"].clone()
+    };
+    let seat = h.row().await.seat_of(&who.id).expect("their seat");
+    let me = h.seat(0).await;
+    h.play(&me, seat, in_phase(1, BgPhase::Shop)).await;
+
+    // The door reads the board, and the game is over before that read's window is.
+    let read_at = now_ms();
+    assert_eq!(games().await, json!(0));
+    assert_eq!(answer_to(&me, act("leave", BgAction::Concede)).await["type"], "ack");
+    h.wait_until(over).await;
+    h.actor().idle().await;
+    assert!(now_ms() - read_at < LEADERBOARD_CACHE_TTL_SECONDS * MS_PER_SECOND, "inside the window");
+    assert_eq!(games().await, json!(1));
 }
 
 #[tokio::test(start_paused = true)]

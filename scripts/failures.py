@@ -10,7 +10,8 @@ log's kind is its file name's first word:
   fuzz-*.log     `jackioh fuzz`'s report: each failure signature, its seeds and its message, the
                  wave from the report's header; beside them the changed cards' Duos rotation
                  (`seed N: …`), fused pairs, carried eras and the changed Battlegrounds rotation's
-                 lobbies (`changed-bg-N: …`), each only with its own `reproduce:` line
+                 lobbies (`changed-bg-N: …`), each only with its own `reproduce:` line, as are the
+                 daily Battlegrounds wave's (`fuzz-N: …`)
                  (`fuzz-duos*.log`: the Duos wave's `seed N: …` lines, with that line or without)
   cargo-*.log    `cargo test`: each failed test's full name and its panic, or the first compile error
   cypress-*.log  Cypress: each failing test's spec, title and error block, and each spec whose page died
@@ -135,9 +136,10 @@ DUOS_INVARIANT = re.compile(r"^at step \d+: (?:duel \d+(?: \(seat \S+\))?: )?(I\
 #: The first lines of a fused pair's failure (fused_pairs.rs `report`) and a carried era's (carried.rs).
 FUSED_PAIR = re.compile(r"^fused pair (\S+) \+ (\S+) \(seed \S+\): (.*)$")
 CARRIED = re.compile(r"^carried (\S+) (\S+?)(?: \(its era through \S+\))?: (.*)$")
-#: The first line of a changed Battlegrounds lobby's failure (battlegrounds.rs names each fault by the
-#: lobby's seed), and the line naming the ids no lobby held (fuzz.rs `bg_passed_over_line`).
-BG_LOBBY = re.compile(r"^changed-bg-(\d+): (.*)$")
+#: The first line of a Battlegrounds lobby's failure, the changed rotation's or the daily wave's
+#: (battlegrounds/fuzz.rs names each fault by the lobby's seed), and the line naming the ids no lobby
+#: held (fuzz.rs `bg_passed_over_line`).
+BG_LOBBY = re.compile(r"^(changed-bg|fuzz)-(\d+): (.*)$")
 BG_PASSED_OVER = "changed battlegrounds passed over: "
 #: An invariant failure's id, read off its `message: ` line, which leads with the id and SPEC
 #: reference (`message: I21 Spell reached Immune to Spells: … (§6.1, R4453000)`). The signature
@@ -185,14 +187,17 @@ def duos_failure(seed: str, error: str, replay: str) -> dict:
     return failure(f"duos wave, seed {seed}", [error], replay, [f"fuzz duos seed {seed}{what}"])
 
 
-def bg_failure(lines: list[str], i: int, lobby: str, fault: str) -> dict | None:
-    """A changed Battlegrounds lobby's failure. Its replay is the printed command whole, since the ids
-    it forces cannot be rebuilt from the fault. The passed-over ids print once, after the last lobby,
-    so they show as context there and nowhere else."""
-    command = f"cargo jackioh battlegrounds fuzz --seed changed-bg --from {lobby} --seeds 1"
+def bg_failure(lines: list[str], i: int, prefix: str, lobby: str, fault: str) -> dict | None:
+    """A Battlegrounds lobby's failure, in the changed rotation or the daily wave by its seed's prefix.
+    Its replay is the printed command whole, since the ids a rotation forces cannot be rebuilt from the
+    fault. The passed-over ids print once, after the last lobby, so they show as context there and
+    nowhere else."""
+    command = f"cargo jackioh battlegrounds fuzz --seed {prefix} --from {lobby} --seeds 1"
     replay = reproduce_line(lines, i, lambda c: c == command or c.startswith(command + " "))
     if not replay:
         return None
+    if prefix == "fuzz":
+        return failure(f"battlegrounds wave, seed {lobby}", [fault], replay, [f"fuzz battlegrounds seed {lobby}"])
     passed = [line for line in block_after(lines, i) if line.startswith(BG_PASSED_OVER)]
     return failure(f"battlegrounds rotation, lobby {lobby}", [fault] + passed[:1], replay,
                    [f"fuzz battlegrounds lobby {lobby}"])
@@ -206,7 +211,7 @@ def changed_failure(lines: list[str], i: int) -> dict | None:
         replay = duos_replay(lines, i, m.group(1))
         return duos_failure(m.group(1), m.group(2), replay) if replay else None
     if m := BG_LOBBY.match(lines[i]):
-        return bg_failure(lines, i, m.group(1), m.group(2))
+        return bg_failure(lines, i, m.group(1), m.group(2), m.group(3))
     if m := FUSED_PAIR.match(lines[i]):
         body, text = m.group(1), m.group(2)
         test, name = f"fused pair {body} + {text}", f"fuzz fused pair {body}+{text}"

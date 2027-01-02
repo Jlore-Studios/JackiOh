@@ -1017,6 +1017,81 @@ fn walk_negative_tickets_fail() {
 }
 
 #[test]
+fn walk_negative_fight_counters_fail() {
+    let (mut prior, content) = started();
+    prior.map[0][0].kind = RunNodeKind::Fight;
+    prior.row = Some(0);
+    prior.col = 0;
+    prior.phase = RunPhase::Fight;
+    prior.hp = 17;
+    let hp = prior.hp;
+    for won in [true, false] {
+        for (name, action) in [
+            (
+                "damage",
+                RunAction::FightOver {
+                    won,
+                    hp,
+                    damage_dealt: -1,
+                    healing_done: 3,
+                    cards_drawn: 9,
+                    turns: 6,
+                },
+            ),
+            (
+                "heals",
+                RunAction::FightOver {
+                    won,
+                    hp,
+                    damage_dealt: 21,
+                    healing_done: -1,
+                    cards_drawn: 9,
+                    turns: 6,
+                },
+            ),
+            (
+                "cards",
+                RunAction::FightOver {
+                    won,
+                    hp,
+                    damage_dealt: 21,
+                    healing_done: 3,
+                    cards_drawn: -1,
+                    turns: 6,
+                },
+            ),
+            (
+                "turns",
+                RunAction::FightOver {
+                    won,
+                    hp,
+                    damage_dealt: 21,
+                    healing_done: 3,
+                    cards_drawn: 9,
+                    turns: -1,
+                },
+            ),
+        ] {
+            let err = run_reduce(&prior, &content, &action).unwrap_err();
+            assert!(err.contains("no fewer than 0"), "won {won} {name}: {err}");
+            assert!(err.contains(name), "won {won} {name}: {err}");
+            let next = if won {
+                prior.clone()
+            } else {
+                RunState {
+                    phase: RunPhase::Dead,
+                    hp: 0,
+                    ..prior.clone()
+                }
+            };
+            let err = check_run_step(&prior, &content, &action, &next).unwrap_err();
+            assert!(err.contains("no fewer than 0"), "won {won} {name}: {err}");
+            assert!(err.contains(name), "won {won} {name}: {err}");
+        }
+    }
+}
+
+#[test]
 fn walk_a_deck_past_the_max_fails() {
     let (mut state, content) = started();
     state.deck = (0..RUN_DECK_MAX + 1)

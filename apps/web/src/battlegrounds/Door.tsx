@@ -3,11 +3,13 @@
 // queues, seats and rates; a refusal is shown in its words. The wait itself is the shell's: its banner counts and
 // cancels it (`shell/QueueBanner.tsx`) and `useQueueFollow` takes the player to the game from any screen, this one too.
 
-import { useEffect, useRef, useState, type ComponentType, type ReactElement, type ReactNode } from "react";
+import { useEffect, useState, type ComponentType, type ReactElement, type ReactNode } from "react";
 
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { JoinByCode, type PanelError } from "../lobby/shared.tsx";
+import { DoorPanel } from "../modes/DoorPanel.tsx";
+import { useWaitExpired } from "../modes/useWaitExpired.ts";
 import { WaitingLine } from "../modes/WaitingLine.tsx";
 import { ApiRequestError, type MeResponse } from "../net/api.ts";
 import { createBattlegroundsLobby, getBattlegroundsRating, getMyBattlegroundsLobby, joinBattlegroundsQueue } from "../net/battlegrounds.ts";
@@ -15,8 +17,8 @@ import { attempt, messageOf } from "../net/errors.ts";
 import { playerRequest } from "../net/gate.ts";
 import { agreedToCurrentTerms, readGuest } from "../net/guest.ts";
 import { useGuestPlay } from "../net/guestPlay.ts";
-import { queueEnded, rememberQueued, useWaiting } from "../net/liveGame.ts";
-import { navigate, paths, statsPath } from "../net/navigate.ts";
+import { rememberQueued } from "../net/liveGame.ts";
+import { navigate, paths, puzzlesPath, statsPath } from "../net/navigate.ts";
 import { ArrowIcon } from "../routes/ArrowIcon.tsx";
 import { BackLink, followInApp } from "../routes/nav.tsx";
 import { useOnce } from "../routes/useOnce.ts";
@@ -49,24 +51,13 @@ export async function enterQueue(ranked: boolean): Promise<void> {
   rememberQueued("battlegrounds");
 }
 
-function Panel({ title, testid, children }: { title: string; testid: string; children: ReactNode }): ReactElement {
-  return (
-    <section className="lobby-card play-panel bg-door__panel" aria-labelledby={`${testid}-heading`} data-testid={testid}>
-      <h2 id={`${testid}-heading`} className="play-panel__heading">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-/** The mode's other pages. The puzzles and the leaderboard need an account, so a visitor is not sent there. */
+/** The mode's other pages. The leaderboard needs an account and the puzzles rate one, so a visitor is not sent there. */
 function Pages({ signedIn }: { signedIn: boolean }): ReactElement {
   const pages = [
     { to: paths.battlegroundsHowTo, name: t("How to play"), testid: bgTestid.howTo },
     ...(signedIn
       ? [
-          { to: paths.battlegroundsPuzzles, name: t("Puzzles"), testid: bgTestid.toPuzzles },
+          { to: puzzlesPath("battlegrounds"), name: t("Puzzles"), testid: bgTestid.toPuzzles },
           { to: paths.battlegroundsLeaderboard, name: t("Leaderboard"), testid: bgTestid.toLeaderboard },
         ]
       : []),
@@ -111,21 +102,14 @@ function OwnRating(): ReactElement {
 type Queueing = { queued: boolean; locked: boolean; busy: boolean; expired: boolean; refused: Refused | null; find: (ranked: boolean) => void };
 
 function useQueueing(): Queueing {
-  const waiting = useWaiting();
+  const { waiting, expired, clear } = useWaitExpired("battlegrounds");
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<Refused | null>(null);
-  /** The wait this screen saw ran out. One left or answered by a game is the shell's to say. */
-  const [expired, setExpired] = useState(false);
-  const saw = useRef(waiting);
-  useEffect(() => {
-    if (saw.current === "battlegrounds" && waiting === null) setExpired(queueEnded());
-    saw.current = waiting;
-  }, [waiting]);
 
   function find(ranked: boolean): void {
     setBusy(true);
     setRefused(null);
-    setExpired(false);
+    clear();
     attempt(() => enterQueue(ranked))
       .catch((cause: unknown) => {
         setRefused(refusedBy(cause));
@@ -176,7 +160,7 @@ function QueueState({ queueing: { queued, expired, refused } }: { queueing: Queu
 /** `children`: the wait's state, where no other queue's panel shares it. */
 function Ranked({ queueing, children }: { queueing: Queueing; children?: ReactNode }): ReactElement {
   return (
-    <Panel title={t("Ranked")} testid={bgTestid.ranked}>
+    <DoorPanel title={t("Ranked")} testid={bgTestid.ranked}>
       <p>{t("{count} players. A better place earns more rating.", { count: formatNumber(bgConstants().seatsMax) })}</p>
       <OwnRating />
       <FindButton
@@ -187,17 +171,17 @@ function Ranked({ queueing, children }: { queueing: Queueing; children?: ReactNo
         }}
       />
       {children}
-    </Panel>
+    </DoorPanel>
   );
 }
 
 function Unranked({ queueing, onFind, children }: { queueing: Queueing; onFind: () => void; children?: ReactNode }): ReactElement {
   return (
-    <Panel title={t("Unranked")} testid={bgTestid.unranked}>
+    <DoorPanel title={t("Unranked")} testid={bgTestid.unranked}>
       <p>{t("{count} players, and no rating at stake.", { count: formatNumber(bgConstants().seatsMax) })}</p>
       <FindButton queueing={queueing} testid={bgTestid.queueUnranked} onFind={onFind} />
       {children}
-    </Panel>
+    </DoorPanel>
   );
 }
 
@@ -238,7 +222,7 @@ function Custom({ onAsk, atOnce = false }: { onAsk?: (() => void) | undefined; a
   useOnce(atOnce, create);
 
   return (
-    <Panel title={t("Custom lobby")} testid={bgTestid.custom}>
+    <DoorPanel title={t("Custom lobby")} testid={bgTestid.custom}>
       <p>
         {t("{min} to {max} players: friends, and bots in the seats left. It doesn't change your rating.", {
           min: formatNumber(seatsMin),
@@ -265,7 +249,7 @@ function Custom({ onAsk, atOnce = false }: { onAsk?: (() => void) | undefined; a
           {t(error.key, error.params)}
         </p>
       )}
-    </Panel>
+    </DoorPanel>
   );
 }
 

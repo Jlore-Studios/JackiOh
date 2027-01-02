@@ -42,10 +42,7 @@ pub fn bg_puzzle_judge(
     judged_under(puzzle, content, || {
         let mut turn = Turn::open(puzzle, content)?;
         turn.play(log)?;
-        turn.step(|table| {
-            table.close_shop(SOLVER);
-            Ok(())
-        })?;
+        turn.close()?;
         let from = puzzle.position.solver.tier;
         turn.fight(puzzle, broken(puzzle.goal, from, &turn.state.seats[SOLVER]))
     })

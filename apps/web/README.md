@@ -1347,7 +1347,11 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
                          (`useWhenPlayable`). RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
                          run on the server's clock; together/RushChallenges.tsx is the shell's half of a battle. LeaderboardsScreen.tsx (#8362) is the boards and
                          HallScreen.tsx (#8366) the Puzzle Hall of Fame. net/puzzles.ts has
-                         the calls and their types
+                         the calls and their types.
+                         Where Battlegrounds is open (R9974001) Hub.tsx has a side for each game; sources.ts holds
+                         what InfiniteScreen.tsx and DailyScreen.tsx read of either, `?game=battlegrounds` naming
+                         the mode's. BgPuzzleScreen.tsx is one of its puzzles tried and judged, with
+                         net/battlegroundsPuzzles.ts's calls, and BgPuzzleBoard.tsx its table (R9974000), a chunk of its own
   /dev/puzzle            routes/dev/puzzle.tsx: a puzzle pasted as JSON, on the practice worker's machine
                          (R8355000, development only, as /dev/hotseat)
 net/social.ts            fetch wrappers for every Friends route, typed (Friend, FriendRequest,
@@ -1728,6 +1732,9 @@ seat (`devLoadouts.ts`), the viewer's one way and the others' another.
   change to one, the owner's computer speaks it again (`assets/voice/SOURCES.md`), and `node scripts/gen-voice.mjs --bartenders --takes <dir>`
   puts that take, `<key>.flac`, into `public/audio/bartender/` and `recordings.json`, under a cap of its own (R9954003, R10344001).
   `--bartenders --check` is what the tests run.
+- `PuzzleTableContext` (`store.ts`), null in the mode, makes the shop and the fight a puzzle's (R9974000): `PuzzleParts.tsx` is the goal,
+  the enemy and the next Refresh, `puzzle.css` where they stand, and `puzzles/bgPuzzleStore.ts` the store, a log the module plays again on
+  each move. Raise `BgTable.rewinds` with any view that goes back, or the shop tells an undone buy as a sale.
 - `shop/events.ts` reads what happened in the shop from the views before and after it. Sound and speech listen with
   `onShopEvent`; `motion.tsx` plays the same list, over a table that is right at once.
 - `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.
@@ -2093,7 +2100,7 @@ game in your browser`, which the owner allows for search engines only: it is in 
 
 ## Internationalisation
 
-The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `pt-BR`, `id`, `zh-TW`, `ja`, `ko`, `th`, `vi`, `tr`, `fr` and `ru` are on, and none is `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
+The client supports multiple reader languages (`src/i18n/`). English and Simplified Chinese are compiled in; every other one is data alone (R9596000). `LOCALES` (`src/i18n/i18n.ts`) lists them: `es` (R9602000), `pt-BR`, `id`, `zh-TW`, `ja`, `ko`, `th`, `vi`, `tr`, `fr` and `ru` are on, and `de` and `it` are `hidden`. The words each language uses are in the [translation guide](../../docs/i18n.md). To add one of them:
 
 1. Write its sentences in `src/i18n/<tag>.json`: a key of `zh-CN.json` to the words, or to `{ "one": …, "other": … }` where they agree with a number, with the plural forms `Intl.PluralRules` names for the language.
 2. Write its card words in `crates/cards/languages/<tag>.yaml`: `terms` (the frame's words and templates, and under `spellings` the other ways the card texts write a glossary term, which is how a keyword is found and printed bold, R10101000), `sentences` (what a face or the game log says around a card: the keys of `crates/shared/data/zh-CN.json`, the glossary's rules, the short forms and the long texts) and `cards` (each id's `name`, `base`, `radiant` and `previews`). `crates/tools/tests/fixtures/language.yaml` is a small one to copy from.

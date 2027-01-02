@@ -6,7 +6,7 @@
 
 use std::fmt::Display;
 
-use crate::api::http::{ApiError, bad_request};
+use crate::api::http::{ApiError, Req, bad_request};
 
 /// The one character between a cursor's parts. A uuid holds none, so an extra `_` lands in the last part
 /// and is refused there or by the round trip.
@@ -18,6 +18,17 @@ const BAD_BEFORE: &str = "\"before\" must be the nextBefore a page answered";
 /// The 400 for a `before` that is not a cursor a page answered.
 pub fn bad_before() -> ApiError {
     bad_request(BAD_BEFORE)
+}
+
+/// A leaderboard's or a history's `after`, read by its list's own `parse`; absent is the first page.
+pub fn read_after<T>(req: &Req, parse: impl FnOnce(&str) -> Option<T>) -> Result<Option<T>, ApiError> {
+    let Some(text) = req.query.get("after") else {
+        return Ok(None);
+    };
+    match parse(text) {
+        Some(cursor) => Ok(Some(cursor)),
+        None => Err(bad_request("\"after\" must be the nextAfter a page answered")),
+    }
 }
 
 /// `text` as exactly `N` parts, the rest of the text (any further separator) in the last, or `None` when

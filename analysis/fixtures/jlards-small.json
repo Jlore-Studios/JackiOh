@@ -1,15 +1,15 @@
 {
   "games": 4,
-  "seconds": 0.636951561,
-  "gamesAMinute": 376.79474342319725,
+  "seconds": 1.243092283,
+  "gamesAMinute": 193.06692132365205,
   "gameRows": [
     {
       "game": 0,
       "seed": "jlards:0",
       "aSeat": "p1",
-      "winner": "p2",
+      "winner": "p1",
       "reason": "valor",
-      "actions": 71,
+      "actions": 85,
       "decisions": [
         {
           "turn": 1,
@@ -309,7 +309,7 @@
             "targetId": "hero-p2"
           },
           "reason": "search",
-          "nodes": 60,
+          "nodes": 58,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -323,7 +323,7 @@
             "targetId": "hero-p2"
           },
           "reason": "search",
-          "nodes": 54,
+          "nodes": 56,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -336,7 +336,7 @@
             "instanceId": "c7",
             "zone": {
               "row": "units",
-              "lane": 3
+              "lane": 4
             }
           },
           "reason": "search",
@@ -379,7 +379,7 @@
             "selection": [
               {
                 "pick": "mode",
-                "option": "jlorejlards-027"
+                "option": "stinkyscape-158"
               }
             ]
           },
@@ -406,8 +406,8 @@
           "turn": 12,
           "seat": "p2",
           "action": {
-            "type": "switchPosition",
-            "instanceId": "c20"
+            "type": "buy",
+            "pile": "jlorejlards-005"
           },
           "reason": "search",
           "nodes": 60,
@@ -419,27 +419,10 @@
           "turn": 12,
           "seat": "p2",
           "action": {
-            "type": "play",
-            "instanceId": "c18",
-            "zone": {
-              "row": "units",
-              "lane": 2
-            }
-          },
-          "reason": "search",
-          "nodes": 42,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 12,
-          "seat": "p2",
-          "action": {
             "type": "endTurn"
           },
           "reason": "search",
-          "nodes": 25,
+          "nodes": 54,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -449,16 +432,16 @@
           "seat": "p1",
           "action": {
             "type": "answer",
-            "choiceId": "q33",
+            "choiceId": "q37",
             "selection": [
               {
                 "pick": "mode",
-                "option": "stinkyscape-031"
+                "option": "meditative-094"
               }
             ]
           },
           "reason": "prompt",
-          "nodes": 41,
+          "nodes": 51,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -468,10 +451,55 @@
           "seat": "p1",
           "action": {
             "type": "play",
-            "instanceId": "c34"
+            "instanceId": "c38",
+            "zone": {
+              "row": "units",
+              "lane": 3
+            }
           },
           "reason": "search",
-          "nodes": 39,
+          "nodes": 58,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 13,
+          "seat": "p1",
+          "action": {
+            "type": "attack",
+            "attackerId": "c10",
+            "targetId": "hero-p2"
+          },
+          "reason": "search",
+          "nodes": 49,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 13,
+          "seat": "p1",
+          "action": {
+            "type": "attack",
+            "attackerId": "c9",
+            "targetId": "hero-p2"
+          },
+          "reason": "search",
+          "nodes": 35,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 13,
+          "seat": "p1",
+          "action": {
+            "type": "buy",
+            "pile": "jlorejlards-005"
+          },
+          "reason": "search",
+          "nodes": 26,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -484,20 +512,7 @@
             "instanceId": "c7"
           },
           "reason": "search",
-          "nodes": 36,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 13,
-          "seat": "p1",
-          "action": {
-            "type": "buy",
-            "pile": "jlorejlards-005"
-          },
-          "reason": "search",
-          "nodes": 31,
+          "nodes": 21,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -509,7 +524,7 @@
             "type": "endTurn"
           },
           "reason": "search",
-          "nodes": 26,
+          "nodes": 19,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -519,11 +534,80 @@
           "seat": "p2",
           "action": {
             "type": "attack",
-            "attackerId": "c18",
+            "attackerId": "c31",
             "targetId": "hero-p1"
           },
           "reason": "search",
-          "nodes": 34,
+          "nodes": 53,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 14,
+          "seat": "p2",
+          "action": {
+            "type": "attack",
+            "attackerId": "c32",
+            "targetId": "hero-p1"
+          },
+          "reason": "search",
+          "nodes": 53,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 14,
+          "seat": "p2",
+          "action": {
+            "type": "attack",
+            "attackerId": "c33",
+            "targetId": "hero-p1"
+          },
+          "reason": "search",
+          "nodes": 50,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 14,
+          "seat": "p2",
+          "action": {
+            "type": "attack",
+            "attackerId": "c34",
+            "targetId": "hero-p1"
+          },
+          "reason": "search",
+          "nodes": 45,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 14,
+          "seat": "p2",
+          "action": {
+            "type": "attack",
+            "attackerId": "c35",
+            "targetId": "hero-p1"
+          },
+          "reason": "search",
+          "nodes": 40,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 14,
+          "seat": "p2",
+          "action": {
+            "type": "switchPosition",
+            "instanceId": "c20"
+          },
+          "reason": "search",
+          "nodes": 30,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -533,22 +617,10 @@
           "seat": "p2",
           "action": {
             "type": "buy",
-            "pile": "jlorejlards-006"
+            "pile": "jlorejlards-005"
           },
           "reason": "search",
-          "nodes": 21,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 14,
-          "seat": "p2",
-          "action": {
-            "type": "endTurn"
-          },
-          "reason": "search",
-          "nodes": 16,
+          "nodes": 15,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -558,11 +630,11 @@
           "seat": "p1",
           "action": {
             "type": "attack",
-            "attackerId": "c35",
+            "attackerId": "c38",
             "targetId": "c20"
           },
           "reason": "search",
-          "nodes": 40,
+          "nodes": 55,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -576,7 +648,7 @@
             "targetId": "hero-p2"
           },
           "reason": "search",
-          "nodes": 36,
+          "nodes": 49,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -587,6 +659,20 @@
           "action": {
             "type": "attack",
             "attackerId": "c9",
+            "targetId": "hero-p2"
+          },
+          "reason": "search",
+          "nodes": 35,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 15,
+          "seat": "p1",
+          "action": {
+            "type": "attack",
+            "attackerId": "c7",
             "targetId": "hero-p2"
           },
           "reason": "search",
@@ -599,25 +685,81 @@
           "turn": 15,
           "seat": "p1",
           "action": {
-            "type": "attack",
-            "attackerId": "c7",
-            "targetId": "hero-p2"
+            "type": "buy",
+            "pile": "jlorejlards-006"
           },
           "reason": "search",
-          "nodes": 16,
+          "nodes": 19,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
         },
         {
-          "turn": 15,
-          "seat": "p1",
+          "turn": 16,
+          "seat": "p2",
           "action": {
-            "type": "buy",
-            "pile": "jlorejlards-006"
+            "type": "attack",
+            "attackerId": "c31",
+            "targetId": "hero-p1"
           },
           "reason": "search",
-          "nodes": 10,
+          "nodes": 60,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 16,
+          "seat": "p2",
+          "action": {
+            "type": "attack",
+            "attackerId": "c32",
+            "targetId": "hero-p1"
+          },
+          "reason": "search",
+          "nodes": 60,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 16,
+          "seat": "p2",
+          "action": {
+            "type": "attack",
+            "attackerId": "c33",
+            "targetId": "hero-p1"
+          },
+          "reason": "search",
+          "nodes": 60,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 16,
+          "seat": "p2",
+          "action": {
+            "type": "attack",
+            "attackerId": "c34",
+            "targetId": "hero-p1"
+          },
+          "reason": "search",
+          "nodes": 60,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 16,
+          "seat": "p2",
+          "action": {
+            "type": "attack",
+            "attackerId": "c35",
+            "targetId": "hero-p1"
+          },
+          "reason": "search",
+          "nodes": 56,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -627,14 +769,14 @@
           "seat": "p2",
           "action": {
             "type": "play",
-            "instanceId": "c15",
+            "instanceId": "c18",
             "zone": {
               "row": "units",
               "lane": 1
             }
           },
           "reason": "search",
-          "nodes": 27,
+          "nodes": 40,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -644,10 +786,10 @@
           "seat": "p2",
           "action": {
             "type": "switchPosition",
-            "instanceId": "c15"
+            "instanceId": "c18"
           },
           "reason": "search",
-          "nodes": 17,
+          "nodes": 25,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -656,11 +798,44 @@
           "turn": 16,
           "seat": "p2",
           "action": {
-            "type": "endTurn"
+            "type": "buy",
+            "pile": "jlorejlards-002"
           },
-          "reason": "forced",
-          "nodes": 0,
-          "determinizations": 0,
+          "reason": "search",
+          "nodes": 20,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 17,
+          "seat": "p1",
+          "action": {
+            "type": "answer",
+            "choiceId": "q43",
+            "selection": [
+              {
+                "pick": "mode",
+                "option": "stinkyscape-036"
+              }
+            ]
+          },
+          "reason": "prompt",
+          "nodes": 57,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 17,
+          "seat": "p1",
+          "action": {
+            "type": "play",
+            "instanceId": "c44"
+          },
+          "reason": "search",
+          "nodes": 60,
+          "determinizations": 1,
           "fallback": false,
           "simPanics": 0
         },
@@ -669,11 +844,11 @@
           "seat": "p1",
           "action": {
             "type": "attack",
-            "attackerId": "c35",
-            "targetId": "c15"
+            "attackerId": "c38",
+            "targetId": "c18"
           },
           "reason": "search",
-          "nodes": 55,
+          "nodes": 60,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -687,7 +862,7 @@
             "targetId": "hero-p2"
           },
           "reason": "search",
-          "nodes": 48,
+          "nodes": 54,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -701,7 +876,7 @@
             "targetId": "hero-p2"
           },
           "reason": "search",
-          "nodes": 34,
+          "nodes": 40,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -715,7 +890,7 @@
             "targetId": "hero-p2"
           },
           "reason": "search",
-          "nodes": 23,
+          "nodes": 31,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -728,26 +903,20 @@
             "pile": "jlorejlards-005"
           },
           "reason": "search",
-          "nodes": 16,
+          "nodes": 25,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
         },
         {
-          "turn": 18,
-          "seat": "p2",
+          "turn": 17,
+          "seat": "p1",
           "action": {
-            "type": "answer",
-            "choiceId": "q40",
-            "selection": [
-              {
-                "pick": "mode",
-                "option": "stinkyscape-036"
-              }
-            ]
+            "type": "switchPosition",
+            "instanceId": "c47"
           },
-          "reason": "prompt",
-          "nodes": 42,
+          "reason": "search",
+          "nodes": 22,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -757,10 +926,14 @@
           "seat": "p2",
           "action": {
             "type": "play",
-            "instanceId": "c41"
+            "instanceId": "c15",
+            "zone": {
+              "row": "units",
+              "lane": 1
+            }
           },
           "reason": "search",
-          "nodes": 28,
+          "nodes": 51,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -770,10 +943,23 @@
           "seat": "p2",
           "action": {
             "type": "switchPosition",
-            "instanceId": "c44"
+            "instanceId": "c15"
           },
           "reason": "search",
-          "nodes": 23,
+          "nodes": 50,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 18,
+          "seat": "p2",
+          "action": {
+            "type": "switchPosition",
+            "instanceId": "c31"
+          },
+          "reason": "search",
+          "nodes": 49,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -783,38 +969,6 @@
           "seat": "p2",
           "action": {
             "type": "endTurn"
-          },
-          "reason": "forced",
-          "nodes": 0,
-          "determinizations": 0,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 19,
-          "seat": "p1",
-          "action": {
-            "type": "answer",
-            "choiceId": "q45",
-            "selection": [
-              {
-                "pick": "mode",
-                "option": "stinkyscape-036"
-              }
-            ]
-          },
-          "reason": "prompt",
-          "nodes": 35,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 19,
-          "seat": "p1",
-          "action": {
-            "type": "play",
-            "instanceId": "c46"
           },
           "reason": "search",
           "nodes": 45,
@@ -826,24 +980,9 @@
           "turn": 19,
           "seat": "p1",
           "action": {
-            "type": "endTurn"
-          },
-          "reason": "search",
-          "nodes": 41,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 20,
-          "seat": "p2",
-          "action": {
-            "type": "play",
-            "instanceId": "c20",
-            "zone": {
-              "row": "units",
-              "lane": 3
-            }
+            "type": "attack",
+            "attackerId": "c38",
+            "targetId": "c31"
           },
           "reason": "search",
           "nodes": 60,
@@ -852,68 +991,23 @@
           "simPanics": 0
         },
         {
-          "turn": 20,
-          "seat": "p2",
-          "action": {
-            "type": "endTurn"
-          },
-          "reason": "search",
-          "nodes": 29,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 21,
-          "seat": "p1",
-          "action": {
-            "type": "answer",
-            "choiceId": "q50",
-            "selection": [
-              {
-                "pick": "mode",
-                "option": "meditative-039-5"
-              }
-            ]
-          },
-          "reason": "prompt",
-          "nodes": 37,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 21,
+          "turn": 19,
           "seat": "p1",
           "action": {
             "type": "buy",
-            "pile": "jlorejlards-004"
+            "pile": "jlorejlards-006"
           },
           "reason": "search",
-          "nodes": 47,
+          "nodes": 60,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
         },
         {
-          "turn": 21,
+          "turn": 19,
           "seat": "p1",
           "action": {
             "type": "endTurn"
-          },
-          "reason": "search",
-          "nodes": 46,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 22,
-          "seat": "p2",
-          "action": {
-            "type": "attack",
-            "attackerId": "c20",
-            "targetId": "hero-p1"
           },
           "reason": "search",
           "nodes": 55,
@@ -922,40 +1016,30 @@
           "simPanics": 0
         },
         {
-          "turn": 22,
+          "turn": 20,
+          "seat": "p2",
+          "action": {
+            "type": "answer",
+            "choiceId": "q50",
+            "selection": [
+              {
+                "pick": "mode",
+                "option": "stinkyscape-036"
+              }
+            ]
+          },
+          "reason": "prompt",
+          "nodes": 60,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 20,
           "seat": "p2",
           "action": {
             "type": "play",
-            "instanceId": "c15",
-            "zone": {
-              "row": "units",
-              "lane": 4
-            }
-          },
-          "reason": "search",
-          "nodes": 41,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 22,
-          "seat": "p2",
-          "action": {
-            "type": "endTurn"
-          },
-          "reason": "search",
-          "nodes": 31,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 23,
-          "seat": "p1",
-          "action": {
-            "type": "switchPosition",
-            "instanceId": "c10"
+            "instanceId": "c51"
           },
           "reason": "search",
           "nodes": 60,
@@ -964,23 +1048,75 @@
           "simPanics": 0
         },
         {
-          "turn": 23,
-          "seat": "p1",
+          "turn": 20,
+          "seat": "p2",
           "action": {
-            "type": "endTurn"
+            "type": "switchPosition",
+            "instanceId": "c54"
           },
           "reason": "search",
-          "nodes": 37,
+          "nodes": 60,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
         },
         {
-          "turn": 24,
+          "turn": 20,
           "seat": "p2",
           "action": {
+            "type": "switchPosition",
+            "instanceId": "c15"
+          },
+          "reason": "search",
+          "nodes": 60,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 20,
+          "seat": "p2",
+          "action": {
+            "type": "buy",
+            "pile": "jlorejlards-005"
+          },
+          "reason": "search",
+          "nodes": 60,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 20,
+          "seat": "p2",
+          "action": {
+            "type": "switchPosition",
+            "instanceId": "c32"
+          },
+          "reason": "search",
+          "nodes": 60,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 20,
+          "seat": "p2",
+          "action": {
+            "type": "endTurn"
+          },
+          "reason": "search",
+          "nodes": 51,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 21,
+          "seat": "p1",
+          "action": {
             "type": "answer",
-            "choiceId": "q53",
+            "choiceId": "q56",
             "selection": [
               {
                 "pick": "mode",
@@ -989,24 +1125,78 @@
             ]
           },
           "reason": "prompt",
-          "nodes": 40,
+          "nodes": 60,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
         },
         {
-          "turn": 24,
+          "turn": 21,
+          "seat": "p1",
+          "action": {
+            "type": "attack",
+            "attackerId": "c38",
+            "targetId": "c32"
+          },
+          "reason": "search",
+          "nodes": 60,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 21,
+          "seat": "p1",
+          "action": {
+            "type": "endTurn"
+          },
+          "reason": "search",
+          "nodes": 44,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 22,
+          "seat": "p2",
+          "action": {
+            "type": "switchPosition",
+            "instanceId": "c32"
+          },
+          "reason": "search",
+          "nodes": 50,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 22,
           "seat": "p2",
           "action": {
             "type": "endTurn"
           },
           "reason": "search",
-          "nodes": 47,
+          "nodes": 50,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 23,
+          "seat": "p1",
+          "action": {
+            "type": "endTurn"
+          },
+          "reason": "search",
+          "nodes": 60,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
         }
-      ]
+      ],
+      "slowestDecisionMs": 47.86754,
+      "slowestDecisionSeat": "p2",
+      "slowestDecisionAt": 26
     },
     {
       "game": 1,
@@ -2242,7 +2432,10 @@
           "fallback": false,
           "simPanics": 0
         }
-      ]
+      ],
+      "slowestDecisionMs": 20.343588999999998,
+      "slowestDecisionSeat": "p2",
+      "slowestDecisionAt": 60
     },
     {
       "game": 2,
@@ -2250,7 +2443,7 @@
       "aSeat": "p1",
       "winner": "p2",
       "reason": "valor",
-      "actions": 58,
+      "actions": 53,
       "decisions": [
         {
           "turn": 1,
@@ -2420,7 +2613,7 @@
             "targetId": "hero-p2"
           },
           "reason": "search",
-          "nodes": 42,
+          "nodes": 48,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -2433,11 +2626,11 @@
             "instanceId": "c5",
             "zone": {
               "row": "units",
-              "lane": 2
+              "lane": 3
             }
           },
           "reason": "search",
-          "nodes": 32,
+          "nodes": 34,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -2449,7 +2642,7 @@
             "type": "endTurn"
           },
           "reason": "search",
-          "nodes": 21,
+          "nodes": 15,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -2463,12 +2656,12 @@
             "selection": [
               {
                 "pick": "mode",
-                "option": "stinkyscape-031"
+                "option": "felinorsvshumans-108"
               }
             ]
           },
           "reason": "prompt",
-          "nodes": 48,
+          "nodes": 49,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -2478,10 +2671,14 @@
           "seat": "p2",
           "action": {
             "type": "play",
-            "instanceId": "c32"
+            "instanceId": "c32",
+            "zone": {
+              "row": "units",
+              "lane": 1
+            }
           },
           "reason": "search",
-          "nodes": 50,
+          "nodes": 53,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -2494,7 +2691,7 @@
             "pile": "jlorejlards-005"
           },
           "reason": "search",
-          "nodes": 40,
+          "nodes": 35,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -2506,7 +2703,7 @@
             "type": "endTurn"
           },
           "reason": "search",
-          "nodes": 22,
+          "nodes": 20,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -2516,16 +2713,16 @@
           "seat": "p1",
           "action": {
             "type": "answer",
-            "choiceId": "q35",
+            "choiceId": "q36",
             "selection": [
               {
                 "pick": "mode",
-                "option": "traininggrounds-026"
+                "option": "stinkyscapeplus-073"
               }
             ]
           },
           "reason": "prompt",
-          "nodes": 35,
+          "nodes": 34,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -2535,16 +2732,14 @@
           "seat": "p1",
           "action": {
             "type": "play",
-            "instanceId": "c36",
-            "targets": [
-              {
-                "pick": "instance",
-                "instanceId": "c33"
-              }
-            ]
+            "instanceId": "c37",
+            "zone": {
+              "row": "units",
+              "lane": 1
+            }
           },
           "reason": "search",
-          "nodes": 36,
+          "nodes": 38,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -2553,26 +2748,11 @@
           "turn": 13,
           "seat": "p1",
           "action": {
-            "type": "attack",
-            "attackerId": "c4",
-            "targetId": "hero-p2"
+            "type": "switchPosition",
+            "instanceId": "c37"
           },
           "reason": "search",
-          "nodes": 22,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 13,
-          "seat": "p1",
-          "action": {
-            "type": "attack",
-            "attackerId": "c5",
-            "targetId": "hero-p2"
-          },
-          "reason": "search",
-          "nodes": 13,
+          "nodes": 23,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -2582,10 +2762,24 @@
           "seat": "p1",
           "action": {
             "type": "buy",
-            "pile": "jlorejlards-006"
+            "pile": "jlorejlards-005"
           },
           "reason": "search",
-          "nodes": 7,
+          "nodes": 19,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 14,
+          "seat": "p2",
+          "action": {
+            "type": "attack",
+            "attackerId": "c32",
+            "targetId": "c37"
+          },
+          "reason": "search",
+          "nodes": 42,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -2598,35 +2792,19 @@
             "pile": "jlorejlards-005"
           },
           "reason": "search",
-          "nodes": 18,
+          "nodes": 37,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
         },
         {
-          "turn": 15,
-          "seat": "p1",
+          "turn": 14,
+          "seat": "p2",
           "action": {
-            "type": "attack",
-            "attackerId": "c4",
-            "targetId": "hero-p2"
+            "type": "endTurn"
           },
           "reason": "search",
-          "nodes": 22,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 15,
-          "seat": "p1",
-          "action": {
-            "type": "attack",
-            "attackerId": "c5",
-            "targetId": "hero-p2"
-          },
-          "reason": "search",
-          "nodes": 13,
+          "nodes": 24,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -2639,7 +2817,19 @@
             "pile": "jlorejlards-006"
           },
           "reason": "search",
-          "nodes": 7,
+          "nodes": 24,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 15,
+          "seat": "p1",
+          "action": {
+            "type": "endTurn"
+          },
+          "reason": "search",
+          "nodes": 18,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -2650,22 +2840,8 @@
           "action": {
             "type": "endTurn"
           },
-          "reason": "forced",
-          "nodes": 0,
-          "determinizations": 0,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 17,
-          "seat": "p1",
-          "action": {
-            "type": "attack",
-            "attackerId": "c4",
-            "targetId": "hero-p2"
-          },
           "reason": "search",
-          "nodes": 51,
+          "nodes": 37,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -2674,26 +2850,7 @@
           "turn": 17,
           "seat": "p1",
           "action": {
-            "type": "attack",
-            "attackerId": "c5",
-            "targetId": "hero-p2"
-          },
-          "reason": "search",
-          "nodes": 40,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 17,
-          "seat": "p1",
-          "action": {
-            "type": "play",
-            "instanceId": "c2",
-            "zone": {
-              "row": "units",
-              "lane": 3
-            }
+            "type": "endTurn"
           },
           "reason": "search",
           "nodes": 27,
@@ -2702,94 +2859,8 @@
           "simPanics": 0
         },
         {
-          "turn": 17,
-          "seat": "p1",
-          "action": {
-            "type": "endTurn"
-          },
-          "reason": "search",
-          "nodes": 13,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
           "turn": 18,
           "seat": "p2",
-          "action": {
-            "type": "answer",
-            "choiceId": "q40",
-            "selection": [
-              {
-                "pick": "mode",
-                "option": "stinkyscape-036"
-              }
-            ]
-          },
-          "reason": "prompt",
-          "nodes": 53,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 18,
-          "seat": "p2",
-          "action": {
-            "type": "play",
-            "instanceId": "c41"
-          },
-          "reason": "search",
-          "nodes": 51,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 18,
-          "seat": "p2",
-          "action": {
-            "type": "play",
-            "instanceId": "c14",
-            "zone": {
-              "row": "units",
-              "lane": 2
-            }
-          },
-          "reason": "search",
-          "nodes": 38,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 18,
-          "seat": "p2",
-          "action": {
-            "type": "switchPosition",
-            "instanceId": "c44"
-          },
-          "reason": "search",
-          "nodes": 24,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 18,
-          "seat": "p2",
-          "action": {
-            "type": "endTurn"
-          },
-          "reason": "search",
-          "nodes": 19,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 19,
-          "seat": "p1",
           "action": {
             "type": "answer",
             "choiceId": "q45",
@@ -2801,7 +2872,88 @@
             ]
           },
           "reason": "prompt",
+          "nodes": 33,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 18,
+          "seat": "p2",
+          "action": {
+            "type": "play",
+            "instanceId": "c46"
+          },
+          "reason": "search",
+          "nodes": 47,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 18,
+          "seat": "p2",
+          "action": {
+            "type": "attack",
+            "attackerId": "c32",
+            "targetId": "hero-p1"
+          },
+          "reason": "search",
           "nodes": 37,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 18,
+          "seat": "p2",
+          "action": {
+            "type": "attack",
+            "attackerId": "c34",
+            "targetId": "hero-p1"
+          },
+          "reason": "search",
+          "nodes": 26,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 18,
+          "seat": "p2",
+          "action": {
+            "type": "attack",
+            "attackerId": "c35",
+            "targetId": "hero-p1"
+          },
+          "reason": "search",
+          "nodes": 17,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 18,
+          "seat": "p2",
+          "action": {
+            "type": "switchPosition",
+            "instanceId": "c49"
+          },
+          "reason": "search",
+          "nodes": 10,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 18,
+          "seat": "p2",
+          "action": {
+            "type": "buy",
+            "pile": "jlorejlards-006"
+          },
+          "reason": "search",
+          "nodes": 6,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -2811,10 +2963,14 @@
           "seat": "p1",
           "action": {
             "type": "play",
-            "instanceId": "c46"
+            "instanceId": "c4",
+            "zone": {
+              "row": "units",
+              "lane": 1
+            }
           },
           "reason": "search",
-          "nodes": 43,
+          "nodes": 30,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -2824,35 +2980,91 @@
           "seat": "p1",
           "action": {
             "type": "switchPosition",
+            "instanceId": "c4"
+          },
+          "reason": "search",
+          "nodes": 16,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 19,
+          "seat": "p1",
+          "action": {
+            "type": "endTurn"
+          },
+          "reason": "forced",
+          "nodes": 0,
+          "determinizations": 0,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 20,
+          "seat": "p2",
+          "action": {
+            "type": "attack",
+            "attackerId": "c32",
+            "targetId": "c4"
+          },
+          "reason": "search",
+          "nodes": 54,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 20,
+          "seat": "p2",
+          "action": {
+            "type": "attack",
+            "attackerId": "c34",
+            "targetId": "hero-p1"
+          },
+          "reason": "search",
+          "nodes": 51,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 20,
+          "seat": "p2",
+          "action": {
+            "type": "attack",
+            "attackerId": "c35",
+            "targetId": "hero-p1"
+          },
+          "reason": "search",
+          "nodes": 37,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 20,
+          "seat": "p2",
+          "action": {
+            "type": "attack",
+            "attackerId": "c51",
+            "targetId": "hero-p1"
+          },
+          "reason": "search",
+          "nodes": 26,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 20,
+          "seat": "p2",
+          "action": {
+            "type": "switchPosition",
             "instanceId": "c49"
           },
           "reason": "search",
-          "nodes": 41,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 19,
-          "seat": "p1",
-          "action": {
-            "type": "buy",
-            "pile": "jlorejlards-005"
-          },
-          "reason": "search",
-          "nodes": 41,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 19,
-          "seat": "p1",
-          "action": {
-            "type": "endTurn"
-          },
-          "reason": "search",
-          "nodes": 30,
+          "nodes": 18,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -2865,19 +3077,7 @@
             "pile": "jlorejlards-005"
           },
           "reason": "search",
-          "nodes": 22,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 20,
-          "seat": "p2",
-          "action": {
-            "type": "endTurn"
-          },
-          "reason": "search",
-          "nodes": 17,
+          "nodes": 13,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
@@ -2886,24 +3086,12 @@
           "turn": 21,
           "seat": "p1",
           "action": {
-            "type": "endTurn"
-          },
-          "reason": "search",
-          "nodes": 55,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 22,
-          "seat": "p2",
-          "action": {
             "type": "answer",
-            "choiceId": "q52",
+            "choiceId": "q53",
             "selection": [
               {
                 "pick": "mode",
-                "option": "callsToChaos"
+                "option": "stinkyscape-036"
               }
             ]
           },
@@ -2914,74 +3102,50 @@
           "simPanics": 0
         },
         {
-          "turn": 22,
-          "seat": "p2",
-          "action": {
-            "type": "play",
-            "instanceId": "c56",
-            "zone": {
-              "row": "units",
-              "lane": 3
-            }
-          },
-          "reason": "search",
-          "nodes": 60,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 22,
-          "seat": "p2",
-          "action": {
-            "type": "play",
-            "instanceId": "c55",
-            "zone": {
-              "row": "units",
-              "lane": 4
-            }
-          },
-          "reason": "search",
-          "nodes": 60,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 22,
-          "seat": "p2",
-          "action": {
-            "type": "play",
-            "instanceId": "c12",
-            "zone": {
-              "row": "units",
-              "lane": 5
-            }
-          },
-          "reason": "search",
-          "nodes": 60,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 22,
-          "seat": "p2",
-          "action": {
-            "type": "endTurn"
-          },
-          "reason": "search",
-          "nodes": 50,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 23,
+          "turn": 21,
           "seat": "p1",
           "action": {
+            "type": "play",
+            "instanceId": "c54"
+          },
+          "reason": "search",
+          "nodes": 48,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 21,
+          "seat": "p1",
+          "action": {
+            "type": "switchPosition",
+            "instanceId": "c57"
+          },
+          "reason": "search",
+          "nodes": 34,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 21,
+          "seat": "p1",
+          "action": {
+            "type": "buy",
+            "pile": "jlorejlards-006"
+          },
+          "reason": "search",
+          "nodes": 33,
+          "determinizations": 1,
+          "fallback": false,
+          "simPanics": 0
+        },
+        {
+          "turn": 22,
+          "seat": "p2",
+          "action": {
             "type": "answer",
-            "choiceId": "q63",
+            "choiceId": "q59",
             "selection": [
               {
                 "pick": "mode",
@@ -2990,111 +3154,40 @@
             ]
           },
           "reason": "prompt",
-          "nodes": 60,
+          "nodes": 56,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
         },
         {
-          "turn": 23,
-          "seat": "p1",
+          "turn": 22,
+          "seat": "p2",
           "action": {
-            "type": "play",
-            "instanceId": "c72",
-            "zone": {
-              "row": "units",
-              "lane": 3
-            }
+            "type": "switchPosition",
+            "instanceId": "c70"
           },
           "reason": "search",
-          "nodes": 60,
+          "nodes": 56,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
         },
         {
-          "turn": 23,
-          "seat": "p1",
-          "action": {
-            "type": "play",
-            "instanceId": "c71",
-            "zone": {
-              "row": "units",
-              "lane": 5
-            }
-          },
-          "reason": "search",
-          "nodes": 60,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 23,
-          "seat": "p1",
+          "turn": 22,
+          "seat": "p2",
           "action": {
             "type": "endTurn"
           },
           "reason": "search",
-          "nodes": 50,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 24,
-          "seat": "p2",
-          "action": {
-            "type": "attack",
-            "attackerId": "c56",
-            "targetId": "c66"
-          },
-          "reason": "search",
-          "nodes": 60,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 24,
-          "seat": "p2",
-          "action": {
-            "type": "activate",
-            "instanceId": "c55",
-            "ability": "fruit",
-            "targets": [
-              {
-                "pick": "instance",
-                "instanceId": "c65"
-              }
-            ]
-          },
-          "reason": "search",
-          "nodes": 60,
-          "determinizations": 1,
-          "fallback": false,
-          "simPanics": 0
-        },
-        {
-          "turn": 24,
-          "seat": "p2",
-          "action": {
-            "type": "play",
-            "instanceId": "c95",
-            "targets": [
-              {
-                "pick": "hero",
-                "player": "p1"
-              }
-            ]
-          },
-          "reason": "lethal",
-          "nodes": 16,
+          "nodes": 32,
           "determinizations": 1,
           "fallback": false,
           "simPanics": 0
         }
-      ]
+      ],
+      "slowestDecisionMs": 105.170531,
+      "slowestDecisionSeat": "p2",
+      "slowestDecisionAt": 50
     },
     {
       "game": 3,
@@ -4066,25 +4159,28 @@
           "fallback": false,
           "simPanics": 0
         }
-      ]
+      ],
+      "slowestDecisionMs": 23.391341999999998,
+      "slowestDecisionSeat": "p2",
+      "slowestDecisionAt": 60
     }
   ],
   "a": {
-    "won": 0.0,
+    "won": 1.0,
     "of": 4.0
   },
   "playerOne": {
-    "won": 2.0,
+    "won": 3.0,
     "of": 4.0
   },
   "draws": 0,
-  "turnsEach": 11.25,
+  "turnsEach": 11.0,
   "turnsTenths": [
     9,
     9,
     9,
-    12,
-    12,
+    11,
+    11,
     12,
     12,
     12,
@@ -4115,9 +4211,9 @@
     "draft": 2.375,
     "prophet": 0.125,
     "resource": 1.125,
-    "valor": 3.375
+    "valor": 3.875
   },
-  "finalValor": 52.75,
+  "finalValor": 46.125,
   "cards": [
     {
       "id": "jlorejlards-003",
@@ -4139,42 +4235,42 @@
       "played": 2.0
     },
     {
-      "id": "jlorejlards-004",
-      "name": "Diamonds",
-      "kind": "resource",
-      "offered": 4,
-      "bought": 3,
-      "radiant": 1,
-      "boughtBy": {
-        "won": 1.0,
-        "of": 3.0
-      },
-      "inWinners": 0.25,
-      "alone": {
-        "won": 1.0,
-        "of": 3.0
-      },
-      "firstTurn": 9.0,
-      "played": 0.3333333333333333
-    },
-    {
       "id": "jlorejlards-002",
       "name": "Silver",
       "kind": "resource",
       "offered": 4,
-      "bought": 1,
+      "bought": 2,
       "radiant": 0,
       "boughtBy": {
         "won": 1.0,
-        "of": 1.0
+        "of": 2.0
       },
       "inWinners": 0.25,
       "alone": {
         "won": 1.0,
-        "of": 1.0
+        "of": 2.0
       },
-      "firstTurn": 7.0,
-      "played": 0.0
+      "firstTurn": 7.5,
+      "played": 0.5
+    },
+    {
+      "id": "jlorejlards-004",
+      "name": "Diamonds",
+      "kind": "resource",
+      "offered": 4,
+      "bought": 2,
+      "radiant": 1,
+      "boughtBy": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "inWinners": 0.25,
+      "alone": {
+        "won": 1.0,
+        "of": 2.0
+      },
+      "firstTurn": 8.0,
+      "played": 0.5
     },
     {
       "id": "jlorejlards-001",
@@ -4200,7 +4296,7 @@
       "name": "Tix",
       "kind": "valor",
       "offered": 4,
-      "bought": 14,
+      "bought": 17,
       "radiant": 0,
       "boughtBy": {
         "won": 2.0,
@@ -4212,14 +4308,14 @@
         "of": 0.0
       },
       "firstTurn": 3.25,
-      "played": 2.142857142857143
+      "played": 1.8235294117647058
     },
     {
       "id": "jlorejlards-006",
       "name": "Robux",
       "kind": "valor",
       "offered": 4,
-      "bought": 12,
+      "bought": 13,
       "radiant": 0,
       "boughtBy": {
         "won": 2.0,
@@ -4231,7 +4327,7 @@
         "of": 0.0
       },
       "firstTurn": 1.25,
-      "played": 3.0833333333333335
+      "played": 2.3076923076923075
     },
     {
       "id": "jlorejlards-007",
@@ -5206,50 +5302,50 @@
     {
       "turn": 7,
       "sides": 8,
-      "mana": 5.125,
-      "valor": 14.375,
+      "mana": 4.875,
+      "valor": 15.125,
       "health": 38.5,
-      "board": 7.75
+      "board": 12.5
     },
     {
       "turn": 8,
       "sides": 8,
-      "mana": 2.625,
-      "valor": 17.5,
-      "health": 34.875,
-      "board": 10.25
+      "mana": 2.5,
+      "valor": 18.875,
+      "health": 33.0,
+      "board": 16.625
     },
     {
       "turn": 9,
       "sides": 7,
-      "mana": 2.857142857142857,
-      "valor": 28.571428571428573,
-      "health": 40.714285714285715,
-      "board": 13.428571428571429
+      "mana": 3.142857142857143,
+      "valor": 27.142857142857142,
+      "health": 33.714285714285715,
+      "board": 20.571428571428573
     },
     {
       "turn": 10,
       "sides": 6,
-      "mana": 4.0,
-      "valor": 40.833333333333336,
-      "health": 39.333333333333336,
-      "board": 14.666666666666666
+      "mana": 5.0,
+      "valor": 35.333333333333336,
+      "health": 27.5,
+      "board": 20.666666666666668
     },
     {
       "turn": 11,
       "sides": 6,
-      "mana": 2.0,
-      "valor": 52.333333333333336,
-      "health": 35.833333333333336,
-      "board": 31.333333333333332
+      "mana": 2.1666666666666665,
+      "valor": 47.0,
+      "health": 22.5,
+      "board": 31.666666666666668
     },
     {
       "turn": 12,
-      "sides": 5,
-      "mana": 4.2,
-      "valor": 68.0,
-      "health": 40.0,
-      "board": 37.6
+      "sides": 2,
+      "mana": 6.5,
+      "valor": 43.5,
+      "health": 9.5,
+      "board": 49.0
     }
   ],
   "decks": [
@@ -5267,25 +5363,28 @@
     },
     {
       "from": 16,
-      "turns": 26,
-      "mana": 3.0,
+      "turns": 18,
+      "mana": 3.388888888888889,
       "mostMana": 12
     },
     {
       "from": 20,
-      "turns": 5,
-      "mana": 4.0,
+      "turns": 10,
+      "mana": 3.4,
       "mostMana": 10
     },
     {
       "from": 24,
       "turns": 1,
-      "mana": 2.0,
-      "mostMana": 2
+      "mana": 3.0,
+      "mostMana": 3
     }
   ],
-  "nodes": 31.330985915492956,
+  "nodes": 33.255972696245735,
   "mostNodes": 60,
-  "decisions": 284,
-  "faults": 0
+  "decisions": 293,
+  "faults": 0,
+  "slowestDecisionMs": 105.170531,
+  "slowestDecisionSeed": "jlards:2",
+  "meanDecisionMs": 12.534975996587034
 }

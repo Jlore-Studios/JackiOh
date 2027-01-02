@@ -350,7 +350,7 @@ terms:
     "Discover": ["Раскопайте", "раскапывает", "раскопайте", "раскопанная", "раскопанную"]
     "Disenchant": ["распылении", "распылите", "распылить", "распыляете"]
     "Dormant": ["Спячке", "Спячку"]
-    "Durability": ["Прочностью"]
+    "Durability": ["Прочности", "Прочностью"]
     "Embiggened": ["увеличением"]
     "End of turn": ["В конце каждого хода", "В конце хода", "в конце каждого вашего хода", "в конце хода"]
     "Equip": ["Экипируйте", "экипируйте"]
@@ -367,7 +367,7 @@ terms:
     "GIGA": ["Колоссами", "Колоссом"]
     "Heroic": ["героическую"]
     "Jade Counter": ["нефритовому счетчику", "нефритовый счетчик"]
-    "Launch": ["Запустите", "запуск", "запуска", "запускает", "запускаете", "запускается", "запускайте", "запустили", "запустите", "запустить"]
+    "Launch": ["Запускайте", "Запустите", "запуск", "запуска", "запускает", "запускаете", "запускается", "запускайте", "запустили", "запустите", "запустить"]
     "Lifesteal": ["Похищением жизни"]
     "Lock": ["Заблокируйте", "заблокирован", "заблокированной", "заблокированную", "заблокированных", "заблокируйте"]
     "Lucky": ["Удачей", "Удачу", "удаче", "удачи"]
@@ -1849,6 +1849,31 @@ sentences:
   "Start of turn: Fuse a random Radiant Starship Piece into this.\nDormant until launched.\nActivate: Launch this as a Starship, free.": "Начало хода: слейте с этой картой случайную деталь звездолета Сияния.\nСпячка до запуска.\nАктивация: бесплатно запустите эту карту как звездолет."
   "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Patcher Nanobots, Defensive Crystal, Hull Booster, Flaming Rounds.": "Полет, Дальний бой\nСпячка до запуска, вручную запустить нельзя. Содержит карты Сияния: «Наноботы-ремонтники», «Защитный кристалл», «Усилитель корпуса», «Пылающие снаряды»."
   "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant After Burner, Ultralight Chassis, Spacemine, AP Rounds.": "Полет, Дальний бой\nСпячка до запуска, вручную запустить нельзя. Содержит карты Сияния: «Форсажная камера», «Сверхлегкое шасси», «Космическая мина», «Бронебойные снаряды»."
+  "Discover {cards|card|different cards} of these and add them to your hand: Radiant Scornboi, Ocean Tsunami, Tylannt, Vxyl, Siva 1 and Siva 2.": "Раскопайте разные карты Сияния из этих: {cards}, и добавьте их в руку: «Scornboi», «Океанское цунами», «Тайланнт», «Вксил», «Сива 1» и «Сива 2»."
+  "Discover {cards|card|different cards} of these and add them to your hand: Radiant iKwzki, Shockwave447, xxFreshJack, Tnack Trav, Kwzka and Tylannt.": "Раскопайте разные карты Сияния из этих: {cards}, и добавьте их в руку: «iKwzki», «Shockwave447», «xxFreshJack», «Тнак Трэв», «Kwzka» и «Тайланнт»."
+  "Exile all your cards. Summon {starships|Terminus Starship|Terminus Starships}. Launch a random one now and each turn start.\nCosts ({steepCost}) unless made or {launches} launched.": "Изгоните все ваши карты. Призовите звездолеты «Терминус»: {starships}. Запускайте случайный сейчас и в начале каждого вашего хода.\nСтоит ({steepCost}), если не создана и не запущено звездолетов: {launches}."
+  "Exile your cards, both boards. Summon {starships|Terminus Starship|Terminus Starships}. Launch a random one now and at turn end.\nCosts ({steepCost}) unless made or {launches} launched.": "Изгоните все ваши карты и поле противника. Призовите звездолеты «Терминус»: {starships}. Запускайте случайный сейчас и в конце каждого вашего хода.\nСтоит ({steepCost}), если не создана и не запущено звездолетов: {launches}."
+  "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Starpiece Assembler mk3, Spacemine, Energy Booster, Shield Booster.": "Полет, Дальний бой\nСпячка до запуска, вручную запустить нельзя. Содержит карты Сияния: «Сборщик деталей mk3», «Космическая мина», «Усилитель энергии», «Разгонщик щита»."
+  "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Reality Stabilizer, AP Rounds, Noxious Rounds, Hull Repairer mk2.": "Полет, Дальний бой\nСпячка до запуска, вручную запустить нельзя. Содержит карты Сияния: «Стабилизатор реальности», «Бронебойные снаряды», «Токсичные снаряды», «Ремонтник корпуса mk2»."
+  "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Beam mk3, Cannon mk3, Volcanic Rounds, Hull Repairer mk1.": "Полет, Дальний бой\nСпячка до запуска, вручную запустить нельзя. Содержит карты Сияния: «Луч mk3», «Пушка mk3», «Вулканические снаряды», «Ремонтник корпуса mk1»."
+  "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your deck.\nCry: Add both Notes, Radiant, for ({setCost}).": "Героика: Мелодичный напев, Гармония, Диссонанс или Пауэр-баллада.\nМощная: сбросьте вашу колоду.\nБоевой клич: добавьте в руку обе Ноты Сияния. Они стоят ({setCost})."
+  "Heroic: Devastation Flail, Wolf's Maw, Overwhelm or Iron Mandate.\nMighty once you play {plays|card|cards} holding M, O, U, S and E.": "Героика: Цеп опустошения, Волчья пасть, Подавление или Железный мандат.\nМощная, когда вы разыграете карты, в английском названии и тексте которых есть M, O, U, S и E: {plays}."
+  "Heroic: Devastation Flail, Wolf's Maw, Overwhelm or Iron Mandate.\nMighty once either player plays {plays|card|cards} holding M, O, U, S and E.": "Героика: Цеп опустошения, Волчья пасть, Подавление или Железный мандат.\nМощная, когда любой из игроков разыграет карты, в английском названии и тексте которых есть M, O, U, S и E: {plays}."
+  "Choose: Health {health}, {armor} Armor; first play a turn Radiant, Units Fragile; an odd Wardrum Blob; or {mana} mana, max -1 a turn.": "Выберите эффект: {health} ед. здоровья и +{armor} к Броне; первая карта за ход получает Сияние, ваши бойцы — Уязвимость; странный «Сгусток боевых барабанов»; или мана: {mana}, максимум -1 за ход."
+  "Choose: Health {health}, {armor} Armor; first 2 plays a turn Radiant, Units Fragile; an odd Wardrum Blob; or {mana} mana, max -1 a turn.": "Выберите эффект: {health} ед. здоровья и +{armor} к Броне; первые 2 карты за ход получают Сияние, ваши бойцы — Уязвимость; странный «Сгусток боевых барабанов»; или мана: {mana}, максимум -1 за ход."
+  "Cry: 2 Contraptions, +1 Durability.\nAura: Units, Field Spells can be Scout Traps. Traps, Field Spells: Stack, Flexible, Two-Man-R.": "Боевой клич: 2 карты «Механизм», +1 к Прочности.\nАура: бойцов и заклинания поля можно разыграть как «Ловушка разведчика». Ловушки и заклинания поля: Наложение, Гибкость, Дуэт-П."
+  "Cry: 2 Radiant Contraptions.\nAura: Units, Field Spells can be Radiant Scout Traps. Traps, Field Spells: Stack, Flexible, Two-Man-R.\nActivate: Tribute this.": "Боевой клич: 2 карты «Механизм Сияния».\nАура: бойцов и заклинания поля можно разыграть как «Ловушка разведчика Сияния». Ловушки и заклинания поля: Наложение, Гибкость, Дуэт-П.\nАктивация: принесите эту карту в жертву."
+  "Tradable\nAura: Your heals heal {healBonus}% more. A friendly Unit healed gains Rush and Windfury.\nActivate 2: Heal {heal}.": "Обмен\nАура: ваше исцеление сильнее на {healBonus}%. Исцеленный союзный боец получает Натиск и Неистовство ветра.\nАктивация 2: восстановите {heal} ед. здоровья."
+  "Discover a card that shares a tag with a card in your hand and transform it into that, or into a random card if it has no tags. Buff it {buffs|time|times}.": "Раскопайте карту с тем же тегом, что у карты в вашей руке, и превратите карту в руке в нее, а если тегов нет — в случайную. Усильте ее, раз: {buffs}."
+  "Pierce. Damage Burns.\nCry: Overload ({overload}). Spend 0 to {most} mana: 2, 4, 6 or 10 damage, split among enemy Units.": "Пробивание. Урон накладывает Горение.\nБоевой клич: Перегрузка ({overload}). Потратьте ману (от 0 до {most}): 2, 4, 6 или 10 ед. урона, распределенного между вражескими бойцами."
+  "Pierce. Damage Burns.\nCry: Overload ({overload}). Spend 0 to {most} mana: 4, 8, 12 or 20 damage, split among enemy Units.": "Пробивание. Урон накладывает Горение.\nБоевой клич: Перегрузка ({overload}). Потратьте ману (от 0 до {most}): 4, 8, 12 или 20 ед. урона, распределенного между вражескими бойцами."
+  "Summon a River Loser and a River Mobile Loser and trigger their Cries. Add {units} at random of Skye, Mr. Vamos, Clove, Jafka, Ozo and Brim Stoner.": "Призовите карты «Неудачник с реки» и «Мобильный неудачник с реки» и вызовите их боевые кличи. Добавьте в руку случайные ({units}): «Skye», «Мистер Vamos», «Clove», «Jafka», «Ozo», «Brim-укурок»."
+  "Summon Radiant River Loser and River Mobile Loser; trigger their Cries. Add {units} at random of Radiant Skye, Mr. Vamos, Clove, Jafka, Ozo and Brim Stoner.": "Призовите карты Сияния «Неудачник с реки» и «Мобильный неудачник с реки» и вызовите их боевые кличи. Добавьте в руку случайные карты Сияния ({units}): «Skye», «Мистер Vamos», «Clove», «Jafka», «Ozo», «Brim-укурок»."
+  "Summon Radiant Top Loser and Top Mobile Loser. Add {units} at random of Radiant Miho, Grumpjaw, Blackfeather, Rona, Glaive and Joule.": "Призовите карты Сияния «Неудачник с топа» и «Мобильный неудачник с топа». Добавьте в руку случайные карты Сияния ({units}): «Miho», «Grumpjaw», «Blackfeather», «Rona», «Glaive», «Joule»."
+  "Summon Radiant Jungle Loser and Jungle Mobile Loser. Add {units} at random of Radiant Krul, Taka, Alpha, Koshka, Catherine and Malene.": "Призовите карты Сияния «Неудачник из леса» и «Мобильный неудачник из леса». Добавьте в руку случайные карты Сияния ({units}): «Krul», «Taka», «Alpha», «Koshka», «Catherine», «Malene»."
+  "Summon Radiant Mid Loser and Mid Mobile Loser, triggering their Cries. Add {units} at random of Radiant Ishtar, Petal, Celeste, Baron, Skaarf and Lyra.": "Призовите карты Сияния «Неудачник с мида» и «Мобильный неудачник с мида» и вызовите их боевые кличи. Добавьте в руку случайные карты Сияния ({units}): «Ishtar», «Petal», «Celeste», «Baron», «Skaarf», «Lyra»."
+  "Summon Radiant Support Loser and Support Mobile Loser. Add {units} at random of Radiant Lance, Ardan, Churnwalker, Yates, Phinn and Lorelai.": "Призовите карты Сияния «Неудачник из поддержки» и «Мобильный неудачник из поддержки». Добавьте в руку случайные карты Сияния ({units}): «Lance», «Ardan», «Churnwalker», «Yates», «Phinn», «Lorelai»."
+  "Summon Radiant Bot Loser and Bot Mobile Loser. Add {units} at random of Radiant Kestrel, Ringo, Baptiste, SAW, Viola and Vox.": "Призовите карты Сияния «Неудачник с бота» и «Мобильный неудачник с бота». Добавьте в руку случайные карты Сияния ({units}): «Kestrel», «Ringo», «Baptiste», «SAW», «Viola», «Vox»."
   "Stack\nPlayable on either side.\nCry: If you played this on your side, it becomes a {stats}/{stats}. Destroy the Units beneath this.": "Наложение\nМожно разыграть на любой стороне.\nБоевой клич: если вы разыграли эту карту на своей стороне, она превращается в {stats}/{stats}. Уничтожьте бойцов под ней."
   "Stack\nPlayable on either side.\nCry: If you played this on your opponent's side, it becomes a {shrink}/{shrink}. Destroy the Units beneath this.": "Наложение\nМожно разыграть на любой стороне.\nБоевой клич: если вы разыграли эту карту на стороне противника, она превращается в {shrink}/{shrink}. Уничтожьте бойцов под ней."
   "Cry: Summon a random ({cost}) Cost Unit left and right of this. Secretly give one of them Fragile. Your opponent sees Fragile on both.": "Боевой клич: призовите по случайному бойцу стоимостью ({cost}) слева и справа от этой карты. Тайно дайте одному из них Уязвимость. Ваш противник видит Уязвимость у обоих."
@@ -2026,7 +2051,7 @@ sentences:
   "Lane {lane}, enemy backrow": "Линия {lane}, вражеский задний ряд"
   "Made Radiant": "Получает Сияние"
   "Unchanged": "Без изменений"
-  "Rotate this pile and gain Charge": "Сдвинуть эту стопку и получить Рывок"
+  "Rotate this pile and gain Charge": "Прокрутить эту стопку и получить Рывок"
   "Trade offer": "Предложение обмена"
   "nothing sells at the Marketplace": "на рынке ничего не продается"
   "the Marketplace is not open": "рынок закрыт"
@@ -2550,7 +2575,7 @@ sentences:
   "{name}: Discover a building": "{name}: раскопать здание"
   "{name}: Discover a Radiant building": "{name}: раскопать здание Сияния"
   "Add a random Luck-based card to your hand": "Добавить в руку случайную карту, основанную на удаче"
-  "Add {count} Jade": "Добавить карты «Нефрит»: {count}"
+  "Add {count} Jade": "Добавить {count} к вашему нефритовому счетчику"
   "{name}: {amount} damage to each enemy": "{name}: {amount} ед. урона каждому врагу"
   "{name}: a hand of Radiant Jlockeed cards": "{name}: полная рука карт Сияния Jlockeed"
   "{name}: {count} Radiant Jlockeed card": "{name}: карты Сияния Jlockeed: {count}"
@@ -3246,7 +3271,7 @@ sentences:
   "Give your Units +{attack} Attack": "Дать вашим бойцам +{attack} к атаке"
   "Discover a Terminus card. It costs ({setCost})": "Раскопать карту «Терминус». Она стоит ({setCost})"
   "Recruit your {units} most expensive Units": "Завербовать ваших самых дорогих бойцов: {units}"
-  "Gain {jade} Jade and {credits} Credits": "Получить карты «Нефрит»: {jade} и кредиты: {credits}"
+  "Gain {jade} Jade and {credits} Credits": "Добавить {jade} к вашему нефритовому счетчику и получить кредитов: {credits}"
   "Steal {cards} random card from each of your opponent's hand, deck and graveyard into your own": "Украсть случайные карты из руки, колоды и кладбища противника в ваши руку, колоду и кладбище, из каждого места по: {cards}"
   "Steal {cards} random cards from each of your opponent's hand, deck and graveyard into your own": "Украсть случайные карты из руки, колоды и кладбища противника в ваши руку, колоду и кладбище, из каждого места по: {cards}"
   "Add a random Terminus card to your hand": "Добавить в руку случайную карту «Терминус»"
@@ -4631,8 +4656,8 @@ cards:
   classicplus-041:
     from: "250800b9-5ddfd7be"
     name: "Константа KY"
-    base: "Обмен\nВыберите карту в вашей руке. Измените случайное число на ней на 3."
-    radiant: "Обмен\nВыберите карту в вашей руке. Раскопайте число на ней и измените это число на 3."
+    base: "Обмен\nВыберите карту в вашей руке. Замените случайное число на ней числом 3."
+    radiant: "Обмен\nВыберите карту в вашей руке. Раскопайте число на ней и замените его числом 3."
   classicplus-042:
     from: "6c521119-13a07810"
     name: "Контрольная KY"
@@ -13403,13 +13428,13 @@ cards:
   vaingloriousplus-007:
     from: "e180107a-2e89dff7"
     name: "Clove"
-    base: "Воспоминание, Дальний бой\nБоевой клич: разместите карты «Дым» по обе стороны: {smokes}."
-    radiant: "Воспоминание, Дальний бой, Похищение жизни\nБоевой клич: разместите карты «Дым Сияния» по обе стороны: {smokes}."
+    base: "Воспоминание, Дальний бой\nБоевой клич: разместите карты «Дым» на любой стороне поля: {smokes}."
+    radiant: "Воспоминание, Дальний бой, Похищение жизни\nБоевой клич: разместите карты «Дым Сияния» на любой стороне поля: {smokes}."
   vaingloriousplus-008:
     from: "73cc7374-b4ac2538"
     name: "Brim-укурок"
-    base: "Боевой клич: разместите карты «Дым» по обе стороны: {smokes}.\nАура: карты «Дым» дают своему партнеру по Дуэту Исступление, если он ваш, или Горение {burn}, если он вражеский."
-    radiant: "Боевой клич: разместите карты «Дым» по обе стороны: {smokes}.\nАура: карты «Дым» дают своему партнеру по Дуэту Исступление, если он ваш, или Горение {burn}, если он вражеский."
+    base: "Боевой клич: разместите карты «Дым» на любой стороне поля: {smokes}.\nАура: карты «Дым» дают своему партнеру по Дуэту Исступление, если он ваш, или Горение {burn}, если он вражеский."
+    radiant: "Боевой клич: разместите карты «Дым» на любой стороне поля: {smokes}.\nАура: карты «Дым» дают своему партнеру по Дуэту Исступление, если он ваш, или Горение {burn}, если он вражеский."
   vaingloriousplus-009:
     from: "40bac293-5ca6ae8a"
     name: "Котенок из DC"

@@ -17,8 +17,8 @@ use std::path::PathBuf;
 use anyhow::{Context, Result, anyhow};
 use indexmap::IndexMap;
 
-use crate::arena::{SCREEN_MIN_DECIDED, decided_of, paired_interval};
 use crate::duos_gate::score_of;
+use crate::screen_verdict::{self, Comparison, ScreenGame, Words};
 
 /// Two `gate --duos` runs over the same seeds compared (R8199000).
 #[derive(clap::Args, Debug, Clone, PartialEq)]
@@ -44,8 +44,17 @@ struct DuosGame {
     actions: u64,
 }
 
-fn score(game: &DuosGame) -> f64 {
-    score_of(game.won, game.drawn)
+impl ScreenGame for DuosGame {
+    fn score(&self) -> f64 {
+        score_of(self.won, self.drawn)
+    }
+
+    fn diverged(&self, other: &Self) -> bool {
+        self.won != other.won
+            || self.drawn != other.drawn
+            || self.reason != other.reason
+            || self.actions != other.actions
+    }
 }
 
 /// The game of a `[gate duos]` line holding a top-level `seed`, or `None` for any other
@@ -106,136 +115,21 @@ fn read_side(files: &[PathBuf], side: &str) -> Result<IndexMap<String, DuosGame>
     Ok(games)
 }
 
-/// Whether two paired lines differ in `won`, `drawn`, `reason` or `actions` (R8199000).
-fn diverged(before: &DuosGame, after: &DuosGame) -> bool {
-    before.won != after.won
-        || before.drawn != after.drawn
-        || before.reason != after.reason
-        || before.actions != after.actions
-}
-
-/// The screen's verdict (R8199000, R4319000): inconclusive below `SCREEN_MIN_DECIDED`
-/// decided deals, else kept only when the interval's low end is above 0.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Verdict {
-    Keep,
-    Drop,
-    Inconclusive,
-}
-
-fn verdict_of(edge_low: f64, decided: usize) -> Verdict {
-    if decided < SCREEN_MIN_DECIDED {
-        Verdict::Inconclusive
-    } else if edge_low > 0.0 {
-        Verdict::Keep
-    } else {
-        Verdict::Drop
-    }
-}
-
-/// Two `gate --duos` runs compared, the candidate team's edge deal by deal (R8199000).
-#[derive(Debug, Clone, PartialEq)]
-pub struct Comparison {
-    pub deals: usize,
-    pub edge: f64,
-    pub edge_low: f64,
-    pub edge_high: f64,
-    /// Deals with a nonzero edge, split into candidate-only and control-only wins (one game a
-    /// side, not the deal screen's seat-swapped pairs).
-    pub decided: usize,
-    pub candidate_only: usize,
-    pub control_only: usize,
-    /// Deals whose lines differ (see `diverged`).
-    pub diverged: usize,
-    /// Seeds one side only played, left out and counted (R1284000).
-    pub left_out_before: usize,
-    pub left_out_after: usize,
-    pub verdict: Verdict,
-}
-
-/// Join the sides on `seed` (R8199000); a seed on one side only is left out, none in common is
-/// an error.
+/// Join the sides on `seed` (R8199000); a seed on one side only is left out, none in common is an error.
 fn compare(before: &IndexMap<String, DuosGame>, after: &IndexMap<String, DuosGame>) -> Result<Comparison> {
-    let mut edges: Vec<f64> = Vec::new();
-    let mut diverged_count = 0usize;
-    let mut left_out_before = 0usize;
-    for (seed, before_game) in before {
-        let Some(after_game) = after.get(seed) else {
-            left_out_before += 1;
-            continue;
-        };
-        edges.push(score(after_game) - score(before_game));
-        if diverged(before_game, after_game) {
-            diverged_count += 1;
-        }
-    }
-    if edges.is_empty() {
-        return Err(anyhow!(
-            "no seed is on both sides: two runs over the same seeds pair (R8199000)"
-        ));
-    }
-    let left_out_after = after.len() - edges.len();
-    let (edge, edge_low, edge_high) = paired_interval(&edges);
-    // +1 is the candidate's win alone and −1 the control's: one game a side.
-    let (decided, candidate_only, control_only) = decided_of(&edges);
-    Ok(Comparison {
-        deals: edges.len(),
-        edge,
-        edge_low,
-        edge_high,
-        decided,
-        candidate_only,
-        control_only,
-        diverged: diverged_count,
-        left_out_before,
-        left_out_after,
-        verdict: verdict_of(edge_low, decided),
-    })
+    screen_verdict::compare(before, after)
+        .ok_or_else(|| anyhow!("no seed is on both sides: two runs over the same seeds pair (R8199000)"))
 }
 
-/// An edge share with its sign.
-fn signed(share: f64) -> String {
-    format!("{share:+.3}")
-}
+const WORDS: Words = Words {
+    header: "duos screen: the candidate AI team's edge over the control on the same co-op deals (R8199000)",
+    pairs: "deals",
+    floor: " deals",
+};
 
 /// The comparison as text lines (R8199000).
 pub fn render(comparison: &Comparison) -> String {
-    let mut lines = vec![
-        "duos screen: the candidate AI team's edge over the control on the same co-op deals (R8199000)"
-            .to_string(),
-        format!(
-            "  deals  {} on both sides, edge {} ({} to {}), {} decided ({} candidate-only wins, {} control-only wins), {} diverged",
-            comparison.deals,
-            signed(comparison.edge),
-            signed(comparison.edge_low),
-            signed(comparison.edge_high),
-            comparison.decided,
-            comparison.candidate_only,
-            comparison.control_only,
-            comparison.diverged,
-        ),
-    ];
-    if comparison.verdict == Verdict::Inconclusive {
-        lines.push(format!(
-            "  inconclusive: only {} of {} deals decided (R4319000)",
-            comparison.decided, SCREEN_MIN_DECIDED
-        ));
-    }
-    if comparison.left_out_before + comparison.left_out_after > 0 {
-        lines.push(format!(
-            "  left out: {} seed(s) before only and {} after only",
-            comparison.left_out_before, comparison.left_out_after
-        ));
-    }
-    lines.push(
-        match comparison.verdict {
-            Verdict::Keep => "  verdict: keep (the low end of the edge interval is above 0)",
-            Verdict::Drop => "  verdict: drop (the low end of the edge interval is not above 0)",
-            Verdict::Inconclusive => "  verdict: inconclusive (it neither keeps nor drops the change)",
-        }
-        .to_string(),
-    );
-    lines.join("\n")
+    screen_verdict::render(comparison, &WORDS)
 }
 
 pub fn run(args: Args) -> Result<()> {
@@ -248,6 +142,8 @@ pub fn run(args: Args) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::arena::SCREEN_MIN_DECIDED;
+    use crate::screen_verdict::{Verdict, verdict_of};
 
     /// One game line with the parsed fields; the rest is noise.
     fn game_line(seed: &str, won: bool, drawn: bool, reason: Option<&str>, actions: u64) -> String {
@@ -320,7 +216,7 @@ mod tests {
         .expect("ten common seeds pair");
         let _ = std::fs::remove_file(&before_path);
         let _ = std::fs::remove_file(&after_path);
-        assert_eq!(compared.deals, 10);
+        assert_eq!(compared.pairs, 10);
         assert!((compared.edge - 0.15).abs() < 1e-12, "edge {}", compared.edge);
         assert!(
             (compared.edge_low - -0.2894850522).abs() < 1e-9,
@@ -361,7 +257,7 @@ mod tests {
         .expect("same seeds pair");
         let _ = std::fs::remove_file(&before);
         let _ = std::fs::remove_file(&after);
-        assert_eq!(compared.deals, 10);
+        assert_eq!(compared.pairs, 10);
         assert_eq!(compared.edge, 0.0);
         assert_eq!(compared.decided, 0);
         assert_eq!(compared.diverged, 0);
@@ -392,7 +288,7 @@ mod tests {
         .expect("one common seed pairs");
         let _ = std::fs::remove_file(&before);
         let _ = std::fs::remove_file(&after);
-        assert_eq!(compared.deals, 1);
+        assert_eq!(compared.pairs, 1);
         assert_eq!(compared.left_out_before, 1);
         assert_eq!(compared.left_out_after, 1);
         assert!(render(&compared).contains("1 seed(s) before only and 1 after only"));
@@ -493,10 +389,10 @@ mod tests {
             reason: None,
             actions: 12,
         };
-        assert_eq!(score(&won), 1.0);
-        assert_eq!(score(&drawn), 0.5);
-        assert_eq!(score(&lost), 0.0);
-        assert_eq!(score(&unfinished), 0.0);
+        assert_eq!(won.score(), 1.0);
+        assert_eq!(drawn.score(), 0.5);
+        assert_eq!(lost.score(), 0.0);
+        assert_eq!(unfinished.score(), 0.0);
     }
 
     #[test]

@@ -1,4 +1,4 @@
-// R9337000: the puzzle's board is a chunk of its own, so no Puzzles menu carries it or waits for the engine it draws
+// R9337000: each game's puzzle board is a chunk of its own, so no Puzzles menu carries it or waits for the engine it draws
 // with. A puzzle waits for both (`LazyPuzzleBoard`), and a Rush or the queue is not started before both are in.
 
 import { createElement, useEffect, useRef, useState, type ComponentType, type ReactElement } from "react";
@@ -10,30 +10,43 @@ import { claimUpdateReload, reloadPage } from "../net/update.ts";
 import { routeChunk } from "../routes/routeChunk.tsx";
 import { loadWasm } from "../wasm/index.ts";
 import { engineLoaded } from "../wasm/loadGate.ts";
+import type { BgPuzzleBoardProps } from "./BgPuzzleBoard.tsx";
 import type { PuzzleBoardProps } from "./PuzzleBoard.tsx";
 
-type BoardImport = () => Promise<{ default: ComponentType<PuzzleBoardProps> }>;
+type BoardImport<P> = () => Promise<{ default: ComponentType<P> }>;
 
-const importBoard: BoardImport = () => import("./PuzzleBoard.tsx");
+export type BoardPart<P> = {
+  /** The board once `arrived`, drawn with no fallback. */
+  Arrived: (props: P) => ReactElement;
+  arrived: () => boolean;
+  /** The board's code, asked for once; a failed ask is forgotten, so the next asks again. */
+  load: () => Promise<void>;
+  /** Test seam: a new page, its board's import the test's. */
+  reset: (importer?: BoardImport<P>) => void;
+};
 
-let chunk = routeChunk(importBoard);
-let arrived = false;
-
-/** The board once `boardArrived`, drawn with no fallback. */
-export function ArrivedBoard(props: PuzzleBoardProps): ReactElement {
-  return createElement(chunk.Screen, props);
+function boardPart<P extends object>(importBoard: BoardImport<P>): BoardPart<P> {
+  let chunk = routeChunk(importBoard);
+  let arrived = false;
+  return {
+    Arrived: (props) => createElement(chunk.Screen, props),
+    arrived: () => arrived,
+    load: () =>
+      chunk.load().then(() => {
+        arrived = true;
+      }),
+    reset: (importer = importBoard) => {
+      chunk = routeChunk(importer);
+      arrived = false;
+    },
+  };
 }
 
-export function boardArrived(): boolean {
-  return arrived;
-}
+export const cardBoard = boardPart<PuzzleBoardProps>(() => import("./PuzzleBoard.tsx"));
+/** R9974000: a Battlegrounds puzzle's, the mode's own screens. */
+export const bgBoard = boardPart<BgPuzzleBoardProps>(() => import("./BgPuzzleBoard.tsx"));
 
-/** The board's code, asked for once; a failed ask is forgotten, so the next asks again. */
-export function loadPuzzleBoard(): Promise<void> {
-  return chunk.load().then(() => {
-    arrived = true;
-  });
-}
+export const loadPuzzleBoard = cardBoard.load;
 
 /** R4605000: a board gone after a deploy loads the new build, as the route's boundary does for a screen. */
 export function reloadIfStale(cause: unknown): void {
@@ -61,7 +74,7 @@ export function useWhenPlayable(): { whenPlayable: (then: () => void, failed: (f
     };
   }, []);
   const whenPlayable = (then: () => void, failed: (failure: ReadFailure) => void): void => {
-    if (arrived && engineLoaded()) {
+    if (cardBoard.arrived() && engineLoaded()) {
       then();
       return;
     }
@@ -84,8 +97,4 @@ export function useWhenPlayable(): { whenPlayable: (then: () => void, failed: (f
   return { whenPlayable, waiting };
 }
 
-/** Test seam: a new page, its board's import the test's. */
-export function resetPuzzleBoardForTests(importer: BoardImport = importBoard): void {
-  chunk = routeChunk(importer);
-  arrived = false;
-}
+export const resetPuzzleBoardForTests = cardBoard.reset;

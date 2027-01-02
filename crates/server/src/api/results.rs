@@ -29,6 +29,7 @@ use crate::bot_api::people_store::PeopleSeatKind;
 use crate::bug_reports::{Finding, FoundIn, refused_rows};
 use crate::config::{
     MATCH_REAPER_INTERVAL_SECONDS, OPEN_MATCH_REAP_GRACE_MS, RATING_START, RESULT_WRITE_ATTEMPTS,
+    VISITOR_NETWORK_KEEP_MS,
 };
 use crate::db::store::{
     LastBoardKind, MatchActionRow, MatchRow, MatchSeat, Profile, ProfileKind, RatedGameKind, RatedReason,
@@ -648,13 +649,25 @@ pub async fn record_result_with_economy(
     app: &Arc<App>,
     input: RecordResultInput,
 ) -> Result<Recorded, ApiError> {
+    // R10638001: read while both hold their seats, which the write frees.
+    let one_network = app
+        .networks
+        .shared(&input.seats.0.profile_id, &input.seats.1.profile_id);
     let (written, finished) = Box::pin(write_result(app, &input, RatingPolicy::Rated)).await?;
     // After the commit: a series whose next game began (R332) gets its match; a failure to start it is
     // the sweeper's to heal (R263), never this result's.
     resume_series(app, written.series.as_ref()).await;
     // R376: after the commit too, never at the result's expense: it logs and swallows its own failures, a
     // second write files nothing, and a failed one is filed again by the retention loop (R1596000).
-    Box::pin(record_finished_game(app, &input.match_id, finished, &input.seats)).await;
+    let filed = record_finished_game(
+        app,
+        &input.match_id,
+        finished,
+        &input.seats,
+        input.at,
+        one_network,
+    );
+    Box::pin(filed).await;
     Ok(Recorded {
         row: written.row,
         economy: written.economy,
@@ -972,6 +985,11 @@ pub async fn run_reaper(app: Arc<App>) {
         }
         let _ = reconciling.track(crate::seats::try_reconcile(&app).await);
         app.matches.reap_finished(now_ms()).await;
+        // R10638001.
+        app.networks
+            .forget_idle(now_ms() - VISITOR_NETWORK_KEEP_MS, |profile| {
+                app.seats.of(profile).is_some()
+            });
         sweep_rematch_offers(&app, now_ms());
         sweep_duos_again_offers(&app, now_ms());
     }

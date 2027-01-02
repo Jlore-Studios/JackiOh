@@ -1,9 +1,9 @@
 // What Battlegrounds' screens read and call, whoever holds the lobby: the game in this browser (`local.ts`) or a
 // socket (`online.ts`). It carries a view and never the lobby's state (CLAUDE.md rule 7).
 
-import { createContext, useContext, useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 
-import type { BgAction, BgFightView, BgView } from "@jackioh/run";
+import type { BgAction, BgFightView, BgOwnView, BgShopView, BgView } from "@jackioh/run";
 
 import type { SeatLoadout } from "../cards/loadouts.ts";
 import type { BgWatchTurn } from "../wire/generated/BgWatchTurn.ts";
@@ -28,6 +28,8 @@ export type BgTable = {
   loadouts: readonly SeatLoadout[] | null;
   /** Whom the viewer watches once they are out; absent while they play, and where the host shows nobody. */
   watching?: BgWatched | null;
+  /** R9974000: how often a puzzle's table was put back; between two counts nothing happened that could be told. */
+  rewinds?: number;
 };
 
 export type BgStore = {
@@ -51,6 +53,23 @@ export const NO_SEAT = -1;
 
 /** The viewer's own seat while the store above is another player's (R9939000); null where they play it themselves. */
 export const SpectatorContext = createContext<number | null>(null);
+
+/** R9974000: what a puzzle's table has in place of the standings, the round, its clock and Ready. */
+export type PuzzleTable = {
+  enemy: BgOwnView;
+  /** The shop the next Refresh shows, or null when there is none. */
+  next: BgShopView | null;
+  goal: ReactNode;
+  tools: ReactNode;
+  submit: ReactNode;
+  /** Drawn for the shop's own bar, while nothing can be chosen; null otherwise. */
+  bar: ReactNode | null;
+  /** Nothing is asked of the shop now. */
+  locked: boolean;
+};
+
+/** Null in the mode itself. */
+export const PuzzleTableContext = createContext<PuzzleTable | null>(null);
 
 export type Battlegrounds = BgTable & Pick<BgStore, "act" | "next">;
 
