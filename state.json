@@ -24290,6 +24290,13 @@
     "10866": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T01:26:19Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "no hard line holds: a one-file Python refactor in analysis/, touching no engine rules, AI code, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
