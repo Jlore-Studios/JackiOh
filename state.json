@@ -27339,6 +27339,7 @@
       "asks": [
         "c:8301909837"
       ],
+      "died": 0,
       "failures": 0,
       "forced": false,
       "interruptions": 0,
@@ -27350,7 +27351,7 @@
       "owner_why": "it took it up",
       "pending_at": "2027-01-02T07:37:13Z",
       "pending_by": "jgoetzmann",
-      "pending_request": true,
+      "pending_request": false,
       "planned_at": "2027-01-02T09:24:01Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
       "planned_by_id": "claude-4",
