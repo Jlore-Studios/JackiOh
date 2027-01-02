@@ -26931,6 +26931,13 @@
       "stop_requested": false,
       "taken_asks": []
     },
+    "10926": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2027-01-02T02:51:06Z",
+      "issue": 9975,
+      "kind": "revise"
+    },
     "8519": {
       "action": "build",
       "died": 0,
