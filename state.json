@@ -26500,9 +26500,11 @@
     "10905": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T03:37:44Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T04:28:07Z",
         "family": "muse",
@@ -26512,6 +26514,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one shared refusal behind the lobby's two bot-strength checks\"} -->\n- ## What changed\n- `crates/run/src/battlegrounds/lobby.rs` is the only file touched. It gained a private helper beside `NO_SEAT`:\n- ```rust\n- fn no_strength(bot: usize) -> String {\n- format!(\"There is no bot strength {bot}.\")\n- }\n- ```\n- Both refusal sites \u2014 the setup scan in `bg_create` and the `BgStep::Seat` arm in `bg_step` \u2014 now call it instead of inlining the identical `format!`. The sentence is byte-identical, so no player-visible behavior changes and no spec section or ruling was needed.\n- ## How I tested it\n- - `cargo test -p jackioh-run battlegrounds::` \u2014 502 passed, 0 failed (4 daily-ignored), including the wording pin `bg11_a_seat_changes_hands_and_keeps_its_game` (`lobby_tests.rs:660`), which passed unchanged.\n- - `cargo fmt --check` \u2014 clean.\n- - `cargo clippy -p jackioh-run --all-targets -- -D warnings` \u2014 clean with `--features jackioh-engine/testkit` (the feature set the engine's tests run under). Without that feature, clippy fails on `chooser_options` dead code in `crates/engine/src/view_for.rs`, a file this change doesn't touch and wh\u2026\n- - Searched `crates/run/src` for producers of the sentence: only the new helper formats it in production code. The other matches are the test's own expectation (`lobby_tests.rs:660`) and prefix observers (`fuzz.rs`, `i18n.test.ts`), all passing unchanged.\n- ## Decisions\n- - Helper takes `usize`, not the issue's `impl Display` sketch, because both call sites already own a `usize` and it needs no new import. Rejected the generic form as needless generality.\n- - Private `fn` next to `NO_SEAT`, not a `&str` const, because a const can't format the strength in; this matches the `shop.rs` precedent of refusal helpers living beside fixed-refusal consts.\n- - No new test, no ruling note: the existing wording test is the proof the sentence didn't drift, and SPEC \u00a718.11 pins no refusal wording.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10894 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10894/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10894,
       "kind": "review",
       "live": "reviewing",
