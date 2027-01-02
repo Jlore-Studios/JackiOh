@@ -501,7 +501,8 @@ describe("Puzzle Rush", () => {
       const { result } = renderHook(() => useGuestRush(newGuestRun("easy", puzzleFixture("g-0"))));
       const played = { log: [], clientMs: 1, heroFell: false, verdict: { solved: true } } as unknown as Parameters<typeof result.current.send>[0];
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(RUSH_DURATION_MS - 1);
+        // Well before the deadline, so real time passing under `shouldAdvanceTime` cannot push the answer past it.
+        await vi.advanceTimersByTimeAsync(RUSH_DURATION_MS - 10_000);
       });
       act(() => {
         result.current.send(played);
@@ -513,7 +514,8 @@ describe("Puzzle Rush", () => {
         expect(server.to("GET", "/api/puzzles/next")).toHaveLength(1);
       });
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(2);
+        // Past the deadline, so the late puzzle is not dealt: the run ends with its answer counted.
+        await vi.advanceTimersByTimeAsync(10_002);
         come({ status: 200, body: { puzzle: puzzleFixture("g-1"), rating: null } });
       });
       await waitFor(() => {
