@@ -113,6 +113,52 @@ describe("R7364000 a failed read", () => {
     );
   });
 
+  it("R7364000 an unclassified panel follows the browser offline and back", () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+    try {
+      render(<LoadFailed what="Your cards didn't load." onRetry={() => undefined} />);
+      expect(screen.getByTestId(loadFailedTestid.root)).toHaveAttribute("data-reason", "unknown");
+      expect(screen.getByTestId(loadFailedTestid.reason)).toHaveTextContent(/^Try again in a moment\.$/);
+      act(() => {
+        window.dispatchEvent(new Event("offline"));
+      });
+      expect(screen.getByTestId(loadFailedTestid.root)).toHaveAttribute("data-reason", "offline");
+      expect(screen.getByTestId(loadFailedTestid.reason)).toHaveTextContent(
+        "Couldn't reach JackiOh. Check your connection, then try again.",
+      );
+      act(() => {
+        window.dispatchEvent(new Event("online"));
+      });
+      expect(screen.getByTestId(loadFailedTestid.root)).toHaveAttribute("data-reason", "unknown");
+      expect(screen.getByTestId(loadFailedTestid.reason)).toHaveTextContent(/^Try again in a moment\.$/);
+    } finally {
+      online.mockRestore();
+    }
+  });
+
+  it("R7364000 a classified failure keeps its reason across connectivity events", () => {
+    const failure = readFailureOf(new ApiRequestError(500, { code: "internal", message: "something went wrong" }));
+    render(<LoadFailed what="Your decks didn't load." failure={failure} onRetry={() => undefined} />);
+    expect(screen.getByTestId(loadFailedTestid.root)).toHaveAttribute("data-reason", "server");
+    expect(screen.getByTestId(loadFailedTestid.reason)).toHaveTextContent(
+      "Something went wrong on our side. Try again in a moment.",
+    );
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+    expect(screen.getByTestId(loadFailedTestid.root)).toHaveAttribute("data-reason", "server");
+    expect(screen.getByTestId(loadFailedTestid.reason)).toHaveTextContent(
+      "Something went wrong on our side. Try again in a moment.",
+    );
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    expect(screen.getByTestId(loadFailedTestid.root)).toHaveAttribute("data-reason", "server");
+    expect(screen.getByTestId(loadFailedTestid.reason)).toHaveTextContent(
+      "Something went wrong on our side. Try again in a moment.",
+    );
+  });
+
   it("R7364000 holds still, in the palette's lacquer, apart from the empty state's dashed brass", () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const css = readFileSync(join(here, "failed.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");

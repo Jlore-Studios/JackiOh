@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { REFETCH_SILENCE_MS, importOrFetch, importsOrFetches } from "./importOrFetch.ts";
+import { REFETCH_SILENCE_MS, importOrFetch, importsOrFetches, isDictionary, isLanguageFile } from "./importOrFetch.ts";
 
 const ADDRESS = "/assets/zh-CN-abc.json";
 const CHINESE = { Back: "返回" };
@@ -139,5 +139,76 @@ describe("R9564000 a file whose import failed is fetched from its address", () =
     await expect(files["es"]?.()).rejects.toThrow("offline");
     await expect(files["es"]?.()).resolves.toEqual(CHINESE);
     expect(fetched.mock.calls.map(([address]) => address)).toEqual(["/assets/es-2.json"]);
+  });
+
+  it.each([
+    ["an array", []],
+    ["null", null],
+    ["an error envelope of strings", { error: "not found" }],
+    ["an error envelope of objects", { error: { code: "x" } }],
+    ["a number for a sentence", { Back: 1 }],
+    ["a plural without other", { Back: { one: "x" } }],
+    ["a plural with a number", { Back: { one: 1, other: "x" } }],
+  ])("R9564000 a 200 answer that is no dictionary is not kept, and the next ask fetches again: %s", async (_, wrong) => {
+    const fetched = vi.fn(() => answer(CHINESE));
+    fetched.mockImplementationOnce(() => answer(wrong));
+    vi.stubGlobal("fetch", fetched);
+    const load = importOrFetch<unknown>(() => Promise.reject(new Error("offline")), () => ADDRESS, isDictionary);
+    await expect(load()).rejects.toThrow("offline");
+    await expect(load()).rejects.toThrow(`no language file from ${ADDRESS}`);
+    const good = await load();
+    expect(good).toEqual(CHINESE);
+    await expect(load()).resolves.toBe(good);
+    expect(fetched).toHaveBeenCalledTimes(2);
+  });
+
+  it("R9564000 asks that share a wrong-shaped answer all reject, and the next ask sends another", async () => {
+    const fetched = vi.fn(() => answer(CHINESE));
+    fetched.mockImplementationOnce(() => answer([]));
+    vi.stubGlobal("fetch", fetched);
+    const load = await afterFailedImport();
+    const first = load();
+    const second = load();
+    await Promise.all([expect(first).rejects.toThrow("no language file"), expect(second).rejects.toThrow("no language file")]);
+    expect(fetched).toHaveBeenCalledTimes(1);
+    await expect(load()).resolves.toEqual(CHINESE);
+    expect(fetched).toHaveBeenCalledTimes(2);
+  });
+
+  it("R9564000 an import that gives the wrong shape counts as failed, and the next ask fetches the address", async () => {
+    const fetched = vi.fn(() => answer(CHINESE));
+    vi.stubGlobal("fetch", fetched);
+    const imported = vi.fn(() => Promise.resolve<unknown>({ Back: 1 }));
+    const load = importOrFetch(imported, () => ADDRESS, isDictionary);
+    await expect(load()).rejects.toThrow("no language file from its import");
+    expect(fetched).not.toHaveBeenCalled();
+    await expect(load()).resolves.toEqual(CHINESE);
+    expect(imported).toHaveBeenCalledTimes(1);
+    expect(fetched).toHaveBeenCalledTimes(1);
+  });
+
+  it("R9564000 a file of a glob is held to the same check", async () => {
+    const given = (value: unknown) => ({ "./ko.json": () => Promise.resolve(value) });
+    const addresses = { "./ko.json": "/assets/ko-1.json" };
+    for (const wrong of [[], { error: "not found" }]) {
+      await expect(importsOrFetches(given(wrong), addresses)["ko"]?.()).rejects.toThrow("no language file");
+    }
+    const nested = { Back: 1 };
+    await expect(importsOrFetches(given(nested), addresses)["ko"]?.()).resolves.toBe(nested);
+    await expect(importsOrFetches(given(nested), addresses, isDictionary)["ko"]?.()).rejects.toThrow("no language file");
+  });
+
+  it("R9564000 every shipped language file passes its check", () => {
+    const groups = [
+      [import.meta.glob<unknown>("./*.json", { import: "default", eager: true }), isDictionary],
+      [import.meta.glob<unknown>("../../../../crates/cards/chinese*.json", { import: "default", eager: true }), isLanguageFile],
+      [import.meta.glob<unknown>("../../../../crates/cards/languages/*.json", { import: "default", eager: true }), isLanguageFile],
+      [import.meta.glob<unknown>("../battlegrounds/bartender/lines/*.json", { import: "default", eager: true }), isLanguageFile],
+      [import.meta.glob<unknown>("../battlegrounds/bartender/recordings.json", { import: "default", eager: true }), isLanguageFile],
+    ] as const;
+    for (const [files, fits] of groups) {
+      expect(Object.keys(files)).not.toEqual([]);
+      expect(Object.entries(files).filter(([, value]) => !fits(value)).map(([path]) => path)).toEqual([]);
+    }
   });
 });

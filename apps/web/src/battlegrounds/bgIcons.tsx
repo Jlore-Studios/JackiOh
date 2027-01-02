@@ -16,6 +16,7 @@ import { DialogClose } from "../game/Dialog.tsx";
 import { powerUsesLeftWord } from "../game/countWords.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { Coin } from "./Coin.tsx";
+import { goldWords } from "./gold.ts";
 import { augmentText } from "./augmentText.ts";
 import { bgContent } from "./content.ts";
 import { AugmentFrame, PowerArt } from "./iconArt.tsx";
@@ -216,7 +217,7 @@ function isSpent({ refusal, usesLeft }: { refusal?: string; usesLeft?: number | 
 export function powerWords(heroId: string, showing?: { refusal?: string; usesLeft?: number | null; roundsLeft?: number }): string {
   const entry = bgContent().heroes[heroId];
   if (entry === undefined) return heroId;
-  const price = entry.power.price === undefined ? t("Passive") : t("{amount} gold", { amount: formatNumber(entry.power.price) });
+  const price = entry.power.price === undefined ? t("Passive") : goldWords(entry.power.price);
   const parts = [t(entry.power.name), price];
   if (showing?.refusal !== undefined) parts.push(t(showing.refusal));
   if (showing?.usesLeft !== undefined && showing.usesLeft !== null && !isSpent(showing)) {
@@ -284,7 +285,7 @@ function powerOverlay(
   showing: { refusal?: string; usesLeft?: number | null; roundsLeft?: number } | undefined,
 ): IconOverlay | null {
   if (entry === undefined) return null;
-  const price = entry.power.price === undefined ? t("Passive") : t("{amount} gold", { amount: formatNumber(entry.power.price) });
+  const price = entry.power.price === undefined ? t("Passive") : goldWords(entry.power.price);
   const extra = [
     showing?.usesLeft === undefined || showing.usesLeft === null || isSpent(showing) ? "" : powerUsesLeftWord(showing.usesLeft),
     (showing?.roundsLeft ?? 0) <= 0

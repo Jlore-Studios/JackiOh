@@ -25,12 +25,14 @@ use crate::api::queue::{
 };
 use crate::api::ranked::usernames_of;
 use crate::app::{App, now_ms};
+use crate::battlegrounds::careers::career_bots_in_game;
 use crate::battlegrounds::ranked_store::BgTicketRow;
 use crate::battlegrounds::registry::registry;
 use crate::battlegrounds::{Player, Start, Started, ensure_open, is_open, run_start};
 use crate::config::{MS_PER_SECOND, rating_window};
 use crate::db::store::{ProfileStatus, StoreError};
 use crate::device_accounts::{assert_visitor_agreed, is_visitor, passes_pending, visitor_refused};
+use crate::social::profiles_by_id;
 
 /// Both queues, their sweeps shared as the card queue's are (R9573000).
 pub(crate) struct RankedQueue;
@@ -132,6 +134,7 @@ pub(super) struct Idle {
 }
 
 /// The ladder bots in no game, with their Battlegrounds ratings.
+/// One transaction on purpose, as [`read_queue`]'s is: each more costs three round trips (#10903).
 pub(super) async fn idle_bots(app: &App, now: i64) -> Result<Vec<Idle>, StoreError> {
     let hour = hour_of(now);
     let mut tx = app.db.begin(None).await?;
@@ -142,10 +145,13 @@ pub(super) async fn idle_bots(app: &App, now: i64) -> Result<Vec<Idle>, StoreErr
     let ratings = tx.battlegrounds_ratings_of(&ids).await?;
     tx.commit().await?;
     let ratings: IndexMap<&str, _> = ratings.iter().map(|row| (row.profile_id.as_str(), row)).collect();
+    let in_career = career_bots_in_game(app);
     Ok(bots
         .iter()
         .filter(|bot| bot.retired_at.is_none() && bot.in_match_id.is_none())
         .filter(|bot| !busy.contains(&bot.profile_id) && app.seats.of(&bot.profile_id).is_none())
+        // R9257002: a bot mid career game sits in no other lobby.
+        .filter(|bot| !in_career.contains(bot.profile_id.as_str()))
         .map(|bot| {
             let row = ratings.get(bot.profile_id.as_str());
             Idle {
@@ -215,6 +221,7 @@ impl Queued {
     }
 }
 
+/// One transaction on purpose, not one a read: each more costs three round trips (#10903).
 async fn read_queue(app: &App, now: i64) -> Result<Queued, StoreError> {
     let mut tx = app.db.begin(None).await?;
     let queued = tx.battlegrounds_tickets().await?;
@@ -227,13 +234,13 @@ async fn read_queue(app: &App, now: i64) -> Result<Queued, StoreError> {
     busy.extend(tx.presence_in_series(&owners).await?);
     busy.extend(tx.presence_in_duos(&owners).await?.into_keys());
     busy.extend(tx.battlegrounds_playing(&owners).await?);
-    let profiles = tx.profiles_get_many(&owners).await?;
+    let profiles = profiles_by_id(&mut tx, &owners).await?;
     tx.commit().await?;
 
     // R10421000: an unranked ticket is a visitor's too, and nobody's once guest play is off.
     let guests = app.env.guest_play;
     let may_play = |ticket: &BgTicketRow| {
-        let owner = profiles.iter().find(|profile| profile.id == ticket.profile_id);
+        let owner = profiles.get(&ticket.profile_id);
         (ticket.ranked || guests)
             && !busy.contains(&ticket.profile_id)
             && owner.is_some_and(|owner| {
@@ -253,7 +260,7 @@ async fn read_queue(app: &App, now: i64) -> Result<Queued, StoreError> {
         expel(app, &quiet, "silent", silent).await?;
     }
     let visitors: IndexSet<String> = profiles
-        .iter()
+        .values()
         .filter(|profile| is_visitor(profile))
         .map(|profile| profile.id.clone())
         .collect();
@@ -264,7 +271,7 @@ async fn read_queue(app: &App, now: i64) -> Result<Queued, StoreError> {
     Ok(Queued {
         tickets,
         names: profiles
-            .iter()
+            .values()
             .map(|profile| (profile.id.clone(), profile.username()))
             .collect(),
         visitors,
@@ -318,6 +325,8 @@ struct Fill {
     /// An end-to-end server's own fallback time.
     after_ms: Option<i64>,
     now: i64,
+    /// By ticket id, each fallback time drawn this pass.
+    fallbacks: IndexMap<String, i64>,
     idle: Option<Vec<Idle>>,
     /// By profile id, of every bot that was idle at the pass's first fill: one read for all its lobbies.
     names: Option<IndexMap<String, String>>,
@@ -330,14 +339,20 @@ impl Fill {
             on: app.env.ladder_bots || after_ms.is_some(),
             after_ms,
             now,
+            fallbacks: IndexMap::new(),
             idle: None,
             names: None,
         }
     }
 
     /// Whether the ticket has waited its fallback time (R1453).
-    fn due(&self, ticket: &BgTicketRow) -> bool {
-        let fallback = || fallback_seconds(&ticket.id) * MS_PER_SECOND;
+    fn due(&mut self, ticket: &BgTicketRow) -> bool {
+        let fallbacks = &mut self.fallbacks;
+        let fallback = || {
+            *fallbacks
+                .entry(ticket.id.clone())
+                .or_insert_with(|| fallback_seconds(&ticket.id) * MS_PER_SECOND)
+        };
         self.on && self.now - ticket.enqueued_at >= self.after_ms.unwrap_or_else(fallback)
     }
 

@@ -9,7 +9,7 @@
 import { useSyncExternalStore } from "react";
 import type { Locale as FaceLocale } from "../wire/generated/Locale.ts";
 import { getStored, getStoredRaw, removeStored, setStored } from "../net/storage.ts";
-import { importOrFetch } from "./importOrFetch.ts";
+import { importOrFetch, isDictionary } from "./importOrFetch.ts";
 
 export type PluralEntry = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
 
@@ -28,6 +28,8 @@ type LocaleSpec = {
   matches: readonly string[];
   /** R9596000: not finished, so nothing offers, matches, switches to or stores it. */
   hidden?: true;
+  /** Its nouns keep their capital inside a sentence, so no word of it is set in small letters. */
+  keepsCapitals?: true;
 };
 
 /** R9596000: a language read from its data alone (languages.ts); an `import()`, so an English bundle carries none. */
@@ -39,6 +41,7 @@ function fromData(tag: Locale): () => Promise<Dictionary> {
 const chineseDictionary = importOrFetch<Dictionary>(
   async () => (await import("./zh-CN.json", { with: { type: "json" } })).default,
   () => import.meta.glob<string>("./zh-CN.json", { query: "?url", import: "default", eager: true })["./zh-CN.json"] ?? "",
+  isDictionary,
 );
 
 /** Every language there is, in the order the picker lists those that are not hidden. */
@@ -75,6 +78,7 @@ export const LOCALES = {
   vi: { name: "Tiếng Việt", short: "VI", load: fromData("vi"), day: { dateStyle: "medium" }, matches: ["vi"] },
   tr: { name: "Türkçe", short: "TR", load: fromData("tr"), day: { dateStyle: "medium" }, matches: ["tr"] },
   fr: { name: "Français", short: "FR", load: fromData("fr"), day: { dateStyle: "medium" }, matches: ["fr"] },
+  de: { name: "Deutsch", short: "DE", load: fromData("de"), day: { dateStyle: "medium" }, matches: ["de"], hidden: true, keepsCapitals: true },
   it: { name: "Italiano", short: "IT", load: fromData("it"), day: { dateStyle: "medium" }, matches: ["it"] },
   ru: { name: "Русский", short: "RU", load: fromData("ru"), day: { dateStyle: "medium" }, matches: ["ru"], hidden: true },
 } as const satisfies Record<Locale, LocaleSpec>;
@@ -774,11 +778,16 @@ export function openingCapital(text: string): string {
   });
 }
 
+/** `text` in small letters as `locale` writes them, or as it is where that language keeps its capitals. */
+export function lowerCased(text: string, locale: Locale): string {
+  return specOf(locale).keepsCapitals === true ? text : text.toLocaleLowerCase(locale);
+}
+
 /** `text` opening with a small letter, by the reader's own letters. */
 export function openingSmall(text: string): string {
   return reworded(text, (own, locale) => {
     const first = [...own][0] ?? "";
-    return first.toLocaleLowerCase(locale) + own.slice(first.length);
+    return lowerCased(first, locale) + own.slice(first.length);
   });
 }
 

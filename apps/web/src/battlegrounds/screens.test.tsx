@@ -15,6 +15,7 @@ import { bgConstants, bgContent } from "./content.ts";
 import { BattlegroundsContext } from "./store.ts";
 import { card, fightFrom, fightWhere, shopView, testStore, type TestStore } from "./test/fixtures.ts";
 import { bgTestid } from "./testids.ts";
+import { WatchedShop } from "./WatchedShop.tsx";
 
 const STEVEN = "bg-spikey-steven";
 const TRAINER = "bg-personal-trainer";
@@ -775,6 +776,27 @@ describe("a card dragged onto the field", () => {
 });
 
 describe("what the shop says", () => {
+  it("#10908 a card for sale shows the same price in the played shop and in a watched one", () => {
+    const wanted = card(STEVEN, { gold: 7 });
+    const held = card(STEVEN);
+    const view = shopView({ shop: { ...shopView().own.shop, units: [wanted] }, hand: [held] });
+    const drawn = [BattlegroundsScreen, WatchedShop].map((Screen) => {
+      render(
+        <BattlegroundsContext.Provider value={testStore(view)}>
+          <Screen />
+        </BattlegroundsContext.Provider>,
+      );
+      const sold = at(bgTestid.card(wanted.uid));
+      const price = sold.querySelector(".bg-price");
+      expect(price?.textContent).toBe("7");
+      expect(price?.parentElement).toBe(sold);
+      expect(at(bgTestid.card(held.uid)).querySelector(".bg-price")).toBeNull();
+      cleanup();
+      return price?.outerHTML;
+    });
+    expect(drawn[0]).toBe(drawn[1]);
+  });
+
   it("a refusal is read out, and again when it comes twice", () => {
     const wanted = card(STEVEN, { gold: 3 });
     const store = show(shopView({ shop: { ...shopView().own.shop, units: [wanted] } }));
@@ -863,6 +885,21 @@ describe("what the shop says", () => {
     );
   });
 
+  it("R10354005 your hero's seat says its Health and Armor, Health below 0 read as 0", () => {
+    const base = shopView();
+    const seated = (health: number): BgView => ({
+      ...base,
+      seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, hero: "bg-hero-gary", health, armor: 4 } : seat)),
+    });
+    const heard = (): string | null | undefined => at(bgTestid.heroInfo).querySelector(".bg-heard")?.textContent;
+    const store = show(seated(21));
+    expect(heard()).toBe("Your hero. Gary the Gambler. 21 Health, 4 Armor");
+    act(() => {
+      store.set({ view: seated(-14) });
+    });
+    expect(heard()).toBe("Your hero. Gary the Gambler. 0 Health, 4 Armor");
+  });
+
   it("R9950000 a standing hint is drawn in the first shop alone, and read out in each", () => {
     const words = "Drag a card, or tap it to see what you can do.";
     show(shopView());
@@ -887,6 +924,20 @@ describe("what the shop says", () => {
       expect(at(id).title).toBe("");
     }
     expect(at(bgTestid.gold).textContent).toContain("gold");
+  });
+
+  it("the buy button names its gold", () => {
+    const wanted = card(STEVEN, { gold: 3 });
+    show(shopView({ shop: { ...shopView().own.shop, units: [wanted] } }));
+    tap(bgTestid.card(wanted.uid));
+    expect(at(bgTestid.buy).textContent).toBe("Buy (3 gold)");
+  });
+
+  it("the sell button names its gold", () => {
+    const own = card(STEVEN, { sells: true, gold: 2 });
+    show(shopView({ board: lanes(own) }));
+    tap(bgTestid.card(own.uid));
+    expect(at(bgTestid.sell).textContent).toBe("Sell (2 gold)");
   });
 
   it("the clock shows what is left, urgent at the end", () => {

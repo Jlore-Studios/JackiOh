@@ -1,7 +1,7 @@
 // Another player's shop, to look at (R9939000): what the shop's own screen (`ShopScreen.tsx`) lays out, with nothing to
 // press, drag or pick, and no alarm for a clock that is not the viewer's.
 
-import { useContext, type CSSProperties, type ReactElement } from "react";
+import { useContext, type ReactElement } from "react";
 
 import type { BgCardView } from "@jackioh/run";
 
@@ -12,9 +12,12 @@ import { TheirCopy } from "../cards/loadouts.ts";
 import { HAND_EMPTY_TEXT, watchedHandPlace, watchedZonePlace } from "../game/placeWords.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
+import { goldWords } from "./gold.ts";
 import { Backdrop } from "./shop/Backdrop.tsx";
+import { TavernShelf } from "./shop/TavernShelf.tsx";
 import { faceWords } from "./BgCard.tsx";
 import { BgFace } from "./BgFace.tsx";
+import { BgShopPrice } from "./BgShopPrice.tsx";
 import { Coin } from "./Coin.tsx";
 import { ShopClock } from "./ShopClock.tsx";
 import { Standings, seatName } from "./Standings.tsx";
@@ -37,7 +40,7 @@ function WatchedCard({ card, table = false, sold = false }: { card: BgCardView; 
   const wear = useSeatLoadout(sold ? null : seat);
   const face = bgFace(card, locale);
   const inspect = useInspectTrigger(face === null ? null : { key: `bg-watched-${String(card.uid)}`, face }, { touchSheet: true });
-  const words = [face === null ? t("Trap") : faceWords(face), ...(sold ? [t("{amount} gold", { amount: formatNumber(card.gold) })] : [])];
+  const words = [face === null ? t("Trap") : faceWords(face), ...(sold ? [goldWords(card.gold)] : [])];
   return (
     <TheirCopy loadout={wear}>
       <span
@@ -52,11 +55,7 @@ function WatchedCard({ card, table = false, sold = false }: { card: BgCardView; 
         <span className="bg-card__face" aria-hidden="true">
           <BgFace card={card} face={face} table={table} sold={sold} back={wear.seat.cardBack} />
         </span>
-        {sold && (
-          <span className="bg-price" aria-hidden="true">
-            <Coin amount={card.gold} />
-          </span>
-        )}
+        {sold && <BgShopPrice amount={card.gold} />}
       </span>
       {inspect.overlay}
     </TheirCopy>
@@ -125,7 +124,7 @@ export function WatchedShop(): ReactElement {
           <PageTitle>{t("Round {round}", { round: formatNumber(view.round) })}</PageTitle>
           <ShopClock deadline={deadline} />
           <span className="bg-gold">
-            <span className="bg-heard" data-testid={bgTestid.gold}>{t("{amount} gold", { amount: formatNumber(own.gold) })}</span>
+            <span className="bg-heard" data-testid={bgTestid.gold}>{goldWords(own.gold)}</span>
             <span className="bg-gold__amount" aria-hidden="true">
               <Coin />
               {formatNumber(own.gold)}
@@ -136,29 +135,16 @@ export function WatchedShop(): ReactElement {
             <TierStars tier={tier} />
           </span>
         </header>
-        <section
-          className="bg-tavern"
-          aria-label={t("Tavern")}
-          data-testid={bgTestid.tavern}
-          data-frozen={frozen ? "true" : undefined}
-          style={{ "--bg-units": units.length, "--bg-wares": wares.length } as CSSProperties}
+        <TavernShelf
+          units={units.length}
+          wares={wares.length}
+          closed={closed}
+          frozen={frozen}
+          empty={t("{name} bought everything here.", { name })}
+          wareCells={wares.map((card) => cell(card, true))}
         >
           {units.map((card) => cell(card, false))}
-          {/* A phone stands the wares on a line of their own where the Units leave none beside them. */}
-          {units.length > 0 && wares.length > 0 && <span className="bg-tavern__gap" data-break={units.length <= 4 ? "true" : undefined} />}
-          {wares.map((card) => cell(card, true))}
-          {units.length + wares.length === 0 && (
-            <p className="bg-empty" data-closed={closed ? "true" : undefined}>
-              {closed ? t("The tavern is closed this round.") : t("{name} bought everything here.", { name })}
-            </p>
-          )}
-          {frozen && (
-            <svg className="bg-frost" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M0 0H100V3L97 9L94 2L88 4L85 12L82 3L74 2L70 7L66 2L58 4L54 10L51 3L43 2L39 6L35 2L27 4L23 11L20 3L12 2L8 7L5 3L2 13L0 5Z" />
-              <path d="M0 100H100V95L96 98L91 94L86 98L77 96L71 99L62 95L55 98L46 96L38 99L30 95L22 98L13 96L6 98L0 93Z" />
-            </svg>
-          )}
-        </section>
+        </TavernShelf>
         <div className="bg-lanes bg-mat" data-table={table === DEFAULT_CARD_COSMETICS.table ? undefined : table}>
           <Row on="units" cards={own.board} slots={own.board.length} />
           <Row on="backrow" cards={own.backrow} slots={own.slots} />
