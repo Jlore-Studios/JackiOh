@@ -27127,6 +27127,13 @@
     "10933": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2027-01-02T07:50:05Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "no hard line holds: one spec paragraph in 9.9-practice-ai.md changes, with nothing in crates/engine/src or crates/ai/src, no migration and one file in all"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
