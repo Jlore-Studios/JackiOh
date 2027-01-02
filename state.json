@@ -26919,6 +26919,8 @@
       "taken_asks": []
     },
     "10924": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T06:10:11Z",
@@ -26932,8 +26934,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status; sed -n 60,240p crates/server/src/battlegrounds/careers.rs\"}\n- Bash: {\"command\": \"sed -n 1,80p crates/server/tests/api/battlegrounds_ranked.rs; sed -n 740,1060p crates/server/tests/api/battlegrounds_ranked.rs; sed -n 40,140p crates/server/tests/support/store.rs\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-10920/crates/server/tests/api/battlegrounds_ranked.rs\", \"old_string\": \"async fn board(app: &Arc<App>, who: &Account, after: Opti\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-server --test server r9257002 2>&1 | tail -20\", \"description\": \"Run the R9257002 server tests\", \"timeout\": 600000}\n- Bash: {\"command\": \"f=crates/server/src/battlegrounds/careers.rs\\ntmp=$(mktemp -d); cp $f $tmp/careers.rs\\necho \\\"## Log\\n- Test written, 5/5 r9257002 pass. Mutating careers.rs:138 twice to show it bites; r\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo FMT OK; cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -5; cargo jackioh spec check 2>&1 | tail -4; cargo jackioh comments check 2>&1 |\u2026\n- said: The clippy run passed. The ruling and comment checks are still waiting on the release build of the tools, so I'll wait for them.\n- Bash: {\"command\": \"out=/tmp/claude-1001/-home-runner-work--temp-work-item-10920/6f014303-796a-4ce3-af73-027803bdf466/tasks/bju8x4ti2.output; until grep -qE \\\"^ M |diff --git|files? changed\\\" $out; do sleep\u2026\n- Bash: {\"command\": \"printf '\\\\n## State\\\\n- DONE. One test added (battlegrounds_ranked.rs); careers.rs unchanged. Both mutations failed it; fmt, clippy -p jackioh-server, spec check, comments check pass.\\\\n\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #10911 from the after-merge spot-check\"} --> The spot-check's finding holds: no test failed if `careers::play` stopped marking its bots. This adds `r9257002_a_sweep_during_a_career_game_drafts_none_of_its_bots` to `crates/server/tests/api/b\u2026"
       },
       "issue": 10920,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T07:01:29Z",
         "from_run": "53258364152",
         "gates": [
           {
@@ -27052,7 +27057,14 @@
         "source": "build",
         "until": "2027-01-02T07:30:30Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2027-01-02T07:00:30Z",
+      "run_id": "pending:3480a308-1798873271",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T07:01:29Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -46176,9 +46188,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T06:58:48Z",
+    "at": "2027-01-02T07:01:29Z",
     "url": "",
-    "what": "revise #10862 on claude-1"
+    "what": "review #10924 on claude-8"
   },
   "last_sweep": {
     "at": "2027-01-02T06:52:02Z",
