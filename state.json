@@ -73066,6 +73066,10 @@
       "10942": {
         "at": "2027-01-02T08:29:50Z",
         "why": "ShopRow.tsx:43-51 and WatchedShop.tsx:143-157 render the same gap, empty and frost markup, so the shared shelf removes only duplication with no visual change."
+      },
+      "10943": {
+        "at": "2027-01-02T08:29:55Z",
+        "why": "All eight bare-gold readings (TavernBar.tsx:31, Purse.tsx:21, BgCard.tsx:71, WatchedShop.tsx:41,125, HeroPick.tsx:22, bgIcons.tsx:219,287) spell the same phrase, so one helper lands wording fixes once."
       }
     },
     "auto_approved": [
