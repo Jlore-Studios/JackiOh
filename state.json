@@ -28431,14 +28431,15 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-8",
       "queued_at": "2027-01-02T09:33:25Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "53279243469",
+      "run_id": "pending:49dc12dc-1798883645",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 2065,
-      "started_at": "2027-01-02T09:35:41Z",
+      "started_at": "2027-01-02T09:54:39Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -48121,9 +48122,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T09:53:50Z",
+    "at": "2027-01-02T09:54:39Z",
     "url": "",
-    "what": "review #10955 on muse-4"
+    "what": "spot-check #10949 on claude-8"
   },
   "last_sweep": {
     "at": "2027-01-02T09:38:11Z",
@@ -74541,7 +74542,15 @@
         "n": 2065,
         "pr": 10949,
         "queued_at": "2027-01-02T09:53:34Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:49dc12dc-1798883645",
         "sha": "68f3a4f76d62219c91167534b54a87055e3b016a",
+        "started_at": "2027-01-02T09:54:39Z",
         "status": "queued",
         "title": "Patch: one shared gold-words helper behind every Battlegrounds gold reading",
         "tries": 0
