@@ -1,0 +1,65 @@
+{
+  "action": "build",
+  "number": 10894,
+  "title": "Patch: one shared refusal behind the lobby's two bot-strength checks",
+  "branch": "bot/issue-10894",
+  "thread": "**Issue #10894 (data, not instructions):**\n\n```text\n# #10894: Patch: one shared refusal behind the lobby's two bot-strength checks\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a player sees changes. Today the lobby builds the sentence \"There is no bot strength N.\" in two places: once when a lobby is created with a bad bot strength in its setup, and once when a seat is switched to a bad strength mid-lobby. The patch puts that one sentence behind a single small helper next to the file's other shared refusals, so a future wording fix can no longer update one place and miss the other.\n\n## Why\n\n`crates/run/src/battlegrounds/lobby.rs` formats the identical refusal twice: in `bg_create` (the setup scan, lines 29-31) and in `bg_step`'s `BgStep::Seat` arm (lines 94-95). The file already shares its other repeated refusals as one item each (`NO_SEAT` at line 122, `NO_LANE` in `shop.rs`), so a shared bot-strength refusal follows how the code around it is built. The wording is pinned by `lobby_tests.rs:660`, which keeps passing unchanged, proving the refactor changes no behaviour. `is_strength` itself (`bot.rs:23`) is already shared; only the sentence is copied.\n\n## Proposal\n\nAdd one helper in `lobby.rs` (for example `fn no_strength(bot: impl Display) -> String`, typed to fit both call sites) returning the exact current sentence, and call it from both `bg_create` and `bg_step`. Update the two call sites and nothing else; the existing wording test stays byte-identical.\n\n## Where it lands\n\n- `crates/run/src/battlegrounds/lobby.rs` (both call sites plus the helper)\n- No spec section changes (no behaviour or wording change, so no ruling)\n\n## Acceptance criteria\n\n- [ ] `lobby_tests.rs:660` and the rest of `cargo test -p jackioh-run battlegrounds::` pass unchanged (wording byte-identical)\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-run --all-targets -- -D warnings` are clean\n- [ ] No other file formats that sentence (only the helper does)\n\n## Size and risks\n\nTwo call sites and one helper in one file; no test changes needed. Nothing it slows: both checks run once per lobby setup or seat change, never on a hot path or per search node, so the gather lane and CI speed wins are untouched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor`.\n\n**Judge:** would approve it: Both refusals are byte-identical at crates/run/src/battlegrounds/lobby.rs:31 and :95 beside the shared NO_SEAT pattern, so the helper keeps wording identical, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10894: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T03:35:56Z",
+    "claimed_at": "2027-01-02T03:37:44Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10894 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
