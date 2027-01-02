@@ -20156,7 +20156,7 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "10733": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -20194,11 +20194,13 @@
       },
       "interruptions": 0,
       "issue": 10604,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "claude-8",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T01:53:44Z",
         "from_run": "53223898549",
         "gates": [
           {
@@ -20336,10 +20338,10 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "53223898549",
+      "run_id": "pending:c36a8f9a-1798854787",
       "runs_on": "ubuntu-latest",
       "source": "",
-      "started_at": "2027-01-02T00:36:30Z",
+      "started_at": "2027-01-02T01:53:44Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -43768,9 +43770,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T01:49:20Z",
+    "at": "2027-01-02T01:53:44Z",
     "url": "",
-    "what": "suggestions (ui) on muse-3"
+    "what": "review #10733 on claude-8"
   },
   "last_sweep": {
     "at": "2027-01-02T01:34:52Z",
