@@ -12,6 +12,8 @@ import { setVisibility } from "../test/setup.ts";
 import { watchTestid } from "../together/testids.ts";
 import { WatchClock, watchClockOf } from "../together/WatchClock.tsx";
 import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
+import { ShopAlarm } from "./ShopAlarm.tsx";
+import { ShopClock } from "./ShopClock.tsx";
 import { BattlegroundsContext } from "./store.ts";
 import { shopView, testStore, type TestStore } from "./test/fixtures.ts";
 import { bgTestid } from "./testids.ts";
@@ -32,7 +34,7 @@ afterEach(() => {
 /** The screen on `view`, its phase ending in `ms`. */
 function show(view: BgView, ms: number): TestStore {
   const store = testStore(view);
-  store.set({ deadline: Date.now() + ms });
+  store.set({ deadline: performance.now() + ms });
   render(
     <BattlegroundsContext.Provider value={store}>
       <BattlegroundsScreen />
@@ -85,7 +87,7 @@ describe("the shop clock's warning", () => {
     await pass(3_000);
     expect(alarm.vibrate).toHaveBeenCalledTimes(1);
     act(() => {
-      store.set({ view: { ...view, round: view.round + 1 }, deadline: Date.now() + 9_000 });
+      store.set({ view: { ...view, round: view.round + 1 }, deadline: performance.now() + 9_000 });
     });
     await pass(3_000);
     expect(alarm.vibrate).toHaveBeenCalledTimes(2);
@@ -95,7 +97,7 @@ describe("the shop clock's warning", () => {
     const store = show(shopView(), 15_000);
     await pass(2_000);
     act(() => {
-      store.set({ deadline: Date.now() + 40_000 });
+      store.set({ deadline: performance.now() + 40_000 });
     });
     await pass(29_000);
     expect(alarm.beats()).toEqual([]);
@@ -109,7 +111,7 @@ describe("the shop clock's warning", () => {
     const store = show(shopView(), 10_500);
     await pass(11_000);
     act(() => {
-      store.set({ deadline: Date.now() + 35_000 });
+      store.set({ deadline: performance.now() + 35_000 });
     });
     await pass(35_500);
     expect(alarm.beats()).toEqual([...TEN_TICKS, ...TEN_TICKS]);
@@ -140,6 +142,34 @@ describe("the shop clock's warning", () => {
     await pass(7_000);
     expect(screen.getByTestId(bgTestid.clock)).toBeInTheDocument();
     expect(alarm.beats()).toHaveLength(before);
+  });
+
+  it("a wall-clock step moves neither the shop clock nor its alarm beats", async () => {
+    const mono = 1_000_000;
+    const monotonic = (): number => mono;
+    const deadline = mono + 35_000;
+    render(
+      <>
+        <ShopClock deadline={deadline} monotonic={monotonic} />
+        <ShopAlarm deadline={deadline} monotonic={monotonic} />
+      </>,
+    );
+    await pass(24_000);
+    const text = screen.getByTestId(bgTestid.clock).textContent;
+    expect(alarm.beats()).toEqual([]);
+    const wall = Date.now();
+    act(() => {
+      vi.setSystemTime(wall + 60_000);
+    });
+    await pass(1_000);
+    expect(screen.getByTestId(bgTestid.clock).textContent).toBe(text);
+    expect(alarm.beats()).toEqual([]);
+    act(() => {
+      vi.setSystemTime(wall - 60_000);
+    });
+    await pass(1_000);
+    expect(screen.getByTestId(bgTestid.clock).textContent).toBe(text);
+    expect(alarm.beats()).toEqual([]);
   });
 });
 

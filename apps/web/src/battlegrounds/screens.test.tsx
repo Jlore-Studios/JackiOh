@@ -929,7 +929,7 @@ describe("what the shop says", () => {
     vi.useFakeTimers();
     const store = show(shopView());
     act(() => {
-      store.set({ deadline: Date.now() + 5000 });
+      store.set({ deadline: performance.now() + 5000 });
     });
     expect(at(bgTestid.clock).dataset["urgent"]).toBe("true");
   });
@@ -1119,7 +1119,7 @@ describe("the shop's covering dialogs carry the phase clock", () => {
     vi.useFakeTimers();
     const store = show(shopView({ offer: offerOf() }));
     act(() => {
-      store.set({ deadline: Date.now() + 65_000 });
+      store.set({ deadline: performance.now() + 65_000 });
     });
     const dialog = at(bgTestid.augments);
     const dialogClock = within(dialog).getByTestId(bgTestid.clock);
@@ -1142,7 +1142,7 @@ describe("the shop's covering dialogs carry the phase clock", () => {
     vi.useFakeTimers();
     const store = show(shopView({ finds: [{ options: [card(STEVEN)] }] }));
     act(() => {
-      store.set({ deadline: Date.now() + 5_000 });
+      store.set({ deadline: performance.now() + 5_000 });
     });
     const dialog = at(bgTestid.find);
     const dialogClock = within(dialog).getByTestId(bgTestid.clock);
@@ -1158,7 +1158,7 @@ describe("the shop's covering dialogs carry the phase clock", () => {
     const base = shopView();
     const store = show({ ...base, seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, hero: "bg-hero-gary" } : seat)) });
     act(() => {
-      store.set({ deadline: Date.now() + 65_000 });
+      store.set({ deadline: performance.now() + 65_000 });
     });
     tap(bgTestid.heroInfo);
     const dialog = at(bgTestid.heroDialog);

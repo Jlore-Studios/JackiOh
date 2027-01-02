@@ -17,7 +17,12 @@ const WINDOW_MS = 10 * 1_000;
 /** Finer than the pace, so no tick shares a step with another. */
 const STEP_MS = 250;
 
+/** The monotonic reading the tests drive by hand while the wall clock steps. */
+let monoNow = 1_000_000;
+const monotonic = (): number => monoNow;
+
 beforeEach(() => {
+  monoNow = 1_000_000;
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
   vi.setSystemTime(NOW);
 });
@@ -39,6 +44,7 @@ function urgent(): string | null {
 /** Fake time in small steps, each its own `act`: one `act` would batch every tick into a single commit. */
 function advance(ms: number): void {
   for (let spent = 0; spent < ms; spent += STEP_MS) {
+    monoNow += STEP_MS;
     act(() => {
       vi.advanceTimersByTime(STEP_MS);
     });
@@ -50,7 +56,7 @@ function commitsOver(deadline: number | null, ms: number): number {
   let commits = 0;
   render(
     <Profiler id="shop-clock" onRender={() => (commits += 1)}>
-      <ShopClock deadline={deadline} />
+      <ShopClock deadline={deadline} monotonic={monotonic} />
     </Profiler>,
   );
   const settled = commits;
@@ -60,25 +66,25 @@ function commitsOver(deadline: number | null, ms: number): number {
 
 describe("the shop clock's repaint pace", () => {
   it("the shop clock repaints once a second", () => {
-    const commits = commitsOver(NOW + 60_000, WINDOW_MS);
+    const commits = commitsOver(monoNow + 60_000, WINDOW_MS);
     expect(commits).toBe(WINDOW_MS / CLOCK_TICK_MS);
     expect(commits).toBeLessThanOrEqual(10);
   });
 
   it("each repaint shows the whole seconds left at that moment", () => {
-    const deadline = NOW + 14_300;
-    render(<ShopClock deadline={deadline} />);
-    expect(clockText()).toContain(formatClock(deadline - Date.now()));
+    const deadline = monoNow + 14_300;
+    render(<ShopClock deadline={deadline} monotonic={monotonic} />);
+    expect(clockText()).toContain(formatClock(deadline - monoNow));
     for (let step = 0; step < 5; step += 1) {
       advance(1_000);
-      expect(clockText()).toContain(formatClock(deadline - Date.now()));
+      expect(clockText()).toContain(formatClock(deadline - monoNow));
     }
   });
 
   it("the clock turns urgent within a second of its threshold", () => {
     // 14.3 s left: past the 10 s urgent line, and off the whole second so the lag is exercised.
-    const deadline = NOW + 14_300;
-    render(<ShopClock deadline={deadline} />);
+    const deadline = monoNow + 14_300;
+    render(<ShopClock deadline={deadline} monotonic={monotonic} />);
     expect(urgent()).toBeNull();
     // 10.3 s left: past the threshold in wall time only at 4.3 s, so still calm.
     advance(4_000);
@@ -86,12 +92,12 @@ describe("the shop clock's repaint pace", () => {
     // 9.3 s left: the tick after the crossing caught it, within a second.
     advance(1_000);
     expect(urgent()).toBe("true");
-    expect(clockText()).toContain(formatClock(deadline - Date.now()));
+    expect(clockText()).toContain(formatClock(deadline - monoNow));
   });
 
   it("names the countdown visibly as Time left", () => {
-    const deadline = NOW + 30_000;
-    render(<ShopClock deadline={deadline} />);
+    const deadline = monoNow + 30_000;
+    render(<ShopClock deadline={deadline} monotonic={monotonic} />);
     const clock = screen.getByTestId(bgTestid.clock);
     expect(clock.getAttribute("role")).toBe("timer");
     expect(clock.getAttribute("aria-label")).toBe("Time left");
@@ -100,12 +106,29 @@ describe("the shop clock's repaint pace", () => {
     expect(label?.textContent).toBe("Time left");
     expect(label?.getAttribute("aria-hidden")).toBe("true");
     expect(clock.textContent).toContain("Time left");
-    expect(clock.textContent).toContain(formatClock(deadline - Date.now()));
+    expect(clock.textContent).toContain(formatClock(deadline - monoNow));
   });
 
   it("65 seconds left reads 1:05", () => {
-    render(<ShopClock deadline={NOW + 65_000} />);
+    render(<ShopClock deadline={monoNow + 65_000} monotonic={monotonic} />);
     expect(clockText()).toContain("1:05");
+  });
+
+  it("a wall-clock step moves neither the readout nor its urgency", () => {
+    const deadline = monoNow + 65_000;
+    render(<ShopClock deadline={deadline} monotonic={monotonic} />);
+    const before = clockText();
+    act(() => {
+      vi.setSystemTime(NOW + 120_000);
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(clockText()).toBe(before);
+    act(() => {
+      vi.setSystemTime(NOW - 120_000);
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(clockText()).toBe(before);
+    expect(urgent()).toBeNull();
   });
 
   it("no deadline draws nothing and runs no tick", () => {

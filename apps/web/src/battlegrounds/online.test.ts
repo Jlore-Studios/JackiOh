@@ -47,6 +47,7 @@ function harness(friendId?: string): Harness {
     wake: () => () => undefined,
     random: () => 0,
     now: () => time,
+    monotonic: () => time,
   });
   return {
     game,
@@ -129,7 +130,7 @@ describe("the frames", () => {
     }
   });
 
-  it("fills the store: the view, the fight, and a deadline on this device's clock", () => {
+  it("fills the store: the view, the fight, and a deadline on the monotonic clock", () => {
     const { view, fight } = fightWhere(() => true);
     const h = inGame(view);
     h.socket().deliver({ type: "fight", fight });

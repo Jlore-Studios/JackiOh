@@ -342,8 +342,10 @@ describe("Puzzle Rush", () => {
     });
     const host = open("/puzzles/rush?run=run-1");
     await submit();
-    // The device's clock is set forward past the deadline, so the run looks due a read while a puzzle is up.
-    vi.setSystemTime(Date.now() + 2 * RUSH_DURATION_MS);
+    // The monotonic clock is advanced past the deadline, so the run looks due a read while a puzzle is up.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2 * RUSH_DURATION_MS);
+    });
     const resend = await screen.findByTestId(puzzlesTestid.rushResend);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(RUSH_REREAD_MS + 100);

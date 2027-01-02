@@ -69,7 +69,7 @@ afterEach(() => {
 
 function mount(view: BgView, fight: BgFightView | null = null, givenMs: number | null = null): TestStore {
   const store = testStore(view, fight);
-  store.set({ deadline: givenMs === null ? null : Date.now() + givenMs });
+  store.set({ deadline: givenMs === null ? null : performance.now() + givenMs });
   render(
     <BattlegroundsContext.Provider value={store}>
       <BattlegroundsScreen />
@@ -88,7 +88,7 @@ const asItsPlayer: Sees = ({ view, fight }, givenMs) => {
 const onceOut: Sees = (watched, givenMs) => {
   const table = spectating(watched, (watched.view.seat + 1) % watched.view.seats.length);
   const store = testStore(table.view);
-  store.set({ ...table, deadline: Date.now() + givenMs });
+  store.set({ ...table, deadline: performance.now() + givenMs });
   render(
     <BattlegroundsContext.Provider value={store}>
       <BattlegroundsScreen />
