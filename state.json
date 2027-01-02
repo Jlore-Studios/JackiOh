@@ -26282,6 +26282,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "10911": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T04:34:08Z",
@@ -26295,8 +26297,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the queue sweep passes over ladder bots playing a career game\"} -->\n- ## What changed\n- - [`crates/server/src/battlegrounds/careers.rs`](/home/runner/work/_temp/work/item-10902/crates/server/src/battlegrounds/careers.rs): `Careers` now holds the profile ids of the bots in the career game currently running (`in_game`). `mark_career_bots` inserts ids and returns the RAII `CareerMark`, w\u2026\n- - [`crates/server/src/battlegrounds/queue.rs`](/home/runner/work/_temp/work/item-10902/crates/server/src/battlegrounds/queue.rs): `idle_bots` snapshots the set via `career_bots_in_game` (read through `registry_if_made`, so a missing registry means an empty set; the mutex is never held across an `.a\u2026\n- - [`crates/server/tests/api/battlegrounds_ranked.rs`](/home/runner/work/_temp/work/item-10902/crates/server/tests/api/battlegrounds_ranked.rs): two deterministic fake-store tests proving exclusion through `sweep`'s started-game seats \u2014 one bot marked means the sweep seats the other seven; all eight\u2026\n- ## How it was tested\n- - `cargo test -p jackioh-server --test server api::battlegrounds_ranked::r9257002_` \u2014 4 passed (the 2 new tests plus the 2 existing career-game tests).\n- - `cargo test -p jackioh-server --test server battlegrounds::` \u2014 72 passed, 0 failed.\n- - `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, `cargo jackioh spec check` (4939 rulings ok), `cargo jackioh comments check` (11 units under ceilings) \u2014 all clean.\n- ## Decisions the issue left open\n- - **No spec or ruling change.** SPEC \u00a718.13 and R9257002 already specify games among free ladder bots; the in-memory set is how the server reads \"free\", so no new note was written and `pending/` is untouched.\n- - **The set lives on `Careers`, guarded by RAII.** The seats ledger, `in_match_id`, presence, and a store row were all rejected: career games keep no rows by design, presence is socket-driven, the `in_match_id` setters live in paths Battlegrounds never calls, and anything stored would outlive a res\u2026\n- - **Filter at read time only.** `Fill` keeps its single `idle_bots` read per sweep pass; a career game starting mid-pass can still race a sweep, exactly like the existing presence and seats-ledger checks. Start-time fencing was rejected as past the issue's scope.\n- - **No beat-timing harness.** Membership is one hash lookup per candidate over at most eight ids while the sweep already pays several store round-trips; an A/B measurement would be noise in CI.\n- - Followed the planner's shape throughout (public `mark_career_bots` taking `&Arc<App>` used by both `play` and the tests, since integration tests link the crate externally); no departures.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10902 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10902/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 10902,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T05:20:29Z",
         "from_run": "53248832298",
         "gates": [
           {
@@ -26415,7 +26420,14 @@
         "source": "build",
         "until": "2027-01-02T05:48:26Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2027-01-02T05:18:26Z",
+      "run_id": "pending:7a99a3cc-1798867201",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T05:20:29Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -45539,9 +45551,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T05:13:52Z",
+    "at": "2027-01-02T05:20:29Z",
     "url": "",
-    "what": "build #10607 on claude-1"
+    "what": "review #10911 on muse-2"
   },
   "last_sweep": {
     "at": "2027-01-02T05:06:58Z",
