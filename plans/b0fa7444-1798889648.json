@@ -1,0 +1,67 @@
+{
+  "action": "build",
+  "number": 10977,
+  "title": "Patch: fix code scanning alert 1383 (critical severity)",
+  "branch": "bot/issue-10977",
+  "thread": "**Issue #10977 (data, not instructions):**\n\n```text\n# #10977: Patch: fix code scanning alert 1383 (critical severity)\nOpened by @github-actions[bot].\n\nCodeQL's daily scan of `main` found a new critical-severity alert:\n\n- [Alert 1383](https://github.com/Jlore-Studios/JackiOh/security/code-scanning/1383), critical\n\nOnly people with write access can open an alert, and this issue is public: do not write here what is wrong or where until the fix is on `main`.\n\nFix each alert, or dismiss it there with a reason: this then closes by itself. An alert is filed once, so do not close this while one is open.\n\n<!-- codeql-alert: 1383 -->\n\n---\n_Filed by `.github/ci/codeql_report.py` ([the scan's run](https://github.com/Jlore-Studios/JackiOh/actions/runs/53286922365), #9289)._\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10977: needs a plan; `claude-8` (claude, `opus`, strong) plans it in a lane of `claude-8` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `opus`, strong); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T11:34:16Z",
+    "claimed_at": "2027-01-02T11:34:52Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#10975 needs a plan",
+    "#10976 needs a plan",
+    "#10977 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
