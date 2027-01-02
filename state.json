@@ -71803,6 +71803,10 @@
       "10907": {
         "at": "2027-01-02T05:06:58Z",
         "why": "Confirmed Marketplace.tsx:306 and MarketPrompt.tsx:173-174 duplicate the .market-empty line styled once in market.css:119; shared piece keeps every word and the testid unchanged."
+      },
+      "10908": {
+        "at": "2027-01-02T05:07:02Z",
+        "why": "Confirmed BgCard.tsx:107-110 and WatchedShop.tsx:56-59 duplicate the bg-price Coin wrapper below the shared BgFace; narrow piece keeps button and badge coins out."
       }
     },
     "auto_approved": [
