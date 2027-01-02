@@ -14,7 +14,8 @@
 //! (training/improve.md, the Jlards screen). An id no searched shop holds, or fewer holding shops than
 //! `--games`, refuses the run before any game plays.
 //!
-//! A refusal, a panic or a decision that fell back is a fault: the run prints it and exits 1.
+//! A refusal, a panic or a decision that fell back is a fault: the run prints it and exits 1. So does a slowest
+//! Hard decision past `JLARDS_GATE_MAX_DECISION_MS` once re-timed (R10836000), whose report still counts.
 //!
 //! ```text
 //! cargo jackioh jlards-sim --games 400                          # the cheap AI against itself
@@ -23,7 +24,6 @@
 //! cargo jackioh jlards-sim --games 400 --a hard --b money --cards jlorejlards-009 --json
 //! ```
 
-use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -31,9 +31,9 @@ use std::time::{Duration, Instant};
 
 use anyhow::bail;
 use jackioh_ai::{
-    AI_GATE_BUDGET, AI_SKILL_MAX, DecisionReason, JLARDS_GATE_MAX_DECISION_MS, JlardsDecisionRow,
-    JlardsHooks, JlardsPolicy, JlardsRecord, JlardsTurnRow, decide_jlards_at, play_jlards_on,
-    play_jlards_on_with_hook,
+    AI_BUDGET, AI_GATE_BUDGET, AI_SKILL_MAX, DecisionReason, JLARDS_GATE_MAX_DECISION_MS, JlardsDecisionRow,
+    JlardsHooks, JlardsPolicy, JlardsRecord, JlardsTimeContext, JlardsTurnRow, decide_jlards_at,
+    play_jlards_on, play_jlards_on_with_hook,
 };
 use jackioh_engine::config::TURN_CAP_PLAYER_TURNS;
 use jackioh_engine::jlards::{BoughtCard, JlardsSetup, Pile, PileKind};
@@ -417,17 +417,7 @@ fn play_planned(args: &Args, game: &PlannedGame) -> JlardsRecord {
     jackioh_ai::play_jlards(&game.seed, &policies)
 }
 
-thread_local! {
-    /// One game runs whole on one rayon worker, so this thread's buffer of its AI decisions'
-    /// durations is sound; cleared and drained per game (rule 4 bans statics in pure crates only).
-    static TIMINGS: RefCell<Vec<Duration>> = const { RefCell::new(Vec::new()) };
-    /// This thread's game seed (R10836000).
-    static SEED: RefCell<String> = const { RefCell::new(String::new()) };
-    /// The longest decision's replay data (R10836000).
-    static SLOWEST: RefCell<Option<SlowJlardsDecision>> = const { RefCell::new(None) };
-}
-
-/// R10836000: the slowest AI decision's replay data; only the longest is kept. Never serialized.
+/// R10836000: the slowest Hard decision's replay data, the one the limit judges. Never serialized.
 #[derive(Clone, Debug)]
 struct SlowJlardsDecision {
     state: GameState,
@@ -454,69 +444,80 @@ struct GameTiming {
 struct TimedGame {
     record: JlardsRecord,
     timing: GameTiming,
-    slowest: Option<SlowJlardsDecision>,
+    judged: Option<SlowJlardsDecision>,
 }
 
 fn ms_of(duration: Duration) -> f64 {
     duration.as_secs_f64() * MS_PER_SECOND
 }
 
-/// R10836000: the longest of `timings` (the first of equal maxima); None when empty.
-fn longest(timings: &[Duration]) -> Option<Duration> {
-    let mut held: Option<Duration> = None;
-    for &timing in timings {
-        if held.is_none_or(|held| timing > held) {
-            held = Some(timing);
+/// R10836000: whether the limit judges this policy's decisions: only a Hard one, searching at `AI_BUDGET`.
+fn is_judged(policy: &JlardsPolicy) -> bool {
+    matches!(policy, JlardsPolicy::Ai(tier) if tier.budget == AI_BUDGET)
+}
+
+/// R10836000: what one game's timing hook has seen.
+#[derive(Debug, Default)]
+struct Watch {
+    timing: GameTiming,
+    judged: Option<SlowJlardsDecision>,
+}
+
+impl Watch {
+    /// Counts one decision: the slowest of any AI policy is reported, the slowest Hard one kept to
+    /// judge, each the first of equals.
+    fn saw(
+        &mut self,
+        (seed, policy): (&str, JlardsPolicy),
+        state: &GameState,
+        seat: PlayerId,
+        context: JlardsTimeContext,
+        elapsed: Duration,
+    ) {
+        let ms = ms_of(elapsed);
+        self.timing.timed += 1;
+        self.timing.ms_total += ms;
+        if self.timing.slowest_ms.is_none_or(|held| ms > held) {
+            self.timing.slowest_ms = Some(ms);
+            self.timing.slowest_seat = Some(seat);
+            self.timing.slowest_at = Some(context.at);
+        }
+        if is_judged(&policy) && self.judged.as_ref().is_none_or(|held| elapsed > held.elapsed) {
+            self.judged = Some(SlowJlardsDecision {
+                state: state.clone(),
+                seat,
+                policy,
+                seed: seed.to_string(),
+                cursor: context.cursor,
+                at: context.at,
+                elapsed,
+            });
         }
     }
-    held
 }
 
 /// One game through the timed path (R10836000): each AI policy's decision timed tools-side around
-/// the same `act` the untimed game calls, keeping the longest with its replay data.
+/// the same `act` the untimed game calls.
 fn play_timed(args: &Args, game: &PlannedGame) -> TimedGame {
-    TIMINGS.with(|timings| timings.borrow_mut().clear());
-    SLOWEST.with(|slowest| slowest.borrow_mut().take());
-    SEED.with(|seed| *seed.borrow_mut() = game.seed.clone());
     let policies = match seat_of_a(game.position) {
         PlayerId::P1 => PerPlayer::new(*args.a, *args.b),
         PlayerId::P2 => PerPlayer::new(*args.b, *args.a),
     };
+    let mut watch = Watch::default();
     let mut hooks = JlardsHooks {
         time_decision: Some(Box::new(|state, seat, context, run| {
             let started = Instant::now();
             run();
             let elapsed = started.elapsed();
-            TIMINGS.with(|timings| timings.borrow_mut().push(elapsed));
-            SLOWEST.with(|slowest| {
-                let mut slowest = slowest.borrow_mut();
-                if slowest.as_ref().is_none_or(|held| elapsed > held.elapsed) {
-                    *slowest = Some(SlowJlardsDecision {
-                        state: state.clone(),
-                        seat,
-                        policy: policies[seat],
-                        seed: SEED.with(|seed| seed.borrow().clone()),
-                        cursor: context.cursor,
-                        at: context.at,
-                        elapsed,
-                    });
-                }
-            });
+            watch.saw((&game.seed, policies[seat]), state, seat, context, elapsed);
         })),
     };
     let record = play_jlards_on_with_hook(&game.seed, None, &policies, &mut hooks);
-    let timings = TIMINGS.with(|timings| std::mem::take(&mut *timings.borrow_mut()));
-    let slowest = SLOWEST.with(|slowest| slowest.borrow_mut().take());
+    drop(hooks);
     TimedGame {
-        timing: GameTiming {
-            slowest_ms: longest(&timings).map(ms_of),
-            slowest_seat: slowest.as_ref().map(|slow| slow.seat),
-            slowest_at: slowest.as_ref().map(|slow| slow.at),
-            timed: timings.len(),
-            ms_total: timings.iter().map(|&timing| ms_of(timing)).sum(),
-        },
-        slowest,
         record,
+        timing: watch.timing,
+        judged: watch.judged,
     }
 }
 
@@ -528,7 +529,7 @@ fn play_all_timed(args: &Args, planned: &[PlannedGame]) -> Vec<(usize, TimedGame
         .collect()
 }
 
-/// R10836000: the slowest decision replay, re-timed through the shared yardstick at its own tier's
+/// R10836000: the slowest Hard decision, re-timed through the shared yardstick at its own tier's
 /// budget (the wrapper `decide_jlards_at`, not the inner 1v1 `decide`), with this machine's raw ms
 /// beside it.
 struct RetimedSlowest {
@@ -575,11 +576,11 @@ fn retimed_slowest(slowest: Option<&SlowJlardsDecision>) -> anyhow::Result<Optio
     }))
 }
 
-/// R10836000: nothing timed passes; past `JLARDS_GATE_MAX_DECISION_MS` fails naming seed and replay.
+/// R10836000: no Hard decision passes; past `JLARDS_GATE_MAX_DECISION_MS` fails naming seed and replay.
 fn timing_verdict(slow: Option<&RetimedSlowest>, replay: &str) -> anyhow::Result<()> {
     match slow {
         Some(slow) if slow.ms > JLARDS_GATE_MAX_DECISION_MS => bail!(
-            "jlards-sim failed on time: the slowest AI decision took {:.1} ms ({:.1} ms on this machine; {} of {} at action {}) past JLARDS_GATE_MAX_DECISION_MS ({JLARDS_GATE_MAX_DECISION_MS} ms) (again with {replay})",
+            "jlards-sim failed on time: the slowest Hard decision took {:.1} ms ({:.1} ms on this machine; {} of {} at action {}) past JLARDS_GATE_MAX_DECISION_MS ({JLARDS_GATE_MAX_DECISION_MS} ms) (again with {replay})",
             slow.ms,
             slow.raw_ms,
             slow.seat,
@@ -590,7 +591,7 @@ fn timing_verdict(slow: Option<&RetimedSlowest>, replay: &str) -> anyhow::Result
     }
 }
 
-/// R10836000: the slowest decision as one stderr line in the pinned fixtures' shape.
+/// R10836000: the slowest Hard decision as one stderr line in the pinned fixtures' shape.
 fn slowest_position_line(slow: &SlowJlardsDecision) -> anyhow::Result<String> {
     Ok(serde_json::to_string(&serde_json::json!({
         "seed": slow.seed,
@@ -1286,7 +1287,7 @@ fn saved_records(
             fresh
                 .lock()
                 .map_err(|_| anyhow::anyhow!("arena: save: the fresh timings lock is poisoned"))?
-                .insert(number, (played.timing, played.slowest));
+                .insert(number, (played.timing, played.judged));
             Ok(saved)
         })
     })??;
@@ -1300,7 +1301,7 @@ fn saved_records(
         .map(|(at, (game, saved))| {
             let record = saved.record();
             let number = i32::try_from(at + 1).unwrap_or(i32::MAX);
-            let (timing, slowest) = if before.contains(&number) {
+            let (timing, judged) = if before.contains(&number) {
                 (GameTiming::default(), None)
             } else {
                 fresh.remove(&number).unwrap_or_default()
@@ -1310,7 +1311,7 @@ fn saved_records(
                 TimedGame {
                     record,
                     timing,
-                    slowest,
+                    judged,
                 },
             )
         })
@@ -1348,7 +1349,7 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     let mut timings = BTreeMap::new();
     let mut slowest: Vec<(usize, SlowJlardsDecision)> = Vec::new();
     for (position, game) in timed {
-        if let Some(slow) = game.slowest {
+        if let Some(slow) = game.judged {
             slowest.push((position, slow));
         }
         timings.insert(position, game.timing);
@@ -1386,7 +1387,8 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     if report.faults > 0 {
         bail!("{} fault(s)", report.faults);
     }
-    // R10836000: the slowest AI decision of the games played now, re-timed through the yardstick.
+    // R10836000: the slowest Hard decision of the games played now, re-timed through the yardstick. A
+    // run with no Hard seat has none, so no clock fails it.
     let slowest = slowest
         .iter()
         .filter_map(|(position, slow)| Some((*replay_at.get(position)?, slow)))
@@ -1895,7 +1897,7 @@ mod tests {
         TimedGame {
             record,
             timing: GameTiming::default(),
-            slowest: None,
+            judged: None,
         }
     }
 
@@ -1989,7 +1991,7 @@ mod tests {
         let play = |game: &PlannedGame| TimedGame {
             record: play_planned(&args, game),
             timing: timed_game(Some(9.0), Some(PlayerId::P1), Some(2), 3, 27.0),
-            slowest: None,
+            judged: None,
         };
         let (fresh, played) = saved_records(&args, &save, &planned(&args), &play).expect("a fresh run");
         assert_eq!(played, 2);
@@ -2144,14 +2146,45 @@ mod tests {
     }
 
     #[test]
-    fn r10836000_the_longest_timed_decision_wins_and_none_is_none() {
-        let ms = |ms: u64| Duration::from_millis(ms);
-        assert_eq!(longest(&[]), None);
-        assert_eq!(longest(&[ms(10), ms(30), ms(20)]), Some(ms(30)));
-        assert_eq!(
-            ms_of(longest(&[ms(10), ms(30)]).expect("a longest")),
-            ms_of(ms(30))
-        );
+    fn r10836000_only_a_hard_decision_is_judged_while_the_slowest_of_any_tier_is_reported() {
+        jackioh_cards::register_all();
+        let state = create_game(&CreateGameOptions {
+            seed: "jlards:3".to_string(),
+            jlards: Some(JlardsSetup::default()),
+            ..CreateGameOptions::default()
+        });
+        let policy = |text: &str| JlardsPolicy::parse(text).expect("a policy");
+        let mut watch = Watch::default();
+        assert_eq!(watch.timing.slowest_ms, None);
+        let mut saw = |text: &str, seat, at, ms| {
+            let context = JlardsTimeContext { cursor: 7, at };
+            watch.saw(
+                ("jlards:3", policy(text)),
+                &state,
+                seat,
+                context,
+                Duration::from_millis(ms),
+            );
+        };
+        saw("hard", PlayerId::P1, 0, 10);
+        saw("money@quick", PlayerId::P2, 1, 900);
+        saw("hard:valor=60", PlayerId::P1, 2, 30);
+        saw("hard", PlayerId::P1, 3, 30);
+        saw("medium", PlayerId::P2, 4, 900);
+        assert_eq!(watch.timing.slowest_ms, Some(900.0));
+        assert_eq!(watch.timing.slowest_seat, Some(PlayerId::P2));
+        assert_eq!(watch.timing.slowest_at, Some(1), "the first of equals");
+        assert_eq!((watch.timing.timed, watch.timing.ms_total), (5, 1870.0));
+        let judged = watch.judged.expect("a Hard decision is judged");
+        assert_eq!((judged.seat, judged.at, judged.cursor), (PlayerId::P1, 2, 7));
+        assert_eq!(judged.elapsed, Duration::from_millis(30));
+        let line = slowest_position_line(&judged).expect("a position line");
+        let parsed: serde_json::Value = serde_json::from_str(&line).expect("JSON");
+        assert_eq!(parsed["seed"], "jlards:3");
+        assert_eq!(parsed["seat"], "p1");
+        assert_eq!(parsed["rngSeed"], "jlards:3:ctl:p1");
+        assert_eq!(parsed["rngCursor"], 7);
+        assert!(parsed["state"].is_object(), "{line}");
     }
 
     #[test]
@@ -2242,7 +2275,7 @@ mod tests {
     }
 
     #[test]
-    fn r10836000_the_timed_path_times_ai_decisions_and_keeps_the_slowest_replay() {
+    fn r10836000_a_run_with_no_hard_seat_is_timed_and_has_nothing_to_judge() {
         let mut played = args(1);
         *played.a = JlardsPolicy::parse("quick").expect("a policy");
         let games = planned(&played);
@@ -2253,20 +2286,11 @@ mod tests {
             timed.timing.timed > 0,
             "quick is an AI policy: its decisions time"
         );
-        let slow = timed.slowest.expect("a timed decision keeps its replay");
-        assert_eq!(timed.timing.slowest_ms, Some(ms_of(slow.elapsed)));
-        assert_eq!(timed.timing.slowest_seat, Some(slow.seat));
-        assert_eq!(timed.timing.slowest_at, Some(slow.at));
-        let line = slowest_position_line(&slow).expect("a position line");
-        let parsed: serde_json::Value = serde_json::from_str(&line).expect("JSON");
-        assert_eq!(parsed["seed"], game.seed.as_str());
-        assert_eq!(parsed["seat"], slow.seat.to_string());
-        assert_eq!(parsed["rngSeed"], format!("{}:ctl:{}", game.seed, slow.seat));
-        assert_eq!(parsed["rngCursor"], slow.cursor);
-        assert!(parsed["state"].is_object(), "{line}");
+        assert!(timed.timing.slowest_ms.is_some() && timed.timing.slowest_at.is_some());
+        assert!(timed.judged.is_none(), "no clock judges a quick-only run");
         // Random against random times nothing: nulls, never zero.
         let random = play_timed(&args(1), &planned(&args(1))[0]);
         assert_eq!(random.timing.timed, 0);
-        assert!(random.slowest.is_none());
+        assert!(random.judged.is_none());
     }
 }

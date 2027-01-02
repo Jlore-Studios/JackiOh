@@ -1124,7 +1124,8 @@ random play. A policy may name weights of its own (`ai@quick:deck=0.8`), so tuni
 `JLARDS_WEIGHTS`; tune them with the simulation and hold the result in `tests/ai/jlards_gate.rs`.
 Each game keeps one `JlardsDecisionRow` per decision (R10634000): turn, seat, the action chosen, reason, nodes,
 determinizations, whether it fell back and the panics its search caught. No count or verdict reads them;
-`load_jlards` (`analysis/`) does.
+`load_jlards` (`analysis/`) does. `play_jlards_on_with_hook` hands each AI policy's decision to a `JlardsHooks` closure,
+so `jlards-sim` times it with a clock of its own; a hook only watches, and the game plays the same (R10836000).
 
 A decision of Hard took 39 ms on average with buys among its moves, over 200 whole games (146 nodes, 1,200 at most),
 where the duel gate's took 131 to 233 ms on the same machine.

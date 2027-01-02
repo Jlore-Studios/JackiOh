@@ -207,7 +207,7 @@ Every screen above plays duel games, where a change confined to the Jlards mode 
   cargo jackioh jlards-compare --before before.json --after after.json
   ```
 
-  Both runs must use the same `--seed`, `--from` and `--games`: game `n` is seed `S:n` with the same `seat_of_a` on both builds, so each game index is a paired deal. A refusal, panic or fallback exits 1 with the command that replays its game, so a run that exits 1 measured nothing: fix it and play both runs again.
+  Both runs must use the same `--seed`, `--from` and `--games`: game `n` is seed `S:n` with the same `seat_of_a` on both builds, so each game index is a paired deal. A refusal, panic or fallback exits 1 with the command that replays its game, so a run that exits 1 for one measured nothing: fix it and play both runs again. A run that exits 1 with `jlards-sim failed on time` played and printed every game, so its report still counts: compare it, and look into the slow Hard decision it names before the change ships (R10836000).
 - **A one-card shop change's command.** Tuning what one card is worth buying, and when, gets the forced screen instead: the card's pile shows up in too few of 400 games to read. Name the card and both builds play only games whose shops hold it:
 
   ```sh
