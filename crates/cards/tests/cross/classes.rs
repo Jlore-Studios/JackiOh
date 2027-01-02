@@ -96,16 +96,38 @@ fn holds_word(text: &str, word: &str) -> bool {
     })
 }
 
+/// A face's words in lower case, without its `{key}`s' names: `{n|one|many}` keeps both of its words.
+fn plain(text: &str) -> String {
+    let mut out = String::new();
+    for (at, part) in text.split('{').enumerate() {
+        out += if at == 0 { part } else { part.find(['|', '}']).map_or("", |end| &part[end..]) };
+    }
+    out.to_lowercase()
+}
+
+/// A word in its other cases and endings: "Redirect" gives "redirects" and "redirected".
+fn forms(word: &str) -> Vec<String> {
+    const ENDINGS: [&str; 6] = ["ing", "ed", "es", "s", "d", "e"];
+    const SHORTEST_STEM: usize = 4;
+    let word = word.to_lowercase();
+    let stem = ENDINGS.iter().find_map(|end| word.strip_suffix(end).filter(|s| s.len() >= SHORTEST_STEM));
+    let stem = stem.unwrap_or(&word);
+    ENDINGS.iter().chain([&""]).map(|end| format!("{stem}{end}")).collect()
+}
+
 impl Mechanic {
     fn matches(&self, card: &CardDef) -> bool {
         let faces = [&card.base, &card.radiant];
         card.tags.iter().any(|tag| self.tags.contains(&word(tag)))
             || faces.iter().flat_map(|face| &face.keywords).any(|kept| self.keywords.contains(&word(kept)))
             || faces.iter().any(|face| {
-                let text =
-                    self.ignore.iter().fold(face.text.clone(), |text, phrase| text.replace(phrase, ""));
+                let text = self.heard(&face.text);
                 self.words.iter().any(|word| holds_word(&text, word))
             })
+    }
+
+    fn heard(&self, text: &str) -> String {
+        self.ignore.iter().fold(text.to_string(), |text, phrase| text.replace(phrase, ""))
     }
 }
 
@@ -219,6 +241,32 @@ fn r10929000_a_card_that_names_another_has_its_class_only_mechanics() {
     assert!(!resources.matches(tower) && data.printed(resources, tower), "it adds a Spice");
     let (ranged, core) = (row("Ranged"), card("Drone Core I"));
     assert!(!data.printed(ranged, core), "a shared mechanic is the card's own");
+}
+
+/// Words match in their own case and form, so a row that lists too few would pass a card it should hold.
+#[test]
+fn r10929000_no_card_prints_a_form_of_a_row_s_word_that_the_row_misses() {
+    assert!(forms("Redirects").contains(&"redirected".to_string()));
+    assert_eq!(plain("{buff|a Fruit|Fruits} +{exile}"), "|a fruit|fruits} +}");
+    let data = mechanics();
+    let mut wrong: Vec<String> = Vec::new();
+    for mechanic in &data.mechanics {
+        let forms: IndexSet<String> = mechanic.words.iter().flat_map(|word| forms(word)).collect();
+        for card in deck_cards() {
+            if data.exempt.contains_key(&card.id) || mechanic.matches(card) {
+                continue;
+            }
+            let texts = [&card.base, &card.radiant].map(|face| plain(&mechanic.heard(&face.text)));
+            for form in forms.iter().filter(|form| texts.iter().any(|text| holds_word(text, form))) {
+                wrong.push(format!("{} ({}) prints {form:?}: {}", card.id, card.name, mechanic.name));
+            }
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "add the form to the row's words, or its phrase to ignore:\n{}",
+        wrong.join("\n")
+    );
 }
 
 #[test]

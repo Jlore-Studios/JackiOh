@@ -161,7 +161,7 @@ Every card a deck may hold has one of eight classes or is Neutral ([[R10929000]]
 | Occultist | The graveyard, Deaths, Tributes, exile, Plague and Toxic, and paying Health or cards for power | Plague Counters, the graveyard |
 | Cleric | Healing, shields, making cards Radiant, and food and potions | Fruit, maximum Health |
 | Hustler | Mana and money, discounts, coin flips and luck, ranks, chaos and fame | Coin flips, ranks and BOOSTED |
-| Trickster | Traps, stealing and disguise, and stopping the other player: Freeze, Bounce, Lock, countering and Nerfs | Allure, locking zones, Redirecting |
+| Trickster | Traps, stealing and disguise, and stopping the other player: Freeze, Bounce, Lock, countering and Nerfs | Allure, locking zones |
 | Neutral | A card any deck could use | None |
 
 A mechanic is one class's alone, shared by three or four classes (and a Neutral card may print it), or everyone's. `crates/cards/class-mechanics.json` is the list, with the words, keywords and tags that mark each, why it is of its kind, and the cards excepted, each with its reason; every keyword a deck card prints is in it. Three rules decide a card that touches a class-only mechanic:
@@ -190,7 +190,6 @@ Each class-only mechanic, and why it is its class's:
 | Ranks and BOOSTED | Hustler | fame and ladder climbing |
 | Allure | Trickster | it takes over the other side's Units |
 | Locking zones | Trickster | it denies the other player room |
-| Redirecting | Trickster | it turns the other player's own move |
 
 | Shared mechanic | Classes | Why |
 | --- | --- | --- |
@@ -199,7 +198,7 @@ Each class-only mechanic, and why it is its class's:
 | First Strike | Beastmaster, Warlord, Occultist | trained fighters, quick beasts and killers in the dark |
 | Frenzy | Beastmaster, Warlord, Occultist | beasts, berserkers and the blood-mad |
 | Recruit | Beastmaster, Warlord, Hustler | a pack, an army and hired hands |
-| Trample | Warlord, Occultist, Cleric | heavy attackers, demons and holy giants |
+| Trample | Warlord, Occultist, Cleric, Trickster | heavy attackers, demons, holy giants and a meteor |
 | Toxic and Poisonous | Warlord, Occultist, Trickster | plague, coated weapons and poison traps |
 | Divine Shield | Engineer, Warlord, Cleric, Trickster | holy protection, armor, a decoy and a force field |
 | Flashback | Scholar, Occultist, Cleric | Spells studied twice, the dead returning, and leftovers |
@@ -231,6 +230,6 @@ Each class-only mechanic, and why it is its class's:
 | Fragile | Scholar, Occultist, Hustler, Trickster | glass tricks, curses, cheap goods and experiments |
 | Heroic and Disciple | Beastmaster, Scholar, Warlord, Trickster | each champion's Disciples follow its class |
 
-Everyone's are the game's basics, what five classes or more print, and what too few cards print to mark a class: Cry; Death; Activate; Drawing; Plain damage; Healing; Summoning; Tribute; Making cards Radiant; Rush; Pierce; Tradable; Durability; Brittle; Discover; Cleave; Indestructible; Immune and Immune to Spells; Flexible; Stack; Animated; Can't attack and Can't Defend; Disenchant; Dormant; Echo; Cast on draw; Float; Copying; Destroying; Shuffling into a deck; Cost changes; Choose one; Start of turn, End of turn and Aura; Temporary; Untributable; Wide and Two-Man; Burn; Vanilla; Credits; Countering; Cast on Discard; Alt-Attack; Bind and Woozy.
+Everyone's are the game's basics, what five classes or more print, and what too few cards print to mark a class: Cry; Death; Activate; Drawing; Plain damage; Healing; Summoning; Tribute; Making cards Radiant; Rush; Pierce; Tradable; Durability; Brittle; Discover; Cleave; Indestructible; Immune and Immune to Spells; Flexible; Stack; Animated; Can't attack and Can't Defend; Disenchant; Dormant; Echo; Cast on draw; Float; Copying; Destroying; Shuffling into a deck; Cost changes; Choose one; Start of turn, End of turn and Aura; Temporary; Untributable; Wide and Two-Man; Burn; Vanilla; Credits; Countering; Redirecting; Cast on Discard; Alt-Attack; Bind and Woozy.
 
 The classes are even ([[R10929000]]): each is close to the eight's mean in all and in each rarity, and has cheap and expensive cards, Units, Spells, and Traps or Field Spells. About three cards in ten are Neutral.
