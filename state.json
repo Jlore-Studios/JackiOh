@@ -70362,6 +70362,10 @@
       "10878": {
         "at": "2027-01-02T02:10:26Z",
         "why": "Confirmed Leaderboard.tsx:62 is a bare paragraph while Statistics.tsx:276, YourStatistics.tsx:183 and AlmanacCards.tsx:176 use shared EmptyState per EmptyState.tsx:1, so swap it with identical wording in one branch plus a test."
+      },
+      "10879": {
+        "at": "2027-01-02T02:10:31Z",
+        "why": "Confirmed Statistics.tsx:111 passes no className while PickDialog.tsx:38 and OwnHero.tsx:31 pass bg-dialog (picks.css:126) and BattlegroundsRoute.tsx:270 stays a narrow alertdialog, so pass bg-dialog to the About sheet only."
       }
     },
     "auto_approved": [
