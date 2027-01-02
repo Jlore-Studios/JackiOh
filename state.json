@@ -29908,6 +29908,15 @@
       "failures": 0,
       "feedback_since": "2027-01-02T12:36:29Z",
       "forced": false,
+      "handoff": {
+        "at": "2027-01-02T13:03:26Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\nDone. Both audit findings on #10979 held and are fixed: ROUTE_CHUNK_LOAD_TIMEOUT_MS = 120 s total (as ENGINE_LOAD_TIMEOUT_MS, R9520000), comment corrected; tests answer at TIMEOUT-1, assert pending at TIMEOUT-1, and hold the constant >= the engine's.\nRejected: optional per-chunk timeout (more surface, still fails slow panel downloads).\nLeft: nothing but the harness's checks and review.\n## Log\n- edited routeChunk.tsx and its test\n- 31 tests in 3 files pass; typecheck, eslint (both files), fmt, spec check, comments check all exit 0\n",
+        "provider": "claude-6",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10979/apps/web/src/routes/routeChunk.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-10979/apps/web/src/routes/routeChunk.test.ts\"}\n- Bash: {\"command\": \"cat .bot-notes.md | head -60; grep -rn \\\"routeChunk(\\\" apps/web/src | grep -v test; grep -n -B12 -A3 \\\"ENGINE_LOAD_TIMEOUT_MS =\\\\|ENGINE_DOWNLOAD_TIMEOUT_MS =\\\" apps/web/src/wasm/index.t\u2026\n- said: Both findings hold. I'll use one total limit in line with the engine's, which also covers slow downloads in panels.\n- Bash: {\"command\": \"cat > /tmp/e.py <<'E'\\np='apps/web/src/routes/routeChunk.tsx'; s=open(p).read()\\na=s.index(\\\" * #10972: a chunk `import()` that\\\"); b=s.index(\\\"export function routeChunk<\\\")\\ns=s[:a]+\\\"\u2026\n- said: The targeted tests pass. I'll run the remaining checks at the same time, keeping the two cargo ones in sequence because they share a build lock.\n- Bash: {\"command\": \"nproc; free -g | sed -n 2p; d=$(mktemp -d)\\n(NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck >$d/typecheck 2>&1; echo \\\"exit $?\\\" >>$d/typecheck) &\\n(pnpm exec eslin\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md <<'E'\\n## State\\nDone. Both audit findings on #10979 held and are fixed: ROUTE_CHUNK_LOAD_TIMEOUT_MS = 120 s total (as ENGINE_LOAD_TIMEOUT_MS, R9520000), comment corr\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a stalled lazy chunk fails its panel instead of hanging it\"} --> Both blocking findings were right, and both are fixed. **1. `routeChunk.tsx`: the 10 s limit covered the whole download** - `ROUTE_CHUNK_LOAD_TIMEOUT_MS` is now 120 s, the same total as `E\u2026"
+      },
       "interruptions": 0,
       "issue": 10972,
       "kind": "revise",
