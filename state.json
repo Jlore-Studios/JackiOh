@@ -29859,6 +29859,7 @@
       "queued_at": "2027-01-02T11:40:52Z",
       "run_id": "53292459731",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 2075,
       "started_at": "2027-01-02T11:42:23Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -75899,9 +75900,33 @@
         "title": "Patch: one shared bot-strength check behind the lobby route and the engine fold",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "8d04884a2d556a752e9c303bb0ade3d18461dbe4",
+        "issue": 10962,
+        "merged_at": "2027-01-02T12:24:21Z",
+        "n": 2075,
+        "pr": 10978,
+        "queued_at": "2027-01-02T12:24:21Z",
+        "sha": "150170732dc1e411b1f10e65b7b22b372c141a09",
+        "status": "queued",
+        "title": "Patch: count a Jlards skill miss's probe panics instead of dropping them",
+        "tries": 0
       }
     ],
-    "count": 2074
+    "count": 2075
   },
   "statistics": {
     "at": "2027-01-02T12:20:16Z"
