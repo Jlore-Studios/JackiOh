@@ -29863,6 +29863,8 @@
       "taken_asks": []
     },
     "10978": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2027-01-02T10:49:12Z",
@@ -29876,8 +29878,11 @@
         "trail": "- Bash: {\"command\": \"cat > /tmp/edit.py <<'E'\\nimport re\\ndef sub(p,a,b):\\n s=open(p).read(); assert s.count(a)==1,(p,a,s.count(a)); open(p,'w').write(s.replace(a,b))\\nsub('crates/ai/src/jlards.rs',''' stats\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/README.md';s=open(p).read()\\na=\\\"puts in its `Decision`; the uncounted names pick and draw the same.\\\\n\\\";assert a in s\\nopen(p,'w').write(s.replace(a,\\\"put\u2026\n- Bash: {\"command\": \"grep -n \\\"use crate::types\\\" -A3 crates/ai/src/jlards.rs; sed -i '/^use crate::types::/s/Decision, DecisionReason, /Decision, DecisionReason, NodeCounter, /' crates/ai/src/jlards.rs; car\u2026\n- said: The new tests pass. Next I'll build both test binaries once, then run the two suites side by side.\n- Bash: {\"command\": \"echo \\\"- r7672000 tests green; running full ai + ai_slow, then checks, then old-code proof\\\" >> .bot-notes.md\\ntimeout 580 cargo test -p jackioh-ai --features jackioh-engine/testkit --te\u2026\n- Bash: {\"command\": \"B=/home/runner/work/JackiOh/JackiOh/target/debug/build/jackioh-ai; cp $B/2a075ee56d3da503/out/ai-2a075ee56d3da503 /tmp/ai_bin; cp $B/4e1c1b8b8480ab57/out/ai_slow-4e1c1b8b8480ab57 /tmp/sl\u2026\n- Bash: {\"command\": \"sleep 2; cd crates/ai; CARGO_MANIFEST_DIR=$PWD /tmp/slow_bin --test-threads=2 >/tmp/slow.log 2>&1; echo \\\"slow exit $?\\\" >>/tmp/slow.log\", \"timeout\": 3000000, \"run_in_background\": true}\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; (timeout 550 cargo jackioh spec check; timeout 100 cargo jackioh comments check; timeout 60 cargo jackioh patches check) 2>&1 | tail -12\", \"timeout\": 60\u2026\n- said: Both suites have finished. Now the old-code proof (the tally dropped again, for one run) and clippy.\n- Bash: {\"command\": \"tail -n 4 /tmp/ai.log /tmp/slow.log; grep -h \\\"FAILED\\\\|few_games\\\" /tmp/ai.log /tmp/slow.log\\ncp crates/ai/src/jlards.rs /tmp/jlards.fixed\\npython3 - <<'E'\\np='crates/ai/src/jlards.rs';\u2026\n- Bash: {\"command\": \"timeout 595 cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -15; git diff; git status --short\", \"timeout\": 600000}\n- said: In the R7672000 note, my sentence splits the `play_match` statement from its \"So\u2026\" conclusion. I'll move it, and rewrap one long README line.\n- Bash: {\"command\": \"python3 - <<'E'\\np='spec/rulings/R7672000.md';s=open(p).read()\\ni=s.index(\\\" In Jlore Jlards a skill miss's\\\"); e=\\\"(issue #10962).\\\"; j=s.index(e)+len(e)\\nx=s[i:j]; s=s[:i]+s[j:]\\nk=\\\"g\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: count a Jlards skill miss's probe panics instead of dropping them\"} --> ## What changed - **The fix:** when `decide_jlards_at` (`crates/ai/src/jlards.rs`) plays a skill miss, its `Decision` now carries what the tally counted: `sim_errors`, `sim_panics` \u2026"
       },
       "issue": 10962,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2027-01-02T11:42:23Z",
         "from_run": "53286857297",
         "gates": [
           {
@@ -30011,7 +30016,14 @@
         "source": "build",
         "until": "2027-01-02T12:10:52Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2027-01-02T11:40:52Z",
+      "run_id": "pending:e8a77d00-1798890099",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2027-01-02T11:42:23Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -49154,9 +49166,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T11:36:50Z",
+    "at": "2027-01-02T11:42:23Z",
     "url": "",
-    "what": "build #10976 on claude-4"
+    "what": "review #10978 on claude-7"
   },
   "last_sweep": {
     "at": "2027-01-02T11:17:05Z",
