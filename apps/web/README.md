@@ -289,9 +289,8 @@ boards' "Joining …" panels, and, each for its reason:
 - The deck history popover's "Loading…" and "No versions kept yet": the popover sizes itself to its words,
   which a full-width skeleton or empty state would stretch.
 - One line inside a panel that already has content: the account's "No finished matches yet" and "No season
-  best yet" (the figures above say it), the leaderboard's "No Jlorious players yet this season" (one section
-  among the tiers, whose height spec 46 measures), the stats' "No … yet" sub-lines, the trio editor's slot
-  "No cards yet." and the chat's "No messages yet" row.
+  best yet" (the figures above say it), the stats' "No … yet" sub-lines, the trio editor's slot "No cards
+  yet." and the chat's "No messages yet" row.
 - An option's text: "No other decks yet" and "No friends to invite yet".
 - A card face's "No pieces yet", and the accessibility statement's and the activation page's sentences, which are
   prose of the page and not a panel's empty.

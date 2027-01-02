@@ -11,6 +11,7 @@ import { BOT_ACCOUNT_MIN_AGE_DAYS, BOT_TOKEN_MAX_DAYS, BOT_TOKEN_NAME_MAX_CHARS,
 
 import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { COPIED_MS } from "../net/useCopied.ts";
+import { expectEmptyState } from "../test/empty.ts";
 import { settle } from "../test/settle.ts";
 import { stubServer, refusal, type Call } from "../test/stubServer.ts";
 import type { BotTokenHealth } from "../wire/generated/BotTokenHealth.ts";
@@ -591,6 +592,14 @@ describe("#7863 /arena", () => {
     expect(cell("note").querySelector("bdi.username")?.getAttribute("title")).toBe("Ada#3");
     expect(cell("figure").textContent).toBe(`rating ${formatNumber(1612)}`);
     expect(row?.textContent).not.toContain("1.");
+  });
+
+  it("R2108000 an arena no bot has played in draws the shared empty state, with no next step", async () => {
+    stubServer(() => ({ status: 200, body: { entries: [] } }));
+    render(<ArenaPage live />);
+    const words = await screen.findByTestId(arenaTestid.empty);
+    expect(words.textContent).toBe("No bot has played in the arena yet.");
+    expect(expectEmptyState(words).querySelector("a, button")).toBeNull();
   });
 
   it("says so when no bot has played, and draws nothing while the Bot API is off", async () => {

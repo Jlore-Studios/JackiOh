@@ -9,6 +9,7 @@ import { useEffect, useState, type ReactElement } from "react";
 
 import Username from "../auth/Username.tsx";
 import { AutomatedBadge } from "../bots/AutomatedBadge.tsx";
+import { EmptyState } from "../empty/EmptyState.tsx";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { pipsWord, placementPlayersWord } from "../game/countWords.ts";
@@ -162,7 +163,7 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
 
               <h2 className="section-heading leaderboard-heading">{t("Jlorious")}</h2>
               {board.jlorious.length === 0 ? (
-                <p>{t("No Jlorious players yet this season.")}</p>
+                <EmptyState text={t("No Jlorious players yet this season.")} />
               ) : (
                 <ol className="ladder ladder--jlorious" data-testid={leaderboardTestid.jlorious}>
                   {board.jlorious.map((row) => (
@@ -183,7 +184,7 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
                     <RankCrest tier={tier.tier} size="small" /> {tierName(tier.tier)} ({formatNumber(tier.count)})
                   </h2>
                   {tier.players.length === 0 ? (
-                    <p>{t("Nobody here yet.")}</p>
+                    <EmptyState text={t("Nobody here yet.")} />
                   ) : (
                     <ul className="ladder ladder--tier">
                       {tier.players.map((row) => (

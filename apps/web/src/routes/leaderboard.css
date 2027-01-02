@@ -8,6 +8,11 @@
   margin-top: 18px;
 }
 
+/* R2108000: an empty section's panel keeps the gap `.ladder` has under its heading. */
+.leaderboard-heading + .empty-state {
+  margin-top: var(--space-4);
+}
+
 /* R10039002: the player's picture before the name, which gives way first. */
 .leaderboard-name {
   display: flex;
