@@ -23909,12 +23909,16 @@
       "taken_asks": [],
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-3",
-        "rejections": [],
+        "builder": "",
+        "built_by": "",
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
-        "sha": "bccc353f4f989fe351348196486e6c69e87fe078",
-        "tiers": {}
+        "sha": "984de407116258b5ceeb5f2afcc6791c6189b435",
+        "tiers": {
+          "claude": "strong"
+        }
       },
       "waiting_comment": 8297131225
     },
