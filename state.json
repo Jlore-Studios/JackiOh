@@ -26830,11 +26830,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2027-01-02T06:08:25Z",
+        "at": "2027-01-02T07:00:01Z",
         "difficulty": "medium",
         "provider": "claude-8",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #10911, a medium change"
+        "why": "no hard line holds: one new server test in crates/server/tests/api/battlegrounds_ranked.rs, with no engine, AI, migration or cross-crate change"
       },
       "failures": 0,
       "forced": false,
