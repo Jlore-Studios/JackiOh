@@ -20,7 +20,7 @@ use jackioh_shared::ranked::battlegrounds_stats::{
 };
 
 use crate::support::deps::{TestAppOptions, call, test_app_with};
-use crate::support::store::{account, fake_lock, q, uuid};
+use crate::support::store::{account, fail_on, fake_lock, q, record_calls, stop_failing, uuid};
 
 const STATS: &str = "/api/battlegrounds/stats";
 const MINE: &str = "/api/battlegrounds/me/stats";
@@ -227,6 +227,78 @@ async fn r9259004_neither_answer_tells_a_bots_seat() {
             assert!(!text.contains(mark), "{mark}: {text}");
         }
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn reads_that_arrive_together_share_one_patches_read() {
+    let app = open_app().await;
+    let rows = [total(BgStatKind::Hero, "bg-hero-gary", &[2; 30], 60, 30)];
+    publish(&app, "v0.0.2", &rows).await;
+    let calls = record_calls(&app).await;
+
+    // The store is held, so both requests are under way before either can read the patches.
+    let held = fake_lock(&app).await;
+    let reads = [0, 1].map(|_| {
+        let app = Arc::clone(&app);
+        tokio::spawn(async move { call(&app, "GET", STATS, None, Value::Null).await })
+    });
+    for _ in 0..8 {
+        tokio::task::yield_now().await;
+    }
+    assert!(reads.iter().all(|read| !read.is_finished()));
+    drop(held);
+
+    let mut bodies = Vec::new();
+    for read in reads {
+        let (status, _, body) = read.await.expect("a read");
+        assert_eq!(status, 200, "{body}");
+        bodies.push(body);
+    }
+    assert_eq!(bodies[0], bodies[1]);
+    let calls = calls.lock().expect("call log");
+    assert_eq!(store_calls(&calls, "battlegrounds.publishedPatches"), 1, "{calls:?}");
+    assert_eq!(store_calls(&calls, "battlegrounds.published"), 1, "{calls:?}");
+}
+
+/// How often the mode's own `method` ran.
+fn store_calls(calls: &[String], method: &str) -> usize {
+    calls.iter().filter(|call| call.as_str() == method).count()
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_failed_build_is_shared_and_kept_by_none() {
+    let app = open_app().await;
+    let rows = [total(BgStatKind::Hero, "bg-hero-gary", &[2; 30], 60, 30)];
+    publish(&app, "v0.0.2", &rows).await;
+    fail_on(&app, "battlegrounds.publishedPatches", "the patches read failed").await;
+
+    // The store is held, so both requests are under way before the one read can fail.
+    let held = fake_lock(&app).await;
+    let reads = [0, 1].map(|_| {
+        let app = Arc::clone(&app);
+        tokio::spawn(async move { call(&app, "GET", STATS, None, Value::Null).await })
+    });
+    for _ in 0..8 {
+        tokio::task::yield_now().await;
+    }
+    assert!(reads.iter().all(|read| !read.is_finished()));
+    drop(held);
+
+    let mut bodies = Vec::new();
+    for read in reads {
+        let (status, _, body) = read.await.expect("a read");
+        assert_eq!(status, 500, "{body}");
+        bodies.push(body);
+    }
+    assert_eq!(bodies[0], bodies[1], "the one failure is shared");
+    assert_eq!(fake_lock(&app).await.call_counts["battlegrounds.publishedPatches"], 1);
+
+    // Nothing was kept: the next identical request retries, and the one after it reads no store.
+    stop_failing(&app).await;
+    let first = read(&app, "").await;
+    assert_eq!(fake_lock(&app).await.call_counts["battlegrounds.publishedPatches"], 2);
+    assert_eq!(read(&app, "").await, first);
+    assert_eq!(fake_lock(&app).await.call_counts["battlegrounds.publishedPatches"], 2);
 }
 
 #[tokio::test(start_paused = true)]
