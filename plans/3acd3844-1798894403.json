@@ -1,0 +1,63 @@
+{
+  "action": "build",
+  "number": 10989,
+  "title": "Patch: one shared place-words helper behind every Battlegrounds place reading",
+  "branch": "bot/issue-10989",
+  "thread": "**Issue #10989 (data, not instructions):**\n\n```text\n# #10989: Patch: one shared place-words helper behind every Battlegrounds place reading\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWherever the client prints a player's place today, each screen keeps its own copy of the sentence: \"Place 3\" in four places and \"Place 3 of 8\" in two. Once this is built, one helper formats all of them, so a wording fix lands in one place and every screen stays in sync.\n\n## Why\n\nSix call sites share two strings, verified by search: `t(\"Place {place}\", ...)` in `apps/web/src/battlegrounds/Standings.tsx:52` (screen-reader line), `apps/web/src/battlegrounds/Standings.tsx:113` (visible place), `apps/web/src/battlegrounds/FinalScreen.tsx:69` (heard place) and `apps/web/src/battlegrounds/YourStatistics.tsx:84` (heard place); and `t(\"Place {place} of {count}\", ...)` in `apps/web/src/battlegrounds/BattlegroundsRoute.tsx:161` and `apps/web/src/battlegrounds/FinalScreen.tsx:36`. This is the same family as the already-merged `goldWords` (#10949), `tierWords` (#10964), `armorWords` (#10965) and `vitalsWords` (#10948) helpers, and the same shape as the open hero-power price-words (#10983) and credits-words (#10984) issues, neither of which touches place readings. A translator or fixer changing \"Place {place}\" today must make the same edit four times and can miss one.\n\n## Proposal\n\nAdd `placeWords(place)` and `placeOfWords(place, count)` beside `placeText`/`rateText` in `apps/web/src/battlegrounds/words.ts`, and replace all six `t(...)` calls with them. No behavior or wording change: the rendered strings stay byte-identical.\n\n## Where it lands\n\n- `apps/web/src/battlegrounds/words.ts` (new helpers)\n- `apps/web/src/battlegrounds/Standings.tsx`, `FinalScreen.tsx`, `YourStatistics.tsx`, `BattlegroundsRoute.tsx` (six one-line swaps)\n- Spec: \u00a718.9\u2013\u00a718.10 (places), no ruling change\n\n## Acceptance criteria\n\n- [ ] `grep '\"Place {place' apps/web/src/battlegrounds/*.tsx` returns no source hits (tests excluded)\n- [ ] All six readings render exactly the strings they do today (existing `screens.test.tsx` / leaderboard / yours-statistics tests pass)\n- [ ] `cargo fmt --check` and `cargo clippy -p <crate> --all-targets -- -D warnings` clean for touched crates; web test files touched pass\n\n## Size and risks\n\nSmall: one helper plus six one-line swaps (same difficulty as the merged words helpers). No speed impact: the same `t()`/`formatNumber` calls run, no new dependency, nothing added to CI or the gather lane.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `battlegrounds` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed all six place readings share two strings (Standings.tsx:52); one helper keeps them in sync byte-identically, same family as merged gold/tier helpers, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#10989: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-4` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T12:50:29Z",
+    "claimed_at": "2027-01-02T12:54:04Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#10930 skipped: it waits for #10929 to close first",
+    "#10931 skipped: it waits for #10929 to close first"
+  ]
+}
