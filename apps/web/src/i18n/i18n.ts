@@ -9,7 +9,7 @@
 import { useSyncExternalStore } from "react";
 import type { Locale as FaceLocale } from "../wire/generated/Locale.ts";
 import { getStored, getStoredRaw, removeStored, setStored } from "../net/storage.ts";
-import { importOrFetch } from "./importOrFetch.ts";
+import { importOrFetch, isDictionary } from "./importOrFetch.ts";
 
 export type PluralEntry = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
 
@@ -41,6 +41,7 @@ function fromData(tag: Locale): () => Promise<Dictionary> {
 const chineseDictionary = importOrFetch<Dictionary>(
   async () => (await import("./zh-CN.json", { with: { type: "json" } })).default,
   () => import.meta.glob<string>("./zh-CN.json", { query: "?url", import: "default", eager: true })["./zh-CN.json"] ?? "",
+  isDictionary,
 );
 
 /** Every language there is, in the order the picker lists those that are not hidden. */

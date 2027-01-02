@@ -1,6 +1,6 @@
 // R7364000: a menu panel's failed read: what, why, the technical words, Try again.
 
-import { useId, type ReactElement, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactElement, type ReactNode } from "react";
 
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { announceAccountChange, type ReadFailure } from "../net/gate.ts";
@@ -32,10 +32,26 @@ export type LoadFailedProps = {
 
 type Why = NonNullable<ReadFailure["reason"]> | "unknown";
 
-function whyOf(failure: ReadFailure | null | undefined): Why {
+function useOnline(): boolean {
+  const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const markOnline = (): void => setOnline(true);
+    const markOffline = (): void => setOnline(false);
+    window.addEventListener("online", markOnline);
+    window.addEventListener("offline", markOffline);
+    return () => {
+      window.removeEventListener("online", markOnline);
+      window.removeEventListener("offline", markOffline);
+    };
+  }, []);
+  return online;
+}
+
+function whyOf(failure: ReadFailure | null | undefined, online: boolean): Why {
   if (failure?.reason !== undefined) return failure.reason;
   if (failure !== null && failure !== undefined) return "server";
-  return typeof navigator !== "undefined" && !navigator.onLine ? "offline" : "unknown";
+  return online ? "unknown" : "offline";
 }
 
 function reasonWords(why: Why, wait: number): string {
@@ -88,7 +104,8 @@ export function LoadFailed({
   children,
 }: LoadFailedProps): ReactElement {
   const wait = useCountdown(failure?.reason === "busy" ? failure.retryAfterMs : undefined);
-  const why = whyOf(failure);
+  const online = useOnline();
+  const why = whyOf(failure, online);
   const detail = detailWords(failure);
   const wordsId = useId();
   const retry = (): void => {
