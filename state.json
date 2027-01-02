@@ -20232,6 +20232,7 @@
       "run_id": "53232243683",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 2055,
       "started_at": "2027-01-02T01:53:44Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -72364,9 +72365,33 @@
         "title": "Patch: the queue sweep passes over ladder bots playing a career game",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "d713154d086ab34fdee96cc2159839de00e18c89",
+        "issue": 10604,
+        "merged_at": "2027-01-02T06:52:12Z",
+        "n": 2055,
+        "pr": 10733,
+        "queued_at": "2027-01-02T06:52:12Z",
+        "sha": "76cfad30a6be94c9d27ce993e130552cf4f0d49b",
+        "status": "queued",
+        "title": "Patch: German, the game's words and every screen",
+        "tries": 0
       }
     ],
-    "count": 2054
+    "count": 2055
   },
   "statistics": {
     "at": "2027-01-02T06:46:51Z"
