@@ -43217,9 +43217,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T00:49:32Z",
+    "at": "2027-01-02T00:50:15Z",
     "url": "",
-    "what": "review #10735 on claude-7"
+    "what": "suggestions (ai) on muse-2"
   },
   "last_sweep": {
     "at": "2027-01-02T00:27:47Z",
@@ -69675,6 +69675,13 @@
     ],
     "decided": [
       {
+        "at": "2026-12-14T06:41:51Z",
+        "number": 7179,
+        "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
+        "verdict": "came to nothing",
+        "why": "closed unbuilt by a person (not planned)"
+      },
+      {
         "at": "2026-12-14T01:49:55Z",
         "number": 7148,
         "title": "Patch: check-fixtures refuses a non-Core card in a fixture installLoadout installs",
@@ -71066,13 +71073,6 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
-      },
-      {
-        "at": "2027-01-02T00:22:39Z",
-        "number": 10861,
-        "title": "Patch: a dungeon run's fight report with a negative count is refused, as the Assault's is",
-        "verdict": "auto-approved",
-        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
@@ -72277,14 +72277,24 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2027-01-02T00:37:33Z",
-    "last_area": "rules",
-    "last_run": "2027-01-02T00:03:36Z",
+    "idle_since": "2027-01-02T00:50:15Z",
+    "last_area": "ai",
+    "last_run": "2027-01-02T00:50:15Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {},
-    "survey_on_at": "2027-01-02T00:03:36Z",
+    "running": {
+      "1": {
+        "area": "ai",
+        "count": 4,
+        "last_run": "2027-01-02T00:50:15Z",
+        "provider": "muse-2",
+        "rejudge": [],
+        "run_id": "pending:05603ab0-1798850986",
+        "taken_asks": []
+      }
+    },
+    "survey_on_at": "2027-01-02T00:50:15Z",
     "taken_asks": []
   },
   "usage": null,
