@@ -72044,6 +72044,10 @@
       "10903": {
         "at": "2027-01-02T04:30:53Z",
         "why": "Verified queue.rs:218-231 and :135-143 each hold one checkout across several reads on a 3s beat against a small pool, so the per-read checkout keeps behaviour identical while the plan must report pool-wait lines and sweep milliseconds."
+      },
+      "10904": {
+        "at": "2027-01-02T04:30:58Z",
+        "why": "Confirmed stats_files.rs:323-343 awaits send and bytes with no timeout on Client::new clients (:590, api/stats.rs:2419) while a still-loading snapshot is joined indefinitely, so a named timeout is a small player-visible hang fix."
       }
     },
     "auto_approved": [
