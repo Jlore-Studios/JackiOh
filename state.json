@@ -16574,14 +16574,6 @@
         "reason": "`claude-6` stops mid-call: 5-hour usage is 100%, at or over its 100% cap outside its hours; it resets at 2027-01-02T07:20:00Z",
         "trail": "de\\nsed -i -E -e '379s/auf beliebigen Seiten/X/;380s/auf beliebigen Seiten/auf beliebiger Seite/' \\\\\\n -e '/^(396|397)\\\\|/s/ oder Kriecher/ und Kriecher/' -e '/^(400|401)\\\\|/s/ o\u2026\n- said: All 393 lines are translated in `/tmp/de/oL4.txt`. I reread them against the English; the checker flags only 293 and 294, both harmless (the \"(1)\" sits outside the placeholder). Decisions: \"never by hand\" = \"nie von Hand startbar\", \"tag\" = \"Merkmal\", \"set a Figment\" = \"Lege \u2026 ein Hirngespinst\", \"su\u2026\n- said: All 412 lines of `/tmp/de/oL1.txt` are written, `check.py L1` lists 0 faults, and I reread everything beside the English; the repository is untouched. **Decided:** \"tag\"/\"tribal tag\" = Merkmal/Stamm; \"De-Radiant\" = \"Entferne Strahlend von\"; 53/54 \"this one\" = this card; 402/403 \"it had Stack\" = the\u2026\n- Bash: {\"command\": \"sed -n '24,420p' \\\"/home/runner/work/_temp/work/.logins/claude-6/claude/projects/-home-runner-work--temp-work-item-10605/3443a8ba-0b1c-46b7-a190-7c69f2b50cb2/tool-results/bug949ydb.txt\\\"\u2026\n- Bash: {\"command\": \"sed -n '24,2000p' \\\"/home/runner/work/_temp/work/.logins/claude-6/claude/projects/-home-runner-work--temp-work-item-10605/3443a8ba-0b1c-46b7-a190-7c69f2b50cb2/tool-results/bug949ydb.txt\\\u2026\n- Bash: {\"command\": \"sed -n '24,2000p' \\\"/home/runner/work/_temp/work/.logins/claude-6/claude/projects/-home-runner-work--temp-work-item-10605/3443a8ba-0b1c-46b7-a190-7c69f2b50cb2/tool-results/bug949ydb.txt\\\u2026\n- Bash: {\"command\": \"cat > /tmp/de/oL7.txt <<'E'\\n0|Einmal pro Zug, wenn eine andere befreundete Einheit stirbt, ziehe {draw}.\\n1|{timesPerTurn|Mal|Mal} pro Zug, wenn eine andere befreundete Einheit stirbt, \u2026\n- Bash: {\"command\": \"cat > /tmp/de_fix6.py <<'EOF'\\np='/tmp/de/oL6.txt'\\nnew={\\n2:\\\"Solange diese Karte auf deiner Hand ist: Wenn du eine Ressource au\\u00dfer Mana erh\\u00e4ltst, kostet diese Karte ({discoun\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-10605; rg -n '^\\\\s*- id: \\\"?(battlegrounds-061|battlegrounds-035|battlegrounds-057|battlegrounds-076|battlegrounds-083|battlegrounds-019)|\\\"(battlegr\u2026\n- Bash: {\"command\": \"F=/home/runner/work/_temp/work/.logins/claude-6/claude/projects/-home-runner-work--temp-work-item-10605/3443a8ba-0b1c-46b7-a190-7c69f2b50cb2/tool-results/bg3gckaum.txt; sed -n 26,290p $F\u2026\n- Bash: {\"command\": \"F=/home/runner/work/_temp/work/.logins/claude-6/claude/projects/-home-runner-work--temp-work-item-10605/3443a8ba-0b1c-46b7-a190-7c69f2b50cb2/tool-results/bg3gckaum.txt; sed -n 26,999p $F\u2026\n- Bash: {\"command\": \"cd /tmp/de; sed -i -E '/^40[57]\\\\|/s/Wenn du eine davon/Immer wenn du eine davon/' oL3.txt; grep -E '^40[57]' oL3.txt; python3 -I check.py L3 | grep -E '^[0-9]+: |look'; wc -l oL3.txt\"}\n- said: `/tmp/de/oL3.txt` has all 408 lines (0\u2013407), reread against the English; the checker's only two flags (39, 40) are harmless, the \"1\" of \"Paragon mk1\" standing outside its placeholder. Decisions: card tier = \"Stufe S\"; Refresh = \"Erneuern\"; \"tile\" = \"feindliches Feld\"; Forced Propagation's \"Buff the\u2026\n- said: `/tmp/de/oL6.txt` holds all 377 lines; `check.py` flags only 316, harmless (\"Radiant Infinite Assault\" is the set, not a card). Ambiguous: 0/1 Rush/Charge and immunity both last one turn (per script); the set is written \"aus dem Set Endlose Offensive\" (as in `de.json`); \"Set a Figment\" = \"Lege \u2026 ve\u2026\n- Bash: {\"command\": \"cat > /tmp/de/oL5.txt <<'E'\\n0|Todesr\\u00f6cheln: F\\u00fcge allen feindlichen Einheiten {damage} Schaden zu.\\n1|Kampfschrei: Verwandle diese Karte in eine Kopie der letzten Einheit, die \u2026\n- Bash: {\"command\": \"cd /tmp/de; sed -i -e '17s/haben +{buff}\\\\/+{buff} f\\u00fcr jede andere befreundete Einheit und Eifer/XX/' -e 's/^17|.*/17|Aura: Deine Einheiten haben Eifer und +{buff}\\\\/+{buff} f\\u00fc\u2026\n- Write: {\"file_path\": \"/tmp/de/oL2.txt\", \"content\": \"0|Tribut 2, Kann nicht angreifen, Erstschlag, R\\u00fcstung 3\\n1|Diese Karte trifft Einheiten in ihrer Bahn mit dem {multiplier}-Fachen ihres Angriffs.\\n2|\u2026\n- Bash: {\"command\": \"cd /tmp/de; sed -i 's/} %/}\\\\xc2\\\\xa0%/g' oL2.txt; python3 -I check.py L2\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/.logins/claude-6/claude/projects/-home-runner-work--temp-work-item-10605/3443a8ba-0b1c-46b7-a190-7c69f2b50cb2/tool-results/bbzcgc8d8.txt\", \"allow_large\": t\u2026\n- said: Eight batches are back. I'm assembling the language file and running the repository's own checks on it while the last three finish rereading.\n- Bash: {\"command\": \"cat .gitignore | head -3 >/dev/null; python3 /tmp/de/assemble.py; cargo test -q -p jackioh-tools --test export_card_text 2>&1 | grep -v \\\"^warning\\\" | cut -c1-420 | head -150; git status\u2026\n- said: `/tmp/de/oL7.txt` is written with all 463 lines and reread once beside the English. The checker's 6 remaining hits are harmless: \"Radiant Infinite Assault card/Unit\" is the set, not the card. Decided: that set is \"Karte aus dem Set Endlose Offensive\" (the repo's existing wording); \"N\u00d7 your tavern t\u2026\n- Bash: {\"command\": \"sed -i 's/^183|.*/183|Kampfschrei: Rufe {blades|Lebende Klinge|Lebende Klingen} herbei./' /tmp/de/oL5.txt; python3 -I -c \\\"\\nimport json\\nE=json.load(open('/tmp/de/L5.json'))\\nfor l,e in\u2026\n- Bash: {\"command\": \"tail -c +29001 /tmp/de/_pairsL5 | head -c 29500\"}\n- Bash: {\"command\": \"tail -c +58501 /tmp/de/_pairsL5; rm /tmp/de/_pairsL5\"}\n- Bash: {\"command\": \"cd /tmp/de; sed -i -e '/^15[358]|/s/Stimme daf\\u00fcr/Diese Karte stimmt daf\\u00fcr/' -e '/^11[04]|/s/Zuf\\u00e4llig f\\u00fcge deiner Hand/F\\u00fcge zuf\\u00e4llig entweder deiner Hand/' -\u2026\n- Bash: {\"command\": \"python3 -I /tmp/de/check.py L5; grep -c . /tmp/de/oL5.txt; git -C /home/runner/work/_temp/work/item-10605 status --short\"}\n- Read: {\"file_path\": \"/tmp/de/oL2.txt\", \"allow_large\": true}\n- said: You've hit your 5-hour limit \u00b7 resets 7:20am (UTC)\n- said: You've hit your 5-hour limit \u00b7 resets 7:20am (UTC)\n- tool error: Exit code 137 L0 437 / 437 L1 412 / 412 L2 386 / 386 L3 408 / 408 L4 393 / 393 L5 439 / 439 L6 377 / 377 L7 463 / 463 S0 507 / 507 S1 700 / 700 faces missing 0 owed sentences missing [] 0 This comman\u2026"
       },
-      "hold": {
-        "ends": "2027-01-02T07:33:50Z",
-        "lifted": "2027-01-02T07:20:35Z",
-        "owner": "claude-6",
-        "since": "2027-01-02T07:13:50Z",
-        "until": "2027-01-02T07:20:00Z",
-        "why": "5-hour usage is 100%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -16603,9 +16595,9 @@
       "queued_at": "2027-01-01T02:13:44Z",
       "requested_by": "jgoetzmann",
       "round_tier": "strong",
-      "run_id": "53262652354",
+      "run_id": "pending:7a0e31fa-1798874419",
       "runs_on": "ubuntu-latest",
-      "started_at": "2027-01-02T06:52:16Z",
+      "started_at": "2027-01-02T07:20:43Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -46052,9 +46044,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T07:14:37Z",
+    "at": "2027-01-02T07:20:43Z",
     "url": "",
-    "what": "suggestions (ai) on muse-4"
+    "what": "build #10605 on claude-6"
   },
   "last_sweep": {
     "at": "2027-01-02T07:15:10Z",
