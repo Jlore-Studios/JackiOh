@@ -25389,12 +25389,13 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-1",
       "queued_at": "2027-01-02T02:42:58Z",
-      "run_id": "53237847462",
+      "run_id": "pending:e62a939c-1798860304",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 2035,
-      "started_at": "2027-01-02T02:47:11Z",
+      "started_at": "2027-01-02T03:25:29Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -44870,9 +44871,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2027-01-02T03:24:52Z",
+    "at": "2027-01-02T03:25:29Z",
     "url": "",
-    "what": "review #10890 on claude-6"
+    "what": "spot-check #10885 on claude-1"
   },
   "last_sweep": {
     "at": "2027-01-02T03:09:30Z",
@@ -71295,7 +71296,15 @@
         "n": 2035,
         "pr": 10885,
         "queued_at": "2027-01-02T03:23:42Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:e62a939c-1798860304",
         "sha": "62a733dee6635677db01b2e523a1c48b81c07f65",
+        "started_at": "2027-01-02T03:25:29Z",
         "status": "queued",
         "title": "Patch: the fight sum's tiers read through TierStar, as the tally's do",
         "tries": 0
