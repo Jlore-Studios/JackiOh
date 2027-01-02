@@ -73094,20 +73094,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "10942": {
-        "at": "2027-01-02T08:29:50Z",
-        "why": "ShopRow.tsx:43-51 and WatchedShop.tsx:143-157 render the same gap, empty and frost markup, so the shared shelf removes only duplication with no visual change."
-      },
-      "10943": {
-        "at": "2027-01-02T08:29:55Z",
-        "why": "All eight bare-gold readings (TavernBar.tsx:31, Purse.tsx:21, BgCard.tsx:71, WatchedShop.tsx:41,125, HeroPick.tsx:22, bgIcons.tsx:219,287) spell the same phrase, so one helper lands wording fixes once."
-      },
-      "10944": {
-        "at": "2027-01-02T08:30:00Z",
-        "why": "Standings.tsx:54, HeroSeat.tsx:43 and FightResult.tsx:97 spell the same Health/Armor sentence around readHealth, so one vitalsWords helper removes only duplication."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2027-01-01T09:37:30Z",
       "2027-01-01T11:44:32Z",
@@ -73171,7 +73158,10 @@
       "2027-01-02T08:04:29Z",
       "2027-01-02T08:04:29Z",
       "2027-01-02T08:04:29Z",
-      "2027-01-02T08:05:35Z"
+      "2027-01-02T08:05:35Z",
+      "2027-01-02T08:30:02Z",
+      "2027-01-02T08:30:02Z",
+      "2027-01-02T08:30:02Z"
     ],
     "decided": [
       {
