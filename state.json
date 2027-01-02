@@ -77021,17 +77021,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "tests",
-        "count": 4,
-        "last_run": "2027-01-02T09:03:33Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "53275863775",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2027-01-02T09:03:33Z",
     "taken_asks": []
   },
