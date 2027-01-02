@@ -23888,9 +23888,11 @@
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2027-01-01T21:59:33Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T06:49:26Z",
         "family": "claude",
@@ -23900,6 +23902,7 @@
         "reason": "`claude-3` reached its usage limit",
         "trail": ""
       },
+      "interruptions": 0,
       "issue": 10603,
       "kind": "revise",
       "last_findings": [
