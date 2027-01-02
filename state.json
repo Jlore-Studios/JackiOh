@@ -27844,9 +27844,11 @@
     "10945": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2027-01-02T08:06:29Z",
+      "forced": false,
       "handoff": {
         "at": "2027-01-02T08:38:41Z",
         "family": "muse",
@@ -27856,6 +27858,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the failed-read panel refreshes its offline wording when connectivity changes\"} -->\n- ## What changed and why\n- The failed-read panel snapshotted `navigator.onLine` once during render, so its reason sentence went stale when connectivity flipped while the panel sat open. `LoadFailed` now subscribes to the browser's `online`/`offline` events while mounted and re-words the open panel at once.\n- - [LoadFailed.tsx](/home/runner/work/_temp/work/item-10937/apps/web/src/failed/LoadFailed.tsx): added an unexported `useOnline()` hook (`useState` seeded from `navigator.onLine`, `useEffect` subscribing to `window` `online`/`offline` with cleanup on unmount) and threaded its boolean into `whyOf`'s \u2026\n- - [LoadFailed.test.tsx](/home/runner/work/_temp/work/item-10937/apps/web/src/failed/LoadFailed.test.tsx): appended two `R7364000` tests \u2014 an unclassified panel re-words unknown \u2192 offline \u2192 unknown as `offline`/`online` events dispatch, and a classified (`server`) panel keeps its reason across both \u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/failed/LoadFailed.test.tsx` \u2014 13/13 pass (11 existing + 2 new), including the existing offline-at-render case.\n- - `pnpm exec eslint` on both touched files \u2014 clean.\n- - `pnpm --dir apps/web typecheck` \u2014 passes, but only with `NODE_OPTIONS=--max-old-space-size=4096`; the default ~2GB heap OOMs (`FATAL ERROR: Ineffective mark-compacts`). That's an environment limit, not this change \u2014 the diff adds no types beyond a boolean hook.\n- - `cargo jackioh spec check` \u2014 ok (4939 rulings, 11037 proofs), no ruling cited, as the issue specified.\n- - `cargo fmt --check` \u2014 clean. No Rust touched, so no clippy/cargo-test delta.\n- ## Decisions the issue left open\n- - **Hook lives unexported in `LoadFailed.tsx`; didn't reuse `pageWake`/`onNetworkBack`.** Those listen to `online` only (plus `visibilitychange` for `pageWake`); the panel needs both directions and no visibility behavior, so a tiny local hook was cheapest. Rejected a shared `useOnline` module \u2014 no \u2026\n- - **Tests went into the existing file.** The issue said \"new\", but the `R7364000` suite already lives in `LoadFailed.test.tsx`, so I appended there and kept the `R7364000` prefix.\n- - **SSR guard:** `typeof navigator/window` checks keep server rendering on `unknown`, matching the old fallback.\n- No departures from the planner's plan. Reviewers may want a second look at the event-listener cost (two subscriptions per mounted panel, removed on unmount) \u2014 that's the accepted tradeoff the issue named.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-10937 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: reasoning effort: xhigh (set by --reasoning-effort)\n- muse: warning: rules file at /home/runner/work/_temp/work/item-10937/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 10937,
       "kind": "review",
       "live": "reviewing",
