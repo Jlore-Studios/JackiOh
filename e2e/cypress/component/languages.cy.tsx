@@ -27,6 +27,7 @@ import {
   setLocaleForTests,
   t,
   useLocale,
+  type Dictionary,
   type Locale,
 } from "../../../apps/web/src/i18n/i18n.ts";
 import chinese from "../../../apps/web/src/i18n/zh-CN.json";
@@ -787,7 +788,7 @@ for (const { tag, called, words, table } of SHOTS ? FINISHED : []) {
       setLocaleForTests(tag, words);
     };
 
-    const said: Readonly<Record<string, string>> = words;
+    const said: Dictionary = words;
 
     /** That the screen just mounted in English has as much room in `tag`; the next one is mounted in English again. */
     const expectRoom = (selector: string, viewport: (typeof VIEWPORTS)[number], shot: string): void => {

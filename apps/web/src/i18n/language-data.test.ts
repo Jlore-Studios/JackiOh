@@ -438,10 +438,16 @@ describe("R9596000 every language's sentences meet the checks", () => {
       Bounce: "schick",
       Counter: "marke",
       Dormant: "ruht",
+      Equip: "rüste",
       Freeze: "frier",
+      Fuse: "verschmilz",
+      Glory: "ruhm",
       Lock: "festleg",
       Nerf: "schwäch",
+      Redirect: "lenke",
+      Replenish: "frische",
       Rush: "sprint",
+      Stack: "staple|5er-stack",
       Steal: "stiehl",
       Transform: "verwandle",
       Tribute: "opfer",
@@ -452,19 +458,20 @@ describe("R9596000 every language's sentences meet the checks", () => {
     // Words of the rules and the shop that are no glossary entry.
     const others: Array<[english: string, german: string]> = [
       ["summoning sick(?:ness)?", "beschwörungsschwäche"],
-      ["controller(?:'s)?", "kontrollierenden person"],
+      ["controller(?:'s)?", "kontrollierenden? person"],
       ["created(?= cards?)|created(?= by)|created(?=:)|created(?= \\{n\\})|not created", "erzeugt"],
       ["(?:a|pick a|only a) chase|^chase$", "jagdstück"],
-      ["refresh(?:es)?(?! (?:[+−]|gives? 0))", "erneuer"],
+      // Not the mana a card refreshes, nor an ability that is ready again.
+      ["(?<!number: |\\{)refresh(?:es)?(?! (?:[+−]|gives? 0|this|as you play))", "erneuer"],
       ["reload", "neu"],
-      ["(?:a|fewer|same) strikes?|(?<=(?:\\}|and|,) )strikes?|^strikes:.*", "fehlversuch"],
+      ["(?:a|fewer|same) strikes?|(?<=(?:\\}|and|,) )strikes?(?! the line)|^strikes:.*", "fehlversuch"],
       ["voided", "annulliert"],
       ["claim(?:ed)?(?! to)", "abhol|abgeholt|abzuholen|hole .* ab"],
       ["game figures", "partiezahlen"],
       ["(?:its|default|the) looks?|^looks for.*", "look"],
       ["exile(?= pile)|(?:your|enemy|either|from) exile", "verbannung(?!szone)"],
       ["escaped? the universe", "aus dem universum"],
-      ["takes? (?:no |\\{damage\\} )?damage", "erleid"],
+      ["takes? (?:no |\\{damage\\} )?damage", "erleid|erlitt"],
       ["queued moves", "vorgemerkte"],
       ["moves? (?:wasn't|may not|can't|couldn't)|a move|per move|next move", "spielz"],
       ["Wagtoggle(?:'s)?", "wackelschalter"],
@@ -482,7 +489,7 @@ describe("R9596000 every language's sentences meet the checks", () => {
     ];
     // Names and art, where the English word is not the term.
     const names =
-      /^(?:Animated(?: foil)?|Armor Up|The Long Fuse|Under Lock)$|Buff Billy|Mr\. Vanilla|GIGA Felinor, or/u;
+      /^(?:Animated(?: foil)?|Armor Up|The Long Fuse|Under Lock)$|Buff Billy|Mr\. Vanilla|GIGA Felinor, or|Shadow Word Death/u;
     const rules = [
       ...Object.entries({ ...terms.keywords, ...terms.glossary }).map(([english, german]): [RegExp, RegExp] => {
         const first = (german.split(/[ ,]/u)[0] ?? "").toLowerCase();
@@ -659,10 +666,10 @@ describe("R9596000 every language's sentences meet the checks", () => {
   it("#10605 a German card keeps another, up to, or less, friendly and enemy", () => {
     const words: ReadonlyArray<[english: RegExp, german: RegExp]> = [
       [/\banother\b/iu, /\bander(?:e|en|em|er|es)\b|weiter(?:e|en|er|es)\b|noch ein/iu],
-      [/\bup to\b/iu, /\bbis (?:zu[mr]?|auf)\b|höchstens|maximal/iu],
+      [/(?<!rounds )\bup to\b/iu, /\bbis (?:hin )?(?:zu[mr]?|auf)\b|höchstens|maximal/iu],
       [/\bor less\b/iu, /oder weniger|höchstens/iu],
       [/\bor more\b/iu, /oder mehr|mindestens/iu],
-      [/\bfriendly\b/iu, /befreundet|verbündet/iu],
+      [/\bfriendly\b(?! Drone)/iu, /befreundet|verbündet/iu],
       [/\benem(?:y|ies)\b/iu, /feind|gegner/iu],
       [/\bmay\b/iu, /\b(?:darf|darfst|dürfen|kann|kannst|können)\b/iu],
       [/\bopponent/iu, /gegner/iu],
@@ -690,7 +697,7 @@ describe("R9596000 every language's sentences meet the checks", () => {
     const marked = (text: string): boolean =>
       [...text.matchAll(/ \(Strahlend\)/gu)].every(({ index }) => {
         const before = text.slice(0, index);
-        return before.endsWith("}") || /(?:^|[ „])Karten?$/u.test(before) || names.some((name) => ["", "s", "es"].some((ending) => before.endsWith(name + ending)));
+        return before.endsWith("}") || /(?:^|[ „])(?:Karten?|[XYZ])$/u.test(before) || names.some((name) => ["", "s", "es"].some((ending) => before.endsWith(name + ending)));
       });
     expect(marked("Mische „Die Münze“ (Strahlend) in dein Deck")).toBe(false);
     expect(marked("Rufe 2 Eifer-Spielsteine (Strahlend) herbei")).toBe(false);
@@ -746,7 +753,7 @@ describe("R9596000 every language's sentences meet the checks", () => {
         // "Auffrischen" is the keyword Replenish; the next turn's mana refill is not that keyword.
         const refill = /auffrisch/iu.test(text) && !/replenish/i.test(key);
         // A bare "Karte" is a playing card: a map is a "Dungeonkarte", a "Sternenkarte" and so on.
-        const map = /\bmaps?\b/i.test(key) && /(?<!\p{L})Karte(?!\p{L})/u.test(text.replace(/„[^„“]*“/gu, ""));
+        const map = /(?<!Expedition )\bmaps?\b/i.test(key) && /(?<!\p{L})Karte(?!\p{L})/u.test(text.replace(/„[^„“]*“/gu, ""));
         // A card name that reads as part of its sentence ("a card to the fleet", "summon the state of the match") is
         // quoted inside one. A label that is only names is not a sentence.
         const named =
@@ -770,7 +777,7 @@ describe("R9596000 every language's sentences meet the checks", () => {
   it("#10604 German says du, never Ihr or Sie, to the reader", () => {
     // "sie" and "ihr" as she, it and they are fine: the formal "Sie" inside a sentence and the plural "ihr" are not.
     const formal =
-      /(?<![.!?:…„"(] )(?<!^)(?<!\n)(?<!\p{L})(?:Sie|Ihnen)(?!\p{L})|(?<!\p{L})(?:[Ii]hr (?:habt|seid|spielt|beginnt|bekommt|teilt|kauft|könnt|müsst|wollt|werdet)|[Ee]uch|[Ee]uer|[Ee]ure[nmrs]?|[Tt]retet|[Nn]ehmt|[Ss]eht|[Ll]est)(?!\p{L})|(?<=^|[.!?:] |\n)Klärt(?!\p{L})/u;
+      /(?<![.!?:…„"(] )(?<!^)(?<!\n)(?<!\p{L})(?:Sie|Ihnen)(?!\p{L})|(?<!\p{L})(?:(?<!mit )[Ii]hr teilt|[Ii]hr (?:habt|seid|spielt|beginnt|bekommt|kauft|könnt|müsst|wollt|werdet)|[Ee]uch|[Ee]uer|[Ee]ure[nmrs]?|[Tt]retet|[Nn]ehmt|[Ss]eht|[Ll]est)(?!\p{L})|(?<=^|[.!?:] |\n)Klärt(?!\p{L})/u;
     for (const bad of ["Bitte melden Sie sich an", "Ihr seid befreundet", "Wähle euer Deck", "Lade sie ein und tretet gemeinsam an.", "Klärt das."]) expect(formal.test(bad), bad).toBe(true);
     expect(formal.test("Sie bleibt. Ihr Text ist weg."), "she or it").toBe(false);
     expect(germanLines().filter(([, text]) => formal.test(text))).toEqual([]);

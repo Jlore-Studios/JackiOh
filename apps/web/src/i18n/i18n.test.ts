@@ -1217,6 +1217,13 @@ describe("R711000 internationalisation and reader language", () => {
         "Le prochain Sort gagne Écho +1",
         "Fois (2)",
       ],
+      de: [
+        "Füge allen Feinden 2 Schaden zu. Dein Held erhält 2 Rüstung",
+        "Todesröcheln: Füge deiner Hand 2 zufällige Bücher hinzu.",
+        "Verstärke jede Karte auf deiner Hand und in deinem Deck zweimal",
+        "Nächster Zauber erhält Echo +1",
+        "Anzahl (2)",
+      ],
       tr: [
         "Tüm düşmanlara 2 hasar ver. Kahramanın 2 Zırh kazanır",
         "Son Nefes: Eline rastgele 2 Kitap ekle.",
