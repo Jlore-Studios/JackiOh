@@ -72448,7 +72448,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10922": {
+        "at": "2027-01-02T06:22:50Z",
+        "why": "Confirmed SPEC caps at spec/18-battlegrounds.md:48-50 while HowToPlay.tsx:110-112 names only the uncapped count and BgConstants in crates/run/src/battlegrounds/view.rs:731 lacks the caps."
+      }
+    },
     "auto_approved": [
       "2027-01-01T06:12:44Z",
       "2027-01-01T06:12:44Z",
