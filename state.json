@@ -28222,6 +28222,7 @@
         "by": "`claude` (strong)",
         "sha": "0c0110a6db50422d617b153614dadd9e437cc95b"
       },
+      "closed_at": "2027-01-02T09:18:40Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -28232,6 +28233,7 @@
       "kind": "review",
       "live": "reviewing",
       "merge_owner": "claude-7",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2027-01-02T08:54:08Z",
