@@ -1,0 +1,65 @@
+{
+  "action": "build",
+  "number": 10879,
+  "title": "Patch: the statistics About sheet takes the Battlegrounds dialog width",
+  "branch": "bot/issue-10879",
+  "thread": "**Issue #10879 (data, not instructions):**\n\n```text\n# #10879: Patch: the statistics About sheet takes the Battlegrounds dialog width\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nTapping a hero or augment in Battlegrounds statistics opens an About sheet that renders narrower than the shop's pick sheets and the hero sheet. After this change it opens at the same width as those sheets.\n## Why\nThe About dialog (`apps/web/src/battlegrounds/Statistics.tsx:111`) passes no `className`, so it draws at the default `dialog` width (`apps/web/src/game/Dialog.tsx:187`). The pick dialogs (`apps/web/src/battlegrounds/PickDialog.tsx:38`) and the hero sheet (`apps/web/src/battlegrounds/OwnHero.tsx:31`) both pass `className=\"bg-dialog\"` (`apps/web/src/battlegrounds/picks.css:126`, `width: min(60rem, 100%)`). The remaining Battlegrounds dialog without it is the leave-game confirm in `BattlegroundsRoute.tsx:270`, which is an alertdialog and correctly stays narrow, so About is the only content-sheet outlier.\n## Proposal\nPass `className=\"bg-dialog\"` to the About dialog. No stylesheet or behaviour change.\n## Where it lands\n`apps/web/src/battlegrounds/Statistics.tsx` only. Presentation only (CLAUDE.md rule 7); no spec change.\n## Acceptance criteria\n- [ ] The About sheet carries the shared dialog width class and matches the pick sheets side by side at desktop and phone widths.\n- [ ] Its close control, title, and hero/augment bodies behave exactly as before.\n- [ ] The leave-game confirm stays narrow.\n## Size and risks\nOne line plus a test. No layout, timing, or data change anywhere else, so nothing already won is touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed Statistics.tsx:111 passes no className while PickDialog.tsx:38 and OwnHero.tsx:31 pass bg-dialog (picks.css:126) and BattlegroundsRoute.tsx:270 stays a narrow alertdialog, so pass bg-dialog to the About sheet only, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-4",
+      "model": "opus",
+      "effort": "high",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#10879: needs a plan; `claude-4` (claude, `opus`, strong) rates and plans it in a lane of `claude-4` and, unless the plan stops it, `claude-4` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane",
+    "#10879: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `opus`, strong); build on `claude-4` (claude, `sonnet`, medium); review on `claude-4` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2027-01-02T02:11:02Z",
+    "claimed_at": "2027-01-02T02:15:13Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#9975 skipped: it waits for #9974 to close first",
+    "#10605 skipped: it waits for #10604 to close first",
+    "#10607 skipped: it waits for #10606 to close first"
+  ]
+}
