@@ -31,6 +31,11 @@ export function powerUsesLeftWord(usesLeft: number): string {
   return usesLeft === 1 ? t("{count} use left", n) : t("{count} uses left", n);
 }
 
+/** A bare Credits amount, the Marketplace's price and balance. One form at every number: "1 Credits". */
+export function creditsWord(amount: number): string {
+  return t("{n} Credits", { n: formatNumber(amount) });
+}
+
 export function cooldownTurnsWord(turns: number): string {
   const n = { count: formatNumber(turns) };
   return turns === 1 ? t("cooling down: {count} more turn", n) : t("cooling down: {count} more turns", n);
