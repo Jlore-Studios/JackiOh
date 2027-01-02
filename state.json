@@ -71160,7 +71160,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "10895": {
+        "at": "2027-01-02T03:45:47Z",
+        "why": "Confirmed notebook 03 cell 39 restates Z95/share/interval/signed (line 974) with a hardcoded buys tuple (line 1025), and the loader's math.comb tail raises OverflowError at 2000 games where the Rust DP loop answers."
+      }
+    },
     "auto_approved": [
       "2027-01-01T04:28:06Z",
       "2027-01-01T04:28:06Z",
